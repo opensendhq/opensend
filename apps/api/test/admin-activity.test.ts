@@ -8,6 +8,7 @@ import { fillPath } from '#api/constants/paths'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
 import { adminStripeOf } from '#api/lib/admin/billing'
 import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import { accessTeam, adminWorld } from '#api/testing/admin-world'
 import { fakeStripe } from '#api/testing/fake-stripe'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
@@ -233,7 +234,7 @@ const paying = async () => {
   setSystemTime(STARTED)
   const customerId = await port.customer(known)
   const buys = async (planId: DashboardPlanId) => {
-    const url = await port.checkout({ ...known, customerId, planId, interval: 'month', returnUrl: 'https://a.test', backUrl: 'https://a.test' })
+    const url = await port.checkout({ ...known, customerId, planId, interval: 'month', returnUrl: 'https://a.test', backUrl: 'https://a.test', look: checkoutLookOf({ appUrl: null }) })
     return stripe.pays(url!)
   }
   const at = (time: number): void => {

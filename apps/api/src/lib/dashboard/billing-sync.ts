@@ -20,6 +20,7 @@ import {
   STRIPE_LIST_MAX,
   STRIPE_METADATA,
   STRIPE_PORTAL_USE,
+  STRIPE_PUBLIC_ADDRESS,
   STRIPE_TAX_MODES,
   STRIPE_USAGE_TYPES,
   stripeExtraKey,
@@ -27,13 +28,14 @@ import {
   stripePlanProduct,
 } from '#api/constants/stripe'
 import {
+  STRIPE_ACCOUNT_LOOK,
+  STRIPE_BRANDING_URL,
   STRIPE_EXTRA_ABOUT,
   STRIPE_EXTRA_UNIT,
   STRIPE_HOOK_ABOUT,
   STRIPE_HOOK_ON,
   STRIPE_METER,
   STRIPE_PORTAL,
-  STRIPE_PUBLIC_ADDRESS,
   STRIPE_TAX_ACTIVE,
   STRIPE_TAX_CODE,
 } from '#api/constants/stripe-sync'
@@ -51,6 +53,7 @@ import type {
   StripeSyncStep,
 } from '#api/types/interfaces/stripe'
 import type {
+  StripeAccount,
   StripeClient,
   StripePriceParams,
   StripeProductParams,
@@ -275,11 +278,26 @@ const portalSynced = async (sync: StripeSync): Promise<void> => {
   })
 }
 
+const colorsRead = ({ settings }: StripeAccount, say: StripeSync['say']): void => {
+  const held = settings?.branding
+  const differences = stripeDifferences(STRIPE_ACCOUNT_LOOK, {
+    primary_color: held?.primary_color?.toLowerCase(),
+    secondary_color: held?.secondary_color?.toLowerCase(),
+  })
+  if (differences.length === 0) say('the look of the billing page is in step')
+  for (const { what, has, wants } of differences) {
+    say(
+      `the look of the billing page has ${what} ${has || DASHBOARD_BILLING_NONE} and should have ${wants}: change it at ${STRIPE_BRANDING_URL}`,
+    )
+  }
+}
+
 const accountRead = async ({ client, tax, say }: StripeSync): Promise<void> => {
   const account = await client.accounts.retrieveCurrent().catch(() => null)
   if (!account) say('this key cannot read the account')
   else if (account.charges_enabled) say('Stripe takes payments for this account')
   else say('Stripe takes no payments for this account yet: finish its activation in the dashboard')
+  if (account) colorsRead(account, say)
   if (tax === STRIPE_TAX_MODES.MANAGED) {
     say('STRIPE_TAX is managed, so a checkout works only once Managed Payments is on')
   }

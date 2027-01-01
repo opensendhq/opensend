@@ -221,6 +221,11 @@ export interface StripeHookSecret {
   keep: (secret: string) => boolean
 }
 
+export interface StripeAccountLook {
+  primary_color: string
+  secondary_color: string
+}
+
 export interface StripeSyncAsked {
   apply: boolean
   reprice: boolean

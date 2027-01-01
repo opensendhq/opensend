@@ -26,3 +26,5 @@ export const COLOR_THEMES: ColorThemes = {
   DARK: 'dark',
   SYSTEM: 'system',
 }
+
+export const COLOR_THEME_PARAM: string = 'theme'

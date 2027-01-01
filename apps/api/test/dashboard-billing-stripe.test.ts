@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setSystemTime, spyOn, test } from 'bun:tes
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import { stripeSigned } from '#api/lib/dashboard/stripe-signature'
 import { subscriptionToldOf } from '#api/lib/dashboard/stripe-subscription'
 import type {
@@ -252,6 +253,7 @@ describe('what the port asks the payment service', () => {
       interval: 'month',
       returnUrl: 'https://a.test',
       backUrl: 'https://a.test',
+      look: checkoutLookOf({ appUrl: null }),
     }
     const answers = await Promise.allSettled([
       port.customer(request),

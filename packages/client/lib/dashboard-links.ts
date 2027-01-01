@@ -1,7 +1,12 @@
-import { DASHBOARD_FRAME_READS, DASHBOARD_LONE_CALLS } from '#client/constants/dashboard-reads'
+import {
+  DASHBOARD_CHECKOUT_CALLS,
+  DASHBOARD_FRAME_READS,
+  DASHBOARD_LONE_CALLS,
+} from '#client/constants/dashboard-reads'
 import type { DashboardRouter } from '@repo/api/types/types/dashboard-trpc'
 import type { DashboardAsker } from '#client/types/types/dashboard-reads'
 import { httpBatchLink, splitLink, type TRPCLink } from '@trpc/client'
+import { addressInTheme } from '#client/lib/dashboard-address'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { BACKEND_URL } from '@repo/ui/constants/urls'
 import superjson from 'superjson'
@@ -21,7 +26,11 @@ export const dashboardLinks = (ask: DashboardAsker): TRPCLink<DashboardRouter>[]
     false: splitLink({
       condition: ({ path }) => DASHBOARD_FRAME_READS.has(path),
       true: requests(ask),
-      false: requests(ask),
+      false: splitLink({
+        condition: ({ path }) => DASHBOARD_CHECKOUT_CALLS.has(path),
+        true: requests((address, init) => ask(addressInTheme(address), init)),
+        false: requests(ask),
+      }),
     }),
   }),
 ]

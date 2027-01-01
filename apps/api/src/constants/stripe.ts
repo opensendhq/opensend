@@ -9,6 +9,7 @@ import type {
 import type {
   StripeCancelParams,
   StripeEndParams,
+  StripeLookParams,
   StripePaymentMethod,
 } from '#api/types/types/stripe'
 
@@ -173,6 +174,10 @@ export const STRIPE_MOVE_PRESS_S: number = 60
 export const STRIPE_CREDIT_STEP: string = 'credit'
 
 export const STRIPE_PAYMENT_METHODS: StripePaymentMethod[] = ['card', 'link']
+
+export const STRIPE_PUBLIC_ADDRESS: string = 'https://'
+
+export const STRIPE_LOOK: StripeLookParams = { border_style: 'rounded', font_family: 'inter' }
 
 export const STRIPE_YOUNG_S: number = 4 * 86_400
 

@@ -24,6 +24,7 @@ import {
 } from '#api/constants/dashboard-sets'
 import { accountWorkspaceView } from '#api/lib/dashboard/account'
 import { billingInterval, planId } from '#api/lib/dashboard/billing'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import { closedCountsOf } from '#api/lib/dashboard/closed-counts'
 import { forbidden, refused } from '#api/lib/dashboard/errors'
 import { imageHostOf } from '#api/lib/dashboard/image-rows'
@@ -203,6 +204,7 @@ export const createWorkspace = async (
     interval: input.interval,
     returnUrl,
     backUrl: home,
+    look: checkoutLookOf(ports, context.request),
     order: { userId: user.id, memberId, name: input.name },
   })
   return { id, workspace: null, checkout: checkout ?? returnUrl }

@@ -1,6 +1,7 @@
 import {
   FAKE_STRIPE_CARD,
   FAKE_STRIPE_CLOCK_READY,
+  FAKE_STRIPE_COLOR,
   FAKE_STRIPE_FLEXIBLE,
   FAKE_STRIPE_HOOK_SECRET,
   FAKE_STRIPE_PAY_URL,
@@ -211,6 +212,7 @@ export const fakeStripeRoutes = (
     const managed = formText(formNode(form.managed_payments).enabled) === 'true'
     const billing = formNode(formNode(form.subscription_data).billing_mode)
     const message = formText(formNode(formNode(form.custom_text).submit).message)
+    const { background_color: ground, button_color: button } = formNode(form.branding_settings)
     const prices = formNodes(form.line_items).map(({ price, quantity }) => {
       const held = found(state.prices.find(({ id }) => id === formText(price)))
       const metered = held.recurring.usage_type === STRIPE_USAGE_TYPES.METERED
@@ -222,6 +224,9 @@ export const fakeStripeRoutes = (
       throw refused('Checkout does not support mixed intervals.')
     }
     if (message.length > FAKE_STRIPE_TEXT_MAX) throw refused('The text is too long.')
+    if ([ground, button].some((color) => color && !FAKE_STRIPE_COLOR.test(formText(color)))) {
+      throw refused('The color value must be a 6-digit hex code.')
+    }
     if (managed && FAKE_STRIPE_UNMANAGED.some((name) => form[name] !== undefined)) {
       throw refused('Managed Payments does not support that parameter.')
     }
@@ -487,7 +492,12 @@ export const fakeStripeRoutes = (
     [
       'GET',
       paths.ACCOUNT,
-      () => ({ id: 'acct_1', object: 'account', charges_enabled: state.charges_enabled }),
+      () => ({
+        id: 'acct_1',
+        object: 'account',
+        charges_enabled: state.charges_enabled,
+        settings: { branding: state.branding },
+      }),
     ],
     ['GET', paths.TAX_SETTINGS, () => ({ object: 'tax.settings', status: state.tax })],
     ['GET', paths.EVENTS, eventsOf],

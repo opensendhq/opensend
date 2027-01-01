@@ -7,6 +7,8 @@ import type { Stripe } from 'stripe'
 
 export type StripeClient = Stripe
 
+export type StripeAccount = Stripe.Account
+
 export type StripeSubscription = Stripe.Subscription
 
 export type StripeSubscriptionItem = Stripe.SubscriptionItem
@@ -32,6 +34,8 @@ export type StripeInvoiceStatus = StripeInvoiceStatuses[keyof StripeInvoiceStatu
 export type StripeCheckoutParams = Stripe.Checkout.SessionCreateParams
 
 export type StripePaymentMethod = Stripe.Checkout.SessionCreateParams.AllowedPaymentMethodType
+
+export type StripeLookParams = Stripe.Checkout.SessionCreateParams.BrandingSettings
 
 export type StripePage = Stripe.Checkout.Session
 

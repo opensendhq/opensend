@@ -792,6 +792,12 @@ export interface DashboardCustomerRequest {
   known?: string
 }
 
+export interface DashboardCheckoutLook {
+  ground: string
+  button: string
+  logo: string | null
+}
+
 export interface DashboardCheckoutRequest {
   workspaceId: string
   customerId: string
@@ -799,6 +805,7 @@ export interface DashboardCheckoutRequest {
   interval: DashboardBillingInterval
   returnUrl: string
   backUrl: string
+  look: DashboardCheckoutLook
   order?: DashboardBillingOrder
 }
 

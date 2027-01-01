@@ -1,5 +1,6 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_BILLING_EXTRA_LABEL } from '#api/constants/dashboard-plans'
+import { DASHBOARD_SYSTEM_LIGHT } from '#api/constants/dashboard-system-mail'
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
 import {
   STRIPE_EXTRA_NAME,
@@ -8,15 +9,21 @@ import {
   STRIPE_METER_VALUE,
   STRIPE_PORTAL_USE,
 } from '#api/constants/stripe'
+import type { StripeAccountLook } from '#api/types/interfaces/stripe'
 import type { StripeMeterParams, StripePortalParams } from '#api/types/types/stripe'
 
 export const STRIPE_LIVE_MARK: string = '_live_'
 
-export const STRIPE_PUBLIC_ADDRESS: string = 'https://'
-
 export const STRIPE_TAX_CODE: string = 'txcd_10103001'
 
 export const STRIPE_TAX_ACTIVE: string = 'active'
+
+export const STRIPE_ACCOUNT_LOOK: StripeAccountLook = {
+  primary_color: DASHBOARD_SYSTEM_LIGHT.page,
+  secondary_color: DASHBOARD_SYSTEM_LIGHT.button,
+}
+
+export const STRIPE_BRANDING_URL: string = 'https://dashboard.stripe.com/settings/branding'
 
 export const STRIPE_HOOK_ON: string = 'enabled'
 

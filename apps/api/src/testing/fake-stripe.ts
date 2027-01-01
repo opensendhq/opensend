@@ -18,6 +18,7 @@ import {
   STRIPE_SIGNATURE_HEADER,
   STRIPE_SUBSCRIPTION_STATUSES,
 } from '#api/constants/stripe'
+import { STRIPE_ACCOUNT_LOOK } from '#api/constants/stripe-sync'
 import { fakeStripeForm, formTexts } from '#api/testing/fake-stripe-form'
 import { FakeStripeFault, fakeStripeLife, found } from '#api/testing/fake-stripe-life'
 import { fakeStripeRoutes } from '#api/testing/fake-stripe-routes'
@@ -89,6 +90,7 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     drops: [],
     breaks: [],
     charges_enabled: true,
+    branding: { ...STRIPE_ACCOUNT_LOOK },
     tax: 'active',
     taxed: 0,
     shows: null,

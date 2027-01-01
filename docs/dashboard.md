@@ -9334,6 +9334,22 @@ leaves, and whoever waited for it would wait for good.
   workspace every five seconds and offers no second plan (`useDashboardBoughtPlan`). It stops after a
   minute (`DASHBOARD_BILLING_WATCH_MS`), or as soon as the plan is there. Coming back changes nothing by
   itself.
+- **A checkout has our look, light or dark like the app** (`lib/dashboard/checkout-look.ts`), which the
+  owner asked for on 2027-01-01. It is made with our logo, the ground of our pages and Inter, the
+  typeface nearest to ours that Stripe has (`branding_settings`). The app says that it is dark in the
+  address of the calls that can lead to a checkout, as `?theme=dark` (`DASHBOARD_CHECKOUT_CALLS` in
+  `packages/client`): `billing.checkout`, `workspace.create` and a change the assistant makes. That is a
+  hint of the request and no field of a method, so whoever leaves it out gets the light look. Stripe
+  gives the look to the half with the order alone. The half with the form is always white, and with
+  Managed Payments its button is the green one of Link, whatever colour we name. So we name our black in
+  both looks, which shows on a white form too. A logo at an address that is not public
+  (`http://localhost`) is left out, and the icon of the account stands there.
+- **The way back from each page of Stripe.** A checkout has an arrow beside the logo, on a phone too. It
+  leads to the Billing tab, or home when another workspace was about to be bought (`cancel_url`). On the
+  billing page it is our name at the top left, which turns into "Back" under the pointer
+  (`return_url`). Stripe has nothing plainer there: the one line of text it lets us write shows beside
+  the form of a new card only, and on no phone. The page of an invoice has no way back. The app never
+  opens it, only our emails and the billing page do.
 - **The billing email is set here, and what else stands on an invoice is set on Stripe's page.** The
   customer at Stripe is made with the name and the billing email of the workspace. A new billing
   email, saved in the dashboard, over the API or in the admin, is given to that customer first
@@ -9663,7 +9679,8 @@ nothing (`billingSynced`). It covers:
   that for a plan with a metered price or a planned move.
 - The webhook at `API_URL`, with the events the reader knows (`STRIPE_EVENTS`), whether some of its
   events have not arrived, and whether envless holds its signing secret.
-- Whether the account takes payments, and whether Stripe Tax is set up when `STRIPE_TAX` asks for it.
+- Whether the account takes payments, whether it has our two colours (below), and whether Stripe Tax is
+  set up when `STRIPE_TAX` asks for it.
 
 `--apply` makes what is missing and changes the rest, but for two things. The webhook is made only with
 `--webhook` too, since its signing secret turns payments on with the next deploy, and a price is never
@@ -9684,7 +9701,7 @@ others are as the owner said:
 | --- | --- | --- |
 | Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On. The owner went through its set-up on 2026-12-31 (Tax, above) |
 | What a buyer reads about us | Settings, Business, Public details (`dashboard.stripe.com/settings/public`) | The product's name as the business name, and the support address as the support email. Stripe writes to that address when a customer complains, and with Managed Payments it pays back by itself after 48 hours without an answer. Both are filled in, and every checkout page shows the name. It shows the domain while there is none |
-| The logo | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon. Set, and every checkout page shows it |
+| The icon and the colours | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon, which is set. `#0A0A0B`, our black, as the brand colour and `#FAFAFA`, the ground of our pages, as the accent colour, asked of the owner on 2027-01-01 after the rest. They are for the billing page and the page of an invoice, which take no look from a program and have no dark one. A checkout brings its own. `billing:sync` says which of the two colours is not there yet |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid", and the invoice stays past due. The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" would end a year that is paid for because an invoice for extra emails was refused, on the first day with a card that Stripe tries once, and Stripe would drop the emails that are on no invoice yet. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | One week at least, since a plan is not ended here before that, and three at most, so that it is settled before the next invoice of a plan paid by the month |
 | Requests to pay a customer back | The settings of Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | "Email me for approval". "Refund without emailing me", as it comes, pays back whatever Stripe finds eligible, and the plan goes on |
@@ -9818,6 +9835,7 @@ payment takes a day from one that was refused.
 
 | Test | What it holds |
 | --- | --- |
+| `dashboard-checkout-look.test.ts` | The look of a checkout, light and dark, asked for over REST, by the app's own requests and through the assistant, and with no logo where nobody could open it |
 | `dashboard-billing-stripe.test.ts` | The port: checkout in each way to deal with tax, the billing page, invoices, signatures, and every state of a subscription |
 | `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, two people who choose different plans, a plan on hold that is left, a key refused |
 | `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace while somebody opens a checkout page, right after a cancel and while Stripe stops answering, events that change nothing, and the price of extra emails beside the plan |

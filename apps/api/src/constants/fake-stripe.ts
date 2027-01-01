@@ -56,6 +56,8 @@ export const FAKE_STRIPE_CLOCK_READY: string = 'ready'
 
 export const FAKE_STRIPE_TEXT_MAX: number = 1_200
 
+export const FAKE_STRIPE_COLOR: RegExp = /^#[\da-f]{6}$/i
+
 export const FAKE_STRIPE_REPORT_OLD_S: number = 35 * 86_400
 
 export const FAKE_STRIPE_REPORT_AHEAD_S: number = 300

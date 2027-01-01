@@ -24,6 +24,7 @@ import {
   STRIPE_REHEARSAL_WAIT_MS,
 } from '#api/constants/stripe-rehearsal'
 import { checkoutParams, stripeBilling } from '#api/lib/dashboard/billing-stripe'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import { signedWith } from '#api/lib/dashboard/seal'
 import { stripePricesOf } from '#api/lib/dashboard/stripe-client'
 import { movePreviewed } from '#api/lib/dashboard/stripe-moves'
@@ -82,6 +83,7 @@ export const rehearsedCheckout = async (
       customerId,
       returnUrl: PRODUCT_SITE_URL,
       backUrl: PRODUCT_SITE_URL,
+      look: checkoutLookOf({ appUrl: PRODUCT_SITE_URL }),
     },
     await stripePricesOf(client, secretKey, choice),
   )

@@ -8,8 +8,10 @@ import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_REFUSALS } from '#api/constants/
 import {
   STRIPE_EVENTS,
   STRIPE_INVOICE_STATUSES,
+  STRIPE_LOOK,
   STRIPE_METADATA,
   STRIPE_PAYMENT_METHODS,
+  STRIPE_PUBLIC_ADDRESS,
   STRIPE_SHOWN_INVOICES,
   STRIPE_SIGNATURE_HEADER,
   STRIPE_TAX_MODES,
@@ -71,6 +73,7 @@ import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingPort,
   DashboardBillingReading,
+  DashboardCheckoutLook,
   DashboardCheckoutRequest,
   DashboardEnv,
   DashboardInvoice,
@@ -84,6 +87,7 @@ import type {
   StripeCheckoutParams,
   StripeClient,
   StripeInvoice,
+  StripeLookParams,
 } from '#api/types/types/stripe'
 import type { DashboardBillingAlone } from '#api/types/types/dashboard'
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
@@ -106,6 +110,13 @@ const paramsOfTax = ({ tax }: StripeSettings): StripeCheckoutParams => {
   }
 }
 
+const lookParams = ({ ground, button, logo }: DashboardCheckoutLook): StripeLookParams => ({
+  ...STRIPE_LOOK,
+  background_color: ground,
+  button_color: button,
+  ...(logo?.startsWith(STRIPE_PUBLIC_ADDRESS) ? { logo: { type: 'url', url: logo } } : {}),
+})
+
 export const checkoutParams = (
   settings: StripeSettings,
   request: DashboardCheckoutRequest,
@@ -124,6 +135,7 @@ export const checkoutParams = (
     ],
     success_url: request.returnUrl,
     cancel_url: request.backUrl,
+    branding_settings: lookParams(request.look),
     subscription_data: {
       billing_mode: { type: 'flexible' },
       metadata: {

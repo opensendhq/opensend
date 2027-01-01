@@ -5,12 +5,7 @@ import {
 } from '#client/constants/dashboard'
 import { chosenWorkspace, workspaceAnswered } from '#client/lib/dashboard-workspace'
 import { DASHBOARD_HTTP_METHODS } from '@repo/api/constants/dashboard-sets'
-
-const namedInAddress = (address: string, workspace: string): string => {
-  const url = new URL(address, window.location.origin)
-  url.searchParams.set(DASHBOARD_WORKSPACE_HEADER, workspace)
-  return url.href
-}
+import { addressWith } from '#client/lib/dashboard-address'
 
 const saysWhose = (answer: Response): boolean =>
   answer.headers.has(DASHBOARD_WORKSPACE_HEADER) ||
@@ -30,7 +25,7 @@ const answerFor = async (
     return fetch(address, { ...sent, headers })
   }
   if (init.method !== DASHBOARD_HTTP_METHODS.GET) return namedInHeader()
-  const answer = await fetch(namedInAddress(address, workspace), sent)
+  const answer = await fetch(addressWith(address, DASHBOARD_WORKSPACE_HEADER, workspace), sent)
   return saysWhose(answer) ? answer : namedInHeader()
 }
 

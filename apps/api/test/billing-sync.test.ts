@@ -174,6 +174,25 @@ describe('bringing the payment service in step', () => {
     expect((await synced({ tax: 'managed' })).said).toContain('STRIPE_TAX is managed, so a checkout works only once Managed Payments is on')
   })
 
+  test('says which colour of the account differs, and where only a person can change it', async () => {
+    const { stripe, synced } = accountOf()
+    await filled(stripe)
+    const aboutLook = async (branding: object) => {
+      Object.assign(stripe.branding, branding)
+      const { said, writes } = await synced({ apply: true })
+      expect(writes).toEqual([])
+      return said.filter((line) => line.startsWith('the look of the billing page'))
+    }
+    const at = 'change it at https://dashboard.stripe.com/settings/branding'
+    expect(await aboutLook({ primary_color: '#f7f7f8', secondary_color: null })).toEqual([
+      `the look of the billing page has primary_color #f7f7f8 and should have #fafafa: ${at}`,
+      `the look of the billing page has secondary_color none and should have #0a0a0b: ${at}`,
+    ])
+    expect(await aboutLook({ primary_color: '#FAFAFA', secondary_color: '#0A0A0B' })).toEqual([
+      'the look of the billing page is in step',
+    ])
+  })
+
   test('makes the webhook only when it is asked to, since its secret turns payments on', async () => {
     const { stripe, synced } = accountOf()
     const { said } = await synced({ apply: true, connects: false })

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join as joinPath } from 'node:path'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import type { DashboardBillingChange, DashboardInvoice, DashboardPlanMove } from '#api/types/interfaces/dashboard'
 import { Stripe } from 'stripe'
 
@@ -76,6 +77,7 @@ export default {
       interval: 'month',
       returnUrl: ${JSON.stringify(RETURN_URL)},
       backUrl: ${JSON.stringify(RETURN_URL)},
+      look: ${JSON.stringify(checkoutLookOf({ appUrl: null }))},
     })
     const events = await standIn('/pays', checkout)
     const bought = await heard(events)

@@ -1,3 +1,4 @@
+import type { StripeAccountLook } from '#api/types/interfaces/stripe'
 import type { FakeStripeForm } from '#api/types/types/fake-stripe'
 
 export interface FakeStripeAsk {
@@ -372,6 +373,7 @@ export interface FakeStripeState {
   drops: string[]
   breaks: string[]
   charges_enabled: boolean
+  branding: StripeAccountLook
   tax: string
   taxed: number
   shows: FakeStripeShown | null

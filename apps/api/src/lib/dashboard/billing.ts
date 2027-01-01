@@ -45,6 +45,7 @@ import {
   dashboardPlanOffer,
 } from '#api/constants/dashboard-plans'
 import { programKeysRemoved } from '#api/lib/dashboard/api-keys'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { noticeLink } from '#api/lib/dashboard/notices'
@@ -223,6 +224,7 @@ export const startCheckout = async (
     interval: input.interval,
     returnUrl,
     backUrl: billingTab,
+    look: checkoutLookOf(context.ports, context.request),
   })
   const { id } = workspace
   if (await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)) {

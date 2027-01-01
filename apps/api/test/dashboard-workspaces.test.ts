@@ -8,6 +8,7 @@ import { DASHBOARD_HOLD_LOCK } from '#api/constants/dashboard-refusals'
 import { FAKE_IMAGE_PNG } from '#api/constants/fake-images'
 import { fillPath } from '#api/constants/paths'
 import { createDashboardAuth } from '#api/lib/dashboard/auth'
+import { checkoutLookOf } from '#api/lib/dashboard/checkout-look'
 import { memoryFiles } from '#api/lib/dashboard/files'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
@@ -405,6 +406,7 @@ for (const kind of ['memory', 'd1']) {
           interval: 'year',
           returnUrl: `${APP}/?workspace=${id}&paid=1`,
           backUrl: `${APP}/`,
+          look: checkoutLookOf({ appUrl: APP }),
           order: { userId: expect.any(String), memberId: expect.stringMatching(/^mem_/), name: 'Second' },
         },
       ])
@@ -417,9 +419,10 @@ for (const kind of ['memory', 'd1']) {
       expect(await world.paid(id, null)).toBe(false)
       expect(await world.store.get('workspaces', id, id)).toBeNull()
 
-      const again = await ada.call('POST', API_PATHS.DASHBOARD_WORKSPACE, { name: '  Second, renamed ', planId: 'max', image: SMALL })
+      const again = await ada.call('POST', `${API_PATHS.DASHBOARD_WORKSPACE}?theme=dark`, { name: '  Second, renamed ', planId: 'max', image: SMALL })
       expect(again.body).toEqual({ id, workspace: null, checkout: `https://pay.example.com/${id}` })
       expect(world.checkouts).toHaveLength(2)
+      expect(world.checkouts[1]!.look).toEqual({ ground: '#000000', button: '#0a0a0b', logo: `${APP}/brand/logo-dark.png` })
       expect((await ada.call('GET', API_PATHS.DASHBOARD_ACCOUNT)).body.workspaces).toHaveLength(1)
 
       expect(await world.paid(id, 'max')).toBe(true)
