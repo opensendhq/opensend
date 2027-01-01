@@ -650,6 +650,53 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     expect(await world.subjects()).toEqual(['The Starter plan of Acme Mail renewed'])
   })
 
+  test.each([
+    ['a smaller plan', 'starter', 'year'],
+    ['payment by the month', 'pro', 'month'],
+  ] as [string, DashboardPlanId, DashboardBillingInterval][])(
+    'a year with %s planned after it, cancelled on the page of the payment service, ends with the year in its one letter',
+    async (_name, planId, interval) => {
+      const world = await worldOf(kind)
+      const subscription = await world.begins('pro', 'year')
+      await world.moves(planId, interval)
+      expect(await world.subjects()).toHaveLength(1)
+      await world.later(MINUTE)
+      world.stripe.cuts(subscription.id)
+      await world.deliver()
+      const [cancelled, ...more] = await world.letters()
+      expect(more).toEqual([])
+      expect(cancelled!.subject).toBe('The Pro plan of Acme Mail ends on 9 November 2027')
+      await world.later(DAY)
+      expect(await world.subjects()).toEqual([])
+      expect((await world.plan()).endsAt).toBe(new Date(Date.UTC(2027, 10, 9, 10, 1)).toISOString())
+    },
+  )
+
+  test('a plan that comes back names the invoice that was just paid, and not one that has its letter already', async () => {
+    const world = await worldOf(kind)
+    const subscription = await world.begins()
+    await world.jump(endOf(subscription) + MINUTE)
+    const renewal = world.stripe.invoices.at(-1)!
+    expect(renewal.status).toBe('draft')
+    await world.moves('max')
+    const change = world.stripe.invoices.at(-1)!
+    const [changed, ...others] = await world.letters()
+    expect(others).toEqual([])
+    expect([changed!.subject, factsOf(changed!).Invoice]).toEqual(['Acme Mail is now on the Max plan', change.number!])
+    world.stripe.declines = true
+    await world.later(2 * HOUR)
+    expect(await world.subjects()).toEqual(['The payment for Acme Mail did not go through'])
+    expect((await world.plan()).onHold).toBeTruthy()
+    world.stripe.declines = false
+    world.stripe.settles(renewal.id)
+    await world.deliver()
+    const [back, ...more] = await world.letters()
+    expect(more).toEqual([])
+    expect([back!.subject, factsOf(back!).Invoice]).toEqual(['Acme Mail is back on the Max plan', renewal.number!])
+    await world.later(HOUR)
+    expect(await world.subjects()).toEqual([])
+  })
+
   test('a payment that arrives before the letter about its refusal leaves only the good news', async () => {
     for (const asks of [false, true]) {
       const world = await worldOf(kind)

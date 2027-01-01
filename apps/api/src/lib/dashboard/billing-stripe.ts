@@ -267,9 +267,10 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
           workspaceId,
         })
       }
-      const kept = await asked(async (client) =>
-        keptOf(client, await paidYearKept(client, told)),
-      )
+      const kept = await asked(async (client) => {
+        const chosen = await keptOf(client, told)
+        return { ...chosen, held: await paidYearKept(client, chosen.held) }
+      })
       const change = stripeChangeOf(kept.held, toldAt)
       return {
         verified: true,

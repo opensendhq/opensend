@@ -93,6 +93,19 @@ const cancelledWithTheYear = (
     expand: STRIPE_SUBSCRIPTION_EXPAND,
   })
 
+const plannedMoveDropped = async (
+  client: StripeClient,
+  subscription: StripeSubscription,
+): Promise<void> => {
+  const schedule = stripeScheduleOf(subscription)
+  if (!schedule) return
+  try {
+    await scheduleReleased(client, schedule, true)
+  } catch (cause) {
+    if (!isTurnedDown(cause)) throw cause
+  }
+}
+
 export const paidYearKept = async (
   client: StripeClient,
   held: StripeHeld,
@@ -100,8 +113,8 @@ export const paidYearKept = async (
   const { subscription } = held
   const isOver = subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED
   if (!isYearly(subscription) || !subscription.cancel_at_period_end || isOver) return held
-  if (stripeScheduleOf(subscription)) return held
   try {
+    await plannedMoveDropped(client, subscription)
     return { ...held, subscription: await cancelledWithTheYear(client, subscription) }
   } catch (cause) {
     yearNotKept(subscription, cause)

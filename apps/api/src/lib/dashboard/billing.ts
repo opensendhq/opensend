@@ -441,7 +441,9 @@ export const changeBilling = async (
     set: { plan, ...(customerId ? { [DASHBOARD_CUSTOMER_FIELD]: customerId } : {}) },
   })
   if (!saved) return changeBilling(store, now, change)
-  const endsAt = change.ended ? (before.paidUntil ?? null) : planEndOf(plan)
+  const endsAt = change.ended
+    ? (change.endedAt ?? before.paidUntil ?? null)
+    : planEndOf(plan)
   const [removed] = await Promise.all([
     change.ended && !paying ? teammatesRemoved(store, workspace.id) : [],
     planEndTold(store, now, workspace.id, endsAt),

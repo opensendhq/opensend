@@ -205,8 +205,11 @@ const unpaidOf = (plan: DashboardPlanRow): string => (plan.held ? holdOf(plan) :
 const endsIn = (planId: string): string =>
   isLocked(planId) ? DASHBOARD_NOTICE_CANCEL_LOCKED : DASHBOARD_NOTICE_CANCEL_FREE
 
-const backOf = ({ workspace, about, change: { invoices } }: DashboardBillingOutcome): string => {
-  const isPaid = !invoices || Boolean(invoices.plan ?? invoices.told)
+const backOf = (
+  { workspace, about, change: { invoices } }: DashboardBillingOutcome,
+  invoiceId: string | null,
+): string => {
+  const isPaid = !invoices || invoiceId !== null
   return isPaid
     ? dashboardNoticeArrived(workspace.name, about)
     : dashboardNoticeBack(workspace.name, about)
@@ -215,13 +218,14 @@ const backOf = ({ workspace, about, change: { invoices } }: DashboardBillingOutc
 const stateOf = (
   kind: DashboardNoticeKind,
   outcome: DashboardBillingOutcome,
+  invoiceId: string | null,
   now: number,
 ): string => {
   const { plan, falls } = outcome
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_KEPT) return turnOf(plan)
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_PLANNED) return turnOf(plan)
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_CHANGED) return changedOf(outcome, now)
-  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) return backOf(outcome)
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) return backOf(outcome, invoiceId)
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED) return endsIn(falls)
   if (kind === DASHBOARD_NOTICE_KINDS.EXTRA_PAID) {
     return plan.interval ? DASHBOARD_NOTICE_SETTLED_PAID : DASHBOARD_NOTICE_SETTLED_ENDED
@@ -292,15 +296,24 @@ const kindOf = (
   return invoices?.confirm && isUnpaid ? DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM : kind
 }
 
+const invoicesFor = (
+  kind: DashboardNoticeKind,
+  { plan, extras, told, unpaid }: DashboardBillingInvoices,
+): (string | null)[] => {
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) return [plan, told]
+  if (DASHBOARD_NOTICE_PAID_KINDS.includes(kind)) return [plan]
+  if (DASHBOARD_NOTICE_UNPAID_KINDS.includes(kind)) return [unpaid]
+  return kind === DASHBOARD_NOTICE_KINDS.EXTRA_PAID ? [told, extras] : []
+}
+
 const invoiceIdOf = (
   kind: DashboardNoticeKind,
   invoices: DashboardBillingInvoices | undefined,
+  receipted: Set<string>,
 ): string | null => {
-  if (!invoices) return null
-  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) return invoices.plan ?? invoices.told
-  if (DASHBOARD_NOTICE_PAID_KINDS.includes(kind)) return invoices.plan
-  if (DASHBOARD_NOTICE_UNPAID_KINDS.includes(kind)) return invoices.unpaid
-  return kind === DASHBOARD_NOTICE_KINDS.EXTRA_PAID ? (invoices.told ?? invoices.extras) : null
+  const isReceipt = DASHBOARD_NOTICE_RECEIPT_KINDS.includes(kind)
+  const ids = invoices ? invoicesFor(kind, invoices) : []
+  return ids.find((id) => id !== null && !(isReceipt && receipted.has(id))) ?? null
 }
 
 const markOf = (plan: DashboardPlanRow, day: number): string =>
@@ -328,11 +341,37 @@ const justMoved = async (
   return rows.length > 0
 }
 
+const invoiceNamedBy = ({ values }: DashboardNoticeRow): string =>
+  values[DASHBOARD_NOTICE_KEYS.INVOICE_ID] ?? ''
+
+const receiptedIn = async (store: DashboardStore, workspaceId: string): Promise<Set<string>> => {
+  const rows = await store.rows(DASHBOARD_COLLECTIONS.NOTICES, {
+    workspaceId,
+    limit: Number.MAX_SAFE_INTEGER,
+    offset: 0,
+  })
+  const receipts = rows.filter(
+    ({ kind, to }) => to !== '' && DASHBOARD_NOTICE_RECEIPT_KINDS.includes(kind),
+  )
+  return new Set(receipts.map(invoiceNamedBy))
+}
+
+const receiptedBefore = async (
+  store: DashboardStore,
+  outcome: DashboardBillingOutcome,
+  opened: boolean,
+): Promise<Set<string>> => {
+  const kind = kindOf(outcome, opened)
+  const isReceipt = kind !== null && DASHBOARD_NOTICE_RECEIPT_KINDS.includes(kind)
+  return isReceipt ? receiptedIn(store, outcome.workspace.id) : new Set()
+}
+
 const billingNotices = async (
   store: DashboardStore,
   ports: DashboardPorts,
   outcome: DashboardBillingOutcome,
   opened: boolean,
+  receipted: Set<string>,
   now: number,
 ): Promise<void> => {
   const kind = kindOf(outcome, opened)
@@ -343,7 +382,7 @@ const billingNotices = async (
   const isRenewal = kind === DASHBOARD_NOTICE_KINDS.PLAN_RENEWED
   if (isRenewal && (await justMoved(store, workspace.id, now))) return
   const day = dayOf(now)
-  const invoiceId = invoiceIdOf(kind, change.invoices)
+  const invoiceId = invoiceIdOf(kind, change.invoices, receipted)
   const confirms = kind === DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM
   const turned = DASHBOARD_NOTICE_TURNED.includes(kind) ? (plan.toldAt ?? day) : day
   await workspaceTold(store, ports, workspace, {
@@ -354,7 +393,7 @@ const billingNotices = async (
       [DASHBOARD_NOTICE_SLOTS.PERIOD]:
         DASHBOARD_NOTICE_PERIODS[plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH],
       [DASHBOARD_NOTICE_SLOTS.DATE]: until === null ? '' : noticeDate(until),
-      [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome, now),
+      [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome, invoiceId, now),
       ...wordsOf(kind, outcome, ports.billing?.managed === true, now),
       ...(invoiceId ? { [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId } : {}),
       ...(opened
@@ -454,7 +493,8 @@ export const billingNoticed = async (
 ): Promise<void> => {
   const now = ports.now()
   try {
-    await retried(ports, () => billingNotices(store, ports, outcome, opened, now))
+    const receipted = await retried(ports, () => receiptedBefore(store, outcome, opened))
+    await retried(ports, () => billingNotices(store, ports, outcome, opened, receipted, now))
   } catch (error) {
     log.error('billing_notice_failed', { workspaceId: outcome.workspace.id, error })
   }
@@ -524,9 +564,6 @@ export const refundNoticed = async (
 
 const momentOf = ({ values }: DashboardNoticeRow): number =>
   Number(values[DASHBOARD_NOTICE_KEYS.AT])
-
-const invoiceNamedBy = ({ values }: DashboardNoticeRow): string =>
-  values[DASHBOARD_NOTICE_KEYS.INVOICE_ID] ?? ''
 
 const renewalTold: DashboardReminderTold = async (store, ports, reminder) => {
   const renewsAt = momentOf(reminder)
@@ -636,21 +673,11 @@ const cardTold: DashboardReminderTold = async (store, ports, reminder) => {
 const invoiceTold: DashboardReminderTold = async (store, ports, reminder) => {
   const { workspaceId } = reminder
   const invoiceId = invoiceNamedBy(reminder)
-  const [workspace, rows] = await Promise.all([
+  const [workspace, receipted] = await Promise.all([
     workspaceOf(store, workspaceId),
-    store.rows(DASHBOARD_COLLECTIONS.NOTICES, {
-      workspaceId,
-      limit: Number.MAX_SAFE_INTEGER,
-      offset: 0,
-    }),
+    receiptedIn(store, workspaceId),
   ])
-  const isTold = rows.some(
-    (row) =>
-      row.to !== '' &&
-      DASHBOARD_NOTICE_RECEIPT_KINDS.includes(row.kind) &&
-      invoiceNamedBy(row) === invoiceId,
-  )
-  if (!workspace || isTold) return false
+  if (!workspace || receipted.has(invoiceId)) return false
   return workspaceTold(store, ports, workspace, {
     kind: DASHBOARD_NOTICE_KINDS.INVOICE_PAID,
     mark: invoiceId,

@@ -531,10 +531,16 @@ export const fakeStripeLife = (
     if (subscription.schedule && !cardOnly) {
       throw refused('The subscription is managed by a schedule.')
     }
-    if (card) subscription.default_payment_method = card
-    if (form.discounts) subscription.discounts = discountsOf(form).map(discountIdOf)
-    cancelAsked(subscription, form)
-    if (form.items) itemsChanged(subscription, form)
+    const before = structuredClone(subscription)
+    try {
+      if (card) subscription.default_payment_method = card
+      if (form.discounts) subscription.discounts = discountsOf(form).map(discountIdOf)
+      cancelAsked(subscription, form)
+      if (form.items) itemsChanged(subscription, form)
+    } catch (cause) {
+      Object.assign(subscription, before)
+      throw cause
+    }
     subscription.metadata = { ...subscription.metadata, ...formWords(form.metadata) }
     tell(STRIPE_EVENTS.CUSTOMER_SUBSCRIPTION_UPDATED, subscription)
   }

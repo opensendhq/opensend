@@ -299,6 +299,7 @@ export const stripeChangeOf = (held: StripeHeld, toldAt: number): DashboardBilli
     next: cancelsAt === null ? stripeNextOf(subscription) : null,
     renewsAt: paidUntilOf(held, items.plan),
     billsAt: items.extra ? stripeTime(items.extra.current_period_end) : null,
+    ...(subscription.ended_at ? { endedAt: stripeTime(subscription.ended_at) } : {}),
     ...(order ? { order } : {}),
   }
 }

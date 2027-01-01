@@ -9447,7 +9447,9 @@ leaves, and whoever waited for it would wait for good.
     last day of the year (`STRIPE_CANCEL_PLANNED`), and Stripe's billing page does too
     (`https://docs.stripe.com/billing/subscriptions/billing-mode/compare`). Should it be cut in some other
     way, the reader puts the end back to that of the year before the plan is written (`paidYearKept`), so
-    that the letter names the right day, and the credit is taken off again (`cutCreditsGone`). When Stripe
+    that the letter names the right day, and the credit is taken off again (`cutCreditsGone`). It does so
+    for the subscription the event leaves the workspace with (`keptOf` chooses first), also when the event
+    was about another one, and with a move planned after the year, which is let go first. When Stripe
     turns that down, the log says so (`billing_year_cut`).
   - A planned move that has happened is let go, so that the next one can be made. So is one whose plan
     was cancelled on Stripe's page meanwhile, and the cancellation stays.
@@ -9533,7 +9535,9 @@ what went out.
   day a plan ends or a smaller one starts is known, the row keeps it (`until`) and the report is told
   as of a minute before it, so the last emails are on the last invoice at the price they were sent for.
   A plan cancelled or made smaller in its last minutes gives that day to the reports that are waiting
-  already (`planEndTold`). Stripe counts by whole minutes: the invoice of a renewal has what was told
+  already (`planEndTold`), and one that ends at once, as an unpaid plan does when its owner leaves it,
+  gives them the moment it ended (`endedAt`). Only a report told in the very minute of such an end is on
+  no invoice. Stripe counts by whole minutes: the invoice of a renewal has what was told
   before the minute in which the period ends, and the next one has the rest. After the end of a plan
   there is no next one, which is why the report names the minute before.
   The preview of a move counts what Stripe knows of, and says so in the dialog.
@@ -9772,7 +9776,7 @@ payment takes a day from one that was refused.
 | `dashboard-billing-late.test.ts` | A payment that takes a day, one that Stripe tries once, an invoice that was written off, a month with extra emails that nobody paid for, a paid year that was cut, two changes in the same moment, one price for extra emails beside a plan, and the price of a larger plan for somebody who had cancelled |
 | `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan, in a later month, beside a broadcast and while others are sent, moved several times or by several requests at once, a database that fails once in the middle, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
 | `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
-| `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, written off and given up on, with cards that are tried once or take a day, Stripe down for a while and its events late, twice and in any order. Both kinds of email are sent, some are refused, and scheduled ones are called off, in a later month and while others are being sent too. After each step the month has to have exactly the extra emails, at exactly the cost, that a count of the whole of it says, and the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. `LIVES=5000` plays more of them and `LIVES_FROM=1` starts with another seed. 96,000 were played on 2026-12-31, and 40,000 more on 2027-01-01, when the count of a month became exact |
+| `dashboard-billing-lives.test.ts` | Four hundred made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, paid back, written off and given up on, over years, with and without tax, with cards that are tried once, take a day, run out or belong to a bank that asks, Stripe down for a while and its events late, twice and in any order. Both kinds of email are sent, some are refused, and scheduled ones are called off, in a later month and while others are being sent too. After each step the month has to have exactly the extra emails, at exactly the cost, that a count of the whole of it says, and the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. The letters are sent along the way, the reminders on their day: each has to be true at the moment it goes out (its amounts, its days and what it says of the plan), none goes out twice, and at the end every paid invoice is named as paid in exactly one letter to the owner and every refund has one. `LIVES=5000` plays more of them and `LIVES_FROM=1` starts with another seed. 96,000 were played on 2026-12-31, 40,000 more on 2027-01-01, when the count of a month became exact, and 36,000 with their letters that day |
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |
@@ -9889,6 +9893,7 @@ What Stripe would write to a customer, and what we write in its place:
 | A renewal is coming up | `renewal_ahead` for a plan paid by the year, `bill_ahead` for an invoice with extra emails on it. Nothing goes out ahead of a month that costs what it always costs: `plan_renewed` follows it |
 | A plan was cancelled, or ended | `plan_cancelled`, `plan_ending`, `plan_ended` |
 | The end of a trial, an invoice that was made, a credit note | None. There are no trials, an invoice is charged when it is made, and a credit note only takes off an open invoice what nobody used |
+| A refund that fails, a dispute | None. A customer's bank can send a refund back within 30 days: it then says `failed` at Stripe, the money is on our balance again, and the team pays it back another way and writes to the customer (`https://docs.stripe.com/refunds`, read on 2027-01-01). Stripe deals with disputes itself (Managed Payments) |
 
 - **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twenty-eight
   `DashboardSystemLetter`s with slots, drawn by `systemLetterBody` like the sign-in code and the
@@ -9938,7 +9943,11 @@ What Stripe would write to a customer, and what we write in its place:
 - **One invoice, one letter.** An invoice that is paid queues a look five minutes later
   (`invoiceNoticed`, `DASHBOARD_NOTICE_SOON_MS`). When a letter about the plan has named that invoice by
   then, nothing more is sent, and otherwise `invoice_paid` goes out. It does not for an invoice over
-  nothing, or for one under Stripe's smallest charge, which moves to the next invoice whole.
+  nothing, or for one under Stripe's smallest charge, which moves to the next invoice whole. It holds the
+  other way round too: a letter about the plan does not name an invoice as paid when an earlier letter did
+  (`receiptedBefore`). So a plan that comes back names the invoice the event reports as paid, and not the
+  newest one of the plan when that was paid before, as it can be after a change in the hour in which a
+  renewal is still a draft.
 - **A refund** is told from `charge.refunded` (`refundNoticed`), with what was paid back this time and not
   in all, so two partial refunds are two letters. Stripe says with the event what had been paid back before.
   When it does not, the refunds of the charge are read, and the last one is told (`lastRefundOf`). The amount

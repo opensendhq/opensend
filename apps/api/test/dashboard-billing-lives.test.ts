@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
+import { moneyText } from '#api/constants/currency'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { dashboardPlanOffer } from '#api/constants/dashboard-plans'
+import { STRIPE_GIVEN_UP_S } from '#api/constants/stripe'
 import { reportExtraEmails } from '#api/lib/dashboard/extra-emails'
+import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import { countedBy, settleEmails, takeEmails, uncountEmail } from '#api/lib/dashboard/plan-usage'
 import { fakeStripePeriod } from '#api/testing/fake-stripe-ledger'
 import type {
@@ -20,7 +23,7 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
 const FIRST = Number(process.env.LIVES_FROM ?? 401)
-const LIVES = Number(process.env.LIVES ?? 250)
+const LIVES = Number(process.env.LIVES ?? 400)
 const PAID: DashboardPlanId[] = ['starter', 'pro', 'max']
 const PERIODS: DashboardBillingInterval[] = ['month', 'year']
 const OFTEN = new Set([
@@ -32,10 +35,39 @@ const OFTEN = new Set([
   'schedules an email',
   'calls an email off',
 ])
+const OWNER = 'ada@example.com'
+const RECEIPTS = [
+  'plan-started',
+  'plan-changed',
+  'plan-renewed',
+  'payment-recovered',
+  'extra-paid',
+  'invoice-paid',
+]
+const REFUSALS = ['payment-failed', 'payment-confirm', 'extra-unpaid']
+const TURNS = new Set([
+  'plan-started',
+  'plan-changed',
+  'plan-renewed',
+  'plan-planned',
+  'plan-cancelled',
+  'plan-kept',
+  'plan-ended',
+  'payment-failed',
+  'payment-recovered',
+])
+const EXPECTED = ['billing_paid_twice']
+const REPEATED = new Set(['access-ended', 'payment-refunded'])
+const FACT = /^([A-Z][a-z ]+): (.+?)(?: \(http.+\))?$/
+const SLOT = /\{\{?[a-z]+\}/i
+const PAY_BY = /If it is not paid by (\d+ [A-Z][a-z]+ \d{4})/
 const left = new Set<string>()
+const logged: string[] = []
 
 beforeEach(() => {
-  spyOn(console, 'error').mockImplementation(() => undefined)
+  spyOn(console, 'error').mockImplementation((...told: unknown[]) => {
+    logged.push(told.map((one) => (typeof one === 'string' ? one : JSON.stringify(one))).join(' '))
+  })
   spyOn(console, 'warn').mockImplementation((...told: unknown[]) => {
     const { invoiceId } = Object(told.at(-1)) as { invoiceId?: string }
     if (invoiceId && told.includes('billing_draft_left')) left.add(invoiceId)
@@ -56,6 +88,24 @@ const randomOf = (seed: number) => {
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32
   }
 }
+
+const dayText = (at: number): string =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(at)
+
+const factsOf = (text: string): Record<string, string> =>
+  Object.fromEntries(
+    text.split('\n').flatMap((line) => {
+      const [, label, value] = FACT.exec(line) ?? []
+      return label && value ? [[label, value]] : []
+    }),
+  )
+
+type Letter = { at: number; kind: string; to: string; subject: string; text: string; number?: string }
 
 const isExtra = ({ amount, metered }: FakeStripeLine) => amount > 0 && metered !== undefined
 const isPlan = ({ amount, metered }: FakeStripeLine) => amount > 0 && metered === undefined
@@ -96,6 +146,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   const faults: string[] = []
 
   left.clear()
+  logged.length = 0
   setSystemTime(NOW + Math.floor(random() * 25) * DAY)
   const world = await stripeWorld(seed % 20 === 0 ? 'd1' : 'memory', pick(['', 'automatic', 'managed']))
   const { store, stripe } = world
@@ -104,9 +155,15 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     at: Date.now(),
     set: { plan: { ...DASHBOARD_FREE_PLAN, renewsAt }, usage: {} },
   })
+  stripe.taxed = pick([0, 0, 19])
+  const letters: Letter[] = []
+  const refusals = new Set<string>()
+  let paidBack = 0
   let waiting: FakeStripeEvent[] = []
   let restore: (() => void) | null = null
   let wasDown = false
+  let downSince = 0
+  let quietSince = Date.now()
   let cards = 0
   const monthOf = (at: number): Month => ({ renewsAt: at, transactional: [], marketing: [], noted: 0, cost: 0 })
   let month = monthOf(renewsAt)
@@ -162,19 +219,109 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     }
   }
   const answersAgain = async () => {
+    if (restore) quietSince = Date.now()
     restore?.()
     restore = null
     await delivered(false)
   }
+  const invoiceNumbered = (number: string | undefined): FakeStripeInvoice | undefined =>
+    number === undefined ? undefined : stripe.invoices.find((invoice) => invoice.number === number)
+  const isTrue = async ({ kind, subject, text, number }: Letter) => {
+    const { plan } = await world.row()
+    const [subscription] = live()
+    const invoice = invoiceNumbered(number)
+    const facts = factsOf(text)
+    const ends = subscription?.cancel_at ? dayText(subscription.cancel_at * 1_000) : null
+    const not = (why: string) =>
+      wrong(`"${subject}" ${number ?? ''} is not so, ${why}, the row says ${JSON.stringify({ ...plan, limits: undefined })}`)
+    if (kind === 'payment-open' || REFUSALS.includes(kind)) {
+      if (invoice?.status !== 'open' && invoice?.status !== 'uncollectible') {
+        not(`the invoice is ${invoice?.status}`)
+        return
+      }
+      const isForPlan = invoice.lines.data.some(isPlan)
+      const again = isForPlan ? (invoice.next_payment_attempt ?? 0) * 1_000 : 0
+      const isTried = kind !== 'payment-confirm' && again > Date.now()
+      const wanted = isTried ? dayText(again) : undefined
+      const payBy = PAY_BY.exec(text)?.[1]
+      const last = dayText((invoice.created + STRIPE_GIVEN_UP_S) * 1_000 - DAY)
+      if (!plan.held && !plan.owes) not('nothing is owed')
+      if (facts['To pay'] !== moneyText(invoice.amount_due, 'usd')) not(`${invoice.amount_due} is due`)
+      if (facts['Tried again on'] !== wanted) not(`it is tried again on ${wanted}`)
+      if (payBy && payBy !== last) not(`the plan is kept until ${last}`)
+      const isEndNamed = Boolean(payBy) || text.includes('The plan can end any day now')
+      if (isForPlan && plan.held && !isEndNamed) not('no end is named')
+    }
+    if (RECEIPTS.includes(kind) && invoice) {
+      const total = moneyText(invoice.total - invoice.pre_payment_credit_notes_amount, 'usd')
+      if (invoice.status !== 'paid') not(`the invoice is ${invoice.status}`)
+      if (invoice.total >= 0 && facts.Total !== total) not(`the total is ${total}`)
+    }
+    if (kind === 'plan-cancelled' || kind === 'plan-ending') {
+      const day = ends ?? (plan.interval ? null : dayText(Date.now()))
+      if (!day || !text.includes(day)) not(`the plan ends on ${ends}`)
+    }
+    if (kind === 'plan-kept' && ends) not(`the plan ends on ${ends}`)
+    if (kind === 'plan-planned' && !plan.next) not('nothing is planned')
+    if (kind === 'plan-ended' && plan.interval) not('there is a plan')
+    if (kind === 'extra-paid' && plan.owes) not('extra emails are owed')
+    if (kind === 'renewal-ahead' && (plan.interval !== 'year' || ends)) not('no year renews')
+  }
+  const lettersSent = async () => {
+    for (let run = 0; run < 3; run += 1) await sendDueNotices(store, world.ports())
+    for (const { to, letter: kind = '', subject, text } of world.mails.splice(0)) {
+      const mail: Letter = { at: Date.now(), kind, to, subject, text, number: factsOf(text).Invoice }
+      const isSame = (other?: Letter) => other?.subject === subject && other.text === text
+      const isTurn = TURNS.has(kind)
+      const before = letters.findLast(
+        (other) => other.to === to && (isTurn ? TURNS.has(other.kind) : isSame(other)),
+      )
+      const isAgain = isSame(before) && (isTurn || mail.at - before!.at < 20 * HOUR)
+      if (isAgain && !REPEATED.has(kind)) wrong(`${to} gets "${subject}" ${mail.number ?? ''} twice`)
+      if (SLOT.test(subject + text)) wrong(`"${subject}" has an empty place: ${text}`)
+      letters.push(mail)
+      if (to !== OWNER) continue
+      say(`  a letter says: ${subject} ${mail.number ?? ''}`)
+      reached.add(`the letter ${kind}`)
+      const isCalm = lateness === 0 && waiting.length === 0 && !restore
+      if (isCalm && Date.now() - quietSince > DAY) await isTrue(mail)
+    }
+  }
+  const lettersDue = async (): Promise<number[]> => {
+    const { rows } = await store.list('notices', { workspaceId: WORKSPACE, limit: 5_000, offset: 0 })
+    return rows.flatMap(({ dueAt, outcome }) => (outcome === 'waiting' && dueAt ? [dueAt] : []))
+  }
   const until = async (end: number) => {
-    if (end - Date.now() > 2 * DAY) await answersAgain()
+    const isLong = end - Date.now() > 6 * HOUR || Date.now() - downSince > 8 * HOUR
+    if (restore && isLong) await answersAgain()
     while (Date.now() < end) {
-      const due = (await reports()).flatMap(({ dueAt }) => dueAt ?? [])
+      const due = [...(await reports()).flatMap(({ dueAt }) => dueAt ?? []), ...(await lettersDue())]
       const next = Math.min(...due, stripe.nextAt() ?? Infinity) + Math.floor(random() * MINUTE)
       setSystemTime(Math.min(end, Math.max(Date.now() + 1_000, next)))
       stripe.turns()
       await reportExtraEmails(store, world.ports())
       await delivered()
+      await lettersSent()
+    }
+  }
+  const lettersAddUp = () => {
+    const mine = letters.filter(({ to }) => to === OWNER)
+    const naming = (number: string | null, kinds: string[]) =>
+      mine.filter((mail) => mail.number === number && kinds.includes(mail.kind))
+    for (const { number, status, amount_paid: paid } of stripe.invoices) {
+      if (status !== 'paid' || paid <= 0) continue
+      const receipts = naming(number, RECEIPTS).map(({ kind }) => kind)
+      if (receipts.length !== 1) wrong(`${number} is paid, and the receipts are ${receipts.join() || 'none'}`)
+    }
+    const backs = mine.filter(({ kind }) => kind === 'payment-refunded').length
+    if (backs !== paidBack) wrong(`${paidBack} payments went back, and ${backs} letters say so`)
+    if (wasDown || lateness > 0) return
+    for (const id of refusals) {
+      const { number } = stripe.invoices.find((invoice) => invoice.id === id)!
+      if (naming(number, REFUSALS).length > 1) wrong(`${number} is refused more than once`)
+    }
+    for (const line of logged) {
+      if (!EXPECTED.some((name) => line.includes(name))) wrong(`the log says ${line}`)
     }
   }
 
@@ -188,6 +335,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (plan.next) reached.add('a move that is planned')
     if (plan.cancelsAt) reached.add('a cancellation')
     reached.add(`${plan.id} by the ${plan.interval}`)
+    for (const { id } of refused()) refusals.add(id)
     if (second) wrong(`two plans are paid for ${said}`)
     const isPaying = stripe.invoices.some(
       (invoice) => ownerOf(invoice) === subscription?.id && stripe.inProcess(invoice.id),
@@ -315,7 +463,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       if (!page || chance(0.2)) return
       const other = { ...page, id: `${page.id}_2`, url: `${page.url}_2` }
       const pages = chance(0.1) ? [page, other] : [page]
-      stripe.declines = false
+      Object.assign(stripe, { declines: false, asks: false })
       stripe.sessions.push(other)
       for (const { url } of pages) stripe.pays(url!)
     },
@@ -334,6 +482,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     'schedules an email': () => sent(true),
     'calls an email off': calledOff,
     waits: () => until(Date.now() + pick([3 * MINUTE, 40 * MINUTE, 5 * HOUR, 2 * DAY, 20 * DAY])),
+    'waits for a long time': () => until(Date.now() + pick([100, 200, 380]) * DAY),
     'comes to the next invoice': async () => {
       const next = stripe.nextAt()
       if (next === null || next - Date.now() > 60 * DAY) return
@@ -343,15 +492,16 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     'has a card that is refused': async () => void (stripe.declines = true),
     'has a card that is tried once': async () => void (stripe.givesUp = !stripe.givesUp),
     'has a card that takes a day': async () => void (stripe.processes = !stripe.processes),
+    'has a bank that asks': async () => void (stripe.asks = !stripe.asks),
     'takes a new card': async () => {
       const { customerId } = await world.row()
-      stripe.declines = false
+      Object.assign(stripe, { declines: false, asks: false })
       cards += 1
       if (customerId) stripe.cards(customerId, `pm_${cards}`)
     },
     'pays an open invoice': async () => {
       const [invoice] = refused()
-      stripe.declines = false
+      Object.assign(stripe, { declines: false, asks: false })
       if (invoice) stripe.settles(invoice.id)
     },
     'is given up on': async () => {
@@ -373,8 +523,21 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       const [subscription] = live()
       if (subscription?.cancel_at) stripe.keeps(subscription.id)
     },
+    'is paid back': async () => {
+      const charge = pick(stripe.charges.filter((held) => held.amount > held.amount_refunded))
+      if (!charge) return
+      const rest = charge.amount - charge.amount_refunded
+      stripe.refunds(charge.id, pick([rest, Math.ceil(rest / 3)]), chance(0.7))
+      paidBack += 1
+    },
+    'has a card that runs out': async () => {
+      const card = live()[0]?.default_payment_method
+      const last = new Date(Date.now() + pick([10, 40, 100, 400]) * DAY)
+      if (card) stripe.expires(card, last.getUTCMonth() + 1, last.getUTCFullYear())
+    },
     'hears nothing from Stripe': async () => {
       wasDown = true
+      if (!restore) downSince = Date.now()
       restore ??= world.fails(pick([/meter_events/, /subscription/, /invoices/, /customers/, /POST/]))
     },
     'hears from Stripe again': answersAgain,
@@ -387,6 +550,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     say(step)
     await steps[step]!()
     await delivered()
+    await lettersSent()
     await inStep(step)
     await addsUp()
   }
@@ -397,6 +561,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   await steps['takes a new card']!()
   for (const { id } of refused()) stripe.settles(id)
   await delivered(false)
+  await lettersSent()
   await until(Date.now() + 40 * DAY)
   await delivered(false)
   await inStep('everything is paid')
@@ -415,6 +580,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (count < 0) continue
     const ofIts = ({ metered }: FakeStripeLine) => metered && metered.from <= use!.at && use!.at < metered.to
     if (stripe.invoices.some(({ lines }) => lines.data.some((line) => ofIts(line) && line.quantity === 0))) continue
+    if (stripe.subscriptions.some(({ ended_at: ended }) => ended === use!.at)) continue
     const billed = stripe.invoices.filter(
       ({ id: invoiceId, lines, status }) =>
         (status === 'paid' || status === 'uncollectible' || left.has(invoiceId)) && lines.data.some(ofIts),
@@ -429,11 +595,13 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (left.has(id) && !wasNeverPaid(invoice)) wrong(`${id} was left after a month that was paid`)
     if (status === 'void' && lines.data.some(isExtra)) wrong(`${id} billed extra emails and was voided`)
   }
+  await until(Date.now() + 2 * DAY)
+  lettersAddUp()
   networkBack()
   return faults.length > 0 ? [`life ${seed}`, ...faults, 'as it went:', ...story] : []
 }
 
-test('a plan and its extra emails add up, whatever happens to a workspace and in whatever order', async () => {
+test('a plan, its extra emails and its letters add up, whatever happens to a workspace and in whatever order', async () => {
   const faults: string[] = []
   const reached = new Set<string>()
   for (let seed = FIRST; seed < FIRST + LIVES; seed += 1) faults.push(...(await lifeOf(seed, reached)))
@@ -460,6 +628,27 @@ test('a plan and its extra emails add up, whatever happens to a workspace and in
     'pro by the year',
     'starter by the month',
     'starter by the year',
+    'the letter bill-ahead',
+    'the letter card-expiring',
+    'the letter extra-paid',
+    'the letter extra-unpaid',
+    'the letter invoice-paid',
+    'the letter payment-confirm',
+    'the letter payment-failed',
+    'the letter payment-open',
+    'the letter payment-recovered',
+    'the letter payment-refunded',
+    'the letter plan-cancelled',
+    'the letter plan-changed',
+    'the letter plan-ended',
+    'the letter plan-ending',
+    'the letter plan-kept',
+    'the letter plan-planned',
+    'the letter plan-renewed',
+    'the letter plan-started',
+    'the letter renewal-ahead',
+    'the letter usage-near',
+    'the letter usage-reached',
     'transactional emails past the number',
     'two plans for a moment',
   ])

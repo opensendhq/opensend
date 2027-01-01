@@ -222,6 +222,28 @@ describe.each(Object.keys(STORES))('paying for one plan and no other, on the %s 
     expect(world.charged()).toEqual([pro.priceCents, pro.priceCents, 600])
   })
 
+  test('a year cancelled on the page of the payment service while a second one is being ended ends with the year', async () => {
+    const world = await worldOf(kind)
+    const url = await world.page('pro', 'year')
+    const twin = world.twinOf(url)
+    const first = world.stripe.pays(url)
+    const second = world.stripe.pays(twin)
+    for (const event of world.stripe.told()) expect((await world.post(event)).status).toBe(200)
+    expect([first.status, second.status]).toEqual(['active', 'canceled'])
+    world.stripe.cuts(first.id)
+    await world.deliver()
+    const ends = new Date(endOf(first)).toISOString()
+    expect(ends).toBe(new Date(Date.UTC(2027, 10, 9, 10, 1)).toISOString())
+    expect(await world.plan()).toMatchObject({ id: 'pro', endsAt: ends })
+    for (let run = 0; run < 3; run += 1) await sendDueNotices(world.store, world.ports())
+    const told = world.mails.map(({ to, subject }) => `${to}: ${subject}`)
+    expect(told.filter((line) => line.includes(' ends on ')).toSorted()).toEqual([
+      'ada@example.com: The Pro plan of Acme Mail ends on 9 November 2027',
+      'billing@example.com: The Pro plan of Acme Mail ends on 9 November 2027',
+    ])
+    expect(told.filter((line) => line.endsWith(' renewed'))).toEqual([])
+  })
+
   test('a second plan is ended once, however many events tell of it at the same moment', async () => {
     const world = await worldOf(kind)
     const url = await world.page('pro')
@@ -721,6 +743,26 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
     await world.deliver()
     expect(await world.plan()).toMatchObject({ id: 'pro', owes: false, stopsAtLimit: false })
     expect(later.status).toBe('active')
+  })
+
+  test('has the extra emails sent minutes before its owner left it, when the plan was on hold and ended at once', async () => {
+    const world = await worldOf(kind)
+    const subscription = await world.buys('starter')
+    await world.jump(endOf(subscription))
+    await world.later(56 * MINUTE)
+    expect(await world.sends(starter.limits.transactional! + 10_000)).toBe(true)
+    world.stripe.declines = true
+    await world.later(4 * MINUTE)
+    expect((await world.plan()).onHold).toBeTruthy()
+    expect(world.stripe.uses).toEqual([])
+    world.stripe.declines = false
+    expect((await world.moves('free')).body).toMatchObject({ starts: 'now' })
+    expect(subscription.status).toBe('canceled')
+    await world.later(10 * MINUTE)
+    expect(world.stripe.uses.map(({ value }) => value)).toEqual([10_000])
+    await world.later(HOUR)
+    expect(world.bills().at(-1)).toEqual(['paid', 1_000, 1_000])
+    expect(await world.plan()).toMatchObject({ id: 'free', owes: false })
   })
 
   test('and the end of a plan nobody paid for are told in one letter', async () => {

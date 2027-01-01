@@ -760,6 +760,7 @@ export interface DashboardBillingChange {
   interval: DashboardBillingInterval
   active: boolean
   ended?: boolean
+  endedAt?: number
   overdue?: boolean
   owes?: boolean
   cancelsAt?: number | null
