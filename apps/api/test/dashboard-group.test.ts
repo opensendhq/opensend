@@ -410,6 +410,23 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect(closed.status).toBe(401)
   })
 
+  test('an error over tRPC shows no stack, whatever went wrong', async () => {
+    const { call } = appWith()
+    const cases = [
+      [CLOSED, 'domains.list', {}, 401],
+      [DEMO, 'domains.list', { limit: 'many' }, 400],
+      [DEMO, 'domains.get', { id: 'dom_nobody' }, 404],
+      [DEMO, 'domains.nothing', {}, 404],
+    ] as const
+    for (const [env, name, input, status] of cases) {
+      const query = encodeURIComponent(JSON.stringify({ json: input }))
+      const answer = await call(env, 'GET', `${API_PATHS.DASHBOARD_TRPC}/${name}?input=${query}`)
+      expect([name, answer.status]).toEqual([name, status])
+      expect(Object.keys(answer.body.error.json.data)).toContain('code')
+      expect(Object.keys(answer.body.error.json.data)).not.toContain('stack')
+    }
+  })
+
   test('queues an email from a verified domain and counts it', async () => {
     const { call } = appWith()
     const refused = await call(DEMO, 'POST', API_PATHS.DASHBOARD_EMAILS, {

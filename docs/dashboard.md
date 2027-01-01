@@ -1867,7 +1867,10 @@ Errors are one shape. Code throws a `DashboardError` through `unauthorized()`, `
 can branch on (`domain_taken`, `member_limit`), an English sentence for REST and a message key for
 the app, all in `constants/dashboard-refusals.ts`. REST answers
 `{ error: { type, code, message, requestId } }`, tRPC carries the message key, and an MCP tool
-answers with `isError`.
+answers with `isError`. None of them shows a stack trace. The library of tRPC adds one wherever
+`NODE_ENV` is not `production`, as on the Worker and on a server installed without Docker, where it
+named the files of that server to anybody, so it is told that it never runs in development (`isDev`,
+`trpc/dashboard/trpc.ts`, since 2027-01-01).
 
 ### Requests of API keys
 

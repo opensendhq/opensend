@@ -12,6 +12,7 @@ import type { z, ZodTypeAny } from 'zod'
 
 const t = initTRPC.context<DashboardTrpcContext>().create({
   transformer: trpcTransformer,
+  isDev: false,
   errorFormatter: ({ shape, error }) => {
     if (!isUiErrorCause(error.cause)) return shape
     return {
