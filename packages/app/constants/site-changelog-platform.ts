@@ -204,6 +204,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.extraPriceLead'](),
+        line: () => m['site.changelog.notes.extraPriceLine'](),
+        to: APP_PATHS.PRICING,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.checkoutLookLead'](),
         line: () => m['site.changelog.notes.checkoutLookLine'](),
         to: APP_PATHS.PRICING,

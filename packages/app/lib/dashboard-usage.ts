@@ -32,6 +32,8 @@ import type {
   DashboardApiWorkspace,
 } from '@/types/types/dashboard-api'
 import {
+  DASHBOARD_PLAN_ORDER,
+  DASHBOARD_PLANS,
   DASHBOARD_SELF_HOSTED_PLAN_ID,
   DASHBOARD_SENDING_LIMITS,
   dashboardExtraCents,
@@ -164,12 +166,15 @@ const extraCentsOn = (offer: DashboardPlanOffer, { usage }: DashboardApiWorkspac
 const cheaperPlanOf = (workspace: DashboardApiWorkspace): DashboardPlanOffer | null => {
   const { plan, extra } = workspace
   const now = dashboardPlanOffer(plan.id)
-  const above = dashboardPlanAbove(plan.id, DASHBOARD_LIMIT_IDS.TRANSACTIONAL)
-  if (!now || !above) return null
+  if (!now) return null
   const interval = plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH
+  const costOn = (offer: DashboardPlanOffer): number =>
+    dashboardPlanMonthlyCents(offer, interval) + extraCentsOn(offer, workspace)
+  const [cheapest] = DASHBOARD_PLAN_ORDER.slice(DASHBOARD_PLAN_ORDER.indexOf(now.id) + 1)
+    .map((id) => DASHBOARD_PLANS[id])
+    .toSorted((first, second) => costOn(first) - costOn(second))
   const costs = dashboardPlanMonthlyCents(now, interval) + extra.cents
-  const would = dashboardPlanMonthlyCents(above, interval) + extraCentsOn(above, workspace)
-  return would < costs ? above : null
+  return cheapest && costOn(cheapest) < costs ? cheapest : null
 }
 
 const extraNoticeOf = (workspace: DashboardApiWorkspace): string | null => {

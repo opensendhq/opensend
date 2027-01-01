@@ -88,7 +88,7 @@ describe('the dialog that changes a plan', () => {
           'You stay on Pro until 9 December 2026. Nothing is charged today.',
           'The count of the month goes on when the plan changes. Past 20,000 emails of a kind, each one after that is extra.',
         ],
-        amounts: ['Starts: 9 December 2026', 'Price before tax: $20.00 a month', 'Past the limits: $1.00 for every 1,000 emails'],
+        amounts: ['Starts: 9 December 2026', 'Price before tax: $20.00 a month', 'Past the limits: $0.50 for every 1,000 emails'],
         buttons: ['Cancel', 'Switch on 9 December 2026'],
         toast: 'Change planned. It starts on 9 December 2026. You can call it off until then.',
       },
@@ -362,6 +362,21 @@ describe('what the screens say about extra emails', () => {
       'You have used all the transactional emails in this plan. Sending goes on, at $0.60 for every 1,000 emails, and the count starts again on 1 December 2026.',
       '50,000 emails past the limits this month: $30.00 so far, at $0.60 for every 1,000 emails.',
       '300,000 emails past the limits this month: $180.00 so far, at $0.60 for every 1,000 emails. At this volume Max costs less.',
+    ])
+  })
+
+  test('the plan it names is the cheapest one above, also where the next one would cost more', async () => {
+    const { starter } = DASHBOARD_PLANS
+    const world = await paying('starter')
+    const seen: any[] = []
+    for (const transactional of [150_000, 500_000]) {
+      const extra = transactional - starter.limits.transactional!
+      await world.used({ transactional, extra, extraCost: extra * starter.extraEmailCents! })
+      seen.push(await world.workspace())
+    }
+    expect(noticeOf(seen)).toEqual([
+      '130,000 emails past the limits this month: $65.00 so far, at $0.50 for every 1,000 emails.',
+      '480,000 emails past the limits this month: $240.00 so far, at $0.50 for every 1,000 emails. At this volume Max costs less.',
     ])
   })
 

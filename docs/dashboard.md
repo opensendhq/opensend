@@ -622,7 +622,7 @@ which the owner asked for on 2026-12-06: lower on the page, simpler, and with ea
 provider's logo. It is one table, `ResponsiveTable`, with our row first and one row for each of
 `HOMEPAGE_COMPARE_TABLE` (Resend, send.io, SendGrid, Mailgun, Postmark), in two columns: 10,000
 emails a month, and 50,000 emails a month to 15,000 contacts (`HOMEPAGE_COMPARE_CONTACTS`). With
-the plans of 2026-12-22 ours are $20 and $60, so in both columns some of the five cost less, and
+the plans of 2027-01-01 ours are $20 and $35, so in both columns some of the five cost less, and
 the table shows it. A provider that keeps no contact
 lists shows its price for the emails with "no contact lists". The links to the five pricing
 pages sit under it, with SendGrid's page for contacts after them. Every row shows its provider's logo, through `LanguageMark`. Resend's
@@ -9531,9 +9531,10 @@ model). The file also holds the helpers every surface uses, so no page works any
 
 - `dashboardPlanCostCents(plan, interval, emails, marketing)` is what a month costs, extra emails
   included, and `dashboardPlanFor` the plan that costs least for a volume. That is not always the
-  smallest plan that holds it: 35,000 emails cost $35 on Starter and $60 on Pro. And it can be another
-  one by the year than by the month: 50,000 emails cost least on Starter by the month ($50) and on Pro by
-  the year ($40). So a sentence that names both prices names the plan of each.
+  smallest plan that holds it: 35,000 emails cost $27.50 on Starter and $60 on Pro. And it can be another
+  one by the year than by the month: 200,000 emails cost least on Starter by the month ($110) and on Pro
+  by the year ($100). So a sentence that names both prices names the plan of each. When two plans cost
+  the same, as Starter and Pro do at 100,000 emails by the month, it is the larger one.
 - `dashboardPlanSends` says whether a plan sends that many at all, and `dashboardPlanAbove(planId,
   limitId)` is the next plan with more of one thing.
 - `dashboardPlanPriceCents` and `dashboardPlanMonthlyCents` say a price for its period and for a month.
@@ -9558,28 +9559,31 @@ nowhere on our side, since Stripe's page shows it before anybody pays. So:
   invoice.
 - `test/dashboard-plans.test.ts` fails when the sum of a year is back on one of those lists.
 
-The owner set the numbers on 2026-12-22, asked for the price of extra emails on 2026-12-30 and set the
-prices by the year on 2027-01-01:
+The owner set the numbers on 2026-12-22, asked for the price of extra emails on 2026-12-30, and set the
+prices by the year and what extra emails cost on Starter on 2027-01-01:
 
 | Plan | Price a month | A month, paid by the year | Emails of each kind a month | Every 1,000 more | Contacts | Domains | People |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Free | $0 | $0 | 100 | sending stops | 500 | 1 | 1 |
-| Starter | $20 | $15 | 20,000 | $1.00 | 50,000 | no limit | no limit |
+| Starter | $20 | $15 | 20,000 | $0.50 | 50,000 | no limit | no limit |
 | Pro | $60 | $40 | 100,000 | $0.60 | 200,000 | no limit | no limit |
 | Max | $200 | $120 | 500,000 | $0.40 | no limit | no limit | no limit |
 
 - **A year has a price of its own on each plan**: $180, $480 and $1,440 at once, which is 25, 33 and 40
   percent less than twelve months. Until 2027-01-01 a year cost ten months on every plan, the owner's rule
   of 2026-12-06, and the pages said "2 months free". They give a percentage since, because the number of
-  months would be another one on each plan. The prices by the month, the limits and the price of extra
-  emails stayed as they were.
+  months would be another one on each plan. The prices by the month and the limits stayed as they were.
 - **Only Free stops at its limit**, and a plan paid by the year while an invoice for its extra emails is
   open (Extra emails, below). A paid plan goes on, and each email past the number is charged,
   one by one (`extraEmailCents`, in cents for every 1,000). `null` in its place means that sending
   stops there, and the code still takes a paid plan like that: it stops, and is sold without extra
   emails. $0.60 and $0.40 are what Pro and Max charged until 2026-12-22, and each is the price of the
-  plan by the month divided by its emails. Starter had no such price. Its $1.00 was worked out in the
-  same way on 2026-12-30 and is not the owner's own number.
+  plan by the month divided by its emails. Starter's $0.50 is the owner's number of 2027-01-01. Until then
+  it was $1.00, worked out like the other two on 2026-12-30. So an extra email costs less on Starter than
+  on Pro. For one kind of email by the month, Starter is then the cheapest past 100,000 as well, until Max
+  is from 380,000 on. By the year Pro is the cheapest from 70,000 to 233,000.
+  The Usage tab names the cheapest plan above, and not the next one, once it would cost less at the volume
+  of the month (`lib/dashboard-usage.ts`).
 - **Nobody switches a paid plan's extra emails on, and there is no ceiling on them.** They are part of
   the plan. Both were built that way without the owner's word, and the terms, the pricing page, the
   checkout page and the letters say what is charged. A ceiling a workspace sets for itself does not
@@ -10044,7 +10048,7 @@ keeps paying the old one until they change plan, and has the limits of the plan,
 Our own words know only today's price: the Billing tab, the cost of the extra emails so far and the
 letter before a yearly renewal would tell such a customer the new one. So look at Stripe first whether
 anybody is subscribed, and if so move them to the new price there, or teach those places the price they
-pay. When the prices by the year changed on 2027-01-01, nobody was.
+pay. When the prices by the year and the extra emails of Starter changed on 2027-01-01, nobody was.
 A new price is made right before the push that carries it, because in between a customer reads one
 price and pays the other.
 

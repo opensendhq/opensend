@@ -205,7 +205,7 @@ const world = (
 }
 
 describe('what a plan costs', () => {
-  test('the plans are the ones the owner set on 2026-12-22, a year as of 2027-01-01, and an extra email costs what one in the plan does', () => {
+  test('the plans are the ones the owner set on 2026-12-22, with the prices of a year and of the extra emails on Starter as of 2027-01-01', () => {
     const shown = DASHBOARD_PLAN_ORDER.map((id) => {
       const { name, priceCents, yearlyPriceCents, limits, aiPerDay, aiStepsPerDay } = DASHBOARD_PLANS[id]
       const held = ['transactional', 'contacts', 'domains', 'members'].map((limit) => (limit in limits ? limits[limit] : 'no limit'))
@@ -218,8 +218,8 @@ describe('what a plan costs', () => {
       ['Max', 20_000, 144_000, 500_000, 'no limit', 'no limit', 'no limit', 200, 500],
     ])
     expect([STARTER, PRO, MAX].map((plan) => dashboardPlanMonthlyCents(plan, 'year'))).toEqual([1_500, 4_000, 12_000])
-    expect(DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id].extraEmailCents)).toEqual([null, 100, 60, 40])
-    for (const plan of [STARTER, PRO, MAX]) {
+    expect(DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id].extraEmailCents)).toEqual([null, 50, 60, 40])
+    for (const plan of [PRO, MAX]) {
       expect(plan.extraEmailCents).toBe((plan.priceCents / plan.limits.transactional!) * DASHBOARD_EXTRA_EMAILS_UNIT)
     }
     for (const id of DASHBOARD_PLAN_ORDER) {
@@ -249,21 +249,22 @@ describe('what a plan costs', () => {
     }
   })
 
-  test('the plan that fits is the one that costs least for the volume, with its extra emails', () => {
+  test('the plan that fits is the one that costs least for the volume, with its extra emails, and of two at one price the larger', () => {
     expect(dashboardPlanFor(dashboardPlanEmails(FREE))?.id).toBe('free')
     expect(dashboardPlanFor(dashboardPlanEmails(FREE) + 1)?.id).toBe('starter')
     expect(dashboardPlanFor(dashboardPlanEmails(STARTER))?.id).toBe('starter')
-    const steps: [DashboardPlanOffer, DashboardPlanOffer][] = [[STARTER, PRO], [PRO, MAX]]
-    const intervals: DashboardBillingInterval[] = ['month', 'year']
-    for (const [plan, above] of steps) {
-      expect(dashboardPlanFor(dashboardPlanEmails(plan) + 1)?.id).toBe(plan.id)
-      for (const interval of intervals) {
-        const apart = dashboardPlanMonthlyCents(above, interval) - dashboardPlanMonthlyCents(plan, interval)
-        const even = dashboardPlanEmails(plan) + Math.round((apart / plan.extraEmailCents!) * 1_000)
-        expect(dashboardPlanFor(even - 1_000, interval)?.id).toBe(plan.id)
-        expect(dashboardPlanFor(even + 1_000, interval)?.id).toBe(above.id)
-      }
+    const steps: [DashboardBillingInterval, number, DashboardPlanOffer, DashboardPlanOffer][] = [
+      ['month', 380_000, STARTER, MAX],
+      ['year', 70_000, STARTER, PRO],
+      ['year', 233_333, PRO, MAX],
+    ]
+    for (const [interval, even, plan, above] of steps) {
+      expect(dashboardPlanFor(even - 1_000, interval)?.id).toBe(plan.id)
+      expect(dashboardPlanFor(even + 1_000, interval)?.id).toBe(above.id)
     }
+    const same = dashboardPlanEmails(PRO)
+    expect([STARTER, PRO].map((plan) => dashboardPlanCostCents(plan, 'month', same))).toEqual([6_000, 6_000])
+    expect([same - 1_000, same, same + 1_000].map((emails) => dashboardPlanFor(emails)?.id)).toEqual(['starter', 'pro', 'starter'])
     expect(dashboardPlanFor(100 * dashboardPlanEmails(MAX))?.id).toBe('max')
     expect(dashboardPlanSends(FREE, dashboardPlanEmails(FREE))).toBe(true)
     expect(dashboardPlanSends(FREE, dashboardPlanEmails(FREE) + 1)).toBe(false)
@@ -276,8 +277,9 @@ describe('what a plan costs', () => {
     expect(dashboardPlanCostCents(PRO, 'year', dashboardPlanEmails(PRO) + 50_000)).toBe(4_000 + 3_000)
     expect(dashboardPlanCostCents(MAX, 'month', dashboardPlanEmails(MAX) + 250_000)).toBe(20_000 + 10_000)
     expect(dashboardPlanCostCents(PRO, 'month', 150_000, 250_000)).toBe(6_000 + 3_000 + 9_000)
-    expect(dashboardPlanFor(50_000)?.id).toBe('starter')
-    expect(dashboardPlanFor(50_000, 'month', 50_000)?.id).toBe('pro')
+    expect(dashboardPlanCostCents(STARTER, 'month', 50_000)).toBe(2_000 + 1_500)
+    expect(dashboardPlanFor(70_000)?.id).toBe('starter')
+    expect(dashboardPlanFor(70_000, 'month', 70_000)?.id).toBe('pro')
     expect(dashboardPlanSends(FREE, 100, 101)).toBe(false)
   })
 
@@ -345,7 +347,7 @@ describe('the pricing page', () => {
     expect(rows.at(-1)).toEqual([
       'Past the email limit',
       'Sending stops',
-      '$1.00 per extra 1,000 emails',
+      '$0.50 per extra 1,000 emails',
       '$0.60 per extra 1,000 emails',
       '$0.40 per extra 1,000 emails',
     ])
@@ -426,7 +428,7 @@ describe('the pricing page', () => {
     expect(estimates).toEqual([
       'Stops at 100 emails a month.',
       'Covers 20,000 emails a month.',
-      '35,000 emails cost about $35 a month: 15,000 are extra.',
+      '35,000 emails cost about $27.50 a month: 15,000 are extra.',
       '200,000 emails cost about $120 a month: 100,000 are extra.',
       '200,000 emails cost about $100 a month: 100,000 are extra.',
       '1,000,000 emails cost about $400 a month: 500,000 are extra.',
@@ -434,16 +436,16 @@ describe('the pricing page', () => {
     const fits = appWords<string>(PRICING, 'homepageFitLine', [
       ['month', 100],
       ['month', 50_000],
-      ['month', 75_000],
+      ['month', 100_000],
       ['month', 300_000],
       ['year', 300_000],
       ['month', 1_000_000],
     ])
     expect(fits).toEqual([
       'Free fits. $0 a month.',
-      'Starter fits. $50 a month.',
+      'Starter fits. $35 a month.',
       'Pro fits. $60 a month.',
-      'Pro fits. $180 a month.',
+      'Starter fits. $160 a month.',
       'Max fits. $120 a month, paid yearly.',
       'Max fits. $400 a month.',
     ])
@@ -460,11 +462,11 @@ describe('the pricing page', () => {
     }
     const [rows] = appWords<any[]>('lib/homepage-compare.ts', 'homepageComparedAt', [[rival, [50_000, 200_000]]])
     expect(rows!.map(({ emails, oursCents, theirsCents }) => [emails, oursCents, theirsCents])).toEqual([
-      [50_000, 5_000, 3_500],
-      [200_000, 12_000, 12_500],
+      [50_000, 3_500, 3_500],
+      [200_000, 11_000, 12_500],
     ])
     expect(rows!.map(({ contacts, oursBillCents, billCents }) => [contacts, oursBillCents, billCents])).toEqual([
-      [12_500, 6_000, 28_500],
+      [12_500, 5_000, 28_500],
       [50_000, 18_000, 37_500],
     ])
   })

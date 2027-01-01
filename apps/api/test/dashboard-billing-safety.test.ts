@@ -37,6 +37,7 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
 const { starter, pro, max } = DASHBOARD_PLANS
+const extraOf = (thousands: number): number => starter.extraEmailCents! * thousands
 
 const logs = { error: [] as unknown[][], warn: [] as unknown[][] }
 
@@ -536,7 +537,7 @@ describe.each(Object.keys(STORES))('closing a workspace that knows the payment s
     await world.passes(ends + HOUR)
     expect(world.bills()).toEqual([
       ['paid', starter.priceCents, starter.priceCents],
-      ['paid', 6_000, 6_000],
+      ['paid', extraOf(60), extraOf(60)],
     ])
   })
 
@@ -573,7 +574,7 @@ describe.each(Object.keys(STORES))('closing a workspace that knows the payment s
     await world.closes()
     expect(world.stripe.customers[0]!.deleted).toBeFalsy()
     await world.passes(ends + HOUR)
-    expect(world.bills().at(-1)).toEqual(['paid', 1_000, 1_000])
+    expect(world.bills().at(-1)).toEqual(['paid', extraOf(10), extraOf(10)])
   })
 
   test('is refused while the last extra emails cannot be told, and nothing is removed', async () => {
@@ -675,7 +676,7 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
     const last = world.stripe.invoices.at(-1)!
     expect([subscription.status, last.status, last.auto_advance]).toEqual(['canceled', 'draft', true])
     await world.later(HOUR)
-    expect(world.bills().at(-1)).toEqual(['paid', 5_000, 5_000])
+    expect(world.bills().at(-1)).toEqual(['paid', extraOf(50), extraOf(50)])
     expect(await world.plan()).toMatchObject({ id: 'free', owes: false })
     expect((await world.letters()).map(([subject]) => subject)).not.toContain('The extra emails of Acme Mail are not paid')
   })
@@ -698,7 +699,7 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
 
     world.stripe.cards(subscription.customer, 'pm_new')
     await world.deliver()
-    expect(world.bills().at(-1)).toEqual(['paid', 5_000, 5_000])
+    expect(world.bills().at(-1)).toEqual(['paid', extraOf(50), extraOf(50)])
     expect(await world.plan()).toMatchObject({ id: 'free', owes: false })
     const paid = await world.letters()
     expect(new Set(paid.map(([subject]) => subject))).toEqual(new Set([`The extra emails of ${name} are settled`]))
@@ -761,7 +762,7 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
     await world.later(10 * MINUTE)
     expect(world.stripe.uses.map(({ value }) => value)).toEqual([10_000])
     await world.later(HOUR)
-    expect(world.bills().at(-1)).toEqual(['paid', 1_000, 1_000])
+    expect(world.bills().at(-1)).toEqual(['paid', extraOf(10), extraOf(10)])
     expect(await world.plan()).toMatchObject({ id: 'free', owes: false })
   })
 
@@ -784,7 +785,7 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
       new Set([`The Starter plan of ${name} has ended`, `You no longer have access to ${name}`]),
     )
     expect(told[0]![1]).toContain('The payment for its last extra emails could not be taken. They stay due, and another plan can be bought once they are paid.')
-    expect(world.bills()[1]).toEqual(['open', starter.priceCents + 5_000, 5_000])
+    expect(world.bills()[1]).toEqual(['open', starter.priceCents + extraOf(50), extraOf(50)])
   })
 
   test('with the next month of the plan on it is left to the team, when somebody cancels at the payment service', async () => {
@@ -815,7 +816,7 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
     expect(await world.plan()).toMatchObject({ id: 'free', onHold: null, owes: true })
     expect(world.bills()).toEqual([
       ['paid', starter.priceCents, starter.priceCents],
-      ['open', starter.priceCents + 5_000, 5_000],
+      ['open', starter.priceCents + extraOf(50), extraOf(50)],
       ['paid', 0, 0],
     ])
     const listed = async () =>
@@ -823,15 +824,15 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
         invoice.paid,
         invoice.amountCents,
       ])
-    expect(await listed()).toEqual([[false, 5_000], [true, starter.priceCents]])
+    expect(await listed()).toEqual([[false, extraOf(50)], [true, starter.priceCents]])
     expect(world.code(await world.checkout('pro'))).toEqual([409, 'plan_overdue'])
     expect(world.open()).toEqual([])
     world.stripe.settles(world.stripe.invoices.find(({ status }) => status === 'open')!.id)
     await world.deliver()
     expect(await world.plan()).toMatchObject({ owes: false })
-    expect(await listed()).toEqual([[true, 5_000], [true, starter.priceCents]])
+    expect(await listed()).toEqual([[true, extraOf(50)], [true, starter.priceCents]])
     expect((await world.checkout('pro')).status).toBe(200)
-    expect(world.charged()).toEqual([starter.priceCents, 5_000])
+    expect(world.charged()).toEqual([starter.priceCents, extraOf(50)])
   })
 
   test.each(['given up on', 'left'])(
@@ -888,15 +889,16 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
     const world = await worldOf(kind)
     const subscription = await world.spends('starter', 50_000)
     const [customer] = world.stripe.customers
-    customer!.balance = -6_000
+    const credit = extraOf(50) + 1_000
+    customer!.balance = -credit
     world.stripe.declines = true
     await world.jump(endOf(subscription))
     await world.later(HOUR)
-    const due = starter.priceCents + 5_000 - 6_000
-    expect(world.bills().at(-1)).toEqual(['open', starter.priceCents + 5_000, due])
+    const due = starter.priceCents + extraOf(50) - credit
+    expect(world.bills().at(-1)).toEqual(['open', starter.priceCents + extraOf(50), due])
     await world.moves('free')
-    expect(world.bills()[1]).toEqual(['paid', starter.priceCents + 5_000, 0])
-    expect(customer!.balance).toBe(5_000 - 6_000)
+    expect(world.bills()[1]).toEqual(['paid', starter.priceCents + extraOf(50), 0])
+    expect(customer!.balance).toBe(extraOf(50) - credit)
     expect(world.charged()).toEqual([starter.priceCents])
     expect(await world.plan()).toMatchObject({ id: 'free', owes: false })
     expect((await world.checkout('pro')).status).toBe(200)
@@ -929,7 +931,7 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
     expect(errorsOf('billing_plan_not_taken_off')).toEqual([])
     back()
     expect((await world.post(event!)).status).toBe(200)
-    expect(world.bills()[1]).toEqual(['open', starter.priceCents + 5_000, 5_000])
+    expect(world.bills()[1]).toEqual(['open', starter.priceCents + extraOf(50), extraOf(50)])
   })
 
   test('an invoice somebody made by hand is theirs: it is not voided, not owed and in nobody\'s way', async () => {
@@ -983,7 +985,7 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
     expect((await world.plan()).id).toBe('free')
     expect(world.code(await world.checkout('starter'))).toEqual([409, 'plan_overdue'])
     const owed = world.stripe.invoices.filter(({ status }) => status === 'open')
-    expect(owed.map(({ amount_due }) => amount_due)).toEqual([5_000])
+    expect(owed.map(({ amount_due }) => amount_due)).toEqual([extraOf(50)])
   })
 
   test('a month stays unpaid when the one after it is paid', async () => {

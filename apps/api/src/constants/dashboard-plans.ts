@@ -40,7 +40,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     name: 'Starter',
     priceCents: 2_000,
     yearlyPriceCents: 18_000,
-    extraEmailCents: 100,
+    extraEmailCents: 50,
     aiPerDay: 200,
     aiStepsPerDay: 500,
     limits: {
@@ -322,7 +322,8 @@ export const dashboardPlanFor = (
   interval: DashboardBillingInterval = DASHBOARD_BILLING_INTERVALS.MONTH,
   marketing: number = 0,
 ): DashboardPlanOffer | null => {
-  const [cheapest] = DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id])
+  const [cheapest] = DASHBOARD_PLAN_ORDER.toReversed()
+    .map((id) => DASHBOARD_PLANS[id])
     .filter((plan) => dashboardPlanSends(plan, emails, marketing))
     .toSorted(
       (first, second) =>
