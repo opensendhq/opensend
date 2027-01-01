@@ -61,6 +61,7 @@ export default defineConfig(({ command }) => ({
     'import.meta.env.VITE_PUBLIC_SURFACE': JSON.stringify('dashboard'),
     'import.meta.env.VITE_PUBLIC_GOOGLE_ANALYTICS_ID': JSON.stringify(optional('VITE_PUBLIC_GOOGLE_ANALYTICS_ID')),
     'import.meta.env.VITE_PUBLIC_CLARITY_ID': JSON.stringify(optional('VITE_PUBLIC_CLARITY_ID')),
+    'import.meta.env.VITE_PUBLIC_HOTJAR_ID': JSON.stringify(optional('VITE_PUBLIC_HOTJAR_ID')),
   },
   plugins: [
     messagesByFile(),

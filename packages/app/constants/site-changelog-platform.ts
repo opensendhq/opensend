@@ -230,6 +230,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.agentPagesLine'](),
         to: APP_PATHS.AGENTS,
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.analyticsLaterLead'](),
+        line: () => m['site.changelog.notes.analyticsLaterLine'](),
+        to: APP_PATHS.PRIVACY,
+      },
       SITE_CHANGELOG_OPENED_ONCE,
       SITE_CHANGELOG_PAGE_KEPT,
       {
@@ -245,13 +252,6 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.inboxGuideLead'](),
         line: () => m['site.changelog.notes.inboxGuideLine'](),
         to: docs('inboxes'),
-      },
-      {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
-        area: SITE_CHANGELOG_AREAS.SITE,
-        lead: () => m['site.changelog.notes.analyticsLessLead'](),
-        line: () => m['site.changelog.notes.analyticsLessLine'](),
-        to: APP_PATHS.PRIVACY,
       },
     ],
   },

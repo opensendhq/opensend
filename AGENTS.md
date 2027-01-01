@@ -716,7 +716,12 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   proposal, and it runs only after the person confirms it. Secrets are removed from everything the
   model is shown.
 - A secret is stored as a hash or sealed, shown once when it is made, and never returned again.
-- No secret reaches the analytics. Google Analytics and Clarity record the address of
+- An improvement never takes something away. A tool, a section, a text or a figure that is there stays,
+  and a change made for speed or for search changes when and how it loads, or adds to it. If something
+  has to go, the owner is asked first. He said so on 2027-01-01, when Hotjar and parts of two kinds of
+  pages had been taken out to make the site faster and its pages less alike ("that isn ot an
+  otmziaiton that is a reduction").
+- No secret reaches the analytics. Google Analytics, Clarity and Hotjar record the address of
   every page of the site and the app, and session recordings of the app mask every text. So a new
   page whose address carries a token, a code or a program's request goes on
   `ANALYTICS_HELD_PATHS` (`packages/app/constants/analytics.ts`) in the same change: nothing

@@ -41,6 +41,8 @@ export const SITE_PRIVACY_GITHUB_ACCESS_URL: string = 'https://github.com/settin
 
 export const SITE_PRIVACY_MICROSOFT_PRIVACY_URL: string = 'https://www.microsoft.com/privacy/privacystatement'
 
+export const SITE_PRIVACY_HOTJAR_PRIVACY_URL: string = 'https://www.hotjar.com/legal/policies/privacy/'
+
 export const SITE_PRIVACY_KEPT_LABELS: Record<string, () => string> = {
   [DASHBOARD_COLLECTIONS.IDEMPOTENCY]: () => m['site.privacy.keptIdempotency'](),
   [DASHBOARD_COLLECTIONS.THROTTLES]: () => m['site.privacy.keptThrottles'](),
@@ -144,6 +146,11 @@ export const sitePrivacySections = (): SiteLegalSection[] => [
         id: 'microsoft-clarity',
         label: m['site.privacy.analyticsMicrosoftLink'](),
         href: SITE_PRIVACY_MICROSOFT_PRIVACY_URL,
+      },
+      {
+        id: 'hotjar',
+        label: m['site.privacy.analyticsHotjarLink'](),
+        href: SITE_PRIVACY_HOTJAR_PRIVACY_URL,
       },
     ],
   },

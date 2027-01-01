@@ -104,7 +104,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `VITE_PUBLIC_APP_URL` (`web`) | not needed: the dev script sets it from the port of the app | `https://app.opensend.sh`, since 2026-12-12 | Where the site's links into the app lead (Two apps). The site's build stops without it |
 | `VITE_PUBLIC_STATUS_URL` (`web` and `dashboard`) | empty | `https://status.opensend.sh`, since 2026-12-12 | The address of the status page, on incident.io (The status page, below). Every Status link opens it, and the status light reads its widget API. While it is empty they open the config's status page (`PRODUCT_STATUS_URL`) and the light only checks the API |
 | `SITE_URL` (`server` and `dashboard`) | not needed: the dev scripts set it from the port of the site | `https://opensend.sh`, since 2026-12-12 | Where the app sends an address that is not its own, and the site its logo leads to. A portable build takes none. The API trusts it as a second origin beside `APP_URL` and links to the docs on it (Two apps) |
-| `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`, `VITE_PUBLIC_CLARITY_ID` (`web` and `dashboard`) | empty | the site's IDs in `web`, the app's in `dashboard` | Google Analytics and Microsoft Clarity (Analytics, below). An empty one is a tool that is not loaded |
+| `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`, `VITE_PUBLIC_CLARITY_ID`, `VITE_PUBLIC_HOTJAR_ID` (`web` and `dashboard`) | empty | the site's IDs in `web`, the app's in `dashboard` | Google Analytics, Microsoft Clarity and Hotjar (Analytics, below). An empty one is a tool that is not loaded |
 | `CLOUDFLARE_ACCOUNT_ID` | set | set | The account wrangler talks to |
 | `CLOUDFLARE_ADMIN_TOKEN` | set | set | The account token the dev scripts, `secrets:push` and `admin:role` hand wrangler as `CLOUDFLARE_API_TOKEN` (Hosting) |
 | `NEXTMAIL_API_KEY`, `MAIL_FROM` | set | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
@@ -1651,7 +1651,7 @@ The rules a tool follows, and that a new one has to follow:
 
 - **Nothing a visitor gives it leaves the page.** A tool works in the browser. What is typed, pasted or
   opened is in no request and in no address, and each page says so above the tool
-  (`SITE_TOOL_PROMISES`). `SiteToolPage` puts `data-private` and Clarity's mask on the whole area
+  (`SITE_TOOL_PROMISES`). `SiteToolPage` puts `data-private` and the masks of Clarity and Hotjar on the whole area
   (Analytics, Activity), so neither a recording nor the list of clicks holds any of it. Only a choice that
   says nothing about anybody, such as the DNS provider or the kind of key, goes into the address.
 - **The work is a pure module with tests.** The logic is in `lib/`, its tables in `constants/`, and its
@@ -14286,30 +14286,40 @@ that day).
 On 2026-12-12 the owner asked for Google Analytics, Microsoft Clarity and Hotjar on the site and
 on the app, each with IDs of its own, installed "so it doesnt fail" after checking each vendor's
 own instructions. Asked whether they should wait for a visitor's consent, he chose to load them
-for everyone, with no banner. Hotjar went on 2027-01-01, after a check of how fast the site loads,
-which he asked for: it recorded the same sessions as Clarity and was half of the 410 KB the three
-added to the homepage. A value named `VITE_PUBLIC_HOTJAR_ID` in envless is read by nothing.
+for everyone, with no banner. All three stay. In the evening of 2027-01-01 an agent took Hotjar
+out to make the site load faster, and the owner had it put back the same night: "we want to kep
+hotjar", and taking something away "isn ot an otmziaiton that is a reduction". What keeps the page
+fast is when they start, not how many they are.
 
 - **What loads.** `useAnalytics` (`hooks/use-analytics.ts`), called by the root of each app
-  (`apps/web/app/root.tsx`, `apps/dashboard/app/root.tsx`), starts the two once the page has
-  hydrated (`lib/analytics.ts`): Google's tag (`gtag.js`, with `gtag('js')` and
-  `gtag('config', id)`) and Clarity's tag, added the way its vendor's own package adds it
-  (`@microsoft/clarity` 1.0.2, read on 2026-12-12), with no package installed. A tool whose ID is empty is not loaded, and an ID
+  (`apps/web/app/root.tsx`, `apps/dashboard/app/root.tsx`), queues the three (`lib/analytics.ts`):
+  Google's tag (`gtag.js`, with `gtag('js')` and
+  `gtag('config', id)`), Clarity's tag and Hotjar's tracking code, version 6, each added the way
+  its vendor's own package adds it (`@microsoft/clarity` 1.0.2 and `@hotjar/browser` 1.0.9, read
+  on 2026-12-12), with no package installed. A tool whose ID is empty is not loaded, and an ID
   that does not look like one is logged and skipped. A page change sends nothing by hand:
-  Google's enhanced measurement counts history changes, and Clarity follows the address
-  by itself, so a manual call would count a page twice.
-- **Which IDs.** The build bakes them in: `VITE_PUBLIC_GOOGLE_ANALYTICS_ID` and
-  `VITE_PUBLIC_CLARITY_ID`, the site's in `web` `prod` and the app's
+  Google's enhanced measurement counts history changes, and Hotjar and Clarity follow the address
+  by themselves, so a manual call would count a page twice.
+- **When they load.** After the page, since 2027-01-01. Nothing of theirs is asked for before the
+  `load` event of the page, when its own text, pictures and code are there. Then they come one after
+  another, Google's first because it counts the visit: each starts once the one before it has
+  arrived, or has failed, as a blocked one does, and the browser has nothing else to do
+  (`whenIdle`, two seconds at most), and each at a low priority. Together they are about 410 KB,
+  half of it Hotjar's, and before that day all of it was fetched and run while the page was still
+  getting ready. A visitor who leaves before the page has loaded is not counted by them, only by our
+  own visits (Visits). `test/analytics.test.ts` holds the order.
+- **Which IDs.** The build bakes them in: `VITE_PUBLIC_GOOGLE_ANALYTICS_ID`,
+  `VITE_PUBLIC_CLARITY_ID` and `VITE_PUBLIC_HOTJAR_ID`, the site's in `web` `prod` and the app's
   in `dashboard` `prod` (Where the values come from). `local` leaves them empty, so nothing loads
   in development. A portable build takes none, even from its shell, so a server of one's own
   never sends its people to our properties.
 - **What is masked.** A build that serves the dashboard (`SERVES_DASHBOARD`) puts
-  `data-clarity-mask="True"` on `<body>` before the tools load. It masks
-  the element and everything inside it, by Clarity's docs, so recordings and heatmaps of the
+  `data-clarity-mask="True"` and `data-hj-suppress` on `<body>` before the tools load. Both mask
+  the element and everything inside it, by the vendors' docs, so recordings and heatmaps of the
   app show its layout, clicks and scrolling and no text: a key shown once, a signing secret and a
   customer's contacts stay out. The site serves no page of the dashboard and is not masked, but
   for the Try it window of the docs, which shows the person's address and the answers of their
-  workspace: since 2026-12-17 its frame carries the attribute (`ANALYTICS_MASKED`), and so does the
+  workspace: since 2026-12-17 its frame carries both attributes (`ANALYTICS_MASKED`), and so does the
   part of each free tool a visitor types, pastes or opens something in (`SiteToolPage`).
   Elsewhere on the site only Clarity's own default applies (it masks input fields).
 - **Where nothing loads.** A page whose address carries a secret or a program's request,
@@ -14324,21 +14334,23 @@ added to the homepage. A value named `VITE_PUBLIC_HOTJAR_ID` in envless is read 
 - **What the choice costs.** Since 2025-10-31 Clarity needs a consent signal for visitors from
   the EEA, the UK and Switzerland. None is sent, because none was given, so Clarity sets no
   cookie for them, gives each page view an ID of its own, and their sessions do not join up.
-  Google sets its cookies for everyone. The privacy page names both
+  Google and Hotjar set their cookies for everyone. The privacy page names the three
   (`constants/site-privacy.ts`).
 - **In the tools.** Google's data stream keeps enhanced measurement's page changes based on
   browser history events on, which is what counts the pages of both apps, and the app's stream
   redacts email addresses and the query parameter `q`, where a search of the dashboard is kept.
-  Each Clarity project names the host it serves.
+  Each Clarity project and each Hotjar site names the host it serves.
 - **A stricter policy later.** The pages send `frame-ancestors 'self'` and no other
   Content-Security-Policy. One that limits scripts has to allow, per the vendors' pages:
   `https://www.googletagmanager.com` (scripts, images, connections), `https://*.google-analytics.com`
-  (images, connections) and `https://*.google.com` (connections) for Google, and
-  `https://*.clarity.ms` and `https://c.bing.com` for Clarity.
+  (images, connections) and `https://*.google.com` (connections) for Google;
+  `https://*.clarity.ms` and `https://c.bing.com` for Clarity; and `*.hotjar.com` for scripts and
+  frames, by the README of Hotjar's package. Hotjar's own page on it refuses automated readers, so
+  read it before writing such a policy.
 - **Checked.** On 2026-12-12 the app was built with IDs of the right shape and opened in
-  headless Chrome with every request to the vendors blocked. On the sign-in page the
-  tags were added at those addresses, Google's queue held `js` and `config`, and `<body>` carried
-  the mask. On
+  headless Chrome with every request to the three vendors blocked. On the sign-in page the three
+  tags were added at those addresses, Google's queue held `js` and `config`, Hotjar's settings
+  held the site and version 6, and `<body>` carried both attributes. On
   `/reset-password?token=...` and `/invitation?token=...` nothing was added. A portable build
   given the same IDs in its shell held none of them.
 
