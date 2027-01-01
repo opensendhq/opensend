@@ -279,7 +279,8 @@ const create = useMutation(
   through a poll, because it only starts over when the row's id, status or saved time changes.
   A poll that fails keeps what is shown: a page, a sheet or a tab shows its error state only while it has
   nothing to show (`query.isError && !query.data`), which `test/dashboard-failed-polls.test.ts` holds every
-  screen to. Until 2027-01-01 one lost request replaced the whole page of a domain, an email, a received
+  screen to. It also refuses a list that is emptied while it is held, such as the names of the topics an
+  email shows. Until 2027-01-01 one lost request replaced the whole page of a domain, an email, a received
   email, an audience or a log entry, and the tiles of Metrics read zero when their read had failed.
 - A switch shows what was asked for at once. `wantedValue(mutation, field, held)`
   (`lib/wanted-value.ts`) answers the value on its way while a change runs and the stored one
@@ -1643,9 +1644,9 @@ Where the page could say more than the product does, this is what holds:
 - **There is no "Local" way.** The page used to name "Local" beside the platform: no provider,
   mail stored on the machine and never sent. The owner took it off on 2026-11-28. "Or locally"
   in his first message meant the second way above, a server of one's own, and it had been read
-  as a mode with no provider. With no key the API still stores mail and sends nothing (Ports,
-  below). That is how a developer runs it, and never something the page, the docs or the
-  dashboard offer as a way to use the product.
+  as a mode with no provider. With no key the Worker still stores mail and sends nothing, and a
+  server of one's own refuses it (Ports, below). The first is how a developer runs it, and never
+  something the page, the docs or the dashboard offer as a way to use the product.
 - **Our cloud is live, and its source is public.** Since 2026-12-06 the site and the API
   run on `opensend.sh` and `api.opensend.sh`, and since 2026-12-12 the app runs on
   `app.opensend.sh`, where anyone can sign in with an emailed code, Google or GitHub, behind
@@ -3729,9 +3730,9 @@ environment switches on.
 | Port | Connected by | Effect while it is missing |
 | --- | --- | --- |
 | `lookup` | Always: DNS over HTTPS, at `dns.google`. It answers the records of the type that was asked for and leaves out an alias on the way to them. It is empty only when there is no such record (`DASHBOARD_DNS_ANSWERED`), and fails otherwise. `isDnsReached` tells whether the DNS could not be reached at all or said that the name servers of the domain are broken | - |
-| `deliver` | `NEXTMAIL_API_KEY` (the platform), or on a server of one's own `OPENEMAIL_API_KEY` (OpenEmail, below), `CLOUDFLARE_EMAIL_TOKEN` (Cloudflare Email, below) or the Region and the access key in the `AWS_SES_` values (Amazon SES, below) | A sent email is stored, counted and stays `queued` |
+| `deliver` | `NEXTMAIL_API_KEY` (the platform), or on a server of one's own `OPENEMAIL_API_KEY` (OpenEmail, below), `CLOUDFLARE_EMAIL_TOKEN` (Cloudflare Email, below) or the Region and the access key in the `AWS_SES_` values (Amazon SES, below) | On a server of one's own an email that is not a test is refused with `platform_unreachable` and the reason (`DASHBOARD_SENDS_UNCONNECTED`), since 2027-01-01: its domains stay verified while a saved key cannot be read, and an email kept as `queued` then would never leave. A step of an automation is tried again, and a scheduled email that is already held waits. On the Worker a sent email is stored, counted and stays `queued` |
 | `domains` | The same four | A new domain has no DNS records to publish, and verifying it answers `domain_no_provider` |
-| `deliverMany` | The same four | A broadcast that is sent is marked `scheduled` and nothing sends it |
+| `deliverMany` | The same four | A broadcast that is sent is marked `scheduled` and waits, with the same reason on its page. A batch answers as `deliver` does, for each email |
 | `bulkRefusal` | A sentence with `CLOUDFLARE_EMAIL_TOKEN`, whose service takes transactional email only | Broadcasts go out. With it, `broadcasts.send` answers `broadcasts_off` with that sentence, a scheduled broadcast waits, and an automation that sends marketing email cannot be published |
 | `scheduling` | `NEXTMAIL_API_KEY` (the platform). Never with the other three, which keep no schedule for us | A scheduled email is cancelled or moved in our rows only |
 | `heldSchedule` | `true` with each of the other three | A scheduled email is handed to the sending service with its time. With it, every scheduled email is held here and handed over at its time (OpenEmail, below) |
@@ -5328,7 +5329,8 @@ on our cloud, where it cannot change.
   one, and deleting an inbox says that new mail to it is turned away on a subdomain. When `domains.dns` could
   not be read, the page says so with the reason and a way to try again, in the place of that button. And
   between the moment receiving was turned on and the one the `MX` record is seen, the settings of an inbox say
-  that it is set up and waiting.
+  that it is set up and waiting. They read that from the state `domains.dns` answers and never from the
+  records (`inboxReceivingSetUp`), since Cloudflare names the `MX` records before anybody turns receiving on.
 - Where a service receives nothing at all, as Amazon in ten of its Regions, the dialog for a new inbox says
   that no mail arrives, and makes none, and the empty list of received mail says the same
   (`dashboardNothingArrives`). The API refuses there too (`sendsOnly`). Where a service receives and only
@@ -5629,9 +5631,10 @@ things are ours to settle:
   than the second try, when a program repeats without a key, and when the server stops in the middle of a send.
 - **The sandbox.** A new account sends 200 emails a day, one a second and only to addresses verified at
   Amazon, in each Region by itself, until Amazon gives it production access. A refusal for that says so in
-  words (`AMAZON_SES_SANDBOX`), and so does the history of every domain. A broadcast waits for it instead,
-  with that sentence, and who is verified gets theirs meanwhile. Until 2027-01-01 it counted everybody as not
-  sent, was over, and gave no reason.
+  words (`AMAZON_SES_SANDBOX`), and so does the history of every domain. Only the sandbox refuses a recipient
+  who is not verified, so a key that may not read the account gets the same answer. A broadcast waits for it
+  instead, with that sentence, and who is verified gets theirs meanwhile. Until 2027-01-01 it counted
+  everybody as not sent, was over, and gave no reason.
 - **A refusal that is not about the email.** As with Cloudflare Email, `emails.send` answers the reason
   at once, and a held email, a broadcast and the step of an automation wait with it: when the access key
   was not accepted or lacks a right, when the account was stopped or paused
@@ -8248,8 +8251,8 @@ plans grew: until then a broadcast moved one group of 25 a minute, which is two 
 - **Where the service takes no broadcasts, it waits.** A broadcast that was scheduled before a server
   of one's own was moved to such a service rests while `ports.bulkRefusal` is set, with that sentence as
   the reason, and nobody in it is counted as failed. One whose server sends no way at all rests the same
-  (`DASHBOARD_BROADCAST_UNCONNECTED`). Once the server sends another way it goes out only if its domain is there again by
-  the next minute (Cloudflare Email, Transactional email only). One to test addresses alone goes
+  (`DASHBOARD_SENDS_UNCONNECTED`). Once the server sends another way it goes out only if its domain is there
+  again by the next minute (Cloudflare Email, Transactional email only). One to test addresses alone goes
   out, since nothing of it reaches a service.
 - **While the service takes nothing it waits too**: with OpenEmail and Amazon SES at a limit that is used
   up, while the account may not send and while the service cannot be reached, and on every way of sending
@@ -8672,10 +8675,10 @@ when it has no template, and publishing checks the sender it will really use. An
 subject or no message never goes out (`stepEmailSource` in `automation-send.ts` is what both
 checks read): publishing refuses a send step whose template leaves either one empty, a template
 that is emptied and published after that pauses the automation with `template`, and a subject
-that comes out empty for one person, because a slot filled it with nothing, fails that run. With no provider it is stored
-and stays queued, as everywhere else. With `respectUnsubscribes` and a contact it carries the
-unsubscribe link and headers, goes out on the provider's broadcast stream and counts as marketing
-email. Otherwise it counts as transactional.
+that comes out empty for one person, because a slot filled it with nothing, fails that run. With no
+provider it is stored and stays queued, and on a server of one's own the step waits and is tried again
+(Ports, above). With `respectUnsubscribes` and a contact it carries the unsubscribe link and headers, goes
+out on the provider's broadcast stream and counts as marketing email. Otherwise it counts as transactional.
 
 **Fallbacks.** Since 2026-12-11 a slot an automation fills takes the fallback of its contact
 property when nothing else fills it, as a broadcast does, so a missing value no longer fails the
@@ -14067,9 +14070,15 @@ ways that a self-hoster would feel is a change to those tables.
   settings file that the dashboard has overruled is named in the log at every start
   (`settings_overruled`), like the other two settings. A key saved in the dashboard that was sealed with
   another `AUTH_SECRET`, as on a server that was moved without it, cannot be read. The log then says so with
-  what to do (`sending_key_unread`), and the server sends with what its settings file gives, if anything. The
-  Server tab asks for the key again (`dashboardServerKeyUnread`: a way was chosen and its key is kept, and the
-  server does not send that way).
+  what to do (`sending_key_unread`), and the server sends with what its settings file gives, if anything. With
+  nothing there it refuses every email with the reason (Ports, above), and over SMTP with a `451`, so whoever
+  sends tries again. The Server tab asks for the old secret or the key (`dashboardServerKeyUnread`: a way was
+  chosen and its key is kept, and the server does not send that way). The old secret is the better of the two.
+  The names of what a server makes at Cloudflare and Amazon come from it, so a key that is entered again
+  starts anew there, and what stands under the old names stays until somebody deletes it. At Amazon the
+  server makes the rest at once: sending, reports and arriving mail go on, and only mail that arrived in
+  between stays in the old bucket. At Cloudflare sending goes on, but the reports and the routing rules still
+  lead to the Worker of before, and the history of each domain says which ones to delete.
 - **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
   the platform before it is kept (`platformKeyRefused`: one `GET` of who the key is, `/keys/self`,
   which every key may ask, and a 401 or 403 means no. Until 2026-12-13 it asked for the list

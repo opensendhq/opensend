@@ -12,7 +12,7 @@ import {
   dashboardServerWayOf,
 } from '@/lib/dashboard-server-way'
 import { domainEventOf, domainReasonOf } from '@/lib/dashboard-domain-rows'
-import { inboxesNeverArrive } from '@/lib/dashboard-inbox-address'
+import { inboxesNeverArrive, inboxReceivingSetUp } from '@/lib/dashboard-inbox-address'
 
 const wayOf = (running, amazonSesRegion = null) => dashboardServerWayOf({ running, amazonSesRegion })
 const only = { name: 'acme.test', receives: false, sendsOnly: true, turnsOn: false }
@@ -42,6 +42,13 @@ console.log(
       cloudflare: never([only], 'cloudflare'),
       ses: never([only], 'ses', 'eu-west-1'),
       sesElsewhere: never([only], 'ses', 'eu-central-2'),
+    },
+    receivingSetUp: {
+      recordsListedAhead: inboxReceivingSetUp(wayOf('cloudflare'), { state: 'unmanaged' }),
+      turnedOn: inboxReceivingSetUp(wayOf('cloudflare'), { state: 'ready' }),
+      notRead: inboxReceivingSetUp(wayOf('cloudflare'), undefined),
+      addsThemYourself: inboxReceivingSetUp(wayOf('ses', 'eu-west-1'), { state: null }),
+      cloud: inboxReceivingSetUp(null, { state: 'ready' }),
     },
     reasons: ['platform', 'engine', 'openemail', 'cloudflare', 'ses'].filter(
       (running) => domainReasonOf(wayOf(running), checked) !== '',
@@ -104,6 +111,13 @@ describe('what the screens know of the way a server sends', () => {
           cloudflare: false,
           ses: false,
           sesElsewhere: true,
+        },
+        receivingSetUp: {
+          recordsListedAhead: false,
+          turnedOn: true,
+          notRead: null,
+          addsThemYourself: null,
+          cloud: null,
         },
         reasons: ['openemail', 'cloudflare', 'ses'],
         tones: { refused: 'warning', verified: 'success', failed: 'danger', pending: 'neutral' },

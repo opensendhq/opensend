@@ -227,7 +227,7 @@ const refusalOf = async (
     return standing(AMAZON_SES_PAUSED)
   }
   if (isStanding(failure)) return standing(message)
-  const isBoxed = isUnverified && (await pace.account())?.production === false
+  const isBoxed = isUnverified && (await pace.account())?.production !== true
   if (!isBoxed) return refusedWith(message)
   return isBroadcast ? standingWith(AMAZON_SES_SANDBOX) : refusedWith(AMAZON_SES_SANDBOX)
 }

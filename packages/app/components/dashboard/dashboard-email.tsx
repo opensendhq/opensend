@@ -217,7 +217,11 @@ export function DashboardEmail() {
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
         <DashboardFactsCard
           data-demo="email-facts"
-          items={data ? emailDetailsOf(data, topics.isError ? [] : topics.data?.data) : []}
+          items={
+            data
+              ? emailDetailsOf(data, topics.data?.data ?? (topics.isError ? [] : undefined))
+              : []
+          }
         />
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <DashboardMessageTabs

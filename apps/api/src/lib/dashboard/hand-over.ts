@@ -7,6 +7,7 @@ import {
   DASHBOARD_IMAGES_SEEN_MAX,
 } from '#api/constants/dashboard-images'
 import { DASHBOARD_PLATFORM_LINK_REFUSALS } from '#api/constants/dashboard-platform'
+import { DASHBOARD_SENDS_UNCONNECTED } from '#api/constants/dashboard-service-sends'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { DashboardError } from '#api/lib/dashboard/errors'
 import {
@@ -152,16 +153,24 @@ const waitedOut = (letters: DashboardOutgoing[], cause: unknown): DashboardTrans
   throw cause
 }
 
-const manyDelivered = (
+const unconnectedOn = ({ selfHosted }: DashboardPorts): DashboardTransportResult | undefined =>
+  selfHosted ? waitingWith(DASHBOARD_SENDS_UNCONNECTED) : undefined
+
+const manyDelivered = async (
   ports: DashboardPorts,
   letters: DashboardOutgoing[],
   tracking: DashboardSendTracking,
   link: DashboardSendAhead['link'],
-): Promise<DashboardTransportResult[]> | undefined =>
-  ports.deliverMany?.(letters, tracking, link).catch((cause: unknown) => {
+): Promise<DashboardTransportResult[] | undefined> => {
+  if (!ports.deliverMany) {
+    const unsent = unconnectedOn(ports)
+    return unsent && letters.map(() => unsent)
+  }
+  return ports.deliverMany(letters, tracking, link).catch((cause: unknown) => {
     const result = waitedOut(letters, cause)
     return letters.map(() => result)
   })
+}
 
 export const handOver = async (
   store: DashboardStore,
@@ -174,9 +183,9 @@ export const handOver = async (
   if (!emailFits(sent.email)) return { letter: sent, handed: DASHBOARD_LETTER_REFUSED }
   const [staged] = await sandboxStaged(store, ports, [sent])
   if (staged?.result) return { letter: staged.letter, handed: staged.result }
-  const handed = await ports
-    .deliver?.(sent, tracking, link)
-    .catch((cause: unknown) => waitedOut([sent], cause))
+  const handed = ports.deliver
+    ? await ports.deliver(sent, tracking, link).catch((cause: unknown) => waitedOut([sent], cause))
+    : unconnectedOn(ports)
   return { letter: sent, handed }
 }
 

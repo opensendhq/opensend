@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_BROADCAST_STANDING_LOOK_MS } from '#api/constants/dashboard-broadcasts'
+import { DASHBOARD_SANDBOX_DOMAIN } from '#api/constants/dashboard-sandbox'
 import { fillPath } from '#api/constants/paths'
+import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
+import { platformPortsOf } from '#api/lib/dashboard/ports'
 import { amazonWorld, HOUR, letter, MINUTE, STORES, SUB, WORKSPACE } from '#api-test/amazon-ses-world'
 import { addressesOf, cloudflareWorld } from '#api-test/cloudflare-world'
 
@@ -250,6 +253,64 @@ describe.each(Object.keys(STORES))('a broadcast through a service with limits on
     const subjects = api.state.sends.slice(before).map(({ body }: any) => body.Content.Simple.Subject.Data)
     expect(new Set(subjects)).toEqual(new Set(['First', 'Second']))
   }, 60_000)
+})
+
+describe.each(Object.keys(STORES))('a server that has lost its way of sending, on the %s store', (kind) => {
+  const LOST = 'Sending is not connected on this server right now.'
+
+  const lost = ({ ports }: Pick<World, 'ports'>) => {
+    const held = { ...ports }
+    Object.assign(ports, platformPortsOf(null, {}))
+    return () => Object.assign(ports, held)
+  }
+
+  test('refuses an email with the reason, and keeps none that nobody will send', async () => {
+    const world = await amazonReady(kind)
+    const { api, call, clock } = world
+    const kept = async () => (await call('GET', EMAILS)).body.total
+    const before = await kept()
+    const found = lost(world)
+    const refusal = { code: 'platform_unreachable', message: expect.stringContaining(LOST) }
+    const scheduledAt = new Date(clock.now + HOUR).toISOString()
+    for (const email of [letter, { ...letter, scheduledAt }]) {
+      expect(await call('POST', EMAILS, email)).toMatchObject({ status: 503, body: { error: refusal } })
+    }
+    const batch = await call('POST', API_PATHS.DASHBOARD_EMAIL_BATCH, { emails: [letter, { ...letter, to: 'grace@example.com' }] })
+    expect(batch.body.data).toMatchObject([{ id: null, error: refusal }, { id: null, error: refusal }])
+    expect(await kept()).toBe(before)
+    const played = await call('POST', EMAILS, { ...letter, to: `delivered@${DASHBOARD_SANDBOX_DOMAIN}` })
+    expect(played.body).toMatchObject({ mode: 'test' })
+    found()
+    expect((await call('POST', EMAILS, letter)).body.status).toBe('queued')
+    expect(api.state.sends).toHaveLength(1)
+  })
+
+  test('holds back a broadcast and the step of an automation, and both go on once it is there again', async () => {
+    const world = await amazonReady(kind)
+    const { api, call, clock, ports, store } = world
+    const news = await broadcastOf(world, await audienceOf(world, 3))
+    const step = { id: 'welcome', kind: 'send_email', from: `hello@${SUB}`, subject: 'Welcome', html: '<p>Hi</p>' }
+    const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, { name: 'Welcome', trigger: { kind: 'event', event: 'person.joined' }, steps: [step] })
+    const at = { id: made.body.id as string }
+    await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, at))
+    const found = lost(world)
+    const run = await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_ENROLL, at), { email: 'reader0@example.com' })
+    const ran = async () => (await call('GET', fillPath(API_PATHS.DASHBOARD_RUN, { automationId: at.id, id: run.body.id }))).body
+    const later = async (ms: number) => {
+      clock.now += ms
+      await advanceDueBroadcasts(store, ports)
+      await advanceAutomations(store, ports)
+    }
+    await news.send()
+    await later(5 * MINUTE)
+    expect(await news.read()).toMatchObject({ status: 'scheduled', pausedReason: 'service', pausedDetail: LOST })
+    expect(await ran()).toMatchObject({ status: 'running', steps: [{ outcome: 'waiting', detail: LOST }] })
+    found()
+    await later(16 * MINUTE)
+    expect(await news.read()).toMatchObject({ status: 'sent', pausedReason: null, recipients: 3, failed: 0 })
+    expect(await ran()).toMatchObject({ status: 'completed', steps: [{ outcome: 'sent' }] })
+    expect(api.state.sends.flatMap(({ recipients }) => recipients).toSorted()).toEqual(['reader0@example.com', ...readersTo(3)].toSorted())
+  })
 })
 
 describe.each(Object.keys(STORES))('an address suppressed by hand at Amazon SES on the %s store', (kind) => {

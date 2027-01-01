@@ -26,7 +26,6 @@ import {
   DASHBOARD_BROADCAST_ROUNDS_PER_TICK,
   DASHBOARD_BROADCAST_SENDER_GONE,
   DASHBOARD_BROADCAST_STANDING_LOOK_MS,
-  DASHBOARD_BROADCAST_UNCONNECTED,
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
   DASHBOARD_LAST_NAME_KEY,
@@ -43,7 +42,10 @@ import {
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_LETTER_REFUSED } from '#api/constants/dashboard-emails'
 import { dashboardMembershipId } from '#api/constants/dashboard-people'
-import { DASHBOARD_SERVICE_ROOM_ENDLESS } from '#api/constants/dashboard-service-sends'
+import {
+  DASHBOARD_SENDS_UNCONNECTED,
+  DASHBOARD_SERVICE_ROOM_ENDLESS,
+} from '#api/constants/dashboard-service-sends'
 import {
   DASHBOARD_BROADCAST_PAUSE_REASONS,
   DASHBOARD_BROADCAST_STATUSES,
@@ -631,7 +633,7 @@ const advanceBroadcast = async (
   const waitsForService =
     (!ports.deliverMany || Boolean(ports.bulkRefusal)) &&
     [...readers.values()].some((contact) => !simulated(contact))
-  if (waitsForService) return waitsBecause(ports.bulkRefusal ?? DASHBOARD_BROADCAST_UNCONNECTED)
+  if (waitsForService) return waitsBecause(ports.bulkRefusal ?? DASHBOARD_SENDS_UNCONNECTED)
   const allowed = sender === null || (await sender) !== null
   const unverifiedSince = allowed ? null : (broadcast.unverifiedSince ?? now)
   if (

@@ -8,6 +8,7 @@ import type { DashboardIdInput } from '@repo/api/types/types/dashboard-views'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_ASK_FILE_TYPES } from '@repo/api/constants/dashboard-ask-files'
 import { DASHBOARD_REQUEST_MAX_BYTES } from '@repo/api/constants/dashboard-requests'
+import { DASHBOARD_SENDS_UNCONNECTED } from '@repo/api/constants/dashboard-service-sends'
 import {
   DASHBOARD_ASK_ROLES,
   DASHBOARD_PLATFORM_TENANCIES,
@@ -1717,6 +1718,50 @@ describe('sending', () => {
     expect(String(told?.fields.why)).toContain(SERVER_ENV.AUTH_SECRET)
     expect(moved.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
     expect(moved.overruled).toEqual([])
+  })
+
+  test('refuses an email while its key cannot be read, and sends again once the key is saved again', async () => {
+    const amazon = amazonSesStandIn()
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir, { AWS_SES_API_URL: amazon.url })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const first = await started(settings)
+    const before = browserOf(first)
+    await before.signIn(SERVER_TEST_EMAIL)
+    const keySaved = ({ call }: ReturnType<typeof browserOf>) =>
+      call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+        sending: 'ses',
+        amazonSesKey: SERVER_TEST_AMAZON_SES_KEY,
+      })
+    await keySaved(before)
+    const made = await before.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
+      name: SERVER_TEST_SENDING_DOMAIN,
+    })
+    const { id } = made.body as ServerTestDomain
+    amazon.api.verify(SERVER_TEST_SENDING_DOMAIN)
+    await before.call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id }), {})
+    await stopped(first)
+
+    const moved = await started(
+      settingsFor(dataDir, {
+        AWS_SES_API_URL: amazon.url,
+        [SERVER_ENV.AUTH_SECRET]: SERVER_TEST_OTHER_SECRET,
+      }),
+    )
+    const owner = browserOf(moved)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    expect(moved.sending).toBe(SERVER_SENDINGS.NONE)
+    const refused = await owner.call('POST', API_PATHS.DASHBOARD_EMAILS, SERVER_TEST_LETTER)
+    expect(refused).toMatchObject({
+      status: 503,
+      body: { error: { message: expect.stringContaining(DASHBOARD_SENDS_UNCONNECTED) } },
+    })
+    const kept = await owner.call('GET', API_PATHS.DASHBOARD_EMAILS)
+    expect(kept.body).toMatchObject({ data: [] })
+    await keySaved(owner)
+    const sent = await owner.call('POST', API_PATHS.DASHBOARD_EMAILS, SERVER_TEST_LETTER)
+    expect(sent.status).toBe(200)
+    expect(amazon.api.state.sends).toHaveLength(1)
   })
 
   test('stops within its time while Amazon takes connections and does not answer', async () => {

@@ -26,6 +26,7 @@ describe.each(Object.keys(STORES))('receiving through Cloudflare on the %s store
     const [zone] = api.state.zones
     const before = await call('GET', fillPath(API_PATHS.DASHBOARD_DOMAIN_DNS, { id: made.id }))
     expect(before.body).toMatchObject({ zone: 'resolved', zoneName: ZONE, connectionId: null, candidates: [], state: 'unmanaged' })
+    expect(made.records.filter(({ type, host }: any) => type === 'MX' && host === '@').map(({ status }: any) => status)).toEqual(['pending', 'pending', 'pending'])
     expect(api.state.routings[0]).toMatchObject({ enabled: false })
 
     const done = await published(made.id)

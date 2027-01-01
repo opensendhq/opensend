@@ -10,6 +10,7 @@ import { useDashboardDomainDns } from '@/hooks/use-dashboard-domain-dns'
 import type { DashboardDomainDnsProps } from '@/types/interfaces/dashboard-dns'
 import { ArrowSquareOut, GlobeSimple } from '@phosphor-icons/react'
 import { DASHBOARD_DNS_WRITABLE_ZONES } from '@repo/api/constants/dashboard-dns'
+import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { receivingRecordOf } from '@repo/api/receiving-record'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Button } from '@repo/ui/components/button'
@@ -21,14 +22,16 @@ export function DashboardDomainDns({ domainId, settled }: DashboardDomainDnsProp
   const api = useDashboard()
   const reading = useDashboardDomainDns(domainId).data
   const domain = useQuery(api.domains.get.queryOptions({ id: domainId })).data
-  const receives = domain !== undefined && receivingRecordOf(domain) !== null
+  const receiving = domain ? receivingRecordOf(domain) : null
+  const isReceivingMissing =
+    receiving !== null && receiving.status !== DASHBOARD_DOMAIN_STATUSES.VERIFIED
   const [connecting, setConnecting] = useState(false)
 
   if (reading?.setupUrl) {
     return (
       <Notice icon={GlobeSimple}>
         <span className="min-w-0 flex-1 basis-56">
-          {receives ? DASHBOARD_DNS_SETUP_LINE() : DASHBOARD_DNS_SETUP_SENDING_LINE()}
+          {isReceivingMissing ? DASHBOARD_DNS_SETUP_LINE() : DASHBOARD_DNS_SETUP_SENDING_LINE()}
         </span>
         <Button asChild size="sm" variant="outline">
           <a

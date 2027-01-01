@@ -5,6 +5,8 @@ import type {
 } from '@/types/interfaces/dashboard-inboxes'
 import type { DashboardServerWay } from '@/types/interfaces/dashboard-server'
 import type { DashboardApiDomain } from '@/types/types/dashboard-api'
+import type { DashboardApiDomainDns } from '@/types/types/dashboard-dns'
+import { DASHBOARD_DNS_STATES } from '@repo/api/constants/dashboard-dns'
 import {
   DASHBOARD_INBOX_LOCAL,
   DASHBOARD_INBOX_LOCAL_MAX,
@@ -35,6 +37,11 @@ export const inboxesNeverArrive = (
   !way.receives &&
   domains.length > 0 &&
   domains.every(({ sendsOnly }) => sendsOnly)
+
+export const inboxReceivingSetUp = (
+  way: DashboardServerWay | null,
+  dns: DashboardApiDomainDns | undefined,
+): boolean | null => (way?.writer && dns ? dns.state === DASHBOARD_DNS_STATES.READY : null)
 
 export const inboxLocalOf = (typed: string): string => typed.trim().toLowerCase()
 

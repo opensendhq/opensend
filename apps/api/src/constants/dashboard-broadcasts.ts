@@ -46,9 +46,6 @@ export const DASHBOARD_BROADCAST_LEASE_MS: number = 5 * 60 * 1000
 
 export const DASHBOARD_BROADCAST_STANDING_LOOK_MS: number = 10 * 60 * 1000
 
-export const DASHBOARD_BROADCAST_UNCONNECTED: string =
-  'Sending is not connected on this server right now.'
-
 export const DASHBOARD_BROADCAST_SENDER_GONE: string =
   'The domain of the sender is not verified in this workspace, so nothing could leave from it.'
 

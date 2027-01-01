@@ -246,6 +246,17 @@ describe.each(Object.keys(STORES))('sending through Amazon SES on the %s store',
     expect(gone.body.error.message).toContain(SENDER_GONE)
   })
 
+  test('takes an unverified recipient for the sandbox too while the key may not read the account', async () => {
+    const { api, call, ready } = amazonWorld(kind)
+    api.state.account.production = false
+    api.state.boxed = ['ada@example.com']
+    api.state.lacking = ['ses:GetAccount']
+    await ready()
+    const refused = await call('POST', EMAILS, { ...letter, to: 'stranger@example.com' })
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.message).toContain('still in the sandbox')
+  })
+
   test('looks at a domain again within a minute when Amazon says that it holds it no more', async () => {
     const { api, call, clock, publishes, ready, store, turn } = amazonWorld(kind)
     const { id } = await ready()

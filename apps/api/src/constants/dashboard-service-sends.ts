@@ -33,5 +33,8 @@ export const DASHBOARD_SERVICE_ROOM_ENDLESS: DashboardServiceRoom = {
   waitsFor: '',
 }
 
+export const DASHBOARD_SENDS_UNCONNECTED: string =
+  'Sending is not connected on this server right now.'
+
 export const DASHBOARD_SENDS_UNSURE_DETAIL: string =
   'The sending service did not answer, so it is not certain that it took this email.'
