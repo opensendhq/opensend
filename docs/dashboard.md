@@ -1903,10 +1903,11 @@ Where the page could say more than the product does, this is what holds:
   `@open-send/server` is on npm since 2026-12-13, at 0.7.0 since 2027-01-01, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
-- **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
-  content and the admin panel are published under `LICENSE-PROPRIETARY` and are not open source
-  (Hosting, Open source). `homepage.questions.sourceA`, `site.about.licenceA` and
-  `site.contribute.factLicenceLine` say so, and a change to `LICENSE` changes them too.
+- **The licence answers follow `LICENSE` and `LICENSING.md`.** The product is under MIT, and the
+  website, its content and the admin panel are published under the terms in `LICENSING.md` and are not
+  open source (Hosting, Open source). `homepage.questions.sourceA`, `site.about.licenceA`,
+  `site.terms.serviceSelf` and `site.contribute.factLicenceLine` say so, and a change to either file
+  changes them too.
 - **The SDK and the CLI are on npm.** `@open-send/sdk` since 2026-12-06 and `@open-send/cli`
   (the `opensend` command) since 2026-12-07. The docs, the Integrations settings and `llms.txt`
   give both install lines, because both changelog entries have `published` (The SDK and the
@@ -14647,7 +14648,7 @@ What was prepared that day:
   charts untested with a screen reader) and where a barrier is reported. It states only what the
   rules of `AGENTS.md` already hold the code to, so change it when one of those rules changes.
 - **`TRADEMARKS.md`**: neither licence covers the name and the logo, and it says how a fork
-  replaces them. `README.md` links it, `CONTRIBUTING.md` and `LICENSE`.
+  replaces them. `README.md` links it, `CONTRIBUTING.md` and `LICENSING.md`.
 - **The git hooks let a fork use branches.** The one-branch rule (`AGENTS.md`, rule 14) holds
   where `origin`, or the remote a push goes to, belongs to the organisation in `PRODUCT_CONFIG`
   (`ownRepository` in `scripts/git-rules`, with its tests). A fork belongs to someone else, so
@@ -14656,11 +14657,12 @@ What was prepared that day:
   repository, and nothing is left out any more.
 - **What is open source.** The owner then asked that the licence say "only the dashboard is open
   source, and its apis, and the sdk, mcp, and cli", and not what is "for marketing". `LICENSE`
-  puts the product under MIT: the dashboard, the API with MCP, the SDKs, the command line, the
+  is the MIT licence, and `LICENSING.md` says what it covers: the dashboard, the API with MCP, the SDKs, the command line, the
   server of one's own, the docs, the copy of the Nextmail SDK in `packages/sdk` and the tooling
-  that builds them. It lists three parts that are published but not open source, under
-  `LICENSE-PROPRIETARY` (read them, propose changes, nothing else without permission): `apps/web`
-  (with an exception for the files the dashboard copies from it), the blog posts, the notes of the
+  that builds them. The same file lists three parts that are published but not open source, and the
+  terms they are under (read them, propose changes, nothing else without permission): `apps/web`
+  (with an exception for the files the dashboard copies from it and for the code of the template
+  gallery), the blog posts, the notes of the
   template gallery (`template-notes-*.ts`, since 2027-01-01) and the
   marketing copy kept in the shared packages (the `homepage`, `site`, `blog` and `templates`
   messages), and the admin panel with its API, its own constants and types, `admin-role.ts`, the
@@ -14669,10 +14671,17 @@ What was prepared that day:
   admin files and the `blog` and `templates` messages were added on 2026-12-15, when the owner
   asked for the open items to be cleared: which files fall under his words was read from the code
   and was not his choice.
-  `apps/web/LICENSE` and `apps/admin/LICENSE` point there. The code to copy on a template page is
-  written from the starters, which are part of the API, so the page and the docs call it MIT. Its files
-  lie in `apps/web/public/templates/code`, and an exception for that folder in `LICENSE`, which would
-  say so there too, is the owner's to add.
+  `apps/web/LICENSE` and `apps/admin/LICENSE` point there.
+  Until 2027-01-01 that list stood in `LICENSE` above the MIT text, and GitHub, which compares the file
+  with the licences it knows, showed the repository as "Other". The owner said that day that the licence
+  is open source and asked for everything to be fixed. So `LICENSE` is the MIT text and nothing else, as
+  GitHub's own advice has it, and the list moved, word for word, into `LICENSING.md` together with the
+  terms of `LICENSE-PROPRIETARY`, which is gone as a file. Its name matters: GitHub takes every file at
+  the root with "license" or "licence" in its name for one more licence and then answers "Other" again.
+  `test/licence.test.ts` holds both, and that every path the list names exists. What is open source and
+  what is not stayed as it was, but for one folder: the code to copy on a template page
+  (`apps/web/public/templates/code`) is written from the starters, which are part of the API, and the
+  page and the docs call it MIT, so the list says so too.
   `TRADEMARKS.md` keeps the name and the logo out of both. The line is drawn at whole folders and
   named files because the code is shared: the dashboard and the docs import about 70 modules from
   the homepage, site and design-system folders of `packages/app` (the sign-in frame's hero card,
@@ -15890,7 +15899,7 @@ who signs in by code, on a closed server or an open one (`invitationOpen` in
 - **The names are the owner's**, and so is the install line's address
   (`https://opensend.sh/install.sh`, 2026-12-12). The licence is MIT: `LICENSE`
   at the root and in the public repository `opensendhq/opensend`, his choice of 2026-12-06, and
-  since 2026-12-12 it covers the product only: `LICENSE` lists what is published but not open
+  since 2026-12-12 it covers the product only: `LICENSING.md` lists what is published but not open
   source, and `TRADEMARKS.md` keeps the name and the logo out (Open source, above).
 
 ### SMTP

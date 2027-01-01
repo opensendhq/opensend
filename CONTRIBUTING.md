@@ -10,9 +10,9 @@ read the part for the area you touch, and a coding agent you use reads it by its
 | --- | --- |
 | `apps/api` | The API: REST under `/v1`, tRPC, the OpenAPI document and MCP, on Hono for Cloudflare Workers |
 | `apps/dashboard` | The dashboard, a React Router 7 app |
-| `apps/web` | The website. It serves the docs and the blog. Not open source (`LICENSE`), unlike the docs pages, which live in `packages/app` |
+| `apps/web` | The website. It serves the docs and the blog. Not open source (`LICENSING.md`), unlike the docs pages, which live in `packages/app` |
 | `apps/server` | The whole product as one program for a server of your own, with its installers and its image |
-| `apps/admin` | Our internal admin panel. Not open source (`LICENSE`) |
+| `apps/admin` | Our internal admin panel. Not open source (`LICENSING.md`) |
 | `packages/app` | The product code the two web apps share: pages, components, the docs pages |
 | `packages/ui` | The building blocks every screen uses. Look here before you write markup |
 | `packages/client`, `packages/messages` | The request layer, and every string a person reads |
@@ -148,6 +148,5 @@ The product is open source under the MIT licence: the dashboard, the API and its
 SDKs, the command line, the server you can host yourself and the copy of the Nextmail SDK the API
 sends through. What you contribute to it is licensed the same way. The website, its content and
 the admin panel are published so you can read them and propose changes, and are not open source:
-`LICENSE` lists them
-exactly, and a change you propose to them is licensed to us under `LICENSE-PROPRIETARY`. The name
-and the logo are covered by `TRADEMARKS.md`.
+`LICENSING.md` lists them exactly and holds the terms a change you propose to them comes under. The
+name and the logo are covered by `TRADEMARKS.md`.

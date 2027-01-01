@@ -1935,11 +1935,11 @@ it:
   `packages/cli/package.json`, their `prebuild/package.json` and
   `apps/server/prebuild/package.json`, in the dependencies of `apps/api` and `packages/cli`, and
   in every import of the SDK and the CLI there. The copyright lines of `LICENSE` and
-  `LICENSE-PROPRIETARY` name it too, and so do `TRADEMARKS.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `LICENSING.md` name it too, and so do `TRADEMARKS.md`, `CONTRIBUTING.md`, `SECURITY.md`,
   `CODE_OF_CONDUCT.md` (its contact), `ACCESSIBILITY.md` and the issue forms in
   `.github/ISSUE_TEMPLATE` (their links and the package scope). The product
-  is MIT, the owner's choice of 2026-12-06, and since 2026-12-12 `LICENSE` lists what is published
-  but not open source: the website, its content and the admin panel (`docs/dashboard.md`,
+  is MIT, the owner's choice of 2026-12-06, `LICENSE` is that text and nothing else, and since 2026-12-12 what is published but
+  not open source is listed, in `LICENSING.md` since 2027-01-01: the website, its content and the admin panel (`docs/dashboard.md`,
   Hosting, Open source). A new folder of either kind goes on that list in
   the change that adds it. So do `README.md` and its logo in `.github/`, drawn from the paths of
   `product-logo.ts`, which the public repository `opensendhq/opensend` shows too. The logo is the paths in

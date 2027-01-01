@@ -1,4 +1,5 @@
 The admin panel is not open source.
 
 This folder, the admin API in apps/api and apps/api/wrangler.admin.jsonc are published so that you
-can read them and propose changes to them, under LICENSE-PROPRIETARY at the root of the repository.
+can read them and propose changes to them, under the terms in LICENSING.md at the root of the
+repository.

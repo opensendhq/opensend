@@ -1,5 +1,6 @@
 The website is not open source.
 
-This folder is published so that you can read it and propose changes to it, under
-LICENSE-PROPRIETARY at the root of the repository. The files the dashboard copies from it are the
-exception that LICENSE at the root describes.
+This folder is published so that you can read it and propose changes to it, under the terms in
+LICENSING.md at the root of the repository. The code of the template gallery (public/templates/code)
+and the files the dashboard copies from this folder are the exceptions LICENSING.md describes: they
+are under the MIT licence.

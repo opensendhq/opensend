@@ -1,6 +1,6 @@
 # Trademarks
 
-The product's code in this repository is open source under the MIT licence, and `LICENSE` lists
+The product's code in this repository is open source under the MIT licence, and `LICENSING.md` lists
 the parts that are not: the website, its content and the admin panel.
 Neither licence gives any right to the name and the logo.
 
