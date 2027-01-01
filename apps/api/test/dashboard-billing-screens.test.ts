@@ -78,8 +78,8 @@ describe('the dialog that changes a plan', () => {
           'The year starts as soon as the payment goes through. What is left of this month is taken off the price.',
           'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
         ],
-        amounts: ['Due today: $560.00', 'Price before tax: $600.00 a year', 'Past the limits: $0.60 for every 1,000 emails'],
-        buttons: ['Cancel', 'Pay $560.00 and switch'],
+        amounts: ['Due today: $440.00', 'Price before tax: $480.00 a year', 'Past the limits: $0.60 for every 1,000 emails'],
+        buttons: ['Cancel', 'Pay $440.00 and switch'],
         toast: 'Switching to yearly payment. It shows here in a few seconds.',
       },
       {
@@ -108,7 +108,7 @@ describe('the dialog that changes a plan', () => {
         ],
         amounts: [
           'Due today: $0.00',
-          'Left over: $400.00, taken off the next invoices',
+          'Left over: $280.00, taken off the next invoices',
           'Price before tax: $200.00 a month',
           'Past the limits: $0.40 for every 1,000 emails',
         ],

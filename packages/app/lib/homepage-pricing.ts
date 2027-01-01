@@ -8,7 +8,6 @@ import {
   HOMEPAGE_MILLION,
   HOMEPAGE_MILLIONS_FORMAT,
   HOMEPAGE_MONEY_FORMAT,
-  HOMEPAGE_MONTHS_FORMAT,
   HOMEPAGE_ONE_DOMAIN,
   HOMEPAGE_PRICING_TABLE_LIMITS,
   HOMEPAGE_SOLO_SEATS,
@@ -19,17 +18,17 @@ import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_NOTICE_NEAR_SHARE } from '@repo/api/constants/dashboard-notice-marks'
 import {
   DASHBOARD_EXTRA_EMAILS_UNIT,
-  DASHBOARD_FEATURED_PLAN,
   DASHBOARD_LARGEST_PLAN,
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
   dashboardExtraEmails,
+  dashboardMostYearlySaving,
   dashboardPlanCostCents,
   dashboardPlanEmails,
   dashboardPlanFor,
   dashboardPlanMonthlyCents,
-  dashboardPlanMonthsFree,
   dashboardPlanSends,
+  dashboardPlanYearlySaving,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { PRODUCT_SUPPORT_EMAIL } from '@repo/api/constants/product-config'
@@ -142,11 +141,9 @@ export const homepageFitLine = (interval: DashboardBillingInterval, emails: numb
 }
 
 export const homepageYearlyLabel = (): string => {
-  const months = dashboardPlanMonthsFree(DASHBOARD_PLANS[DASHBOARD_FEATURED_PLAN])
-  return months > 0
-    ? m['homepage.pricing.yearlySaving']({
-        months: new Intl.NumberFormat(getLocale(), HOMEPAGE_MONTHS_FORMAT).format(months),
-      })
+  const percent = dashboardMostYearlySaving()
+  return percent > 0
+    ? m['homepage.pricing.yearlySaving']({ percent })
     : m['homepage.pricing.yearly']()
 }
 
@@ -253,12 +250,12 @@ export const homepagePlanQuestions = (): HomepagePlanQuestions => {
     yearly: {
       q: m['homepage.pricing.yearlyQ'](),
       a: m['homepage.pricing.yearlyA']({
-        months: new Intl.NumberFormat(getLocale(), HOMEPAGE_MONTHS_FORMAT).format(
-          dashboardPlanMonthsFree(pro),
-        ),
         starter: starter.name,
         pro: pro.name,
         max: max.name,
+        starterSaving: dashboardPlanYearlySaving(starter),
+        proSaving: dashboardPlanYearlySaving(pro),
+        maxSaving: dashboardPlanYearlySaving(max),
         starterYear: monthly(starter, YEAR),
         starterMonth: monthly(starter, MONTH),
         proYear: monthly(pro, YEAR),

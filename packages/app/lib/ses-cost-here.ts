@@ -18,12 +18,11 @@ export const sesCloudPrice = (sent: number): string =>
   })
 
 export const sesCloudLine = (sent: number): string => {
-  const plan = dashboardPlanFor(sent, DASHBOARD_BILLING_INTERVALS.MONTH)
-  const name = plan?.name ?? ''
-  return plan?.priceCents === 0
-    ? m['site.tools.sesCostCalculator.hereCloudFreeLine']({ plan: name })
-    : m['site.tools.sesCostCalculator.hereCloudLine']({
-        plan: name,
-        yearly: homepageMoney(costOf(sent, DASHBOARD_BILLING_INTERVALS.YEAR)),
-      })
+  const plan = dashboardPlanFor(sent, DASHBOARD_BILLING_INTERVALS.MONTH)?.name ?? ''
+  const byYear = dashboardPlanFor(sent, DASHBOARD_BILLING_INTERVALS.YEAR)
+  if (!byYear?.priceCents) return m['site.tools.sesCostCalculator.hereCloudFreeLine']({ plan })
+  const yearly = homepageMoney(costOf(sent, DASHBOARD_BILLING_INTERVALS.YEAR))
+  return byYear.name === plan
+    ? m['site.tools.sesCostCalculator.hereCloudLine']({ plan, yearly })
+    : m['site.tools.sesCostCalculator.hereCloudOtherLine']({ plan, other: byYear.name, yearly })
 }

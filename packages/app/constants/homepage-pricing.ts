@@ -45,8 +45,6 @@ export const HOMEPAGE_MONEY_FORMAT: Intl.NumberFormatOptions = {
   maximumFractionDigits: 2,
 }
 
-export const HOMEPAGE_MONTHS_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }
-
 export const HOMEPAGE_MILLION: number = 1_000_000
 
 export const HOMEPAGE_MILLIONS_FORMAT: Intl.NumberFormatOptions = {

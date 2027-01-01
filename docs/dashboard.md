@@ -1580,11 +1580,11 @@ other service's price from `constants/homepage-compare.ts`. Its copy is `homepag
 the numbers passed in as parameters, so no price or limit is typed into a sentence. Top to bottom:
 
 - The head, with the switch between paying by the year, which comes first and is chosen, and by the
-  month. The label says how many months a year saves, worked out from the object.
+  month. The label says the most a year saves on any plan, in percent, worked out from the object.
 - The calculator in the same band as the plans: a slider over `HOMEPAGE_PRICING_VOLUMES` (arrow
   keys, Home and End move it), a line that names the plan that fits and what it costs, and the
   cards: the four plans in a row, and under them two wide ones, Enterprise and Self-hosted. Each
-  plan's card shows a month of the chosen period in large and the other period under it ("$16.67 per
+  plan's card shows a month of the chosen period in large and the other period under it ("$15 per
   month, paid yearly", then "$20 per month, paid monthly"), and never what a whole year comes to
   (Billing, How a price is shown). It says what the chosen volume costs on it, extra emails included, and
   the free one where it stops. The last line of a card is what every 1,000 emails more cost, or that sending
@@ -1777,7 +1777,8 @@ without a plan and on Essentials, Pro and Enterprise, and each line shows its su
 of `constants/sending-prices.ts`, which the blog post on SES pricing and its chart read too, so a price is
 changed there and nowhere else, together with `SENDING_PRICES_READ_ON`. The sums are in `lib/ses-cost.ts`,
 what the same volume costs on our cloud in `lib/ses-cost-here.ts`, which reads `DASHBOARD_PLANS` through its
-helpers, and the rules of the plans in `constants/ses-cost.ts` (`SES_PLAN_RULES`). Three things are our
+helpers and names the plan of each price, since another one can cost least by the year than by the month,
+and the rules of the plans in `constants/ses-cost.ts` (`SES_PLAN_RULES`). Three things are our
 reading of Amazon's page, and the page says so where it matters: the old free tier is counted only without a
 plan, receiving with receipt rules keeps its price on every plan, and incoming chunks are not rounded.
 `test/tool-ses-cost.test.ts` holds the sums to the four examples on Amazon's price page. When Amazon changes
@@ -9530,11 +9531,15 @@ model). The file also holds the helpers every surface uses, so no page works any
 
 - `dashboardPlanCostCents(plan, interval, emails, marketing)` is what a month costs, extra emails
   included, and `dashboardPlanFor` the plan that costs least for a volume. That is not always the
-  smallest plan that holds it: 35,000 emails cost $35 on Starter and $60 on Pro.
+  smallest plan that holds it: 35,000 emails cost $35 on Starter and $60 on Pro. And it can be another
+  one by the year than by the month: 50,000 emails cost least on Starter by the month ($50) and on Pro by
+  the year ($40). So a sentence that names both prices names the plan of each.
 - `dashboardPlanSends` says whether a plan sends that many at all, and `dashboardPlanAbove(planId,
   limitId)` is the next plan with more of one thing.
-- `dashboardPlanPriceCents`, `dashboardPlanMonthlyCents` and `dashboardPlanMonthsFree` say a price in
-  its three shapes.
+- `dashboardPlanPriceCents` and `dashboardPlanMonthlyCents` say a price for its period and for a month.
+  `dashboardPlanYearlySaving` says how much less a year costs than twelve months, in whole percent and
+  rounded down, and `dashboardMostYearlySaving` the most any plan saves, which both switches between the
+  periods show ("Yearly, save up to 40%").
 
 **How a price is shown.** On 2027-01-01 the owner asked that whoever looks at a plan is led to pay by the
 year: that price first and by the month, the price of paying monthly beside it, and the sum of a year
@@ -9545,30 +9550,36 @@ nowhere on our side, since Stripe's page shows it before anybody pays. So:
   starts with the period they have. A program that names no `interval` still buys a month.
 - Every list of plans shows `dashboardPlanMonthlyCents`: the cards and the table of the pricing page, the
   table in the docs and the Billing tab. "Paid yearly" stands beside each yearly price, and where a plan is
-  chosen it says that a year is paid at once, so the sum on Stripe's page is no surprise. A cent is never
-  rounded away: Starter is $16.67, since its year costs $200.
+  chosen it says that a year is paid at once, so the sum on Stripe's page is no surprise. The yearly
+  prices of today come to whole dollars a month. One that does not is shown with its cents.
 - Two places still name the sum. The dialog that changes a plan (A plan is changed in the
   dashboard, below), because the card is charged right there and no page of Stripe comes before it. And the
   letters about money that is due or was paid: the one before a yearly renewal, and each that names an
   invoice.
 - `test/dashboard-plans.test.ts` fails when the sum of a year is back on one of those lists.
 
-The owner set the numbers on 2026-12-22 and asked for the price of extra emails on 2026-12-30:
+The owner set the numbers on 2026-12-22, asked for the price of extra emails on 2026-12-30 and set the
+prices by the year on 2027-01-01:
 
-| Plan | Price a month | Emails of each kind a month | Every 1,000 more | Contacts | Domains | People |
-| --- | --- | --- | --- | --- | --- | --- |
-| Free | $0 | 100 | sending stops | 500 | 1 | 1 |
-| Starter | $20 | 20,000 | $1.00 | 50,000 | no limit | no limit |
-| Pro | $60 | 100,000 | $0.60 | 200,000 | no limit | no limit |
-| Max | $200 | 500,000 | $0.40 | no limit | no limit | no limit |
+| Plan | Price a month | A month, paid by the year | Emails of each kind a month | Every 1,000 more | Contacts | Domains | People |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Free | $0 | $0 | 100 | sending stops | 500 | 1 | 1 |
+| Starter | $20 | $15 | 20,000 | $1.00 | 50,000 | no limit | no limit |
+| Pro | $60 | $40 | 100,000 | $0.60 | 200,000 | no limit | no limit |
+| Max | $200 | $120 | 500,000 | $0.40 | no limit | no limit | no limit |
 
+- **A year has a price of its own on each plan**: $180, $480 and $1,440 at once, which is 25, 33 and 40
+  percent less than twelve months. Until 2027-01-01 a year cost ten months on every plan, the owner's rule
+  of 2026-12-06, and the pages said "2 months free". They give a percentage since, because the number of
+  months would be another one on each plan. The prices by the month, the limits and the price of extra
+  emails stayed as they were.
 - **Only Free stops at its limit**, and a plan paid by the year while an invoice for its extra emails is
   open (Extra emails, below). A paid plan goes on, and each email past the number is charged,
   one by one (`extraEmailCents`, in cents for every 1,000). `null` in its place means that sending
   stops there, and the code still takes a paid plan like that: it stops, and is sold without extra
   emails. $0.60 and $0.40 are what Pro and Max charged until 2026-12-22, and each is the price of the
-  plan divided by its emails. Starter had no such price. Its $1.00 was worked out in the same way on
-  2026-12-30 and is not the owner's own number.
+  plan by the month divided by its emails. Starter had no such price. Its $1.00 was worked out in the
+  same way on 2026-12-30 and is not the owner's own number.
 - **Nobody switches a paid plan's extra emails on, and there is no ceiling on them.** They are part of
   the plan. Both were built that way without the owner's word, and the terms, the pricing page, the
   checkout page and the letters say what is charged. A ceiling a workspace sets for itself does not
@@ -9587,11 +9598,10 @@ The owner set the numbers on 2026-12-22 and asked for the price of extra emails 
   screen and no method sets one, and the events of the payment provider know nothing of it. The owner
   decided the same day that this is how it stays for now: Enterprise says "Contact us", and nothing is
   built that makes such a plan.
-- **What the owner did not say was filled in**, and each is one number in the object. A year costs
-  ten months, the owner's rule of 2026-12-06. The three kinds of email are counted apart, as they
-  were set that day, so 20,000 emails are 20,000 from an app, 20,000 to audiences and 20,000
-  received. API requests are 100,000 a month on Free, 1,000,000 on Starter and Pro and 10,000,000 on
-  Max, and storage is 1, 10, 10 and 100 GB.
+- **What the owner did not say was filled in**, and each is one number in the object. The three kinds
+  of email are counted apart, as they were set on 2026-12-06, so 20,000 emails are 20,000 from an app,
+  20,000 to audiences and 20,000 received. API requests are 100,000 a month on Free, 1,000,000 on
+  Starter and Pro and 10,000,000 on Max, and storage is 1, 10, 10 and 100 GB.
 
 A limit missing from
 a plan means no limit, and every page shows it as "Unlimited". The limits are read by plan id, so
@@ -9604,7 +9614,8 @@ the dialog that sends it says how many of its emails are extra and what they cos
 The prices before: $20 and $90 with 5,000, 75,000 and 200,000 emails of each kind from 2026-11-27,
 and $10 and $30 with 100, 10,000 and 50,000 from 2026-12-06 to 2026-12-22, when Free held two
 domains, Pro 50 domains and 5 people, and Pro and Max charged $0.60 and $0.40 for each 1,000 emails
-past the limit. From that day to 2026-12-30 every plan stopped at its limit.
+past the limit. From that day to 2026-12-30 every plan stopped at its limit. A year of Starter, Pro and
+Max cost $200, $600 and $2,000 from that day to 2027-01-01, $16.67, $50 and $166.67 a month.
 
 What reads the object, so that one edit changes all of it:
 
@@ -10031,8 +10042,9 @@ changed by it. Stripe never changes a price either,
 so `--apply --prices` makes a new one, which takes over the lookup key. Whoever is subscribed already
 keeps paying the old one until they change plan, and has the limits of the plan, which are read here.
 Our own words know only today's price: the Billing tab, the cost of the extra emails so far and the
-letter before a yearly renewal would tell such a customer the new one. So move them to it at Stripe, or
-teach those places the price they pay, before the first price changes under somebody.
+letter before a yearly renewal would tell such a customer the new one. So look at Stripe first whether
+anybody is subscribed, and if so move them to the new price there, or teach those places the price they
+pay. When the prices by the year changed on 2027-01-01, nobody was.
 A new price is made right before the push that carries it, because in between a customer reads one
 price and pays the other.
 

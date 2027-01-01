@@ -15,6 +15,7 @@ const {
   sesVolumeStep,
   sesYear,
 } = await import(join(PRODUCT_CODE, 'lib/ses-cost'))
+const { sesCloudLine, sesCloudPrice } = await import(join(PRODUCT_CODE, 'lib/ses-cost-here'))
 const { SES_LINE_IDS, SES_NO_COUNTS, SES_NO_SWITCHES, SES_START_TEXTS, SES_VOLUMES, SES_WAYS } =
   await import(join(PRODUCT_CODE, 'constants/ses-cost'))
 
@@ -213,5 +214,22 @@ describe('what a person types', () => {
     expect(SES_VOLUMES[sesVolumeStep(100_000)]).toBe(100_000)
     expect(SES_VOLUMES[sesVolumeStep(0)]).toBe(SES_VOLUMES[0])
     expect(sesVolumeStep(9_000_000_000)).toBe(SES_VOLUMES.length - 1)
+  })
+})
+
+describe('what the same month costs on our cloud', () => {
+  test('each price stands beside the plan that has it, also where another plan costs less by the year', () => {
+    const shown = [100, 20_000, 50_000, 100_000, 300_000, 500_000].map((sent) => [
+      sesCloudPrice(sent),
+      sesCloudLine(sent).split('. ')[0],
+    ])
+    expect(shown).toEqual([
+      ['$0 a month', 'Our Free plan'],
+      ['$20 a month', 'Our Starter plan, or $15 a month when you pay for a year'],
+      ['$50 a month', 'Our Starter plan, or $40 a month on Pro when you pay for a year'],
+      ['$60 a month', 'Our Pro plan, or $40 a month when you pay for a year'],
+      ['$180 a month', 'Our Pro plan, or $120 a month on Max when you pay for a year'],
+      ['$200 a month', 'Our Max plan, or $120 a month when you pay for a year'],
+    ])
   })
 })

@@ -13,6 +13,7 @@ import {
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
   DASHBOARD_SELF_HOSTED_PLAN_ID,
+  dashboardMostYearlySaving,
   dashboardPlanAbove,
   dashboardPlanAiPerDay,
   dashboardPlanAiStepsPerDay,
@@ -20,8 +21,8 @@ import {
   dashboardPlanEmails,
   dashboardPlanFor,
   dashboardPlanMonthlyCents,
-  dashboardPlanMonthsFree,
   dashboardPlanSends,
+  dashboardPlanYearlySaving,
 } from '#api/constants/dashboard-plans'
 import { fillPath } from '#api/constants/paths'
 import {
@@ -204,7 +205,7 @@ const world = (
 }
 
 describe('what a plan costs', () => {
-  test('the plans are the ones the owner set on 2026-12-22, and an extra email costs what one in the plan does', () => {
+  test('the plans are the ones the owner set on 2026-12-22, a year as of 2027-01-01, and an extra email costs what one in the plan does', () => {
     const shown = DASHBOARD_PLAN_ORDER.map((id) => {
       const { name, priceCents, yearlyPriceCents, limits, aiPerDay, aiStepsPerDay } = DASHBOARD_PLANS[id]
       const held = ['transactional', 'contacts', 'domains', 'members'].map((limit) => (limit in limits ? limits[limit] : 'no limit'))
@@ -212,10 +213,11 @@ describe('what a plan costs', () => {
     })
     expect(shown).toEqual([
       ['Free', 0, 0, 100, 500, 1, 1, 20, 20],
-      ['Starter', 2_000, 20_000, 20_000, 50_000, 'no limit', 'no limit', 200, 500],
-      ['Pro', 6_000, 60_000, 100_000, 200_000, 'no limit', 'no limit', 200, 500],
-      ['Max', 20_000, 200_000, 500_000, 'no limit', 'no limit', 'no limit', 200, 500],
+      ['Starter', 2_000, 18_000, 20_000, 50_000, 'no limit', 'no limit', 200, 500],
+      ['Pro', 6_000, 48_000, 100_000, 200_000, 'no limit', 'no limit', 200, 500],
+      ['Max', 20_000, 144_000, 500_000, 'no limit', 'no limit', 'no limit', 200, 500],
     ])
+    expect([STARTER, PRO, MAX].map((plan) => dashboardPlanMonthlyCents(plan, 'year'))).toEqual([1_500, 4_000, 12_000])
     expect(DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id].extraEmailCents)).toEqual([null, 100, 60, 40])
     for (const plan of [STARTER, PRO, MAX]) {
       expect(plan.extraEmailCents).toBe((plan.priceCents / plan.limits.transactional!) * DASHBOARD_EXTRA_EMAILS_UNIT)
@@ -235,11 +237,13 @@ describe('what a plan costs', () => {
     expect([DASHBOARD_FREE_AI_STEPS_PER_DAY, DASHBOARD_MOST_AI_STEPS_PER_DAY]).toEqual([20, 500])
   })
 
-  test('a year is cheaper than twelve months and the saving is read from the object', () => {
-    expect(dashboardPlanMonthsFree(FREE)).toBe(0)
-    expect(dashboardPlanMonthsFree(PRO)).toBe(12 - PRO.yearlyPriceCents / PRO.priceCents)
+  test('a year is cheaper than twelve months, and the saving is read from the object and never said too large', () => {
+    expect([FREE, STARTER, PRO, MAX].map((plan) => dashboardPlanYearlySaving(plan))).toEqual([0, 25, 33, 40])
+    expect(dashboardMostYearlySaving()).toBe(40)
     for (const plan of [STARTER, PRO, MAX]) {
-      expect(plan.yearlyPriceCents).toBeLessThan(12 * plan.priceCents)
+      const twelveMonths = 12 * plan.priceCents
+      expect(plan.yearlyPriceCents).toBeLessThan(twelveMonths)
+      expect(dashboardPlanYearlySaving(plan) * twelveMonths).toBeLessThanOrEqual(100 * (twelveMonths - plan.yearlyPriceCents))
       expect(dashboardPlanMonthlyCents(plan, 'month')).toBe(plan.priceCents)
       expect(dashboardPlanMonthlyCents(plan, 'year')).toBe(Math.round(plan.yearlyPriceCents / 12))
     }
@@ -269,7 +273,7 @@ describe('what a plan costs', () => {
   test('what a volume costs is the plan and each extra email at its rate', () => {
     expect(dashboardPlanCostCents(PRO, 'month', dashboardPlanEmails(PRO))).toBe(6_000)
     expect(dashboardPlanCostCents(PRO, 'month', dashboardPlanEmails(PRO) + 1_000)).toBe(6_060)
-    expect(dashboardPlanCostCents(PRO, 'year', dashboardPlanEmails(PRO) + 50_000)).toBe(5_000 + 3_000)
+    expect(dashboardPlanCostCents(PRO, 'year', dashboardPlanEmails(PRO) + 50_000)).toBe(4_000 + 3_000)
     expect(dashboardPlanCostCents(MAX, 'month', dashboardPlanEmails(MAX) + 250_000)).toBe(20_000 + 10_000)
     expect(dashboardPlanCostCents(PRO, 'month', 150_000, 250_000)).toBe(6_000 + 3_000 + 9_000)
     expect(dashboardPlanFor(50_000)?.id).toBe('starter')
@@ -360,29 +364,31 @@ describe('the pricing page', () => {
     expect(appWords<string | null>(PRICING, 'homepagePlanOther', [[FREE, 'year'], ...both])).toEqual([
       null,
       '$20 per month, paid monthly',
-      '$16.67 per month, paid yearly',
+      '$15 per month, paid yearly',
       '$60 per month, paid monthly',
-      '$50 per month, paid yearly',
+      '$40 per month, paid yearly',
       '$200 per month, paid monthly',
-      '$166.67 per month, paid yearly',
+      '$120 per month, paid yearly',
     ])
     const { rows } = shown()
     expect(rows.slice(0, 2)).toEqual([
-      ['Price a month, paid yearly', '$0', '$16.67', '$50', '$166.67'],
+      ['Price a month, paid yearly', '$0', '$15', '$40', '$120'],
       ['Price a month, paid monthly', '$0', '$20', '$60', '$200'],
     ])
     const questions = appWords<{ q: string; a: string }[]>(PRICING, 'homepagePricingQuestions', [[]])[0]!
     const yearly = questions.find(({ q }) => q.includes('yearly'))!
-    expect(yearly.a).toStartWith('2 months of every year are free. Starter then costs $16.67 a month instead of $20, Pro $50')
+    expect(yearly.a).toStartWith(
+      '25% on Starter, 33% on Pro and 40% on Max. Starter then costs $15 a month instead of $20, Pro $40 instead of $60, and Max $120 instead of $200.',
+    )
     expect(yearly.a).toContain('You pay for the year at once')
     const PRICES = 'lib/dashboard-prices.ts'
     const listed = appWords<string>(PRICES, 'planPriceOf', both)
     expect(listed).toEqual([
-      '$16.67 a month',
+      '$15.00 a month',
       '$20.00 a month',
-      '$50.00 a month',
+      '$40.00 a month',
       '$60.00 a month',
-      '$166.67 a month',
+      '$120.00 a month',
       '$200.00 a month',
     ])
     expect(appWords<string | null>(PRICES, 'planPaidOf', [[FREE, 'year'], ...both.slice(0, 2)])).toEqual([
@@ -391,13 +397,20 @@ describe('the pricing page', () => {
       null,
     ])
     const [docs] = appWords<{ rows: string[][] }>('lib/docs-views.ts', 'docsPlansTable', [[]])
-    expect(docs!.rows[0]).toEqual(['Price a month, paid yearly', '$0.00', '$16.67', '$50.00', '$166.67'])
+    expect(docs!.rows[0]).toEqual(['Price a month, paid yearly', '$0.00', '$15.00', '$40.00', '$120.00'])
     const words = JSON.stringify([rows, questions, listed, docs])
-    for (const plan of [PRO, MAX]) {
+    for (const plan of paid) {
       const year = plan.yearlyPriceCents / 100
       expect(words).not.toContain(`$${year.toLocaleString('en')}`)
       expect(words).not.toContain(`$${year}`)
     }
+  })
+
+  test('the switch to a year says the most any plan saves, the same on the pricing page and in the dashboard', () => {
+    const label = `Yearly, save up to ${dashboardMostYearlySaving()}%`
+    expect(appWords<string>('lib/homepage-pricing.ts', 'homepageYearlyLabel', [[]])).toEqual([label])
+    const [items] = appWords<{ value: string; label: string }[]>('constants/dashboard-settings.tsx', 'DASHBOARD_SETTINGS_INTERVAL_ITEMS', [[]])
+    expect(items!.map(({ value, label: text }) => [value, text])).toEqual([['year', label], ['month', 'Monthly']])
   })
 
   test('the calculator says what each plan costs with its extra emails, and names the cheapest one', () => {
@@ -415,7 +428,7 @@ describe('the pricing page', () => {
       'Covers 20,000 emails a month.',
       '35,000 emails cost about $35 a month: 15,000 are extra.',
       '200,000 emails cost about $120 a month: 100,000 are extra.',
-      '200,000 emails cost about $110 a month: 100,000 are extra.',
+      '200,000 emails cost about $100 a month: 100,000 are extra.',
       '1,000,000 emails cost about $400 a month: 500,000 are extra.',
     ])
     const fits = appWords<string>(PRICING, 'homepageFitLine', [
@@ -431,7 +444,7 @@ describe('the pricing page', () => {
       'Starter fits. $50 a month.',
       'Pro fits. $60 a month.',
       'Pro fits. $180 a month.',
-      'Max fits. $166.67 a month, paid yearly.',
+      'Max fits. $120 a month, paid yearly.',
       'Max fits. $400 a month.',
     ])
   })

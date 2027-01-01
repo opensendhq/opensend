@@ -39,7 +39,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     id: DASHBOARD_PLAN_IDS.STARTER,
     name: 'Starter',
     priceCents: 2_000,
-    yearlyPriceCents: 20_000,
+    yearlyPriceCents: 18_000,
     extraEmailCents: 100,
     aiPerDay: 200,
     aiStepsPerDay: 500,
@@ -56,7 +56,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     id: DASHBOARD_PLAN_IDS.PRO,
     name: 'Pro',
     priceCents: 6_000,
-    yearlyPriceCents: 60_000,
+    yearlyPriceCents: 48_000,
     extraEmailCents: 60,
     aiPerDay: 200,
     aiStepsPerDay: 500,
@@ -73,7 +73,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     id: DASHBOARD_PLAN_IDS.MAX,
     name: 'Max',
     priceCents: 20_000,
-    yearlyPriceCents: 200_000,
+    yearlyPriceCents: 144_000,
     extraEmailCents: 40,
     aiPerDay: 200,
     aiStepsPerDay: 500,
@@ -93,8 +93,6 @@ export const DASHBOARD_PLAN_ORDER: DashboardPlanId[] = [
   DASHBOARD_PLAN_IDS.PRO,
   DASHBOARD_PLAN_IDS.MAX,
 ]
-
-export const DASHBOARD_FEATURED_PLAN: DashboardPlanId = DASHBOARD_PLAN_IDS.PRO
 
 export const DASHBOARD_FEATURED_INTERVAL: DashboardBillingInterval =
   DASHBOARD_BILLING_INTERVALS.YEAR
@@ -273,8 +271,15 @@ export const dashboardPlanMonthlyCents = (
     ? Math.round(plan.yearlyPriceCents / DASHBOARD_MONTHS_PER_YEAR)
     : plan.priceCents
 
-export const dashboardPlanMonthsFree = (plan: DashboardPlanPrices): number =>
-  plan.priceCents === 0 ? 0 : DASHBOARD_MONTHS_PER_YEAR - plan.yearlyPriceCents / plan.priceCents
+export const dashboardPlanYearlySaving = (plan: DashboardPlanPrices): number => {
+  const twelveMonths = plan.priceCents * DASHBOARD_MONTHS_PER_YEAR
+  return twelveMonths === 0
+    ? 0
+    : Math.floor(((twelveMonths - plan.yearlyPriceCents) * 100) / twelveMonths)
+}
+
+export const dashboardMostYearlySaving = (): number =>
+  Math.max(0, ...DASHBOARD_PLAN_ORDER.map((id) => dashboardPlanYearlySaving(DASHBOARD_PLANS[id])))
 
 const dashboardPlanRoom = (plan: DashboardPlanOffer, limitId: DashboardLimitId): number =>
   plan.limits[limitId] ?? Number.POSITIVE_INFINITY
