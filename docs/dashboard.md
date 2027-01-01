@@ -13706,6 +13706,8 @@ file. A full build takes about twenty seconds.
   npm, PyPI and RubyGems are its (The SDKs in other languages). So the questions on the homepage and on
   `/about`, the top of `llms.txt` and the install steps of the TypeScript, Python and Ruby SDKs say which
   domain, repository and packages are ours (`PRODUCT_NAMESAKE`, `constants/product-namesake.ts`).
+  Since 2027-01-01 the answer on the homepage and on the About page also says that the name in two words
+  is us (`namedApart`), because people search for it that way and no page said it.
 - **One first heading, and none in a picture.** A page has one `h1` and its headings go down one
   level at a time. A picture of the product has no heading at all (`docs/design-system.md`, The
   shell).

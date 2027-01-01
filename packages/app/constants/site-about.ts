@@ -4,7 +4,7 @@ import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
 import { siteServices } from '@/constants/site-services'
-import { PRODUCT_NAMESAKE } from '@/constants/product-namesake'
+import { namedApart, PRODUCT_NAMESAKE } from '@/constants/product-namesake'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
 import {
@@ -261,7 +261,7 @@ export const siteAboutQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.about.nameQ']({ product: PRODUCT_NAME }),
-    a: m['site.about.nameA'](PRODUCT_NAMESAKE),
+    a: namedApart(m['site.about.nameA'](PRODUCT_NAMESAKE)),
   },
   { q: m['site.about.freeQ'](), a: m['site.about.freeA']({ services: siteServices() }) },
   { q: m['site.about.licenceQ'](), a: m['site.about.licenceA']() },
