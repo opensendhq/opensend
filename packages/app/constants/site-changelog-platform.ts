@@ -161,6 +161,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.bounceCodesLead'](),
+        line: () => m['site.changelog.notes.bounceCodesLine'](),
+        to: docs('bounce-codes'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.paymentLettersLead'](),
         line: () => m['site.changelog.notes.paymentLettersLine'](),

@@ -12050,8 +12050,9 @@ API key made for it.
 ## The docs
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
-nothing else: 75 pages of prose, of which 38 are quickstarts, six are guides for coming from another
-service and six say how a server of one's own sends (below), a page for each of the 31 API resources and a page for each of
+nothing else: 125 pages of prose, of which 38 are quickstarts, 22 say where DNS records go at a provider,
+26 explain one bounce code each, six are guides for coming from another service and six say how a server
+of one's own sends (below), a page for each of the 31 API resources and a page for each of
 the 182 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
@@ -12087,8 +12088,9 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
 - **The sidebar** holds the search button and the pages of the open tab in groups, and ends in a
   band of pixels (`PixelField`), which is decoration and nothing else. In the four reference tabs
   a resource opens to its methods, with the verb beside each in the API reference. In the
-  Documentation tab two rows open the same way: Quickstarts to its 38 guides under three small
-  headings (Languages, Frameworks, Platforms), and Migrate to its six, each with its mark. A guide in
+  Documentation tab five rows open the same way: Quickstarts to its 38 guides under three small
+  headings (Languages, Frameworks, Platforms), DNS records to its 22 under two, Bounce codes to its 26
+  under four, Migrate to its six and Self-hosting to its six, each with its mark or an icon. A page in
   such a row is `aside`: it has its place in the breadcrumb and the pager, and the search names the
   row it stands under. The MCP tab
   also lists the pages for each client under "Connect a client": those are pages of the site, so

@@ -96,7 +96,8 @@ bun scripts/comments/index.ts --check <files>
   the compatibility gate that holds them, the changelog, hosting, the move to the public repository
   (what was checked and what is the owner's), coming from Resend (its dialect,
   enrolled keys, the import and its webhook format), plan limits and roles, the blog and how a
-  post is written, the pages the build renders as HTML and what a host must serve for them, the
+  post is written, the guides to the DNS of each provider and the pages about bounce codes (The docs),
+  the pages the build renders as HTML and what a host must serve for them, the
   checks, and what is not built or not connected yet
 - `docs/design-system.md` - the look at `/design-system`: its tokens and typeface, how it is scoped
   to a page, the `ds:` variant, the catalog and its `uses` inventory, the shell components screens
