@@ -21,7 +21,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   description: () =>
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts and automations, on our cloud or on your own server.`,
   published: '2026-12-05',
-  updated: '2026-12-28',
+  updated: '2027-01-01',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.EXPLAINERS, BLOG_TOPIC_IDS.OPEN_SOURCE],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.SELF_HOSTING],

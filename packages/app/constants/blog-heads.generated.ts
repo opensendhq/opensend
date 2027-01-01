@@ -396,7 +396,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "searchTitle": "What is OpenSend? An open source email platform",
     "description": "OpenSend is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts and automations, on our cloud or on your own server.",
     "published": "2026-12-05",
-    "updated": "2026-12-28",
+    "updated": "2027-01-01",
     "author": "benjamin",
     "topics": [
       "explainers",
