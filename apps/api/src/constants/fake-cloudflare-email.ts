@@ -1,11 +1,20 @@
 import { CLOUDFLARE_EMAIL_PERMISSIONS } from '#api/constants/cloudflare-names'
-import type { FakeCloudflareSubdomainAnswers } from '#api/types/interfaces/fake-cloudflare-email'
+import type {
+  FakeCloudflareSubdomainAnswers,
+  FakeCloudflareWords,
+} from '#api/types/interfaces/fake-cloudflare-email'
 
 export const FAKE_CLOUDFLARE_ACCOUNT: string = 'acc0000000000000000000000000000a'
 
 export const FAKE_CLOUDFLARE_ACCOUNT_NAME: string = 'Acme'
 
 export const FAKE_CLOUDFLARE_OK: number = 200
+
+export const FAKE_CLOUDFLARE_WORDS: FakeCloudflareWords = {
+  SENDER: 'email.sending.error.email.sender_not_configured',
+  LISTED: 'email.sending.error.email.recipient_suppressed',
+  PLAN: 'email.sending.error.email.recipient_plan_restricted',
+}
 
 export const FAKE_CLOUDFLARE_MISSING: number = 10_007
 
@@ -22,6 +31,8 @@ export const FAKE_CLOUDFLARE_REQUESTS_WINDOW_MS: number = 300_000
 export const FAKE_CLOUDFLARE_REQUESTS_CODE: number = 971
 
 export const FAKE_CLOUDFLARE_LISTS_MAX: number = 10
+
+export const FAKE_CLOUDFLARE_LISTS_OFTEN: string = 'Rate limit exceeded'
 
 export const FAKE_CLOUDFLARE_LISTS_WINDOW_MS: number = 60_000
 
@@ -71,6 +82,8 @@ export const FAKE_CLOUDFLARE_HEADER_SHAPES: ReadonlyMap<string, RegExp> = new Ma
   ['sensitivity', /^(?:personal|private|company-confidential)$/],
   ['list-unsubscribe', /^(?!.*<http:)(?=.*<(?:https:\/\/|mailto:)).*$/],
   ['list-unsubscribe-post', /^List-Unsubscribe=One-Click$/],
+  ['auto-submitted', /^(?:(?!auto-notified)[a-z][a-z-]*(?: *;.*)?|auto-notified *;.*owner-(?:email|token)=.+)$/i],
+  ['otp-token', /^"[^"]+"; *origin="https:\/\/[a-z\d.-]+(?::\d{1,5})?"$/],
   ['expires', /^(?:[A-Z][a-z]{2}, )?\d{1,2} [A-Z][a-z]{2} \d{4} [\d:]{5,8} (?:[+-]\d{4}|GMT)$/],
   ['reply-by', /^(?:[A-Z][a-z]{2}, )?\d{1,2} [A-Z][a-z]{2} \d{4} [\d:]{5,8} (?:[+-]\d{4}|GMT)$/],
 ])

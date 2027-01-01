@@ -1,6 +1,7 @@
 import {
   CLOUDFLARE_EMAIL_DATED,
   CLOUDFLARE_EMAIL_DATED_HEADERS,
+  CLOUDFLARE_EMAIL_HEADER_FORMS,
   CLOUDFLARE_EMAIL_HEADER_MAX_BYTES,
   CLOUDFLARE_EMAIL_HEADER_WORDS,
   CLOUDFLARE_EMAIL_HEADERS,
@@ -64,6 +65,7 @@ export const cloudflareEmailHeadersOf = ({
 const isWellFormed = (lower: string, value: string): boolean => {
   const words = CLOUDFLARE_EMAIL_HEADER_WORDS.get(lower)
   if (words) return words.includes(value)
+  if (CLOUDFLARE_EMAIL_HEADER_FORMS.get(lower)?.test(value) === false) return false
   if (CLOUDFLARE_EMAIL_DATED_HEADERS.includes(lower)) return CLOUDFLARE_EMAIL_DATED.test(value)
   if (lower !== DASHBOARD_UNSUBSCRIBE_HEADER.toLowerCase()) return true
   return CLOUDFLARE_EMAIL_LINKED.test(value) && !CLOUDFLARE_EMAIL_OPEN_LINK.test(value)

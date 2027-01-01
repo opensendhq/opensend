@@ -21,6 +21,7 @@ import {
   FAKE_CLOUDFLARE_LISTED_HEADER,
   FAKE_CLOUDFLARE_LISTED_MAX,
   FAKE_CLOUDFLARE_LISTS_MAX,
+  FAKE_CLOUDFLARE_LISTS_OFTEN,
   FAKE_CLOUDFLARE_LISTS_WINDOW_MS,
   FAKE_CLOUDFLARE_MISSING,
   FAKE_CLOUDFLARE_MODULE_START,
@@ -45,6 +46,7 @@ import {
   FAKE_CLOUDFLARE_SUBDOMAIN_ANSWERS,
   FAKE_CLOUDFLARE_TOKEN_MIN,
   FAKE_CLOUDFLARE_UNSET,
+  FAKE_CLOUDFLARE_WORDS,
   FAKE_CLOUDFLARE_ZONES,
   FAKE_CLOUDFLARE_ZONES_PAGE,
   FAKE_CLOUDFLARE_ZONES_PAGE_MAX,
@@ -148,6 +150,7 @@ export const fakeCloudflareEmail = (
     subscriptions: [],
     suppressions: [],
     lists: [],
+    listsOften: FAKE_CLOUDFLARE_LISTS_OFTEN,
     balking: [],
     mode: FAKE_CLOUDFLARE_ANYONE,
     standing: FAKE_CLOUDFLARE_HEALTHY,
@@ -613,7 +616,7 @@ export const fakeCloudflareEmail = (
     const at = now()
     state.lists = state.lists.filter((asked) => at - asked < FAKE_CLOUDFLARE_LISTS_WINDOW_MS)
     if (state.lists.length >= FAKE_CLOUDFLARE_LISTS_MAX) {
-      return refusal({ status: 429, message: 'Rate limit exceeded' })
+      return refusal({ status: 429, message: state.listsOften })
     }
     state.lists.push(at)
     const given = Array.isArray(call.body.items) ? call.body.items.map(recordOf) : []
@@ -755,19 +758,19 @@ export const fakeCloudflareEmail = (
       ({ zoneId, name, enabled }) => zoneIds.has(zoneId) && name === from && enabled,
     )
     if (!sender) {
-      return refusal({ status: 403, code: 10204, message: 'Sender domain is not configured' })
+      return refusal({ status: 403, code: 10204, message: FAKE_CLOUDFLARE_WORDS.SENDER })
     }
     const fault = state.faults[0]?.lost ? undefined : state.faults.shift()
     if (fault) return refusal({ message: 'Refused', ...fault })
     const outside = recipients.some((address) => !state.verified.includes(address))
     if (state.mode !== FAKE_CLOUDFLARE_ANYONE && outside) {
-      return refusal({ status: 403, code: 10208, message: 'Recipient is not verified' })
+      return refusal({ status: 403, code: 10208, message: FAKE_CLOUDFLARE_WORDS.PLAN })
     }
     const listed = new Set(recipients.filter((address) => isListed(accountId, from, address)))
     const open = recipients.filter((address) => !listed.has(address))
     const stops = !sender.drops || (open.length === 0 && !state.quietDrops)
     if (listed.size > 0 && stops) {
-      return refusal({ status: 400, code: 10205, message: 'Recipient is suppressed' })
+      return refusal({ status: 400, code: 10205, message: FAKE_CLOUDFLARE_WORDS.LISTED })
     }
     const messageId = `<${next('cf-')}@${from}>`
     state.sends.push({ accountId, messageId, body })

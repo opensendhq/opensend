@@ -51,6 +51,19 @@ describe.each(Object.keys(STORES))('the suppression list of Cloudflare on the %s
     await expect(shown(added.body.id)).rejects.toMatchObject({ code: 'suppression_missing' })
   })
 
+  test.each(['Rate limit exceeded', 'email.sending.error.throttled'])('says how many lists it takes a minute, when Cloudflare answers "%s"', async (said) => {
+    const { api, domainAdded, ports } = cloudflareWorld(kind)
+    await domainAdded()
+    api.state.listsOften = said
+    const handed = (index: number) => ports.suppressions!.together!.add(WORKSPACE, [`gone${index}@example.com`])
+    for (let index = 0; index < 10; index += 1) await handed(index)
+    await expect(handed(10)).rejects.toMatchObject({
+      code: 'platform_unreachable',
+      message: expect.stringContaining('takes ten lists of addresses a minute'),
+    })
+    expect(api.state.suppressions).toHaveLength(10)
+  })
+
   test('shows why an address is there and until when, and keeps what only Cloudflare can lift', async () => {
     const world = cloudflareWorld(kind)
     const { api, call, domainAdded } = world

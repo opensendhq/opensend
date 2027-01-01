@@ -4815,11 +4815,12 @@ Worker and one queue there, the relay, and those post to it.
 
 | File in `lib/dashboard` | What it holds |
 | --- | --- |
-| `cloudflare-email-client.ts` | One `fetch` with the token as a bearer, which follows no redirect and waits 20 seconds, or a minute and more for an email, by its size. Every request says which permission it needs, so a refusal names it. `cloudflareEmailFailureOf` reads a 429, a 5xx and a failed connection as "not reached", and says when nobody knows whether Cloudflare took the request |
+| `cloudflare-email-client.ts` | One `fetch` with the token as a bearer, which follows no redirect and waits 20 seconds, or a minute and more for an email, by its size. Every request says which permission it needs, so a refusal names it. `cloudflareEmailFailureOf` reads a 429, a 5xx and a failed connection as "not reached", and says when nobody knows whether Cloudflare took the request. What was refused is read from the word in Cloudflare's message before its number (`namedBy`, Sending, below) |
 | `cloudflare-email-shapes.ts` | The zod shapes of the answers and of what the relay posts |
 | `cloudflare-email.ts` | `dashboardCloudflareEmail`, the link: the row in `platform_links`, the zone of a domain, the sender of a domain and what is remembered while the server runs. Also `cloudflareTokenProblem`, which is asked before a token is kept |
 | `cloudflare-email-place.ts` | The two texts a domain row keeps: where its sender is and what this server made for it |
 | `cloudflare-email-domains.ts`, `cloudflare-email-records.ts` | The `domains` port and the records it shows |
+| `cloudflare-email-policy.ts` | The DMARC record that stands at a domain, and whether it is the one Cloudflare writes |
 | `cloudflare-email-looks.ts` | The regular look at every domain, which the schedule starts |
 | `cloudflare-email-dns.ts`, `cloudflare-email-routing.ts` | The `dns` port, which turns receiving on, the `addresses` port, and the routing rules behind both |
 | `cloudflare-email-relay.ts`, `cloudflare-email-relayed.ts` | The Worker, the queue and the event subscriptions, and the check of what the Worker posts |
@@ -4860,12 +4861,10 @@ can get. The stand-in for Cloudflare (`src/testing/fake-cloudflare-email.ts`) an
 way those documents say, and runs the Worker's own script when it is told to deliver an event or a
 mail, so the tests go through the relay and not around it.
 
-One sentence about the events can be read in two ways: they are published "for messages sent from an
-enabled sending domain to verified destination addresses". Its page of limits says that sends to those
-addresses are included, and its own example takes customers off a list with the events, so this layer
-expects them for whoever an email went to. The first emails through a real account show whether that is
-so. If it is not, an email to an address that was never verified there stays `queued` here, and then the
-answer of the send has to count.
+Cloudflare publishes the events for whoever an email went to. Its changelog settles it: they came on
+2026-07-15 for the mail of a sending domain, and since 2026-11-24 mail to the addresses verified in the
+account counts as sending too, with the same events, where it was Email Routing before. That mail is free
+on every plan and counts toward no quota.
 
 **The token.** An API token of a user or of the account, which goes on working after the person who made
 it has left, with five permissions
@@ -4919,6 +4918,17 @@ history says what is in the way, in words for each problem Cloudflare names
 (`CLOUDFLARE_EMAIL_DNS_PROBLEMS`), that the account sends to verified addresses only, or that
 nothing is reported here. It is marked `noted`, as OpenEmail's is, so a line that changes nothing
 about the status is still written, once.
+
+**The DMARC record.** Where a domain has none, Cloudflare writes `v=DMARC1; p=reject;`, which asks
+receivers to refuse mail that fails its checks. It keeps one that is there already. On a main domain that
+can stop the mail another service sends from it, without a word to anybody here. So since 2027-01-01 the
+add dialog says to publish a record with `p=none` first, and while the record that stands there is the one
+Cloudflare writes, the history of a main domain says what it does and how to change it (`refuses`). On a
+subdomain it says nothing, since hardly anything else sends from one. What Cloudflare answers about the
+records is what it wants and not what is there, so the record is looked up in the public DNS and the page
+shows that one. Within the first hour the DNS may not know a record Cloudflare has just written, so for a
+sending domain this server made it then counts as written. While the DNS does not answer, what was known
+of it stays.
 
 **One thing at a time.** What is done to one domain goes one after another: a check, a look, setting up
 receiving, the rule of an inbox and the removal (`domainTurn`). So does what is done to the Worker and the
@@ -5080,7 +5090,9 @@ settle:
   to the 2,048 bytes a value may have, its first id and the newest ones kept. The unsubscribe headers
   are left out where their link is not `https`, which Cloudflare refuses. A mail that came in over SMTP
   is never refused for a header: it leaves without the ones Cloudflare would not take (SMTP, Headers a
-  service refuses).
+  service refuses). Three have a form of their own, which it checks, so one written another way is left
+  out of such a mail too (`CLOUDFLARE_EMAIL_HEADER_FORMS`): `List-Unsubscribe-Post`, `Auto-Submitted` and
+  `OTP-Token`.
 - **The status.** With events coming here an accepted email is `queued` until they move it. Without,
   the answer of the send is the last word: `delivered`, `bounced` or `sent`.
 - **Suppressed recipients** are left out by Cloudflare where the domain is set that way (A domain, 2),
@@ -5100,6 +5112,14 @@ settle:
   (`waitingWith`), because it can leave once somebody has put the account right. A held email is tried
   again for a day, and so is a step (Automations, A run). After that they fail with the reason
   Cloudflare gave. The domain is looked at at once, so its page says what is wrong too.
+
+Cloudflare names a refusal twice: by a word in its message (`email.sending.error.throttled`) and by a
+number, which its OpenAPI document allows to be `null`. So since 2027-01-01 the word is read first and
+stands for its number (`CLOUDFLARE_EMAIL_WORD_CODES`), and the number counts where there is no word we
+know. By the word alone an email from a domain Cloudflare is still setting up would otherwise have failed
+where it can wait, and a stopped account would have read as a token that lacks a permission. Nobody is
+shown the word: each has a sentence of ours (`CLOUDFLARE_EMAIL_SEND_REASONS`), and only a
+refusal we do not know is passed on as Cloudflare wrote it.
 
 **An email a service never answered for.** Neither Cloudflare nor Amazon takes an idempotency key. So after
 a lost answer a second try could be a second email, and no second try could be no email at all. Both keep
@@ -5216,7 +5236,7 @@ the status, the timeline, the metrics and the workspace's own webhooks move thro
 | `message.bounced` | `email.bounced` | A hard one also tells `suppression.added`, once the address stands on Cloudflare's list or two minutes have passed |
 | `message.complained` | `email.complained` | The same |
 | `message.failed` | `email.failed` | |
-| `message.rejected` | `email.suppressed` for an address on the list, and `email.failed` otherwise | The timeline names the address |
+| `message.rejected` | `email.suppressed` for a recipient on the list, and `email.failed` otherwise, for a sender on the list too | The timeline names the address |
 
 Cloudflare has no event for an email that left, so `email.sent` is told before the first of the four upper
 ones. An event names the `Message-ID` Cloudflare gave the email, which is our `providerId`. One that names
@@ -5260,7 +5280,8 @@ for 18 minutes or failed, and mail was refused meanwhile. `together` hands over 
 more, then one read of the list says which entries are new. An address Cloudflare keeps on the list
 itself counts as added, and one it does not take comes back with its reason. Cloudflare takes ten such
 lists a minute for an account, so `listTurn` leaves 6.5 seconds between two
-(`CLOUDFLARE_EMAIL_LISTED_GAP_MS`). The same 1,500 now take three lists, three reads and under half a
+(`CLOUDFLARE_EMAIL_LISTED_GAP_MS`). Past that it says so in the same words however Cloudflare writes the
+refusal (`CLOUDFLARE_EMAIL_LISTED_BUSY`). The same 1,500 now take three lists, three reads and under half a
 minute, measured against the stand-in. `suppressions.create` still takes one address and two requests, so
 the script of the migration guides gets about 450 done in five minutes and waits in between: 1,000 in
 eleven minutes and 10,000 in two hours. So the public docs send a long list to Cloudflare's own import, in
@@ -5681,6 +5702,13 @@ An address somebody adds stands at Amazon as a bounce, since it knows no other r
 in `suppression_notes` remembers that it was added by hand. Amazon reports nothing about it, so
 `suppressions.create` tells `suppression.added` itself. One that complained cannot be lifted here. In the
 sandbox Amazon takes no address by hand, and the refusal says so.
+
+Amazon keeps an address as it was written and ignores its case when it sends, while its API finds an entry
+only by the exact letters. So since 2027-01-01 an address that stands there as `Ada@example.com` is found
+by `ada@example.com` too: adding it lists nobody twice, and removing it takes off the entry as Amazon
+wrote it (`inOtherLetters` in `amazon-ses-suppressions.ts`). The list tells which letters those are. Whoever
+adds an address waits for it three seconds at most, and a list that cannot be read stops nobody: then the
+address is added as it was given.
 
 An email to somebody on the list is taken by Amazon like any other, and the `Bounce` a moment later says who
 was left out. The email is `failed` from then on, the timeline names them (`amazonSesLeftOut`), and whoever

@@ -6,6 +6,7 @@ import {
   CLOUDFLARE_EMAIL_HARD,
   CLOUDFLARE_EMAIL_LISTED_MS,
   CLOUDFLARE_EMAIL_LOG_SCOPE,
+  CLOUDFLARE_EMAIL_PARTIES_SENT_TO,
   CLOUDFLARE_EMAIL_SENT_ID_PREFIX,
   CLOUDFLARE_EMAIL_SUPPRESSED,
   CLOUDFLARE_EMAIL_SUPPRESSED_ID_PREFIX,
@@ -63,17 +64,19 @@ const reportOf = (
   at,
 })
 
+const isLeftOut = (
+  type: string,
+  { rejection }: z.output<typeof cloudflareEvent>['payload'],
+): boolean =>
+  type === CLOUDFLARE_EMAIL_EVENTS.REJECTED &&
+  rejection?.reason === CLOUDFLARE_EMAIL_SUPPRESSED &&
+  CLOUDFLARE_EMAIL_PARTIES_SENT_TO.includes(rejection.party)
+
 const detailOf = (
   type: string,
-  {
-    delivery,
-    bounce,
-    failure,
-    recipient,
-    rejection,
-    complaint,
-  }: z.output<typeof cloudflareEvent>['payload'],
+  payload: z.output<typeof cloudflareEvent>['payload'],
 ): string => {
+  const { delivery, bounce, failure, recipient, rejection, complaint } = payload
   const { BOUNCED, COMPLAINED, FAILED, REJECTED } = CLOUDFLARE_EMAIL_EVENTS
   const answered = delivery?.smtpResponse ?? ''
   if (type === BOUNCED) return bounce?.reason || answered
@@ -83,7 +86,7 @@ const detailOf = (
     return CLOUDFLARE_EMAIL_FAILED_DETAILS[reason] ?? reason
   }
   if (type !== REJECTED) return answered
-  return rejection?.reason === CLOUDFLARE_EMAIL_SUPPRESSED
+  return isLeftOut(type, payload)
     ? cloudflareEmailLeftOut(recipient)
     : rejection?.detail || rejection?.reason || ''
 }
@@ -112,16 +115,14 @@ const payloadsOf = (
   { type, payload }: z.output<typeof cloudflareEvent>,
   at: number,
 ): WebhookPayload<unknown>[] => {
-  const { eventId, recipient, bounce, rejection } = payload
+  const { eventId, recipient, bounce } = payload
   const createdAt = new Date(at).toISOString()
-  const suppressed =
-    type === CLOUDFLARE_EMAIL_EVENTS.REJECTED && rejection?.reason === CLOUDFLARE_EMAIL_SUPPRESSED
   const main = emailPayload(
     email,
     recipient,
     {
       id: `${CLOUDFLARE_EMAIL_EVENT_ID_PREFIX}${eventId}`,
-      type: suppressed
+      type: isLeftOut(type, payload)
         ? DASHBOARD_PLATFORM_EVENTS.EMAIL_SUPPRESSED
         : (CLOUDFLARE_EMAIL_EVENT_TYPES[type] ?? ''),
       createdAt,

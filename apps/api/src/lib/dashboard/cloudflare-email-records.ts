@@ -99,5 +99,6 @@ export const cloudflareSendingStateOf = (
       const name = record ? cloudflareRecordNameOf(record, zoneName) : domain
       return problem ? [cloudflareEmailDnsProblem(name, problem)] : []
     }),
+    refuses: false,
   }
 }

@@ -161,6 +161,48 @@ describe.each(Object.keys(STORES))('a domain at Cloudflare on the %s store', (ki
     ])
   })
 
+  test('says on a main domain what the DMARC record Cloudflare writes does to other senders, and shows the one that is there', async () => {
+    const { clock, dns, domainAdded, found, verified } = cloudflareWorld(kind)
+    const name = `TXT _dmarc.${APEX}`
+    const policy = (domain: any) => domain.records.find(({ host }: any) => host === '_dmarc').value
+    const note = (domain: any) => domain.events.at(-1).detail
+    const made = await domainAdded(APEX)
+    expect(made.status).toBe('verified')
+    expect(note(made)).toContain('If another service also sends from this domain, change that record to p=none there')
+    expect(policy(made)).toBe('v=DMARC1; p=reject;')
+
+    found[name] = ['google-site-verification=1', 'v=DMARC1; p=reject;']
+    clock.now += 2 * 60 * 60_000
+    expect(note(await verified(made.id))).toContain('the DMARC record Cloudflare writes')
+    dns.silent = true
+    expect(note(await verified(made.id))).toContain('the DMARC record Cloudflare writes')
+    dns.silent = false
+
+    found[name] = ['v=DMARC1; p=none; rua=mailto:dmarc@acme.test']
+    const changed = await verified(made.id)
+    expect(note(changed)).not.toContain('DMARC')
+    expect(policy(changed)).toBe('v=DMARC1; p=none; rua=mailto:dmarc@acme.test')
+    dns.silent = true
+    const unseen = await verified(made.id)
+    expect(note(unseen)).not.toContain('DMARC')
+    expect(policy(unseen)).toBe('v=DMARC1; p=none; rua=mailto:dmarc@acme.test')
+    dns.silent = false
+
+    delete found[name]
+    expect(note(await verified(made.id))).not.toContain('DMARC')
+  })
+
+  test('says it of a new domain too while the DNS answers nothing', async () => {
+    const { dns, domainAdded } = cloudflareWorld(kind)
+    dns.silent = true
+    expect((await domainAdded(APEX)).events.at(-1).detail).toContain('the DMARC record Cloudflare writes')
+  })
+
+  test('says nothing of it on a subdomain, where nobody else sends from', async () => {
+    const { domainAdded } = cloudflareWorld(kind)
+    expect((await domainAdded(SUB)).events.at(-1).detail).toBe('')
+  })
+
   test('takes records somebody unlocked as good', async () => {
     const { api, domainAdded } = cloudflareWorld(kind)
     api.state.dns[SUB] = { status: 'unlocked', errors: [] }

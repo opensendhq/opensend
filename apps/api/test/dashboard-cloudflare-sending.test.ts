@@ -126,6 +126,57 @@ describe.each(Object.keys(STORES))('sending through Cloudflare on the %s store',
     expect((await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total).toBe(before)
   })
 
+  test('reads a refusal that names its reason in a word and carries no number', async () => {
+    const { api, call, domainAdded } = cloudflareWorld(kind)
+    await domainAdded()
+    const words: [number, string, string][] = [
+      [403, 'authentication.not_entitled', 'needs the Workers Paid plan'],
+      [403, 'email.sending_disabled', 'has stopped the sending of this domain'],
+      [403, 'email.account_suspended', 'suspended the sending of this account'],
+      [403, 'email.recipient_plan_restricted', 'sends only to addresses verified there'],
+      [403, 'email.sender_not_configured', 'Verify the domain here again'],
+      [403, 'authentication.forbidden', 'lacks a permission at Cloudflare: Email Sending: Edit'],
+      [400, 'email.too_big', '25 MB at most'],
+      [400, 'email.invalid', 'does not take this email as it is written'],
+      [400, 'invalid_request_schema', 'does not take this email as it is written'],
+    ]
+    for (const [status, word, said] of words) {
+      api.state.faults.push({ status, code: null, message: `email.sending.error.${word}` })
+      const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+      expect(refused.status).toBe(422)
+      expect(refused.body.error.message).toContain(said)
+      expect(refused.body.error.message).not.toContain('email.sending.error')
+    }
+    for (const code of [10001, 10202]) {
+      const word = code === 10001 ? 'invalid_request_schema' : 'email.invalid'
+      api.state.faults.push({ status: 400, code, message: `email.sending.error.${word}` })
+      expect((await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)).body.error.message).toContain('does not take this email as it is written')
+    }
+  })
+
+  test('waits for a domain that is not ready and a limit that is reached when only the word says so', async () => {
+    const world = cloudflareWorld(kind)
+    const { api, call, clock, domainAdded, ports, store } = world
+    await domainAdded()
+    const made = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, scheduledAt: new Date(clock.now + HOUR).toISOString() })
+    clock.now += HOUR + 1
+    api.state.faults.push(
+      { status: 409, code: null, message: 'email.sending.error.email.sending_not_ready' },
+      { status: 429, code: null, message: 'email.sending.error.throttled' },
+    )
+    for (const sent of [0, 0, 1]) {
+      await handOverHeldEmails(store, ports)
+      expect(api.state.sends).toHaveLength(sent)
+      clock.now += 10 * MINUTE
+    }
+    expect((await rowOf(world, made.body.id))!.status).not.toBe('failed')
+
+    api.state.faults.push({ status: 400, code: null, message: 'email.sending.error.email.recipient_suppressed' })
+    const listed = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    expect(listed.status).toBe(200)
+    expect(listed.body.status).toBe('failed')
+  })
+
   test('says a domain that was never taken to Cloudflare has to be verified first', async () => {
     const { call } = cloudflareWorld(kind)
     const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, from: 'hello@mail.example.com' })
@@ -628,6 +679,14 @@ describe.each(Object.keys(STORES))('what Cloudflare reports of an email on the %
     await stopped.told('rejected', { messageId: stopped.messageId, recipient: 'ada@example.com', rejection: { reason: 'suppressed', party: 'recipient', detail: '' } })
     expect(await stopped.row()).toMatchObject({ status: 'failed' })
     expect((await stopped.row())!.events.at(-1)!.detail).toBe('Left out, because they are on the suppression list of the Cloudflare account: ada@example.com.')
+  })
+
+  test('blames the sender and not the recipient when it is the sender who is on the list', async () => {
+    const stopped = await sentOne()
+    await stopped.told('rejected', { messageId: stopped.messageId, recipient: 'ada@example.com', rejection: { reason: 'suppressed', party: 'sender', detail: 'Sender is suppressed' } })
+    expect(await stopped.row()).toMatchObject({ status: 'failed' })
+    expect((await stopped.row())!.events.at(-1)!.detail).toBe('Sender is suppressed')
+    expect(toldOf(stopped.outbox)).toEqual(['email.failed'])
   })
 
   test('finds the email by its people when the report names it in another form', async () => {

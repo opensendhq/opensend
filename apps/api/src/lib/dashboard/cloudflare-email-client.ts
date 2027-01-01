@@ -17,6 +17,8 @@ import {
   CLOUDFLARE_EMAIL_TOKEN_REFUSALS,
   CLOUDFLARE_EMAIL_UNAUTHORIZED_STATUS,
   CLOUDFLARE_EMAIL_UNKNOWN_STATUSES,
+  CLOUDFLARE_EMAIL_WORD,
+  CLOUDFLARE_EMAIL_WORD_CODES,
   CLOUDFLARE_GLOBAL_KEY,
   cloudflareEmailAnswered,
   cloudflareEmailEventsTaken,
@@ -110,6 +112,12 @@ const isTokenRefused = (
   status === CLOUDFLARE_EMAIL_UNAUTHORIZED_STATUS ||
   (status === CLOUDFLARE_EMAIL_FORBIDDEN_STATUS && needs === CLOUDFLARE_EMAIL_PERMISSIONS.ZONE)
 
+const namedBy = ({ code }: Record<string, unknown>, message: string, status: number): string => {
+  const [, word = ''] = CLOUDFLARE_EMAIL_WORD.exec(message) ?? []
+  const said = CLOUDFLARE_EMAIL_WORD_CODES[word]
+  return said ?? (typeof code === 'number' ? String(code) : `http_${status}`)
+}
+
 const refusedBy = (
   answer: Response,
   body: Record<string, unknown>,
@@ -119,8 +127,8 @@ const refusedBy = (
   const { status } = answer
   const [first] = Array.isArray(body.errors) ? body.errors : []
   const told = serviceObject(first)
-  const named = typeof told.code === 'number' ? String(told.code) : `http_${status}`
   const message = serviceText(told.message).trim()
+  const named = namedBy(told, message, status)
   const [, place] = CLOUDFLARE_EMAIL_PLACE.exec(message) ?? []
   const known = request.reasons?.[named] ?? CLOUDFLARE_EMAIL_CLOSED_REASONS[named]
   const retryAfter = serviceWaitOf(answer.headers, null, CLOUDFLARE_EMAIL_RETRY_MAX_SECONDS)

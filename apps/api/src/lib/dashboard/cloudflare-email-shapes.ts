@@ -139,7 +139,7 @@ export const cloudflareEvent = z.object({
     delivery: z.object({ smtpResponse: text }).optional().catch(undefined),
     bounce: z.object({ type: text, reason: text }).optional().catch(undefined),
     failure: z.object({ reason: text }).optional().catch(undefined),
-    rejection: z.object({ reason: text, detail: text }).optional().catch(undefined),
+    rejection: z.object({ reason: text, party: text, detail: text }).optional().catch(undefined),
     complaint: z.object({ type: text }).optional().catch(undefined),
   }),
   metadata: z.object({ eventTimestamp: text }).catch({ eventTimestamp: '' }),

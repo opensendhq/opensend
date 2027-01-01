@@ -230,6 +230,7 @@ export interface FakeAmazonState {
   boxed: string[]
   pageMax: number
   silent: boolean
+  slow: Record<string, Promise<void>>
   bareKeys: boolean
   setupUrl: string
 }

@@ -39,6 +39,10 @@ import {
   cloudflarePlaceOf,
   cloudflarePlaceText,
 } from '#api/lib/dashboard/cloudflare-email-place'
+import {
+  cloudflarePolicyFound,
+  cloudflarePolicyRead,
+} from '#api/lib/dashboard/cloudflare-email-policy'
 import { cloudflareSendingStateOf } from '#api/lib/dashboard/cloudflare-email-records'
 import {
   cloudflareEventsKept,
@@ -233,11 +237,17 @@ const dnsStatusOf = async (
 const sendingOf = async (
   link: DashboardCloudflareEmail,
   zone: CloudflareEmailZone,
-  tag: string,
-  domain: string,
+  { tag, made }: CloudflareEmailHeld,
+  domain: DashboardDomainRow,
   makes: boolean,
-): Promise<CloudflareEmailSendingState> =>
-  cloudflareSendingStateOf(await dnsStatusOf(link, zone.id, tag, makes), zone.name, domain)
+): Promise<CloudflareEmailSendingState> => {
+  const [told, found] = await Promise.all([
+    dnsStatusOf(link, zone.id, tag, makes),
+    cloudflarePolicyFound(link, domain),
+  ])
+  const state = cloudflareSendingStateOf(told, zone.name, domain.name)
+  return cloudflarePolicyRead(link, domain, state, { found, made })
+}
 
 const receivingOf = async (
   link: DashboardCloudflareEmail,
@@ -442,10 +452,10 @@ const factsOf = async (
   link: DashboardCloudflareEmail,
   zone: CloudflareEmailZone,
   domain: DashboardDomainRow,
-  { tag, made }: CloudflareEmailHeld,
+  held: CloudflareEmailHeld,
   makes: boolean,
 ): Promise<CloudflareEmailDomainFacts> => {
-  const place = { accountId: zone.accountId, zoneId: zone.id, tag }
+  const place = { accountId: zone.accountId, zoneId: zone.id, tag: held.tag }
   const before = link.marksOf(domain)
   const first = cloudflarePlaceOf(domain.platformDomainId) === null
   const hearing = heardOf(link, place, domain, before.heard)
@@ -453,7 +463,7 @@ const factsOf = async (
     const [sending, receiving, told, account] = await Promise.all([
       unseen(
         first,
-        sendingOf(link, zone, tag, domain.name, makes),
+        sendingOf(link, zone, held, domain, makes),
         CLOUDFLARE_EMAIL_SENDING_UNSEEN,
       ),
       unseen(first, receivingOf(link, zone, domain, before), CLOUDFLARE_EMAIL_RECEIVING_UNSEEN),
@@ -463,7 +473,7 @@ const factsOf = async (
     return { sending, receiving, told, account }
   } catch (error) {
     await Promise.allSettled([hearing])
-    if (first) await takenBack(link, domain, place, made)
+    if (first) await takenBack(link, domain, place, held.made)
     throw error
   }
 }
@@ -518,6 +528,7 @@ const claimed = async (
       waits ? CLOUDFLARE_EMAIL_DOMAIN_DETAILS.waiting : '',
       account.verifiedOnly ? CLOUDFLARE_EMAIL_DOMAIN_DETAILS.verifiedOnly : '',
       held.stops ? CLOUDFLARE_EMAIL_DOMAIN_DETAILS.stops : '',
+      sending.refuses && domain.name === zone.name ? CLOUDFLARE_EMAIL_DOMAIN_DETAILS.refuses : '',
       told.detail,
       ...receiving.details,
     ]

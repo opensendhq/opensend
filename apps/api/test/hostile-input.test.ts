@@ -14,6 +14,7 @@ import { TRAILING_BLANKS } from '#api/constants/generals'
 import { documentText } from '#api/lib/dashboard/ask-documents'
 import { textWithoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import { awsXmlAt, awsXmlOf, awsXmlText } from '#api/lib/dashboard/aws-xml'
+import { cloudflareEmailHeadersTaken } from '#api/lib/dashboard/cloudflare-email-headers'
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import {
   htmlFontAddresses,
@@ -524,6 +525,15 @@ describe('what a mail server wrote on a mail, and the name of a sender', () => {
       expect((await quickly(() => letterAddressOf(`${name}<ada@example.com>`))).email).toBe('ada@example.com')
       expect((await quickly(() => letterAddressOf(`"${name}" <ada@example.com>`))).email).toBe('ada@example.com')
       await quickly(() => letterAddressOf(`a${name}b`))
+    }
+  })
+})
+
+describe('the headers of a mail that came over SMTP', () => {
+  test('are held against what Cloudflare takes in time that grows with their length', async () => {
+    const names = ['Auto-Submitted', 'OTP-Token', 'Expires', 'List-Unsubscribe', 'List-Unsubscribe-Post', 'Precedence', 'References']
+    for (const piece of [' ', ';', '; ', ';\t', 'auto-notified;', '; owner-email', '; origin="https://', ';origin="https://a', '1 Jan 2027 ', '<', '<https://']) {
+      for (const name of names) await quickly(() => cloudflareEmailHeadersTaken({ [name]: `auto-notified${filled(piece, MEGABYTE)}` }))
     }
   })
 })

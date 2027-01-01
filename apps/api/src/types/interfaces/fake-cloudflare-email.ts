@@ -10,6 +10,12 @@ export interface FakeCloudflareSubdomainAnswers {
   REFUSED: 'refused'
 }
 
+export interface FakeCloudflareWords {
+  SENDER: string
+  LISTED: string
+  PLAN: string
+}
+
 export interface FakeCloudflareCall {
   method: string
   path: string
@@ -156,7 +162,7 @@ export interface FakeCloudflareSend {
 
 export interface FakeCloudflareFault {
   status: number
-  code: number
+  code: number | null
   message?: string
   retryAfter?: number
   lost?: boolean
@@ -165,7 +171,7 @@ export interface FakeCloudflareFault {
 
 export interface FakeCloudflareRefusal {
   status: number
-  code?: number
+  code?: number | null
   message: string
   retryAfter?: number
 }
@@ -194,6 +200,7 @@ export interface FakeCloudflareState {
   subscriptions: FakeCloudflareSubscription[]
   suppressions: FakeCloudflareSuppression[]
   lists: number[]
+  listsOften: string
   balking: string[]
   mode: string
   standing: string

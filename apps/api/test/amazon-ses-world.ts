@@ -1,3 +1,4 @@
+import { AMAZON_SES_LISTED_PATIENCE_MS } from '#api/constants/amazon-ses'
 import { API_PATHS } from '#api/constants/api-paths'
 import { fillPath } from '#api/constants/paths'
 import { dashboardAmazonSes } from '#api/lib/dashboard/amazon-ses'
@@ -68,6 +69,11 @@ export interface Mail {
   files?: { filename: string; contentType: string; content: string; contentId?: string; inline?: boolean }[]
 }
 
+const outlasts = (ms: number): Promise<void> =>
+  ms === AMAZON_SES_LISTED_PATIENCE_MS
+    ? new Promise((resolve) => setTimeout(resolve, 2_000).unref())
+    : Promise.resolve()
+
 export const readsMail = (bytes: Uint8Array): Promise<DashboardMailRead | null> => {
   const text = new TextDecoder().decode(bytes)
   if (!text.startsWith('{')) return Promise.resolve(null)
@@ -85,7 +91,7 @@ export const amazonWorld = (
     store = STORES[kind]!(),
     api: shared,
     override = {},
-    wait: waited,
+    wait: waited = outlasts,
     clock = { now: Date.now() },
   }: {
     env?: DashboardEnv
@@ -121,7 +127,7 @@ export const amazonWorld = (
       },
       wait: async (ms) => {
         waits.push(ms)
-        await waited?.(ms)
+        await waited(ms)
       },
     },
     { fetcher: api.fetcher },

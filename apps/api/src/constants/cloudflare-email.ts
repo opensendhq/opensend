@@ -103,6 +103,7 @@ export const CLOUDFLARE_EMAIL_CODES: CloudflareEmailCodes = {
   NOT_BULK: 'not_bulk',
   THROTTLED: 'throttled',
   REQUESTS: 'requests',
+  MISWRITTEN: 'miswritten',
   FILE_UNREACHED: 'file_unreached',
   FILES_TOO_LARGE: 'files_too_large',
   NOT_PUBLIC: 'not_public',
@@ -178,6 +179,22 @@ export const CLOUDFLARE_EMAIL_CLOSED_REASONS: Record<string, string> = {
   '10208': CLOUDFLARE_EMAIL_VERIFIED_ONLY,
 }
 
+export const CLOUDFLARE_EMAIL_WORD: RegExp = /\bemail\.sending\.error\.([a-z_.]*[a-z_])/
+
+export const CLOUDFLARE_EMAIL_WORD_CODES: Record<string, string> = {
+  throttled: '10004',
+  invalid_request_schema: CLOUDFLARE_EMAIL_CODES.MISWRITTEN,
+  'authentication.not_entitled': '10105',
+  'email.too_big': '10200',
+  'email.invalid': CLOUDFLARE_EMAIL_CODES.MISWRITTEN,
+  'email.sending_disabled': '10203',
+  'email.sender_not_configured': '10204',
+  'email.recipient_suppressed': '10205',
+  'email.sending_not_ready': '10206',
+  'email.account_suspended': '10207',
+  'email.recipient_plan_restricted': '10208',
+}
+
 export const CLOUDFLARE_EMAIL_LISTED_CODE: string = '10205'
 
 export const CLOUDFLARE_EMAIL_LISTED_REASON: string = `An address of this email is on the suppression list of the ${CLOUDFLARE_NAME} account, so nothing was sent.`
@@ -187,6 +204,7 @@ export const cloudflareEmailLeftOut = (addresses: string): string =>
 
 export const CLOUDFLARE_EMAIL_SEND_REASONS: Record<string, string> = {
   ...CLOUDFLARE_EMAIL_CLOSED_REASONS,
+  [CLOUDFLARE_EMAIL_CODES.MISWRITTEN]: `${CLOUDFLARE_NAME} does not take this email as it is written. Check its addresses, its headers and its files.`,
   '10004': `The ${CLOUDFLARE_NAME} account is at its sending limit for now.`,
   '10200': `The email is larger than ${CLOUDFLARE_NAME} takes: 25 MB at most, with its files.`,
   [CLOUDFLARE_EMAIL_LISTED_CODE]: CLOUDFLARE_EMAIL_LISTED_REASON,
@@ -270,6 +288,12 @@ export const CLOUDFLARE_EMAIL_HEADER_WORDS: ReadonlyMap<string, readonly string[
   ['importance', ['high', 'normal', 'low']],
   ['priority', ['normal', 'non-urgent', 'urgent']],
   ['sensitivity', ['personal', 'private', 'company-confidential']],
+])
+
+export const CLOUDFLARE_EMAIL_HEADER_FORMS: ReadonlyMap<string, RegExp> = new Map([
+  ['list-unsubscribe-post', /^List-Unsubscribe=One-Click$/],
+  ['auto-submitted', /^(?!auto-notified\b)|;\s*owner-(?:email|token)\s*=/i],
+  ['otp-token', /;\s*origin="https:\/\/[a-z\d.-]+(?::\d{1,5})?"$/],
 ])
 
 export const CLOUDFLARE_EMAIL_DATED_HEADERS: readonly string[] = [
@@ -376,6 +400,7 @@ export const CLOUDFLARE_EMAIL_DOMAIN_DETAILS: CloudflareEmailDomainDetails = {
   shared: `${CLOUDFLARE_NAME} holds a catch-all rule of your own for this domain, so only the mail of addresses that have an inbox here comes here. To take the mail of every address, set that rule to Drop there, then set up receiving again here.`,
   gone: `This domain is no longer set up for sending at ${CLOUDFLARE_NAME}. Check it again here to set it up once more.`,
   stops: `As this domain is set at ${CLOUDFLARE_NAME}, one recipient on the suppression list stops the whole email. Turn on "Drop suppressed recipients" for it there, and the others still get it.`,
+  refuses: `This domain has the DMARC record ${CLOUDFLARE_NAME} writes, which asks receivers to refuse mail that fails its checks. If another service also sends from this domain, change that record to p=none there until its mail passes them.`,
   ownSpf: `This domain has an SPF record of its own, which ${CLOUDFLARE_NAME} leaves as it is. Mail arrives here without a change to it. ${CLOUDFLARE_NAME} asks for include:_spf.mx.cloudflare.net in it once a rule there forwards mail.`,
   elsewhere:
     'The MX records of this domain lead to another mail service, so its mail does not come here. If you changed them just now, the old ones can still be answered for a while.',
@@ -415,7 +440,16 @@ export const CLOUDFLARE_EMAIL_SENDING_UNSEEN: CloudflareEmailSendingState = {
   settled: false,
   records: [],
   problems: [],
+  refuses: false,
 }
+
+export const CLOUDFLARE_EMAIL_POLICY_LABEL: string = '_dmarc'
+
+export const CLOUDFLARE_EMAIL_POLICY_START: RegExp = /^v=DMARC1(?:\s|;|$)/i
+
+export const CLOUDFLARE_EMAIL_POLICY_WRITTEN: RegExp = /^v=DMARC1;\s*p=reject;?$/i
+
+export const CLOUDFLARE_EMAIL_POLICY_NEW_MS: number = 3_600_000
 
 export const CLOUDFLARE_EMAIL_RECEIVING_UNSEEN: CloudflareEmailReceivingState = {
   receiving: null,
@@ -492,6 +526,8 @@ export const CLOUDFLARE_EMAIL_UNSENT_EVENTS: readonly string[] = [
 ]
 
 export const CLOUDFLARE_EMAIL_SUPPRESSED: string = 'suppressed'
+
+export const CLOUDFLARE_EMAIL_PARTIES_SENT_TO: readonly string[] = ['', 'recipient']
 
 export const CLOUDFLARE_EMAIL_HARD: string = 'hard'
 
@@ -586,8 +622,11 @@ export const CLOUDFLARE_EMAIL_LISTED_GAP_MS: number = 6_500
 
 export const CLOUDFLARE_EMAIL_LISTED_READ: string = '1000'
 
+export const CLOUDFLARE_EMAIL_LISTED_OFTEN: string = `${CLOUDFLARE_NAME} takes ten lists of addresses a minute.`
+
 export const CLOUDFLARE_EMAIL_LISTED_BUSY: Record<string, string> = {
-  http_429: `${CLOUDFLARE_NAME} takes ten lists of addresses a minute.`,
+  http_429: CLOUDFLARE_EMAIL_LISTED_OFTEN,
+  [CLOUDFLARE_EMAIL_THROTTLED_CODE]: CLOUDFLARE_EMAIL_LISTED_OFTEN,
 }
 
 export const CLOUDFLARE_EMAIL_LISTED_PAGES_MAX: number = 20

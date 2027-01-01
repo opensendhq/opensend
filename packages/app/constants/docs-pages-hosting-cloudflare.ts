@@ -77,7 +77,7 @@ export const DOCS_HOSTING_CLOUDFLARE: DocsSection = {
       ],
     ),
     docsNote(
-      'When another service also sends mail from the same domain, and the domain has no DMARC record yet, publish one with `p=none` before you add the domain here. With the record Cloudflare writes, receivers may refuse the mail of that other service. You can also add a subdomain and leave the main domain as it is.',
+      'When another service also sends mail from the same domain, and the domain has no DMARC record yet, publish one with `p=none` before you add the domain here. With the record Cloudflare writes, receivers may refuse the mail of that other service. You can also add a subdomain and leave the main domain as it is. For a main domain you have added already, its page says when the record Cloudflare writes is there. Change it to `p=none` at Cloudflare, which keeps your change.',
     ),
     docsText(
       `In your account the server makes one Worker and one queue for all its domains there, both named \`${CLOUDFLARE_RELAY_NAME}\` and ten more characters, and one event subscription for each domain. Through them Cloudflare reports what became of each email and hands over the mail that arrives. Cloudflare allows one subscription for a domain, so while there is one of your own, nothing is reported here until you delete it. The server keeps the Worker and the queue up to date, and takes both away with the last domain you remove.`,

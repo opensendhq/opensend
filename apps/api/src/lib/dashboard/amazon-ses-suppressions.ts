@@ -196,6 +196,7 @@ const isBefore = (one: DashboardSuppression, other: DashboardSuppression): numbe
 const entriesOf = async (
   link: DashboardAmazonSes,
   workspaceId: string,
+  whole = true,
 ): Promise<DashboardSuppression[]> => {
   const held = listedIn(link, workspaceId)
   const fresh = Math.max(AMAZON_SES_LISTED_MS, held.lasted * AMAZON_SES_LISTED_REST)
@@ -203,10 +204,10 @@ const entriesOf = async (
     held.asking ??= begun(listRead(link, workspaceId, held))
   }
   if (held.asking) {
-    const known = Number.isFinite(held.at)
-    await (known
-      ? Promise.race([held.asking, link.tools.wait(AMAZON_SES_LISTED_PATIENCE_MS)])
-      : held.asking)
+    const isNeeded = whole && !Number.isFinite(held.at)
+    await (isNeeded
+      ? held.asking
+      : Promise.race([held.asking, link.tools.wait(AMAZON_SES_LISTED_PATIENCE_MS)]))
   }
   const { entries, changed } = held
   return [
@@ -252,12 +253,10 @@ export const amazonSesSuppressions = (link: DashboardAmazonSes): DashboardSuppre
     return amazonSesTenantOf(await link.stem(), workspaceId)
   }
 
-  const oneOf = async (
+  const askedOf = async (
     workspaceId: string,
     address: string,
   ): Promise<DashboardSuppression | null> => {
-    const change = changeOf(link, workspaceId, address)
-    if (change) return change.entry
     const TenantName = await tenantOf(workspaceId)
     try {
       const { SuppressedDestination } = await awsRest(link.ask, {
@@ -272,6 +271,34 @@ export const amazonSesSuppressions = (link: DashboardAmazonSes): DashboardSuppre
       if (awsFailureOf(error).missing) return null
       throw error
     }
+  }
+
+  const inOtherLetters = async (
+    workspaceId: string,
+    address: string,
+    whole: boolean,
+  ): Promise<DashboardSuppression | null> => {
+    const lower = address.toLowerCase()
+    try {
+      const entries = await entriesOf(link, workspaceId, whole)
+      const other = entries.find(({ email, id }) => email === lower && id !== address)
+      return other ? await askedOf(workspaceId, other.id) : null
+    } catch (error) {
+      if (whole) throw error
+      return null
+    }
+  }
+
+  const oneOf = async (
+    workspaceId: string,
+    address: string,
+    whole = true,
+  ): Promise<DashboardSuppression | null> => {
+    const change = changeOf(link, workspaceId, address)
+    if (change) return change.entry
+    return (
+      (await askedOf(workspaceId, address)) ?? (await inOtherLetters(workspaceId, address, whole))
+    )
   }
 
   const listOf = async (
@@ -345,7 +372,7 @@ export const amazonSesSuppressions = (link: DashboardAmazonSes): DashboardSuppre
     add: (workspaceId, email) =>
       asked(async () => {
         const address = email.trim().toLowerCase()
-        const known = await oneOf(workspaceId, address)
+        const known = await oneOf(workspaceId, address, false)
         if (known) return known
         try {
           return await listedByHand(workspaceId, address)

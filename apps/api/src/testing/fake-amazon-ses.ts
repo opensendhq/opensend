@@ -64,6 +64,7 @@ export const fakeAmazonSes = (key: AwsKey, now: () => number): FakeAmazonSes => 
     boxed: [],
     pageMax: FAKE_AMAZON_PAGE_MAX,
     silent: false,
+    slow: {},
     bareKeys: false,
     setupUrl: '',
   }
@@ -118,6 +119,7 @@ export const fakeAmazonSes = (key: AwsKey, now: () => number): FakeAmazonSes => 
     const at = now() + state.ahead
     const [call, unsigned] = fakeCallOf(state, request, payload, at)
     state.calls.push(call)
+    await state.slow[call.operation]
     const refusal = unsigned ?? fakeTooFast(state, call, now())
     const answer = refusal ? fakeRefused(call, refusal) : answered(call)
     answer.headers.set('date', new Date(at).toUTCString())

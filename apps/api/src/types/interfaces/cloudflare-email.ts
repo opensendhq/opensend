@@ -58,6 +58,7 @@ export interface CloudflareEmailCodes {
   NOT_BULK: 'not_bulk'
   THROTTLED: 'throttled'
   REQUESTS: 'requests'
+  MISWRITTEN: 'miswritten'
   FILE_UNREACHED: 'file_unreached'
   FILES_TOO_LARGE: 'files_too_large'
   NOT_PUBLIC: 'not_public'
@@ -134,6 +135,7 @@ export interface CloudflareEmailDomainDetails {
   shared: string
   gone: string
   stops: string
+  refuses: string
   ownSpf: string
   elsewhere: string
   routingOff: string
@@ -295,10 +297,16 @@ export interface CloudflareEmailRecordGroup {
   domain: string
 }
 
+export interface CloudflareEmailPolicyFound {
+  found: string[] | null
+  made: boolean
+}
+
 export interface CloudflareEmailSendingState {
   settled: boolean
   records: DashboardDomainRecordRow[]
   problems: string[]
+  refuses: boolean
 }
 
 export interface CloudflareEmailReceivingRecords {

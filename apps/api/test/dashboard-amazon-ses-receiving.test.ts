@@ -657,6 +657,52 @@ describe.each(Object.keys(STORES))('the suppression list of Amazon SES on the %s
     expect(only(api.state.tenants).listed.map(({ address }) => address)).toEqual(['Angry.Person@example.com'])
   })
 
+  test('keeps nobody who adds an address waiting for a long list, nor for one that cannot be read', async () => {
+    const world = amazonWorld(kind)
+    const { api, call, ready, waits } = world
+    await ready()
+    listed(world, ...Array.from({ length: 30 }, (_, index): [string, string] => [`gone${index}@example.com`, 'BOUNCE']))
+    const opened = Promise.withResolvers<void>()
+    api.state.slow.ListSuppressedDestinations = opened.promise
+    const added = await call('POST', LIST, { email: 'stop@example.com' })
+    expect(added.body).toMatchObject({ id: 'stop@example.com', reason: 'manual' })
+    expect(waits).toContain(3_000)
+    opened.resolve()
+    expect((await page(world, '?limit=100')).data).toHaveLength(31)
+
+    const shut = amazonWorld(kind)
+    await shut.ready()
+    shut.api.state.lacking = ['ses:ListSuppressedDestinations']
+    expect((await shut.call('POST', LIST, { email: 'stop@example.com' })).status).toBe(200)
+  })
+
+  test('knows an address that Amazon keeps in other letters, and lists it once', async () => {
+    const world = amazonWorld(kind)
+    const { api, call, ready } = world
+    await ready()
+    listed(world, ['Ada.Love@Example.com', 'BOUNCE'], ['Angry.Person@example.com', 'COMPLAINT'])
+    const again = await call('POST', LIST, { email: 'ada.love@example.com' })
+    expect(again.status).toBe(200)
+    expect(again.body).toMatchObject({ id: 'Ada.Love@Example.com', email: 'ada.love@example.com', reason: 'bounce' })
+    expect(only(api.state.tenants).listed).toHaveLength(2)
+    expect((await call('DELETE', one('angry.person@example.com'))).status).toBe(422)
+    expect((await call('DELETE', one('ada.love@example.com'))).status).toBe(200)
+    expect(only(api.state.tenants).listed.map(({ address }) => address)).toEqual(['Angry.Person@example.com'])
+    expect((await call('DELETE', one('ada.love@example.com'))).status).toBe(404)
+  })
+
+  test('asks Amazon about an address the list still shows but no longer holds', async () => {
+    const world = amazonWorld(kind)
+    const { api, call, ready } = world
+    await ready()
+    listed(world, ['Ada.Love@Example.com', 'BOUNCE'])
+    await page(world)
+    only(api.state.tenants).listed = []
+    const added = await call('POST', LIST, { email: 'ada.love@example.com' })
+    expect(added.body).toMatchObject({ id: 'ada.love@example.com', reason: 'manual' })
+    expect(only(api.state.tenants).listed).toEqual([expect.objectContaining({ address: 'ada.love@example.com', byHand: true })])
+  })
+
   test('goes through a long list page by page, newest first, also while it grows', async () => {
     const world = amazonWorld(kind)
     const { api, ready } = world
