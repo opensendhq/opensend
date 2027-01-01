@@ -3365,6 +3365,41 @@ and starts over. Before, one of them working from a copy read a moment earlier c
 write an old `requireTwoFactor` or an old count back.
 `apps/api/test/dashboard-workspace-writes.test.ts` makes that happen on purpose, on both stores.
 
+### The texts of emails
+
+The HTML and the text of an email are most of what a mail product keeps, and the database of our cloud
+ends at 10 GB. The owner asked on 2027-01-01 for them to move out of it. So on our cloud the row of a
+sent email (`emails`) and of a received one (`inbound`) holds everything but the two, and a
+`bodyKey` that names one JSON file with both in the R2 bucket:
+`bodies/<workspace>/<collection>/<email>/<hash of the file>`.
+
+- **It is one layer around the store** (`storeWithBodies` in `lib/dashboard/store-bodies.ts`, put there by
+  `dashboardStoreFor`). Code above it reads and writes `html` and `text` on a row as before and knows
+  nothing of the files. Every read of the store gives the two back. A read that does not need them
+  says so with `without: DASHBOARD_BODY_FIELDS` (`list`, `rows`, `getMany`), and then no file is asked
+  for: do that in every new list.
+- **What moves** is an email of `DASHBOARD_BODY_APART_FROM` characters or more. It is infinite at first,
+  so this version only reads such rows and writes none: the version after it turns the writing on, and
+  one can go back to this one without an email that looks empty. A shorter email, a row from before
+  and every row of a server of one's own, whose database has no such limit, stay whole. A row from
+  before moves when something next writes it.
+- **No email is lost to the file store.** The file is written first and the row after it. A file that
+  cannot be written, or not within ten seconds, leaves the text in the row (`body_kept_inline` in the
+  log). A read is tried three times, and then it is an error: a text that is not there (`body_lost`)
+  is never shown, sent or answered as an empty email.
+- **An update writes a file only when the text changed**, since the key carries its hash, and a new row
+  always writes its own. The old file stays until the email goes, for whoever is reading it.
+- **Deleting** an email deletes its files (`remove`, `removeMany`), and closing a workspace deletes all of
+  them (`removeBodiesOf`), once before its rows go and once after. Nothing serves these files at an
+  address: `/v1/files/` answers for pictures and fonts alone.
+- **The counts stay.** What a free workspace sends counts toward the text it may write in a month, in the
+  file store as in the database, and the text of received mail counts toward storage.
+- **The admin API** reads the file by itself for the page of a sent email (`bodyRead` in
+  `lib/dashboard/mail-body.ts`, `docs/admin.md`).
+
+Held emails, drafts, templates, broadcasts and the product's own letters stay in the database whole.
+`test/dashboard-mail-bodies.test.ts` holds all of it on both stores.
+
 ### Round trips
 
 What a request costs is mostly how often it waits for the database. A query takes a fraction of a
@@ -4264,7 +4299,7 @@ an email keeps, in UTF-8 after the cut, count toward the storage of the plan lik
 (`lib/dashboard/inbound-body.ts`, What the plan allows). `routedEvent` decides before it writes
 the row: when they fit the room the plan has left (`inboundBodyOf`), the row keeps them, and once
 it is written they are counted with one ledger row whose id is the email's own and whose key is
-empty, since nothing of it is in the file storage (`inboundBodyCounted`). A crash between the two
+empty, wherever the text lies (`inboundBodyCounted`, and The texts of emails under Storage). A crash between the two
 counts too little, never too much. When they do not fit, the email is still recorded with its
 sender, its recipient, its subject, its spam mark, its size and its list of files, but `text` and
 `html` are `null` and the row has `bodyCause: storage_full`, which `inbound.get` answers as
@@ -5875,16 +5910,16 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   `sent_email_lost`.
 - **Headers that join an answer to its thread.** `In-Reply-To` and `References` may be set by the
   caller, and an answer from an inbox or of an automation to received mail carries both. The platform
-  keeps the two for itself in a letter it builds (422 `reserved_header`), so until 2026-12-23 no such
-  answer left our cloud and until 2026-12-27 it left without them, as a letter of its own. It takes
-  them in a message that comes complete. So a letter with either of the two is written out here
+  kept the two for itself in a letter it builds (422 `reserved_header`) until 2027-01-01, so until
+  2026-12-23 no such answer left our cloud and until 2026-12-27 it left without them, as a letter of its
+  own. It always took them in a message that comes complete, and that is how they still go. So a letter with either of the two is written out here
   (`rawLetterOf` in `lib/dashboard/raw-letter.ts`: the headers folded and encoded, the text and the
   HTML, pictures in place beside the HTML, files after both) and goes with `emails.sendRaw`, under the
   key of the send with `-raw` after it. Every other header the letter has goes along, so the answer of
   an automation carries its `Auto-Submitted` there too. It carries no `Date` and no `Message-ID`: the
   platform adds both as the message leaves.
-  - **What cannot go that way** goes as fields, with the two headers first and without them when they
-    are refused: a letter past 10 MB as it is written out (`DASHBOARD_RAW_MAX_BYTES`, which about 7 MB
+  - **What cannot go that way** goes as fields, with the two headers first, which the platform takes since 2027-01-01, and without
+    them when they are refused, as an engine up to 0.2.0 does: a letter past 10 MB as it is written out (`DASHBOARD_RAW_MAX_BYTES`, which about 7 MB
     of files reach), one with a file given by `path`, one to an address with letters outside ASCII, one
     that sets a header of the message itself, and any the platform refuses as a whole message, unless
     it could not be reached or the key was used before. A letter that cannot be written for a reason we
@@ -7049,8 +7084,8 @@ and `drafts.send` sends it. All three end in `letterSent` (`thread-letters.ts`),
 
 **So that the other side sees one conversation**, an answer names the email it answers in
 `In-Reply-To` and `References` (900 characters of ids at most, the newest ones, after our own mark).
-The platform refuses the two on an email it builds itself, and takes them in a message that is
-complete. So a letter with either of them is written out here (`raw-letter.ts`) and sent with
+The platform refused the two on an email it builds itself until 2027-01-01, and always took them in a
+message that is complete. So a letter with either of them is written out here (`raw-letter.ts`) and sent with
 `emails.sendRaw` (The email API, which also says when a letter leaves without them).
 
 ### Labels, assignment and notes

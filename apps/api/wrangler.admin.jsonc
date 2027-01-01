@@ -17,6 +17,12 @@
       "database_id": "92814192-6a9d-4bec-bb03-e5e6c91f04eb",
     },
   ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "opensend-files",
+    },
+  ],
   "env": {
     "local": {
       "name": "opensend-api-admin-local",
@@ -25,6 +31,13 @@
           "binding": "DB",
           "database_name": "opensend",
           "database_id": "92814192-6a9d-4bec-bb03-e5e6c91f04eb",
+          "remote": true,
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "opensend-files",
           "remote": true,
         },
       ],

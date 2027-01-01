@@ -65,6 +65,7 @@ import { adminUserProfileChange } from '#api/lib/admin/user-profile'
 import { adminUserTwoFactorOff } from '#api/lib/admin/user-two-factor'
 import { adminWorkspaceSettingsChange } from '#api/lib/admin/workspace-settings'
 import { adminWorkspace, adminWorkspaces } from '#api/lib/admin/workspaces'
+import { bucketFiles } from '#api/lib/dashboard/files'
 import { createLog } from '#api/lib/log'
 import type { AdminAuthAnswer, AdminGroupSlots } from '#api/types/interfaces/admin'
 import type { AdminDoneBody, AdminSessionBody } from '#api/types/interfaces/admin-contract'
@@ -243,6 +244,7 @@ const reading =
     try {
       const body = await read({
         db,
+        files: c.env.FILES ? bucketFiles(c.env.FILES) : null,
         query: new URL(c.req.url).searchParams,
         id,
         params,
@@ -376,7 +378,7 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
     )
     .get(
       ADMIN_API_PATHS.EMAIL,
-      reading(slots, ({ db, id }) => adminEmail(db, adminIdOf(id))),
+      reading(slots, ({ db, files, id }) => adminEmail(db, files, adminIdOf(id))),
     )
     .get(
       ADMIN_API_PATHS.SYSTEM_MAILS,

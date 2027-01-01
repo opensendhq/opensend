@@ -345,7 +345,7 @@ const heldKept = async (
   now: number,
 ): Promise<DashboardEmailRow | null> => {
   const status = handed?.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED
-  const set = { html, ...(handed?.providerId ? { providerId: handed.providerId } : {}) }
+  const set = { ...(html === row.html ? {} : { html }), ...(handed?.providerId ? { providerId: handed.providerId } : {}) }
   const kept = await store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, {
     at: now,
     when: { status: row.status },

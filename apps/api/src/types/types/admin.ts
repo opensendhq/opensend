@@ -27,7 +27,7 @@ export type AdminHonoEnv = {
 
 export type AdminMail = (mail: DashboardSystemMail) => Promise<DashboardTransportResult>
 
-export type AdminSecretName = keyof Omit<AdminEnv, 'DB'>
+export type AdminSecretName = keyof Omit<AdminEnv, 'DB' | 'FILES'>
 
 export type AdminCookieAttributes = NonNullable<
   NonNullable<BetterAuthOptions['advanced']>['defaultCookieAttributes']

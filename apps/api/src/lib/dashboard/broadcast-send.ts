@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_BODY_FIELDS,
   DASHBOARD_EMAIL_QUEUED_DETAIL,
   DASHBOARD_LIMIT_IDS,
   DASHBOARD_LOG_SCOPE,
@@ -427,7 +428,12 @@ const groupsWritten = async (
   )
   const stored = new Set(
     (
-      await store.getMany(DASHBOARD_COLLECTIONS.EMAILS, broadcast.workspaceId, [...ids.values()])
+      await store.getMany(
+        DASHBOARD_COLLECTIONS.EMAILS,
+        broadcast.workspaceId,
+        [...ids.values()],
+        DASHBOARD_BODY_FIELDS,
+      )
     ).map((email) => email.id),
   )
   const fallbacks = propertyFallbacks(await propertiesOf(store, broadcast.workspaceId))

@@ -1,6 +1,7 @@
 import type { AdminPorts } from '#api/types/interfaces/admin'
 import type { AdminSessionBody } from '#api/types/interfaces/admin-contract'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
+import type { DashboardFilesPort } from '#api/types/interfaces/dashboard-images'
 import type { AdminDefer } from '#api/types/types/admin'
 import type {
   AdminChoice,
@@ -270,6 +271,7 @@ export interface AdminVisitsInput extends AdminPage {
 
 export interface AdminReadRequest {
   db: DashboardSqlDatabase
+  files: DashboardFilesPort | null
   query: URLSearchParams
   id: string
   params: Record<string, string>

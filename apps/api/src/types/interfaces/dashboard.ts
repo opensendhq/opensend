@@ -172,6 +172,7 @@ export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
   events: DashboardEmailEventRow[]
   countsLater?: boolean
   counted?: DashboardEmailCount
+  bodyKey?: string | null
 }
 
 export interface DashboardEmailFile {
@@ -532,6 +533,7 @@ export interface DashboardInboundRow extends DashboardRow {
   bodyCause?: DashboardInboundBodyCause | null
   sealedLetter?: string | null
   senderCheck?: DashboardSenderCheck | null
+  bodyKey?: string | null
 }
 
 export interface DashboardApiKeyRow extends DashboardRow {
@@ -1030,6 +1032,7 @@ export interface DashboardStore {
     collection: Name,
     workspaceId: string,
     ids: string[],
+    without?: readonly string[],
   ): Promise<DashboardRows[Name][]>
   find<Name extends DashboardCollection>(
     collection: Name,

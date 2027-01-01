@@ -176,6 +176,14 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason: 'fills the slots of that letter, the code among them',
   },
   {
+    file: 'apps/api/src/lib/dashboard/mail-body.ts',
+    reason: 'reads the text of one email from the file store, for the page of a sent email: it reads no store',
+  },
+  {
+    file: 'apps/api/src/lib/dashboard/files.ts',
+    reason: 'the client of the file store that text is read with',
+  },
+  {
     file: 'apps/api/src/lib/dashboard/platform.ts',
     reason: 'the client of the mail platform, which sends the admin sign-in code',
   },
@@ -2252,6 +2260,8 @@ export const SEPARATION_PINNED: SeparationPinned = {
     'apps/api/src/lib/dashboard/design-markdown.ts',
     'apps/api/src/lib/dashboard/design-rules.ts',
     'apps/api/src/lib/dashboard/slots.ts',
+    'apps/api/src/lib/dashboard/mail-body.ts',
+    'apps/api/src/lib/dashboard/files.ts',
     'apps/api/src/lib/dashboard/platform.ts',
     'apps/api/src/lib/dashboard/platform-mail.ts',
     'apps/api/src/lib/dashboard/system-mail-keep.ts',

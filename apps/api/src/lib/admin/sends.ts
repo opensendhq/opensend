@@ -4,6 +4,7 @@ import {
   ADMIN_EMAIL_RECIPIENTS_SHOWN,
   ADMIN_SQL,
 } from '#api/constants/admin-data'
+import { DASHBOARD_BODY_LOST } from '#api/constants/dashboard-bodies'
 import {
   adminField,
   adminIso,
@@ -18,6 +19,7 @@ import {
   adminTotal,
   adminWhere,
 } from '#api/lib/admin/reads'
+import { bodyRead } from '#api/lib/dashboard/mail-body'
 import { adminMissing } from '#api/lib/admin/refusal'
 import { adminWorkspaceOwners } from '#api/lib/admin/workspaces'
 import type {
@@ -34,7 +36,8 @@ import type {
   AdminEmailRecord,
   AdminEmailsInput,
 } from '#api/types/interfaces/admin-data'
-import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
+import type { DashboardLetterParts, DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
+import type { DashboardFilesPort } from '#api/types/interfaces/dashboard-images'
 import type { AdminEmailOrigin } from '#api/types/types/admin-contract'
 
 const textsOf = (node: unknown): string[] =>
@@ -139,11 +142,31 @@ const automationOf = (node: unknown): AdminEmailAutomation | null =>
       }
     : null
 
-export const adminEmail = async (db: DashboardSqlDatabase, id: string): Promise<AdminEmailBody> => {
+const bodyOf = async (
+  files: DashboardFilesPort | null,
+  data: unknown,
+): Promise<DashboardLetterParts> => {
+  const html = adminTextOrNull(adminField(data, 'html'))
+  const text = adminTextOrNull(adminField(data, 'text'))
+  const key = adminTextOrNull(adminField(data, 'bodyKey'))
+  if (!key) return { html, text }
+  const parts = files && (await bodyRead(files, key))
+  if (!parts) throw new Error(DASHBOARD_BODY_LOST)
+  return { html: html ?? parts.html, text: text ?? parts.text }
+}
+
+export const adminEmail = async (
+  db: DashboardSqlDatabase,
+  files: DashboardFilesPort | null,
+  id: string,
+): Promise<AdminEmailBody> => {
   const record = await adminRow<AdminEmailDetailRecord>(db, ADMIN_SQL.EMAIL, [id])
   if (!record) throw adminMissing()
   const data = adminJson(record.data)
-  const owners = await adminWorkspaceOwners(db, [record.workspaceId])
+  const [owners, { html, text }] = await Promise.all([
+    adminWorkspaceOwners(db, [record.workspaceId]),
+    bodyOf(files, data),
+  ])
   const to = textsOf(adminField(data, 'to'))
   const cc = textsOf(adminField(data, 'cc'))
   const bcc = textsOf(adminField(data, 'bcc'))
@@ -169,8 +192,8 @@ export const adminEmail = async (db: DashboardSqlDatabase, id: string): Promise<
     cc,
     bcc,
     replyTo: adminTextOrNull(adminField(data, 'replyTo')),
-    html: adminTextOrNull(adminField(data, 'html')),
-    text: adminTextOrNull(adminField(data, 'text')),
+    html,
+    text,
     headers: pairsOf(adminField(data, 'headers')),
     tags: pairsOf(adminField(data, 'tags')),
     attachments: listOf(adminField(data, 'attachments')).map(attachmentOf),

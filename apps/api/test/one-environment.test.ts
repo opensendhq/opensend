@@ -24,11 +24,10 @@ describe('one environment', () => {
         deployed.database_id,
         true,
       ])
+      const [bucket] = config.r2_buckets
+      const [localBucket] = config.env.local.r2_buckets
+      expect([file, localBucket.bucket_name, localBucket.remote]).toEqual([file, bucket.bucket_name, true])
     }
-    const api = configOf('wrangler.dashboard.jsonc')
-    const [bucket] = api.r2_buckets
-    const [localBucket] = api.env.local.r2_buckets
-    expect([localBucket.bucket_name, localBucket.remote]).toEqual([bucket.bucket_name, true])
   })
 
   test('a dev start applies no migration, hands out no sign-in code and signs wrangler in to the account', () => {

@@ -24,6 +24,7 @@ import { removeImagesOf } from '#api/lib/dashboard/image-rows'
 import { removeInboundFilesOf } from '#api/lib/dashboard/inbound-files'
 import { removeHeldFilesOf } from '#api/lib/dashboard/email-holds'
 import { inboxAddressDropped } from '#api/lib/dashboard/inbox-addresses'
+import { removeBodiesOf } from '#api/lib/dashboard/mail-body'
 import { removeInboxFilesOf } from '#api/lib/dashboard/inbox-files'
 import { droppedPicture } from '#api/lib/dashboard/pictures'
 import { removedView } from '#api/lib/dashboard/schemas'
@@ -79,6 +80,7 @@ export const wipeWorkspace = async (
   await Promise.all([
     removeImagesOf(context.store, context.ports, workspace.id),
     removeInboundFilesOf(context.ports, workspace.id),
+    removeBodiesOf(context.ports, workspace.id),
     removeHeldFilesOf(context.ports, workspace.id),
     removeInboxFilesOf(context.ports, workspace.id),
     droppedPicture(context.ports, workspace.image ?? null, null),
@@ -91,7 +93,10 @@ export const wipeWorkspace = async (
   if (!isSettled) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
   await context.store.removeWorkspace(id)
   await customerForgotten(context, last, true).catch(() => false)
-  await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)
+  await Promise.all([
+    removeInboundFilesOf(context.ports, workspace.id).catch(() => 0),
+    removeBodiesOf(context.ports, workspace.id).catch(() => 0),
+  ])
 }
 
 export const closeWorkspace = async (

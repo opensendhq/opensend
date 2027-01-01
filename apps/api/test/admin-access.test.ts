@@ -643,7 +643,7 @@ describe('the Worker as configured', () => {
   const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
   const upload = ['wrangler', 'deploy'].join(' ')
 
-  test('it is its own Worker on the same runtime settings and the same database, with nothing else bound', () => {
+  test('it is its own Worker on the same runtime settings and the same database and file store, with nothing else bound', () => {
     expect(admin.name).toBe(ADMIN_WORKER_NAME)
     expect(admin.name).not.toBe(api.name)
     expect(admin.main).toBe('src/workers/admin.ts')
@@ -660,7 +660,8 @@ describe('the Worker as configured', () => {
         database_id: api.d1_databases[0].database_id,
       },
     ])
-    for (const absent of ['triggers', 'r2_buckets', 'routes', 'vars', 'services', 'kv_namespaces']) {
+    expect(admin.r2_buckets).toEqual(api.r2_buckets)
+    for (const absent of ['triggers', 'routes', 'vars', 'services', 'kv_namespaces']) {
       expect(admin[absent]).toBeUndefined()
     }
     expect(Object.keys(admin.env)).toEqual(['local'])
@@ -678,9 +679,10 @@ describe('the Worker as configured', () => {
         remote: true,
       },
     ])
+    expect(admin.env.local.r2_buckets).toEqual(api.env.local.r2_buckets)
     expect([shared.database_id, shared.remote]).toEqual([deployed.database_id, true])
     expect(JSON.stringify(admin)).not.toContain('migrations_dir')
-    expect(Object.keys(admin.env.local).toSorted()).toEqual(['d1_databases', 'name'])
+    expect(Object.keys(admin.env.local).toSorted()).toEqual(['d1_databases', 'name', 'r2_buckets'])
   })
 
   test('its scripts: a local run, a secrets sync of its own and a build that only Workers Builds runs', () => {

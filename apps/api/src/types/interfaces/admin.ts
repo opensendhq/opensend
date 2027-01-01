@@ -3,6 +3,7 @@ import type {
   AdminSignInOptions,
 } from '#api/types/interfaces/admin-contract'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
+import type { DashboardBucket } from '#api/types/interfaces/dashboard-images'
 import type { AdminDefer, AdminMail } from '#api/types/types/admin'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 import type { ErrorType } from '#api/types/types/rest'
@@ -16,6 +17,7 @@ import type { ExecutionContext } from 'hono'
 
 export interface AdminEnv {
   DB?: DashboardSqlDatabase
+  FILES?: DashboardBucket
   ADMIN_APP_URL?: string
   ADMIN_API_URL?: string
   ADMIN_AUTH_SECRET?: string

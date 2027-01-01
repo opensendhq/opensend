@@ -416,12 +416,13 @@ const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
       collection: Name,
       workspaceId: string,
       ids: string[],
+      without?: readonly string[],
     ) {
       const answers = await Promise.all(
         inChunks([...new Set(ids)], DASHBOARD_SQL_HELD_VALUES).map((chunk) => {
           const marks = chunk.map(() => DASHBOARD_SQL_MARK).join(DASHBOARD_SQL_LIST)
           return db
-            .prepare(`${DASHBOARD_SQL.MANY}${marks})`)
+            .prepare(`${rowsSql(without)}${DASHBOARD_SQL.MANY}${marks})`)
             .bind(collection, workspaceId, ...chunk)
             .all<DashboardSqlRecord>()
         }),
@@ -779,9 +780,9 @@ export const d1DashboardStore = (
       await prepared()
       return raw.newest(collection, field, match)
     },
-    getMany: async (collection, workspaceId, ids) => {
+    getMany: async (collection, workspaceId, ids, without) => {
       await prepared()
-      return raw.getMany(collection, workspaceId, ids)
+      return raw.getMany(collection, workspaceId, ids, without)
     },
     find: async (collection, field, value) => {
       await prepared()

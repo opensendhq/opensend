@@ -13,7 +13,11 @@ import {
   dashboardCapReached,
   dashboardCapWait,
 } from '#api/constants/dashboard-automations'
-import { DASHBOARD_LOG_SCOPE, DASHBOARD_ROW_WRITE_TRIES } from '#api/constants/dashboard'
+import {
+  DASHBOARD_BODY_FIELDS,
+  DASHBOARD_LOG_SCOPE,
+  DASHBOARD_ROW_WRITE_TRIES,
+} from '#api/constants/dashboard'
 import { DASHBOARD_SCHEDULE_MAX_MS } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_COLLECTIONS,
@@ -329,6 +333,7 @@ const priorNotesOf = async (
       workspaceId,
       since: from - DASHBOARD_SCHEDULE_MAX_MS,
       until: now,
+      without: DASHBOARD_BODY_FIELDS,
       limit: DASHBOARD_CAP_PRIOR_PAGE,
       offset,
     })

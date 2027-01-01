@@ -93,7 +93,7 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   INSERT_ROWS_NEW: ` ON CONFLICT (collection, workspace_id, id) DO NOTHING RETURNING id, ${DASHBOARD_SQL_TOTAL}`,
   HELD: 'SELECT DISTINCT json_extract(data, ',
   HELD_FROM: ') AS value FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND ',
-  MANY: 'SELECT data FROM dashboard_rows WHERE collection = ? AND workspace_id = ? AND id IN (',
+  MANY: 'collection = ? AND workspace_id = ? AND id IN (',
   RETURNING: ` RETURNING data, ${DASHBOARD_SQL_TOTAL}`,
   RETURNING_TOTAL: ` RETURNING ${DASHBOARD_SQL_TOTAL}`,
   RETURNING_ID: ') RETURNING id',

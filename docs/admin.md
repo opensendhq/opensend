@@ -25,7 +25,7 @@ opens on its own (Activity), and a workspace's plan and "the billing it has done
 | Worker | Address | Built from | What it is |
 | --- | --- | --- | --- |
 | `opensend-admin` | `adm.opensend.sh` | `apps/admin` (`wrangler.jsonc`, `worker.ts`) | The panel: static files and an empty shell, like `opensend-web` |
-| `opensend-api-admin` | `api-adm.opensend.sh` | `apps/api` (`wrangler.admin.jsonc`, `src/workers/admin.ts`) | The admin API: Hono, on the same D1 database `opensend` |
+| `opensend-api-admin` | `api-adm.opensend.sh` | `apps/api` (`wrangler.admin.jsonc`, `src/workers/admin.ts`) | The admin API: Hono, on the same D1 database `opensend` and the same R2 bucket `opensend-files` |
 
 Neither has a `workers.dev` address or preview addresses. Neither config names its address: the
 custom domains are attached through the Cloudflare API, as the product's are, and a deploy leaves
@@ -456,7 +456,10 @@ Every email a workspace sent, from every workspace, in one list: the owner asked
   program got by signing in are in that person's Activity tab, and a key's own sends are not
   recorded by person at all.
 - The answer holds the content of a customer's email, so it is the one read that does, and every
-  read of it is logged with the admin who made it, as every read is. The privacy policy says the
+  read of it is logged with the admin who made it, as every read is. Since 2027-01-01 the HTML and
+  the text of an email can lie in the file store (`docs/dashboard.md`, The texts of emails), which is
+  the one thing this API reads there. When it cannot be read the answer is an error, never an email that
+  looks empty. The privacy policy says the
   team can see sent emails whole.
 
 ## Platform mail
@@ -749,7 +752,7 @@ the API can answer goes in `constants/admin-labels.ts`, and a test fails while o
 starts again when it ends on its own (`autorestart`), and `x` stops it for good. The admin API runs
 on production's database, as the product API does (AGENTS.md, Development: there is one
 environment), so the admins are production's admins and the panel shows real data. It binds the
-database remotely (`remote: true` in `env.local` of `wrangler.admin.jsonc`), with the account token,
+database and the file store remotely (`remote: true` in `env.local` of `wrangler.admin.jsonc`), with the account token,
 never migrates it and needs no other process first (`scripts/dev-admin-api.sh`). The code of a
 local admin sign-in comes by mail, as it does in production: the dev script forces `AUTH_DEV_CODES`
 off. Until 2026-12-12 it had a SQLite file of its own, shared with the product's local run, and

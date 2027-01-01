@@ -1,3 +1,4 @@
+import { DASHBOARD_BODY_FIELDS } from '#api/constants/dashboard'
 import {
   DASHBOARD_PLATFORM_EVENTS,
   DASHBOARD_PLATFORM_SEND_KEY,
@@ -108,6 +109,7 @@ const newestTo = async (
     workspaceId,
     search: address,
     since: deps.ports.now() - OPEN_EMAIL_CORRELATION_MS,
+    without: DASHBOARD_BODY_FIELDS,
     limit: OPEN_EMAIL_CORRELATION_ROWS,
     offset: 0,
   })

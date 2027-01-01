@@ -224,11 +224,12 @@ export const memoryDashboardStore = (seed?: DashboardSeed): DashboardStore => {
       collection: Name,
       workspaceId: string,
       ids: string[],
+      without?: readonly string[],
     ) {
       const held = table(collection)
       return [...new Set(ids)].flatMap((id) => {
         const row = held.get(keyOf(workspaceId, id))
-        return row ? [copyOf(row) as DashboardRows[Name]] : []
+        return row ? [copyWithout(row, without) as DashboardRows[Name]] : []
       })
     },
     async find<Name extends DashboardCollection>(collection: Name, field: string, value: string) {
