@@ -1,6 +1,6 @@
 import type { HomepageRival } from '@/types/interfaces/homepage-compare'
 
-export const HOMEPAGE_COMPARE_READ_ON: string = '2026-12-17'
+export const HOMEPAGE_COMPARE_READ_ON: string = '2027-01-01'
 
 export const HOMEPAGE_COMPARE_UNIT: number = 1_000
 
@@ -108,6 +108,10 @@ export const HOMEPAGE_COMPARE_POSTMARK: HomepageRival = {
   options: [
     { plan: 'Basic', cents: 1_500, emails: 10_000, extraCents: 180 },
     { plan: 'Basic', cents: 5_500, emails: 50_000, extraCents: 180 },
+    { plan: 'Basic', cents: 11_500, emails: 125_000, extraCents: 180 },
+    { plan: 'Basic', cents: 24_500, emails: 300_000, extraCents: 170 },
+    { plan: 'Basic', cents: 45_500, emails: 700_000, extraCents: 170 },
+    { plan: 'Basic', cents: 77_500, emails: 1_500_000, extraCents: 170 },
   ],
   contacts: [],
 }

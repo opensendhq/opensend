@@ -78,6 +78,8 @@ export const BLOG_SES_PLANS_SINCE: string = '2026-07-21'
 
 export const BLOG_SES_PRICING_INVOICE_GIGABYTES: number = 100
 
+export const BLOG_SES_ATTACHMENT_GROWTH: number = 1.37
+
 export const BLOG_SES_PRICING_LEAVE: string = `aws sesv2 get-account --query PricingAttributes
 aws sesv2 put-account-pricing-attributes --plan NONE`
 
@@ -87,6 +89,9 @@ const loose = (emails: number): string => sendingBill(amazonSesLooseBill(emails)
 
 const planned = (plan: AmazonSesPlanPrice, emails: number): string =>
   sendingBill(amazonSesPlanBill(plan, emails))
+
+const invoiceFiles = (growth: number): string =>
+  sendingBill(BLOG_SES_PRICING_INVOICE_GIGABYTES * growth * AMAZON_SES_PRICES.attachmentGigabyte)
 
 const rivalCell = (rival: HomepageRival, emails: number): string => {
   const cents = homepageRivalEmailCents(rival, emails)
@@ -108,7 +113,7 @@ const sizesWhere = (holds: (emails: number) => boolean): string =>
 
 export const BLOG_POST_SES_PRICING: BlogPost = {
   slug: BLOG_SLUGS.SES_PRICING,
-  title: () => `${AMAZON_SES_NAME} pricing in 2027, with real bills`,
+  title: () => `${AMAZON_SES_NAME} pricing in 2027: what a month costs`,
   description: () =>
     `A new account pays ${sendingPrice(essentialsPrice())} for 1,000 emails, not the ${sendingPrice(AMAZON_SES_PRICES.sent)} many guides name. How to change that, and what a month costs at each size.`,
   published: '2027-01-01',
@@ -128,7 +133,7 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
     `So ${homepageCount(BLOG_SES_PRICING_BILL)} emails a month come to ${planned(AMAZON_SES_PLAN_PRICES.ESSENTIALS, BLOG_SES_PRICING_BILL)} or to ${loose(BLOG_SES_PRICING_BILL)}, before attachments.`,
     'Leaving the plan takes one command. If you never chose it, that holds at once.',
     'The 3,000 free emails a month of the first year ended for new customers on the same day. New AWS customers get credits instead.',
-    `Without a plan it is the cheapest of the six services compared here at ${sizesWhere((emails) => amazonSesLooseBill(emails) < othersLeast(emails))} emails a month. The work around the email is not in that price.`,
+    `For receipts, codes and alerts it is, without a plan, the cheapest of the six services compared here at ${sizesWhere((emails) => amazonSesLooseBill(emails) < othersLeast(emails))} emails a month. The work around the email is not in that price.`,
   ],
   sections: () => [
     {
@@ -164,10 +169,10 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
       title: `Why you may pay ${Math.round((essentialsPrice() / AMAZON_SES_PRICES.sent - 1) * 100)}% more than you expect`,
       blocks: [
         docsText(
-          `Many guides still name ${sendingPrice(AMAZON_SES_PRICES.sent)}. That price exists, and it is the price <b>without</b> a plan. A new account does not start there. Since ${blogDate(BLOG_SES_PLANS_SINCE)} Amazon puts every new account on Essentials, and every older one that had sent nothing in that Region since June 2025.`,
+          `Many guides still name ${sendingPrice(AMAZON_SES_PRICES.sent)}. That price exists, and it is the price <b>without</b> a plan. A new account does not start there. Since ${blogDate(BLOG_SES_PLANS_SINCE)} Amazon puts every new account on Essentials, and every older one that had sent or processed nothing in that Region since June 1, 2025.`,
         ),
         docsText(
-          `For the difference you get the Virtual Deliverability Manager. It shows how your mail is delivered and opened, names what harms it, and lets you look up the emails of the last 30 days, which the console cannot do without it. Bought alone it costs ${sendingPrice(AMAZON_SES_PRICES.deliverabilityManager)} for 1,000 emails, so together with it Essentials is a cent cheaper than paying for both.`,
+          `For the difference you get the Virtual Deliverability Manager. It shows how your mail is delivered and opened, names what harms it, and lets you look up the emails of the last 30 days. Bought alone it costs ${sendingPrice(AMAZON_SES_PRICES.deliverabilityManager)} for 1,000 emails, so Essentials is a cent cheaper than paying for both.`,
         ),
         docsText(
           'But no plan turns anything on. You still switch the manager on yourself. If you never did, you are paying for something you do not use.',
@@ -180,7 +185,7 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
       blocks: [
         docsText('Two commands say which plan you are on and take you off it.'),
         docsCode(DOCS_BASH, BLOG_SES_PRICING_LEAVE),
-        docsText('In the console it takes three clicks.'),
+        docsText('Or do it in the console.'),
         docsSteps(
           'Open the SES console and choose the Region you send from, at the top right.',
           'Choose <b>Pricing plan</b> in the menu. The page names your plan.',
@@ -189,7 +194,7 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
         docsList(
           '<b>When it holds.</b> If Amazon put you on Essentials, your first cancellation holds at once. Any later one waits for the next billing cycle. A move to a bigger plan is always immediate.',
           '<b>Where it holds.</b> A plan belongs to one account in one Region. If you send from three Regions, do it three times.',
-          '<b>What you lose.</b> Nothing that sends email. Only the deliverability manager gets its own price, if you have it on.',
+          '<b>What you lose.</b> Nothing that sends email. If you use the deliverability manager or Mail Manager, each gets a price of its own. And if you let Amazon answer email for you, the answers go on, but their setup and their dashboard need a plan.',
         ),
         docsNote(
           "Both commands were run against AWS's own emulator, with version 2.44.5 of its command line. An older version may not know the second.",
@@ -214,7 +219,7 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
           `Pro costs ${sendingPrice(AMAZON_SES_PLAN_PRICES.PRO.monthly)} before the first email. In it are IP addresses of your own that Amazon warms up, a check of each recipient before you write to them, and tests of where your mail lands at other providers. At these sizes almost nobody needs that.`,
         ),
         docsText(
-          'For a size that is not here, divide your emails a month by 1,000 and multiply by the price. Count each recipient, not each message.',
+          `For any other size up to ten million, divide your emails a month by 1,000 and multiply by the price. With Pro, add the ${sendingPrice(AMAZON_SES_PLAN_PRICES.PRO.monthly)}. Count each recipient, not each message.`,
         ),
       ],
     },
@@ -226,7 +231,10 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
           `On top comes ${sendingPrice(AMAZON_SES_PRICES.attachmentGigabyte)} for each gigabyte. For ordinary mail you will not notice it. In Amazon's own example, 250,000 emails of 32 KB add $0.96.`,
         ),
         docsText(
-          `Files are another matter. Put a PDF of 1 MB on ${homepageCount(BLOG_SES_PRICING_BILL)} invoices and you send ${BLOG_SES_PRICING_INVOICE_GIGABYTES} GB. That is ${sendingBill(BLOG_SES_PRICING_INVOICE_GIGABYTES * AMAZON_SES_PRICES.attachmentGigabyte)} for the files and ${loose(BLOG_SES_PRICING_BILL)} for the emails. A link to the invoice costs nothing extra.`,
+          `Files are another matter. Put a PDF of 1 MB on ${homepageCount(BLOG_SES_PRICING_BILL)} invoices and you send ${BLOG_SES_PRICING_INVOICE_GIGABYTES} GB. That is ${invoiceFiles(1)} for the files and ${loose(BLOG_SES_PRICING_BILL)} for the emails. A link to the invoice adds nothing.`,
+        ),
+        docsText(
+          `It can be more. On its way an attachment grows to about ${Math.round(BLOG_SES_ATTACHMENT_GROWTH * 100)}% of its size, and the price page does not say which of the two it counts. By the bigger one, the same files cost ${invoiceFiles(BLOG_SES_ATTACHMENT_GROWTH)}.`,
         ),
       ],
     },
@@ -246,14 +254,21 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
               'An IP address of your own',
               `${sendingPrice(AMAZON_SES_PRICES.dedicatedStandard)} a month. Run by Amazon: ${sendingPrice(AMAZON_SES_PRICES.dedicatedManaged)} a month and ${sendingPrice(AMAZON_SES_PRICES.dedicatedManagedSent)} for 1,000 emails`,
             ],
-            ['Checking an address', `${sendingPrice(AMAZON_SES_PRICES.validation)} each`],
+            [
+              'Checking an address before you write to it',
+              `${sendingPrice(AMAZON_SES_PRICES.validation)} each. If Amazon checks every recipient as you send: ${sendingPrice(AMAZON_SES_PRICES.validationAutomatic)} for 1,000`,
+            ],
+            [
+              'An archive, to read later what you sent',
+              `${sendingPrice(AMAZON_SES_PRICES.archivedGigabyte)} for each GB it takes in, and ${sendingPrice(AMAZON_SES_PRICES.archivedGigabyteMonthly)} a month for each GB it keeps`,
+            ],
             [
               'A tenant, to keep one customer apart',
               `${sendingPrice(AMAZON_SES_PRICES.tenantMonthly)} a month, and ${sendingPrice(AMAZON_SES_PRICES.tenantSent)} for 1,000 emails`,
             ],
             [
               'An open ingress endpoint of Mail Manager',
-              '$50 a month, also while it is closed',
+              `${sendingPrice(AMAZON_SES_PRICES.mailManagerEndpoint)} a month, also while it is closed, and ${sendingPrice(AMAZON_SES_PRICES.mailManagerProcessed)} for 1,000 emails that pass through`,
             ],
             [
               'Hearing what became of each email',
@@ -282,6 +297,9 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
       id: 'cheapest',
       title: 'Is it the cheapest?',
       blocks: [
+        docsText(
+          'For the emails an app sends by itself, such as receipts, codes and alerts, this is the same month at six services.',
+        ),
         docsTable(
           'The same month at six services',
           [
@@ -303,7 +321,10 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
           ],
         ),
         docsText(
-          `Each cell is what a month costs with the cheapest option of that service at that size. Amazon's and Cloudflare's prices are of ${blogDate(SENDING_PRICES_READ_ON)}, the others of ${blogDate(HOMEPAGE_COMPARE_READ_ON)}. At ${sizesWhere((emails) => amazonSesLooseBill(emails) >= othersLeast(emails))} emails a month others are free. Above that, nobody here comes near.`,
+          `Each cell is what a month costs with the cheapest option of that service at that size, as its price page had it on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}. At ${sizesWhere((emails) => amazonSesLooseBill(emails) >= othersLeast(emails))} emails a month Resend and Mailgun are free, as long as you send no more than 100 a day. Above that, nobody here comes near Amazon.`,
+        ),
+        docsText(
+          `Newsletters are another sum. Resend and SendGrid bill them by the contacts on your list, and Resend asks nothing for the first ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeContacts)}. Amazon charges for each email, whatever is in it.`,
         ),
       ],
     },
@@ -313,13 +334,13 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
       blocks: [
         docsText('Amazon sells the sending. The rest is your work, or the work of whatever you put on top.'),
         docsList(
-          '<b>Leaving the sandbox.</b> Until Amazon says yes you may send 200 emails a day, and only to addresses you have proven are yours. <postSesSandbox>How to get out</postSesSandbox>.',
+          '<b>Leaving the sandbox.</b> Until Amazon says yes you may send 200 emails a day, and only to addresses and domains you have verified, or to Amazon\'s test addresses. <postSesSandbox>How to get out</postSesSandbox>.',
           '<b>Bounces and complaints.</b> You have to handle them, and too many can stop your account. <postSesBounces>The limits, and code for it</postSesBounces>.',
-          '<b>Seeing your emails.</b> Without the deliverability manager the console shows totals and nothing else. <postSesDashboards>What it shows with it, and the dashboards that show more</postSesDashboards>.',
+          '<b>Seeing your emails.</b> Without the deliverability manager the console shows totals, rates and the addresses it blocks. A single email is then only in the archive, if you pay for one. <postSesDashboards>What the manager shows, and the dashboards that show more</postSesDashboards>.',
           '<b>Newsletters.</b> Through its API Amazon keeps one list of contacts for you, and a page where they unsubscribe. The editor, the schedule and the program that writes to everyone on the list are yours.',
         ),
         docsText(
-          `${docsServerFrom(SITE_SERVER_AMAZON_SES_VERSION)}, ${PRODUCT_NAME} does that work on your own AWS account: <amazonSes>${PRODUCT_NAME} with ${AMAZON_SES_NAME}</amazonSes>. You pay Amazon for the emails and your host for the server, and us nothing. Our cloud is a different thing, with <pricing>prices of its own</pricing>.`,
+          `${docsServerFrom(SITE_SERVER_AMAZON_SES_VERSION)}, ${PRODUCT_NAME} takes over all of it but the first, on your own AWS account: <amazonSes>${PRODUCT_NAME} with ${AMAZON_SES_NAME}</amazonSes>. You pay Amazon for the emails and your host for the server, and us nothing. Our cloud is a different thing, with <pricing>prices of its own</pricing>.`,
         ),
       ],
     },
@@ -330,7 +351,7 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
         docsList(
           '<b>You only send.</b> Leave the plan today. Nothing about your email changes.',
           '<b>You want to look up what became of an email.</b> Stay on Essentials, and turn the deliverability manager on.',
-          `<b>You send fewer than ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} a month and are not on AWS yet.</b> A free plan elsewhere gets you there sooner.`,
+          `<b>You send fewer than ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} a month and are not on AWS yet.</b> If 100 a day are enough, a free plan elsewhere gets you there sooner.`,
           '<b>You send millions.</b> Work out Pro with the addresses it includes, and ask Amazon for an offer above 100 million.',
         ),
         docsText(
@@ -350,6 +371,16 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
     {
       title: 'put-account-pricing-attributes',
       url: 'https://docs.aws.amazon.com/cli/latest/reference/sesv2/put-account-pricing-attributes.html',
+      publisher: 'Amazon',
+    },
+    {
+      title: 'Production access and sending limits',
+      url: 'https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html',
+      publisher: 'Amazon',
+    },
+    {
+      title: 'Email archiving',
+      url: 'https://docs.aws.amazon.com/ses/latest/dg/eb-archiving.html',
       publisher: 'Amazon',
     },
     {

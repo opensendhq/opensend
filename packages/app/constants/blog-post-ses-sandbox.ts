@@ -81,10 +81,10 @@ export const BLOG_POST_SES_SANDBOX: BlogPost = {
   },
   links: BLOG_LINKS,
   tldr: () => [
-    `A new ${AMAZON_SES_NAME} account is in the sandbox: 200 emails in 24 hours, one a second, and only to addresses and domains you verified.`,
+    `A new ${AMAZON_SES_NAME} account is in the sandbox: 200 emails in 24 hours, one a second, and only to addresses and domains you verified, or to Amazon's test addresses.`,
     'You leave it by asking for production access, in the console or with one command. Amazon gives a first answer within 96 hours.',
-    'The form has no field for what you send any more, so your website has to say it. Verify your domain before you ask.',
-    'A no is often a question. Answer in the same case, with facts.',
+    'The form has no field to describe what you send any more, so your website has to say it. Verify your domain before you ask.',
+    'The first answer can be a question. Reply in the same case, with facts.',
     'Each Region has a sandbox of its own. Ask in the one you will send from.',
   ],
   sections: () => [
@@ -100,14 +100,14 @@ export const BLOG_POST_SES_SANDBOX: BlogPost = {
           ['What', 'In the sandbox', 'With production access'],
           [
             ['Who you may write to', 'Addresses and domains you verified, and the mailbox simulator', 'Anyone'],
-            ['Emails in 24 hours', '200', 'Your own quota, which grows'],
+            ['Emails in 24 hours', '200', 'Your own quota, which can grow'],
             ['Emails a second', '1', 'Your own rate'],
             ['Who you may write from', 'Only what you verified', 'Only what you verified'],
             ['Changing the suppression list by API', 'No', 'Yes'],
           ],
         ),
         docsText(
-          'Everything else works, so you can build and test all of it before you ask. This says where you stand:',
+          'Almost everything else works, so you can build and test it before you ask. This says where you stand:',
         ),
         docsCode(DOCS_BASH, BLOG_SES_SANDBOX_STATE),
       ],
@@ -150,7 +150,7 @@ export const BLOG_POST_SES_SANDBOX: BlogPost = {
       title: 'When Amazon asks for more',
       blocks: [
         docsText(
-          'Then you get the field that is missing from the form: a support case, with room to write. Be concrete. Whoever reads it decides whether your mail could hurt the other customers who send from the same addresses, and a number tells them more than a promise.',
+          'Then you get the room to write that the form does not give you, in a support case. Be concrete. Whoever reads it decides whether your mail could hurt the other customers who send from the same addresses, and a number tells them more than a promise.',
         ),
         docsCode(DOCS_TEXT, BLOG_SES_SANDBOX_ANSWER, 'An example. Change every line that is not true for you.'),
         docsText(
@@ -166,20 +166,20 @@ export const BLOG_POST_SES_SANDBOX: BlogPost = {
           'It tends to come without a reason. One customer posted theirs: "We reviewed your request and determined that your use of Amazon SES could have a negative impact on our service." It went on to say that for security they could give no details.',
         ),
         docsText(
-          'The first refusal in that thread had a plain cause, though: nothing was verified yet. Elsewhere on the same forum, an experienced member lists what usually goes wrong. Too little said about the use, no sign of who gets the mail, and nothing about abuse. Look at these before you write back:',
+          'The first refusal in that thread had a plain cause, though: nothing was verified yet. Elsewhere on the same forum, an experienced member lists what usually goes wrong. Too little detail about the use, no proof of clean sending before, and worries about spam. Look at these before you write back:',
         ),
         docsList(
           'Does the website open, and does it show what you would send?',
           'Is the domain verified, and did you write from it? An address at Gmail says little about a business.',
           'Did you name the kinds of email and a number? "About 300 a day" is an answer. "Transactional" is not.',
           'Did you say how people get on your list, how they leave it, and what you do with a bounce?',
-          'Does the number fit the business? A new shop that asks for a million emails a month will be asked why.',
+          'Does the number fit the business? A million emails a month from a new shop needs a reason.',
         ),
         docsText(
-          'Answer in the case that is open, and do not send the same words again. If the command shows `FAILED`, your answer did not reach them, and you can send it once more.',
+          'Answer in the case that is open, and do not send the same words again. If the command shows `FAILED`, Amazon never got your request, and you can send it again.',
         ),
         docsText(
-          'Amazon does not have to say yes. On the forum somebody with a wedding website tells of a no without a reason. If your project cannot wait, plan for a second service now. <postThreeServices>Resend and Cloudflare have no such request</postThreeServices>, though each has a limit of its own for newcomers.',
+          'Amazon does not have to say yes. On the forum somebody with a wedding website tells of a no without a reason. If your project cannot wait, plan for a second service now. <postThreeServices>Resend and Cloudflare have no such request</postThreeServices>, though Resend stops at 100 emails a day on its free plan, and Cloudflare starts new accounts with a low limit.',
         ),
       ],
     },
@@ -214,12 +214,12 @@ export const BLOG_POST_SES_SANDBOX: BlogPost = {
       blocks: [
         docsList(
           '<b>You have a quota, not no limit.</b> It counts the last 24 hours, and it counts recipients: one email to ten people is ten.',
-          '<b>It grows by itself</b> when you get close to it with mail that people want. For a jump, such as a launch, ask under Service Quotas. Amazon answers that within 24 hours, or later if it has questions.',
-          '<b>Other Regions are still in the sandbox.</b> A second Region needs a second request, its own domain records and its own quota.',
+          '<b>It can grow by itself</b> when you get close to it, with mail that people want and few bounces and complaints. For a jump, such as a launch, ask under Service Quotas. Amazon answers that within 24 hours, or later if it has questions.',
+          '<b>Other Regions are still in the sandbox.</b> A second Region needs a second request and has its own quota, and you verify your domain there too.',
           '<b>You can lose it again.</b> With too many bounces or complaints Amazon reviews the account and may pause it. <postSesBounces>The two numbers to watch</postSesBounces>.',
         ),
         docsNote(
-          `${PRODUCT_NAME} has nothing to do with this decision. If you run it on a server of your own and send through <amazonSes>your own AWS account</amazonSes>, that account needs production access first, and <amazonSesDocs>the guide</amazonSesDocs> starts there.`,
+          `${PRODUCT_NAME} has nothing to do with this decision. If you run it on a server of your own and send through <amazonSes>your own AWS account</amazonSes>, that account needs production access before it can write to your customers. <amazonSesDocs>The guide</amazonSesDocs> says when to ask.`,
         ),
         docsText(
           `Before you ask at all, see whether the price is what you think: <postSesPricing>a new account pays more than many guides say</postSesPricing>.`,

@@ -14,7 +14,6 @@ import { docsList, docsTable, docsText, docsWideTable } from '@/constants/docs'
 import { docsServerFrom } from '@/constants/docs-server-release'
 import { HOMEPAGE_CENTS_PER_UNIT } from '@/constants/homepage'
 import {
-  HOMEPAGE_COMPARE_READ_ON,
   HOMEPAGE_COMPARE_RESEND,
   HOMEPAGE_COMPARE_SENDS,
 } from '@/constants/homepage-compare'
@@ -116,10 +115,10 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
   links: BLOG_LINKS,
   tldr: () => [
     `${AMAZON_SES_NAME} is the cheapest at nearly every size. ${homepageCount(BLOG_COVER_BILL_EMAILS)} emails a month cost ${amazonBill(BLOG_COVER_BILL_EMAILS)} there, ${resendBill(BLOG_COVER_BILL_EMAILS)} at Resend and ${cloudflareBill(BLOG_COVER_BILL_EMAILS)} at ${CLOUDFLARE_NAME}.`,
-    'Resend is the quickest to start with and does the most: newsletters, receiving, inboxes for a team, and 30 days of history.',
-    `${CLOUDFLARE_EMAIL_NAME} makes sense when your code runs on Workers already. It takes no newsletters, and nobody can tell you its daily limit in advance.`,
+    'Resend asks the least before your first email and does the most: newsletters, receiving, inboxes for a team, and the text of each email for 30 days.',
+    `${CLOUDFLARE_EMAIL_NAME} makes sense when your code runs on Workers already. It takes no newsletters, and you learn your daily limit only once you have an account.`,
     'Amazon has to let you in before you can write to strangers. The first answer takes up to 96 hours, and it can be a no.',
-    `We make a fourth service, ${PRODUCT_NAME}, so keep that in mind. The prices are from ${blogDate(SENDING_PRICES_READ_ON)}, those of Resend from ${blogDate(HOMEPAGE_COMPARE_READ_ON)}.`,
+    `We make a fourth service, ${PRODUCT_NAME}, so keep that in mind. The prices are from ${blogDate(SENDING_PRICES_READ_ON)}.`,
   ],
   sections: () => [
     {
@@ -164,12 +163,13 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
           ]),
         ),
         docsText(
-          `The first ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} are free at Resend. At ${homepageCount(BLOG_COVER_BILL_EMAILS)} it and ${CLOUDFLARE_NAME} are ${apart(BLOG_COVER_BILL_EMAILS)} apart, and at ${homepageCount(BLOG_THREE_SERVICES_LARGEST)} Resend costs ${timesAsMuch(BLOG_THREE_SERVICES_LARGEST)} times as much. From the second row on, Amazon is far below both.`,
+          `Resend's free plan covers ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} a month, at most 100 a day. At ${homepageCount(BLOG_COVER_BILL_EMAILS)} Resend and ${CLOUDFLARE_NAME} are ${apart(BLOG_COVER_BILL_EMAILS)} apart, and at ${homepageCount(BLOG_THREE_SERVICES_LARGEST)} Resend costs ${timesAsMuch(BLOG_THREE_SERVICES_LARGEST)} times as much. From the second row on, Amazon is far below both.`,
         ),
         docsList(
-          `<b>Amazon's column is the Essentials plan</b>, where new accounts start. Without a plan, 1,000 emails cost ${sendingPrice(AMAZON_SES_PRICES.sent)}. <postSesPricing>How to change that</postSesPricing>, and what you lose.`,
+          `<b>${CLOUDFLARE_NAME}'s column includes ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} for Workers.</b> Take it off if you pay that already.`,
+          `<b>Amazon's column is the Essentials plan</b>, where new accounts start. Without a plan, 1,000 emails cost ${sendingPrice(AMAZON_SES_PRICES.sent)}. <postSesPricing>How to change that</postSesPricing>, and what you lose. Attachments cost ${sendingPrice(AMAZON_SES_PRICES.attachmentGigabyte)} more for each GB.`,
           `<b>Newsletters are extra at Resend.</b> They are billed by contacts: free up to ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeContacts)}, then ${homepageMoney(HOMEPAGE_COMPARE_RESEND.contacts[0].cents)} a month for up to ${homepageCount(HOMEPAGE_COMPARE_RESEND.contacts[0].contacts)}.`,
-          `<b>One email to three people counts three times</b> at all three. ${CLOUDFLARE_NAME}'s price page leaves that out, but its limits count people too. Resend also counts the emails you receive.`,
+          `<b>One email to three people counts three times</b> at Resend and at Amazon. ${CLOUDFLARE_NAME} counts people for its daily limit, and does not say outright that the bill does the same. Resend also counts the emails you receive.`,
         ),
       ],
     },
@@ -180,7 +180,7 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
         docsList(
           `<b>Resend:</b> add the DNS records of your domain, take a key, send. The free plan allows 100 emails a day.`,
           '<b>Amazon:</b> open an AWS account, verify your domain, and <postSesSandbox>ask for production access</postSesSandbox>. Until Amazon agrees, you can write only to addresses you have verified.',
-          `<b>${CLOUDFLARE_NAME}:</b> pay ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} a month for Workers and have your domain on its DNS. It adds the records itself. After that you can send up to <postCloudflareEmail>a daily limit without a published number</postCloudflareEmail>.`,
+          `<b>${CLOUDFLARE_NAME}:</b> pay ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} a month for Workers and have your domain on its DNS. It adds the records itself. Without paying, you can write only to addresses you have verified. <postCloudflareEmail>How many you may send a day</postCloudflareEmail>, your account tells you.`,
         ),
       ],
     },
@@ -199,7 +199,7 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
               'To a bucket or your code',
               'Forwarded, or to a Worker',
             ],
-            ['You hear of a bounce', 'By webhook', 'By topic or queue', 'By queue'],
+            ['You hear of a bounce', 'By webhook', 'By email, topic or queue', 'By email or queue'],
             ['Opens and clicks', 'Yes', 'Yes', 'Not documented'],
             [
               'Looking up an email',
@@ -214,7 +214,7 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
           ],
         ),
         docsText(
-          'To look up an email at Amazon, you first turn on its Virtual Deliverability Manager. <postSesDashboards>What that shows, and eight dashboards that show more</postSesDashboards>.',
+          'To look up an email at Amazon, you first turn on its Virtual Deliverability Manager. The text is only in an archive that costs extra. <postSesDashboards>What the manager shows, and nine dashboards you can host yourself</postSesDashboards>.',
         ),
       ],
     },
@@ -225,7 +225,7 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
         docsList(
           "<b>What happens at the limit.</b> Resend's paid plans stop at their number until an admin allows extra emails. Turn that on before you need it. Amazon and Cloudflare refuse what is over your daily quota, and your program has to try again.",
           '<b>Where the record of your email is kept.</b> Resend stores it in the United States, even if you send from its Region in Ireland. It says so itself.',
-          '<b>Who does the work.</b> At Resend a bounce is taken care of: the address is blocked, and you see why. At Amazon it is blocked as well, but to hear of it you set up events, a queue and the rights for both. <postSesBounces>Here is the code</postSesBounces>.',
+          '<b>Who does the work.</b> At Resend a bounce is taken care of: the address is blocked, and you see why. At Amazon it is blocked as well, and you get an email about it. For your program to hear of it, you set up events, a queue and the rights for both. <postSesBounces>Here is the code</postSesBounces>.',
         ),
       ],
     },
@@ -234,7 +234,7 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
       title: 'If you change your mind later',
       blocks: [
         docsText(
-          'All three take SMTP. If your app sends that way, moving means four new settings. If it uses an SDK, you rewrite each call.',
+          'All three take SMTP. If your app sends that way, moving means four new settings in your app, and your domain set up again. If it uses an SDK, you also rewrite each call.',
         ),
         docsText(
           'Either way, take the list of blocked addresses along. Otherwise you write to all of them again, and your first week at the new service is full of bounces.',
@@ -249,7 +249,10 @@ export const BLOG_POST_THREE_SERVICES: BlogPost = {
           `${ourMonth()} There you send through ${APP_NAME}, the infrastructure we run, and need no account at Amazon or ${CLOUDFLARE_NAME}. <pricing>Our prices</pricing> are on one page.`,
         ),
         docsText(
-          `${docsServerFrom(SITE_SERVER_AMAZON_SES_VERSION)}, ${PRODUCT_NAME} can also sit on top of <amazonSes>your own Amazon account</amazonSes> or <cloudflareEmail>your own ${CLOUDFLARE_NAME} account</cloudflareEmail>. You pay them their price and get a dashboard, webhooks and an API on top. It answers Resend's calls, so <resendDocs>code written for Resend</resendDocs> stays as it is.`,
+          `${docsServerFrom(SITE_SERVER_AMAZON_SES_VERSION)}, ${PRODUCT_NAME} can also sit on top of <amazonSes>your own Amazon account</amazonSes> or <cloudflareEmail>your own ${CLOUDFLARE_NAME} account</cloudflareEmail>. You pay them their price and get a dashboard, webhooks and an API on top. It answers Resend's calls, so most <resendDocs>code written for Resend</resendDocs> needs a new address and a new key, and no other change.`,
+        ),
+        docsText(
+          `Both are new. So far we have run them against AWS's own emulator and a stand-in for ${CLOUDFLARE_NAME}, not against the real services.`,
         ),
       ],
     },

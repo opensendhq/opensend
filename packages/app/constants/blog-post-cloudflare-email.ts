@@ -37,6 +37,9 @@ export const BLOG_CLOUDFLARE_SEND: string = `curl "https://api.cloudflare.com/cl
     "text": "It left our warehouse this morning."
   }'`
 
+export const BLOG_CLOUDFLARE_LIMIT: string = `curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/email/sending/limits" \\
+  --header "Authorization: Bearer $API_TOKEN"`
+
 const included = (): string => homepageCount(CLOUDFLARE_EMAIL_PRICES.included)
 
 const perThousand = (): string => sendingPrice(CLOUDFLARE_EMAIL_PRICES.perThousand)
@@ -69,7 +72,7 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
   tldr: () => [
     `${CLOUDFLARE_EMAIL_NAME} costs ${monthly()} a month with ${included()} emails in it, then ${perThousand()} for each 1,000 more. Receiving is free.`,
     'On the free plan you can write only to addresses you have verified in your own account.',
-    `There is a daily limit as well. It starts low, and ${CLOUDFLARE_NAME} publishes no number for it.`,
+    'There is a daily limit as well, and it starts low. No page names a number, but one call tells you yours.',
     `It is made for receipts and sign-in codes. Newsletters are not allowed, and your domain has to use ${CLOUDFLARE_NAME}'s DNS.`,
     `Sending is still marked Beta. We read all of this in ${CLOUDFLARE_NAME}'s documentation on ${blogDate(SENDING_PRICES_READ_ON)}.`,
   ],
@@ -95,9 +98,9 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
         ),
         docsText('What is counted:'),
         docsList(
-          'People are counted, not emails. One email to ten people counts as ten.',
+          `Reckon with one for each recipient. The daily limit counts that way, and ${CLOUDFLARE_NAME}'s pages suggest that the bill does too, without saying it outright.`,
           'An email that bounces counts.',
-          `An email that ${CLOUDFLARE_NAME} refuses does not, and neither does one to an address on your suppression list.`,
+          `An email that ${CLOUDFLARE_NAME} refuses at the moment you send it does not, and neither does one to an address on your suppression list. Once an email is accepted it counts, whatever becomes of it.`,
           'An email to an address you have verified in your account is free on every plan.',
           'Receiving is free, however much arrives. If a Worker of yours handles it, that Worker is billed like any other.',
         ),
@@ -114,11 +117,16 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
     },
     {
       id: 'daily-limit',
-      title: 'The limit without a number',
+      title: 'The daily limit, and how to see yours',
       blocks: [
         docsText(
-          `New accounts, writes ${CLOUDFLARE_NAME}, "start with a conservative daily quota". It grows with the way you send. How much it is at the start is written nowhere, so you learn it when you reach it. This is how that looks to your program:`,
+          `New accounts, writes ${CLOUDFLARE_NAME}, "start with a conservative daily quota". It grows with the way you send. No page says how much it is at the start. Ask for yours before you build on it:`,
         ),
+        docsCode(DOCS_BASH, BLOG_CLOUDFLARE_LIMIT),
+        docsText(
+          'In the `result` of the answer, `quota.value` is how many you may send in a day, and `usage.sent` how many of them are gone. A `quota` of `null` means that there is no number for your account yet. Recipients whose address you have verified in your account do not count. A token with the permission Email Sending: Read is enough.',
+        ),
+        docsText('This is how it looks to your program when the day is used up:'),
         docsTable(
           'The answer when the day is used up',
           ['You send', 'You get'],
@@ -175,13 +183,13 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
           '<b>One blocked address stops the whole email.</b> If one of ten recipients is on your suppression list, all ten get nothing. Turn on <b>Drop suppressed recipients</b> for the domain, and the other nine get it.',
           '<b>A full mailbox can block somebody for a day.</b> The next sign-in code to that person is then refused as well. An address that does not exist stays blocked until you take it off the list.',
           '<b>Unknown headers are refused.</b> There is a list of the headers you may set, and any that starts with `X-` is fine. With one other header, the whole email is refused.',
-          `<b>Bounces do not call you.</b> What became of an email goes into a ${CLOUDFLARE_NAME} queue, and you write the program that reads it. The documentation says nothing of counting opens or clicks.`,
+          `<b>No webhook tells you of a bounce.</b> ${CLOUDFLARE_NAME} mails a hard bounce to the address you sent from. For your program to hear of it, you have the events of each sending domain put into a ${CLOUDFLARE_NAME} queue, and write what reads them. The documentation says nothing of counting opens or clicks.`,
         ),
       ],
     },
     {
       id: 'limits',
-      title: 'The limits that do have a number',
+      title: 'The other limits',
       blocks: [
         docsTable(
           `Limits of ${CLOUDFLARE_EMAIL_NAME}`,
@@ -194,8 +202,11 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
             ['Rules for receiving, for each domain', '200'],
             ['Verified addresses in one account', '200'],
             ['How far back the numbers go', '31 days'],
-            ['How long you can read an email you sent', 'About 7 days'],
+            ['How long you can read an email you sent', 'About 7 days, with Email preview on'],
           ],
+        ),
+        docsText(
+          'Email preview is a switch in the settings of your domain. It is on by itself if you added the domain on or after July 2, 2026, and it keeps only what you send while it is on.',
         ),
       ],
     },
@@ -213,7 +224,7 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
       title: 'Who should take it',
       blocks: [
         docsText(
-          `Take it if you pay for Workers already, your domain is on ${CLOUDFLARE_NAME} and you send codes, receipts and alerts. Look elsewhere if you send a newsletter, or have to know today how much you can send tomorrow. <postThreeServices>Here it is next to Resend and Amazon SES</postThreeServices>, prices included.`,
+          `Take it if you pay for Workers already, your domain is on ${CLOUDFLARE_NAME} and you send codes, receipts and alerts. Look elsewhere if you send a newsletter, or have to send a lot from the first day. <postThreeServices>Here it is next to Resend and Amazon SES</postThreeServices>, prices included.`,
         ),
         docsText(
           `${docsServerFrom(SITE_SERVER_CLOUDFLARE_VERSION)}, ${PRODUCT_NAME} can send and receive through <cloudflareEmail>your own ${CLOUDFLARE_NAME} account</cloudflareEmail>. It sets up the queue and the Worker there and shows you each email with what became of it. Broadcasts stay off, because ${CLOUDFLARE_NAME} does not allow them. <cloudflareDocs>The guide</cloudflareDocs> has the steps.`,
@@ -226,6 +237,16 @@ export const BLOG_POST_CLOUDFLARE_EMAIL: BlogPost = {
     {
       title: 'Limits',
       url: 'https://developers.cloudflare.com/email-service/platform/limits/',
+      publisher: CLOUDFLARE_NAME,
+    },
+    {
+      title: 'Get sending limits',
+      url: 'https://developers.cloudflare.com/api/email-sending/limits/methods/get/',
+      publisher: CLOUDFLARE_NAME,
+    },
+    {
+      title: 'Email deliverability',
+      url: 'https://developers.cloudflare.com/email-service/concepts/deliverability/',
       publisher: CLOUDFLARE_NAME,
     },
     {

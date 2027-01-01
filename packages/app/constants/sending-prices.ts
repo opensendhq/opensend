@@ -80,6 +80,11 @@ export const AMAZON_SES_PRICES: AmazonSesPrices = {
   dedicatedManaged: 15,
   dedicatedManagedSent: 0.08,
   validation: 0.01,
+  validationAutomatic: 0.01,
+  archivedGigabyte: 2,
+  archivedGigabyteMonthly: 0.19,
+  mailManagerEndpoint: 50,
+  mailManagerProcessed: 0.15,
 }
 
 export const CLOUDFLARE_EMAIL_PRICES: CloudflareEmailPrices = {

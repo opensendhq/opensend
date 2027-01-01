@@ -17,7 +17,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "pricing"
     ],
-    "words": 912,
+    "words": 1020,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/knowledge-base/account-quotas-and-limits",
@@ -32,7 +32,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   },
   {
     "slug": "amazon-ses-pricing",
-    "title": "Amazon SES pricing in 2027, with real bills",
+    "title": "Amazon SES pricing in 2027: what a month costs",
     "description": "A new account pays $0.16 for 1,000 emails, not the $0.10 many guides name. How to change that, and what a month costs at each size.",
     "published": "2027-01-01",
     "author": "benjamin",
@@ -44,12 +44,14 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "pricing"
     ],
-    "words": 1325,
+    "words": 1534,
     "sources": [
       "https://aws.amazon.com/ses/pricing/",
       "https://docs.aws.amazon.com/ses/latest/dg/pricing-plans.html",
       "https://aws.amazon.com/blogs/messaging-and-targeting/introducing-amazon-simple-email-service-ses-pricing-plans/",
       "https://docs.aws.amazon.com/cli/latest/reference/sesv2/put-account-pricing-attributes.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/eb-archiving.html",
       "https://docs.aws.amazon.com/ses/latest/dg/sending-email-list-management.html",
       "https://aws.amazon.com/sns/pricing/",
       "https://aws.amazon.com/sqs/pricing/",
@@ -73,10 +75,12 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "cloudflare",
       "pricing"
     ],
-    "words": 1038,
+    "words": 1198,
     "sources": [
       "https://developers.cloudflare.com/email-service/platform/pricing/",
       "https://developers.cloudflare.com/email-service/platform/limits/",
+      "https://developers.cloudflare.com/api/email-sending/limits/methods/get/",
+      "https://developers.cloudflare.com/email-service/concepts/deliverability/",
       "https://developers.cloudflare.com/email-service/reference/faq/",
       "https://developers.cloudflare.com/email-service/concepts/suppressions/",
       "https://developers.cloudflare.com/email-service/api/send-emails/smtp/",
@@ -99,7 +103,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "testing"
     ],
-    "words": 1243,
+    "words": 1272,
     "sources": [
       "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html",
       "https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_PutAccountDetails.html",
@@ -126,13 +130,16 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "deliverability"
     ],
-    "words": 1161,
+    "words": 1451,
     "sources": [
       "https://docs.aws.amazon.com/ses/latest/dg/reputationdashboardmessages.html",
       "https://docs.aws.amazon.com/ses/latest/dg/faqs-enforcement.html",
+      "https://repost.aws/knowledge-center/ses-resolve-account-review-pause",
       "https://docs.aws.amazon.com/ses/latest/dg/reputationdashboard-cloudwatch-alarm.html",
       "https://docs.aws.amazon.com/ses/latest/dg/sending-email-suppression-list.html",
       "https://docs.aws.amazon.com/ses/latest/dg/sending-email-global-suppression-list.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/suppression-lists.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/getting-started-transactional.html",
       "https://docs.aws.amazon.com/ses/latest/dg/event-publishing-retrieving-sns-contents.html",
       "https://github.com/aws/aws-emulator/blob/5ac9ca4514863742a47877532a41eca4ee03808e/issues/things-that-now-work/20261217T025403Z-kms-sesv2-ses-never-checks-the-sns-destination.md"
     ]
@@ -140,7 +147,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "amazon-ses-dashboard",
     "title": "Self-hosted dashboards for Amazon SES, compared",
-    "description": "What Amazon's own console shows by now, and eight dashboards you can host yourself: which only watch, which send, and which need no public address.",
+    "description": "What Amazon's own console shows by now, and nine dashboards you can host yourself: which only watch, which send, and which need no public address.",
     "published": "2027-01-01",
     "author": "benjamin",
     "topics": [
@@ -151,7 +158,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "self-hosting"
     ],
-    "words": 1185,
+    "words": 1437,
     "sources": [
       "https://docs.aws.amazon.com/ses/latest/dg/vdm-dashboard.html",
       "https://docs.aws.amazon.com/ses/latest/dg/vdm-get-started.html",
@@ -159,12 +166,16 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "https://github.com/useplunk/plunk",
       "https://github.com/usesend/useSend",
       "https://github.com/marckohlbrugge/sessy",
+      "https://github.com/eibrahim/freeresend",
       "https://github.com/savvyagents/larasend",
       "https://github.com/bborn/lewsnetter",
       "https://github.com/MillionSend/millionsend",
       "https://github.com/Nikeev/sesdashboard",
       "https://github.com/opensendhq/opensend",
-      "https://github.com/kurrier-org/kurrier"
+      "https://github.com/knadh/listmonk",
+      "https://listmonk.app/docs/bounces/",
+      "https://github.com/kurrier-org/kurrier",
+      "https://docs.aws.amazon.com/ses/latest/dg/eb-archiving.html"
     ]
   },
   {
@@ -360,7 +371,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Why we are releasing an open source alternative to Resend",
     "description": "OpenSend is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.",
     "published": "2026-12-05",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "author": "benjamin",
     "topics": [
       "open-source",
@@ -404,7 +415,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Resend alternatives: seven email APIs compared",
     "description": "Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.",
     "published": "2026-12-05",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "author": "benjamin",
     "topics": [
       "comparisons",
@@ -479,7 +490,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Resend pricing, explained with real numbers",
     "description": "What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on OpenSend.",
     "published": "2026-12-05",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "author": "benjamin",
     "topics": [
       "comparisons",

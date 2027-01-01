@@ -36,6 +36,11 @@ export const BLOG_SES_BOUNCES_TRIED_ON: string = '2027-01-01'
 
 export const BLOG_SES_BOUNCES_LIST_SINCE: string = '2019-11-25'
 
+export const BLOG_SES_BOUNCES_HELP_PAGE: string =
+  'https://repost.aws/knowledge-center/ses-resolve-account-review-pause'
+
+export const BLOG_SES_BOUNCES_WHO: string = `aws sesv2 list-suppressed-destinations --reasons BOUNCE`
+
 export const BLOG_SES_BOUNCES_ALARMS: string = `TOPIC=$(aws sns create-topic --name email-alarms --query TopicArn --output text)
 aws sns subscribe --topic-arn $TOPIC --protocol email \\
   --notification-endpoint you@example.com
@@ -105,7 +110,7 @@ const handle = async ({ eventType, bounce, complaint }) => {
       await neverAgain(emailAddress, \`bounced, \${bounce.bounceSubType}\`)
     }
   }
-  if (eventType === 'Complaint') {
+  if (eventType === 'Complaint' && complaint.complaintFeedbackType !== 'not-spam') {
     for (const { emailAddress } of complaint.complainedRecipients) {
       await neverAgain(emailAddress, 'complained')
     }
@@ -143,11 +148,11 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
   },
   links: BLOG_LINKS,
   tldr: () => [
-    'Keep hard bounces below 2% and complaints below 0.1%. Well above that, Amazon puts your account under review, and it may pause your sending.',
+    'Keep hard bounces below 2% and complaints below 0.1%. From 5% and 0.1% Amazon may review your account, and from 10% and 0.5% it may pause your sending.',
     'Only hard bounces to strangers count. A full mailbox, the mailbox simulator and your own verified domains do not.',
     "You cannot work the rate out yourself. Set an alarm on the number Amazon publishes, because Amazon's own warning goes to the address of the AWS account, where nobody may look.",
     'Take an address off your list at its first hard bounce or complaint. The code for that is below, and it needs no public address.',
-    'Under review? Fix the cause, then answer the case Amazon opened. Once it agrees, only later bounces count.',
+    'Under review? Fix the cause, then answer the case Amazon opened. Once it agrees, only bounces after your fix count.',
   ],
   sections: () => [
     {
@@ -167,10 +172,21 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
           ],
         ),
         docsText(
-          `Of ${homepageCount(BLOG_SES_BOUNCES_MONTH)} emails, ${homepageCount(BLOG_SES_BOUNCES_MONTH * BLOG_SES_BOUNCE_RATE)} may bounce and ${homepageCount(BLOG_SES_BOUNCES_MONTH * BLOG_SES_COMPLAINT_RATE)} may be reported as spam. The second number is the hard one.`,
+          `Of ${homepageCount(BLOG_SES_BOUNCES_MONTH)} emails, fewer than ${homepageCount(BLOG_SES_BOUNCES_MONTH * BLOG_SES_BOUNCE_RATE)} may bounce. Of ${homepageCount(BLOG_SES_BOUNCES_MONTH)} to providers that report back, fewer than ${homepageCount(BLOG_SES_BOUNCES_MONTH * BLOG_SES_COMPLAINT_RATE)} may be reported as spam. The second number is the hard one.`,
         ),
         docsText(
-          'Amazon does not say at which rate it acts, only "well above" these. Then your account goes under review by itself. You can still send. If the rate is still high when the review ends, Amazon may pause all your sending. For something serious, or when the same thing has happened several times, it can pause you without a review.',
+          'The guide to Amazon SES does not say at which rate Amazon acts, only "well above" these. A help page of Amazon does:',
+        ),
+        docsTable(
+          'When Amazon may act',
+          ['Rate', 'A review', 'A pause'],
+          [
+            ['Bounces', 'From 5%', 'From 10%'],
+            ['Complaints', 'From 0.1%', 'From 0.5%'],
+          ],
+        ),
+        docsText(
+          'While your account is under review you can still send. If the rate is still high when the review ends, Amazon may pause all your sending. For something serious, or when the same thing has happened several times, it can pause you without a review.',
         ),
       ],
     },
@@ -187,7 +203,7 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
             ['It bounced at a domain you verified, such as your own', 'Does not', 'Counts'],
             ['A test with the mailbox simulator', 'Does not', 'Does not'],
             ['The address is on the suppression list of your account', 'Does not', 'Counts'],
-            ["The address is on Amazon's own list for all customers", 'Counts', 'Counts'],
+            ["The address is on Amazon's own list for all customers", 'Counts if it bounces', 'Counts'],
           ],
         ),
         docsText(
@@ -213,7 +229,7 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
         docsCode(DOCS_BASH, BLOG_SES_BOUNCES_STATE),
         docsList(
           '<b>The first</b> says `HEALTHY`, `PROBATION` while you are under review, or `SHUTDOWN` when you are paused. Do not read `SendingEnabled` for that. It says whether <b>you</b> turned sending off, and it stays true while Amazon has you paused. SES itself sends no event for a pause, so a program has to ask.',
-          `<b>The second</b> should name \`BOUNCE\` and \`COMPLAINT\`. An account that started before ${blogDate(BLOG_SES_BOUNCES_LIST_SINCE)} has neither until you turn them on.`,
+          `<b>The second</b> should name \`BOUNCE\` and \`COMPLAINT\`. An account that used Amazon SES before ${blogDate(BLOG_SES_BOUNCES_LIST_SINCE)} has neither until you turn them on.`,
         ),
       ],
     },
@@ -232,11 +248,14 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
             ],
             ['Can you read it?', 'Yes, and change it', 'No'],
             ['What the event says', '`OnAccountSuppressionList`', '`Suppressed`'],
-            ['Does it count against you?', 'No', 'Yes'],
+            ['Does it count against you?', 'No', 'Yes, if the email bounces'],
           ],
         ),
         docsText(
-          'The list of your account is a net, not a plan. Amazon stops the email and your rate stays clean, but your database still thinks this customer hears from you. And an address gets on it only after it has bounced for you once. So take it out yourself as well.',
+          'The list of your account is a net, not a plan. Amazon stops the email and your rate stays clean, but your database still thinks this customer hears from you. And Amazon puts an address on it only after it has bounced or complained once. So take it out yourself as well.',
+        ),
+        docsText(
+          "Your list goes before Amazon's. While it is on, Amazon tries an address even if it is on its own list, and what counts is a real bounce.",
         ),
       ],
     },
@@ -248,9 +267,15 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
           'Many guides let Amazon call your server for each bounce. Then your server needs a public address and has to be up. A queue needs neither. Amazon puts each event in, your program fetches it, and while the program is down the events wait there for four days.',
         ),
         docsText(
-          'This makes the queue, and has every bounce and complaint of one domain put into it. Put your own domain in the last line, and set `AWS_REGION`.',
+          'This makes the queue, and has the bounces and complaints of one domain put into it. Put your own domain in the last line, and set `AWS_REGION`.',
         ),
         { ...docsCode(DOCS_BASH, BLOG_SES_BOUNCES_SETUP), fold: true },
+        docsText('Three things to know about its last command, before you run it:'),
+        docsList(
+          'It replaces the default configuration set of the domain, if it has one. Then add the event destination to that one instead.',
+          'It holds for emails that name no configuration set. An address or a subdomain that you verified by itself needs the command too.',
+          'If the policy of your app lists what it may use, allow it to send with `configuration-set/email-events` too. Otherwise Amazon refuses its emails from then on.',
+        ),
         docsText(
           'And this is the program. Install `@aws-sdk/client-sqs`, set `QUEUE_URL` to the address of the queue, and start it with Node.js.',
         ),
@@ -259,14 +284,15 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
           'Put the line that changes your database into `neverAgain`. Then send one email to `bounce@simulator.amazonses.com` and one to `complaint@simulator.amazonses.com`. It prints:',
         ),
         docsCode(DOCS_TEXT, BLOG_SES_BOUNCES_PRINTED),
-        docsText('Three things are easy to get wrong here.'),
+        docsText('Four things are easy to get wrong here.'),
         docsList(
           '<b>The first message is not an event.</b> Amazon writes one line of plain text into the queue to see whether it works. A program that reads everything as JSON stops right there.',
-          '<b>Not every bounce is for good.</b> Only `Permanent` is. `Transient` stands for a full mailbox or an out of office reply, and that address is fine.',
+          '<b>Not every bounce is for good.</b> Only `Permanent` is. `Transient` can be a full mailbox or an out of office reply, so keep that address. But it can also be a domain that does not exist, so drop an address that comes back like this again and again. `Undetermined` means that Amazon does not know.',
           '<b>A complaint can name too many.</b> Most providers hide who complained. Amazon then lists everyone at that provider who got the email. Write to one person at a time, and there is one name on the list.',
+          '<b>A complaint can be good news.</b> With `not-spam` somebody takes your email out of the spam folder. The program leaves those people on your list.',
         ),
         docsNote(
-          `This was run on ${blogDate(BLOG_SES_BOUNCES_TRIED_ON)} against AWS's own emulator, with version 2.44.5 of its command line and Node.js 26. It was not run against a live account.`,
+          `This was run on ${blogDate(BLOG_SES_BOUNCES_TRIED_ON)} against AWS's own emulator, with version 2.44.5 of its command line and Node.js 26. The emulator passes over the default configuration set of a domain, so there we named the set in each email. It was not run against a live account.`,
         ),
       ],
     },
@@ -276,12 +302,12 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
       blocks: [
         docsSteps(
           '<b>Stop what caused it.</b> You may still send, and every new bounce makes it worse.',
-          '<b>Find out who bounced.</b> Your events say it. Amazon cannot give you the list afterwards, so start the queue now if you have none.',
-          '<b>Fix the cause, not only the list.</b> Let people confirm their address before you write to them again. Never buy or rent addresses. Write to an old list in small parts.',
+          `<b>Find out who bounced.</b> Your events say it. If you kept none, start the queue now, and ask for the list of your account: \`${BLOG_SES_BOUNCES_WHO}\`. It names those that bounced while it was on. Amazon has no complete list for you.`,
+          '<b>Fix the cause, not only the list.</b> Let new people confirm their address from now on. Do not ask your whole list to confirm while it bounces: Amazon advises against it, because that brings more bounces. Never buy or rent addresses, and keep mail to old ones a small part of what you send.',
           '<b>Answer the case</b> that Amazon opened in the Support Center. Say what caused it, what you have changed and why it will not come back. Amazon wants what is done, not what you plan.',
         ),
         docsText(
-          'If Amazon agrees that the change helps, it counts only the bounces that come after it. So first the fix, then the answer.',
+          'If Amazon agrees that the change helps, it counts only the bounces after that change. So first the fix, then the answer.',
         ),
       ],
     },
@@ -290,7 +316,7 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
       title: 'Or have it done for you',
       blocks: [
         docsText(
-          `${docsServerFrom(SITE_SERVER_AMAZON_SES_VERSION)}, ${PRODUCT_NAME} sets this up in <amazonSes>your own AWS account</amazonSes>, with a queue as above. It shows the bounce and the complaint rate, and it keeps a <suppressions>suppression list</suppressions> for each workspace. <postSesDashboards>Other dashboards for ${AMAZON_SES_NAME}</postSesDashboards> do parts of it, and some do them very well.`,
+          `${docsServerFrom(SITE_SERVER_AMAZON_SES_VERSION)}, ${PRODUCT_NAME} sets this up in <amazonSes>your own AWS account</amazonSes>, with a queue as above, and keeps a <suppressions>suppression list</suppressions> for each workspace. It shows a bounce and a complaint rate too, but from its own count, so set the two alarms all the same. <postSesDashboards>Other dashboards for ${AMAZON_SES_NAME}</postSesDashboards> do parts of it, and some do them very well.`,
         ),
         docsText(
           'Still <postSesSandbox>in the sandbox</postSesSandbox>? Then build this first. You have to confirm that you deal with bounces before Amazon lets you out.',
@@ -310,6 +336,11 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
       publisher: 'Amazon',
     },
     {
+      title: 'Why is my Amazon SES sending account under review or paused?',
+      url: BLOG_SES_BOUNCES_HELP_PAGE,
+      publisher: 'AWS re:Post Knowledge Center',
+    },
+    {
       title: 'Creating reputation monitoring alarms using CloudWatch',
       url: 'https://docs.aws.amazon.com/ses/latest/dg/reputationdashboard-cloudwatch-alarm.html',
       publisher: 'Amazon',
@@ -322,6 +353,16 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
     {
       title: 'Using the global suppression list',
       url: 'https://docs.aws.amazon.com/ses/latest/dg/sending-email-global-suppression-list.html',
+      publisher: 'Amazon',
+    },
+    {
+      title: 'Overview of suppression lists',
+      url: 'https://docs.aws.amazon.com/ses/latest/dg/suppression-lists.html',
+      publisher: 'Amazon',
+    },
+    {
+      title: 'Sending and monitoring transactional emails',
+      url: 'https://docs.aws.amazon.com/ses/latest/dg/getting-started-transactional.html',
       publisher: 'Amazon',
     },
     {

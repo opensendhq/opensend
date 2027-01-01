@@ -52,7 +52,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-31',
+  updated: '2027-01-01',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.SELF_HOSTING],
@@ -218,7 +218,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           'You want a hosted service with separate streams for transactional and broadcast mail: Postmark.',
           'You want validation and testing from the vendor that sends: Mailgun.',
           'You are a Twilio customer already: SendGrid.',
-          `You want the code, and you have an Amazon SES account: useSend, or ${PRODUCT_NAME} on a server of your own${siteServerHas(SITE_SERVER_AMAZON_SES_VERSION) ? '' : `, from version ${SITE_SERVER_AMAZON_SES_VERSION} of it, which is not out yet`}. There are more, and <postSesDashboards>eight of them are compared here</postSesDashboards>.`,
+          `You want the code, and you have an Amazon SES account: useSend, or ${PRODUCT_NAME} on a server of your own${siteServerHas(SITE_SERVER_AMAZON_SES_VERSION) ? '' : `, from version ${SITE_SERVER_AMAZON_SES_VERSION} of it, which is not out yet`}. There are more, and <postSesDashboards>nine of them are compared here</postSesDashboards>.`,
           'You want the code and a Docker Compose install: Plunk.',
           `You have code written against the Resend SDK and want to keep it: ${PRODUCT_NAME}. <postMigration>Moving takes six steps</postMigration>.`,
         ),

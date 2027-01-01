@@ -27,6 +27,11 @@ export interface AmazonSesPrices {
   dedicatedManaged: number
   dedicatedManagedSent: number
   validation: number
+  validationAutomatic: number
+  archivedGigabyte: number
+  archivedGigabyteMonthly: number
+  mailManagerEndpoint: number
+  mailManagerProcessed: number
 }
 
 export interface CloudflareEmailPrices {

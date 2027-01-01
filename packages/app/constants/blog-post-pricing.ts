@@ -61,7 +61,7 @@ export const BLOG_POST_PRICING: BlogPost = {
   description: () =>
     `What Resend costs at each size, how its email and marketing prices add up, and what the same month costs on ${PRODUCT_NAME}.`,
   published: '2026-12-05',
-  updated: '2026-12-31',
+  updated: '2027-01-01',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.PRICING],

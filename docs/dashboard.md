@@ -584,7 +584,12 @@ time a page is drawn, from two tables:
   added: Mailgun's Foundation plan has a 100,000 tier at $75, Mailgun's mailing lists come with
   every plan (`contactsIncluded`, so its row no longer says "no contact lists"), and SendGrid's
   price for contacts is on its Marketing Campaigns page, which the table now links as well
-  (`listsSource`).
+  (`listsSource`). On 2027-01-01 all five were read once more, for the posts on Amazon SES and
+  Cloudflare Email, and the date moved to it. Every price held again. Postmark's table got its four
+  larger sizes: without them a month of 100,000 emails was worked out as its plan for 50,000 with the
+  extra emails on top, $145, where its plan for 125,000 costs $115. A page that prices a service at a
+  new size needs the plans around that size in the table first. Those of SendGrid past 100,000 and of
+  send.io past 50,000 are not in it, because no page asks for them.
 
 `homepageComparedOn(rival, plan, emails)` (`lib/homepage-compare.ts`) gives both prices and the
 saving for a plan and a volume, and `homepageComparedAt(rival, sizes)` does it for a list of
@@ -12372,11 +12377,21 @@ and the prices, Arta the other three.
 | `BLOG_POST_CLOUDFLARE_EMAIL` | What Cloudflare Email costs, where it stops and what catches people out | `sending-prices.ts`, and Cloudflare's documentation |
 | `BLOG_POST_SES_SANDBOX` | How to get out of the sandbox of Amazon, and what to do after a no | Amazon's documentation, and three threads of its forum for the reasons of a refusal |
 | `BLOG_POST_SES_BOUNCES` | How Amazon works out the bounce rate, and how to be warned in time | Amazon's documentation |
-| `BLOG_POST_SES_DASHBOARDS` | Which dashboards for Amazon SES run on a server of one's own | `blog-data-ses-dashboards.ts`: eight projects, read in their repositories and their own pages |
+| `BLOG_POST_SES_DASHBOARDS` | Which dashboards for Amazon SES run on a server of one's own | `blog-data-ses-dashboards.ts`: nine projects, read in their repositories and their own pages |
 
 All of it was read on 2027-01-01, and a price carries the day it was read (`SENDING_PRICES_READ_ON`).
+Then each post was checked against its sources, claim by claim, by somebody who had not written it, and
+what that found was corrected the same day. Three things of it are easy to get wrong again. No page
+names Cloudflare's daily limit, but its API tells an account its own (`/email/sending/limits`). The
+text of a sent email is at Amazon only in the archive one pays for. And the prices of the services are
+compared for the emails an app sends by itself, since Resend and SendGrid bill newsletters by contacts.
+
 The commands and the programs two of them print were run against the emulator Amazon publishes
-(`aws/aws-emulator`), never against Amazon itself, and the posts say no more than that. A post that
+(`aws/aws-emulator`), never against Amazon itself, and the posts say no more than that. The emulator
+keeps the default configuration set of a domain and does not apply it, so there the set was named in
+each email. The comparison and the post on dashboards say of our own two ways that they have run against
+that emulator and a stand-in so far, not against the real services. Those sentences go once a real
+email has gone through each. A post that
 names one of the two as a way to send says in the same place that it is for a server of one's own, and
 whether the version that has it is out (`docsServerFrom`), which changes by itself once it is.
 
