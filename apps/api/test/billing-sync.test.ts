@@ -45,7 +45,7 @@ describe('what the payment service should hold', () => {
       'Team members: unlimited.',
       'API requests: 1,000,000 a month.',
       'Storage: 10 GB.',
-      'Every 1,000 emails you send past the limit cost $0.50, counted email by email.',
+      'Every 1,000 emails you send past the limit cost $1.00, counted email by email.',
     ]) {
       expect(forStarter).toContain(line)
     }
@@ -70,7 +70,7 @@ describe('what the payment service should hold', () => {
       ['plan_pro_year', String(pro.yearlyPriceCents), 'year', 'licensed', null, { planId: 'pro' }],
       ['plan_max_month', String(max.priceCents), 'month', 'licensed', null, { planId: 'max' }],
       ['plan_max_year', String(max.yearlyPriceCents), 'year', 'licensed', null, { planId: 'max' }],
-      ['extra_emails_starter', '0.05', 'month', 'metered', 'mtr_1', { planId: 'starter' }],
+      ['extra_emails_starter', '0.1', 'month', 'metered', 'mtr_1', { planId: 'starter' }],
       ['extra_emails_pro', '0.06', 'month', 'metered', 'mtr_1', { planId: 'pro' }],
       ['extra_emails_max', '0.04', 'month', 'metered', 'mtr_1', { planId: 'max' }],
     ])

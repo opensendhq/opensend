@@ -40,7 +40,7 @@ export const DASHBOARD_PLANS: Record<DashboardPlanId, DashboardPlanOffer> = {
     name: 'Starter',
     priceCents: 2_000,
     yearlyPriceCents: 18_000,
-    extraEmailCents: 50,
+    extraEmailCents: 100,
     aiPerDay: 200,
     aiStepsPerDay: 500,
     limits: {
