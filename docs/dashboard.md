@@ -1707,7 +1707,7 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.6.0 since 2027-01-01, so the hosting docs
+  `@open-send/server` is on npm since 2026-12-13, at 0.7.0 since 2027-01-01, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
@@ -5572,10 +5572,11 @@ verified by its DNS records, sent to each address of Amazon's mailbox simulator 
 it through the queue, sent a broadcast, read the suppression list and took an address off it, and
 removed the domain again. That run found what the stand-in had not asked for: the right
 `ses:ApplyTrackingConfigurationOverrides`, without which Amazon refuses every email that says what of it
-is tracked, which is every email of a workspace. The stand-in asks for it since, in Amazon's words. The
-emulator takes mail in only for a domain that was added through the older version of the API, so a
-received email was put into the bucket by hand, with the notice Amazon documents. The real service has
-still not been used: that needs an AWS account and a domain.
+is tracked, which is every email of a workspace. The stand-in asks for it since, in Amazon's words. 0.7.0
+passed the same run that day before it went out, with the statistics the server counts itself and the plain
+text it writes beside an email that has only HTML. The emulator takes mail in only for a domain that was
+added through the older version of the API, so a received email was put into the bucket by hand, with the
+notice Amazon documents. The real service has still not been used: that needs an AWS account and a domain.
 
 **The access key.** One of a user in AWS IAM, with the policy the form, the docs and the site show
 (`AMAZON_SES_POLICY`): the actions of SES on everything, and those of SNS, SQS and S3 on names that
@@ -14770,13 +14771,20 @@ The package ships a copy of `coolify.yaml` too, which names the image of the day
 the platform and that no gap stays open ("close any gap and so we can call it a day"). It brings statistics,
 opens and clicks, received mail, pictures in place, the plain text and DNS connections to the ways that
 lacked them (OpenEmail, Opens and clicks counted here, Statistics). The engine stays at 0.3.0.
+Before it went out a 0.6.0 from npm, filled through OpenEmail's stand-in (an owner, a verified domain, a
+delivered email, an audience, a draft), was moved to it on the same data folder: everything was there,
+both switches were off, where 0.6.0 had taken them and counted nothing, the statistics held the email sent
+before, and once the switches were on a link led on and showed as clicked. The package and the image are
+out since 2027-01-01, both from `1627a950`.
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
 started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes
 an email, keeps it as `queued` and never hands it over, and `GET /v1/server/sending` fails with 500 (tried
 on 2026-12-31, without the engine). With the engine beside it, as both installers put it, it starts that
 one, which takes no email from a domain it does not hold (read in its code). So the owner first removes
-the domains and chooses a way the older version has. The package's README and the hosting page of the
-docs say so.
+the domains and chooses a way the older version has. A 0.6.0 started on the data of a 0.7.0 that sends
+through OpenEmail works (tried on 2027-01-01 with OpenEmail's stand-in): it sends, and shows the domain,
+the emails and the opens and clicks noted so far, but it counts no new ones, and a counted link answers 404
+there. The package's README and the hosting page of the docs say so.
 The package's README, which npm shows, says the server sends with its built-in engine, or through
 the platform, OpenEmail, Cloudflare Email or Amazon SES, and that the installer adds the engine beside
 the package.
@@ -15112,9 +15120,10 @@ The login is the owner's: `gh auth refresh -h github.com -s write:packages`, onc
 `gh auth token | docker login ghcr.io -u <his GitHub name> --password-stdin`. That keeps his GitHub
 token readable in `~/.docker/config.json`, so `docker logout ghcr.io` belongs at the end. Between the
 two an agent runs `bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and
-`fly.toml`. 0.4.0 went out that way in 77 seconds, 0.5.0 on 2026-12-29 in 61 and 0.6.0 on 2027-01-01 in
-20, right after a check whose layers it used. Each was then pulled again with no login. The two platforms
-held the same files of ours, byte for byte (3,980 in 0.6.0), with Bun's own program as the one difference,
+`fly.toml`. 0.4.0 went out that way in 77 seconds, 0.5.0 on 2026-12-29 in 61, and on 2027-01-01
+0.6.0 in 20 and 0.7.0 in 42, each of these two right after a check whose layers it used. Each was then
+pulled again with no login. The two platforms held the same files of ours, byte for byte (3,980 in 0.6.0 and
+3,985 in 0.7.0), with Bun's own program as the one difference,
 and a filled server of the version before moved to it on its own volume with its owner, sessions, contacts
 and keys. The first try of 0.6.0 stopped with `exec format error` at the first step for `linux/amd64`, and
 nothing had been pushed: the emulation was no longer registered in the machine

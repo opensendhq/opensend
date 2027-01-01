@@ -59,6 +59,7 @@ import {
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_INBOXES_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
@@ -130,6 +131,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.p0101Title'](),
     summary: () => m['site.changelog.releases.p0101Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
+        line: () => m['site.changelog.notes.serverSeventhOutLine'](),
+        to: SITE_CHANGELOG_SERVER_PATH,
+      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.HOSTING,

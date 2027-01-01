@@ -71,6 +71,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
   {
     date: '2027-01-01',
     version: SITE_SERVER_EVEN_WAYS_VERSION,
+    published: '2027-01-01',
     title: () => m['site.changelog.releases.server070Title'](),
     summary: () => m['site.changelog.releases.server070Summary'](),
     changes: [...SITE_CHANGELOG_SERVER_EVEN_WAYS],

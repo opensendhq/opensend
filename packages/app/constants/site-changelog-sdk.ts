@@ -20,6 +20,7 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
   {
     date: '2027-01-01',
     version: '1.10.0',
+    published: '2027-01-01',
     title: () => m['site.changelog.releases.evenWaysTitle'](),
     summary: () => m['site.changelog.releases.evenWaysSummary'](),
     changes: [...SITE_CHANGELOG_EVEN_WAYS_CHANGES],

@@ -1,5 +1,5 @@
 {
-  "sdk": "1.9.0",
+  "sdk": "1.10.0",
   "cli": "1.7.0",
   "methods": [
     {
@@ -20428,6 +20428,7 @@
         "cloudflareToken",
         "amazonSesKey",
         "amazonSesRegion",
+        "tracking",
         "engine",
         "domains",
         "smtp",
