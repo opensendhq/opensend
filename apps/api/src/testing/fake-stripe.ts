@@ -172,13 +172,19 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     writesOff: (id) => life.writtenOff(invoiceIn(id)),
     inProcess: life.inProcess,
     tries: (id) => life.slowly(invoiceIn(id)),
-    again: (id) => life.tried(invoiceIn(id)),
+    again: (id) => life.triedAgain(invoiceIn(id)),
     expires: (card, exp_month, exp_year) => {
       state.wallet[card] = { ...FAKE_STRIPE_CARD, ...state.wallet[card], exp_month, exp_year }
     },
     tell: life.tell,
     bills: (id, amount, status = STRIPE_INVOICE_STATUSES.OPEN) => life.byHand(id, amount, status),
     cards: (id, card) => life.carded(found(state.customers.find((held) => held.id === id)), card),
+    swaps: (id, card) => {
+      const subscription = subscriptionIn(id)
+      const { default_payment_method } = subscription
+      subscription.default_payment_method = card
+      life.tell(STRIPE_EVENTS.CUSTOMER_SUBSCRIPTION_UPDATED, subscription, { default_payment_method })
+    },
     gives: (id, status) => {
       const subscription = subscriptionIn(id)
       if (status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED) {

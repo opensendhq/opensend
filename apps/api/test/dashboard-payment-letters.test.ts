@@ -5,6 +5,7 @@ import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { stripePlanKey } from '#api/constants/stripe'
 import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import { slotsIn } from '#api/lib/dashboard/slots'
+import { stripeClientOf } from '#api/lib/dashboard/stripe-read'
 import type { DashboardPorts, DashboardStore, DashboardSystemMail } from '#api/types/interfaces/dashboard'
 import type { FakeStripeSubscription } from '#api/types/interfaces/fake-stripe'
 import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
@@ -91,11 +92,8 @@ const worldOf = async (
     return { subscription, bill: stripe.invoices.at(-1)! }
   }
   const swapsCard = async (subscription: FakeStripeSubscription, card: string) => {
-    const { default_payment_method } = subscription
-    if (tax === 'managed') {
-      subscription.default_payment_method = card
-      stripe.tell('customer.subscription.updated', subscription, { default_payment_method })
-    } else stripe.cards(subscription.customer, card)
+    if (tax === 'managed') stripe.swaps(subscription.id, card)
+    else stripe.cards(subscription.customer, card)
     await world.deliver()
     expect(subscription.default_payment_method).toBe(card)
   }
@@ -103,6 +101,8 @@ const worldOf = async (
     ...world, begins, due, later, letters, passesLimit, refusedRenewal, reminders, renews, rows, subjects, swapsCard,
   }
 }
+
+type World = Awaited<ReturnType<typeof worldOf>>
 
 describe.each(Object.keys(STORES))('the letters about payments, on the %s store', (kind) => {
   test('a purchase and each renewal come with their invoice, and no second letter thanks for the same one', async () => {
@@ -389,6 +389,8 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     const [charge] = world.stripe.charges
     world.stripe.refunds(charge!.id, 1_250)
     expect(await world.deliver()).toEqual(['accepted'])
+    expect(await world.subjects()).toEqual([])
+    await world.later(6 * MINUTE)
     const [refund, ...others] = await world.letters()
     expect(others).toEqual([])
     expect(refund!.subject).toBe('You get $12.50 back for Acme Mail')
@@ -401,8 +403,33 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     expect(refund!.text).toContain('Nothing else changes: the Pro plan goes on.')
     world.stripe.refunds(charge!.id, 750)
     await world.deliver()
+    await world.later(6 * MINUTE)
     expect(await world.subjects()).toEqual(['You get $7.50 back for Acme Mail'])
     expect((await world.plan()).id).toBe('pro')
+  })
+
+  test.each([
+    ['ended at once', (world: World, { id }: FakeStripeSubscription) => world.stripe.gives(id, 'canceled'), ['The Pro plan of Acme Mail has ended']],
+    ['cancelled', (world: World, { id }: FakeStripeSubscription) => world.stripe.cancels(id), ['The Pro plan of Acme Mail ends on 9 December 2026']],
+  ])('a refund never says that a plan goes on that is %s with it', async (_name, ends, told) => {
+    for (const isFirst of [true, false]) {
+      const world = await worldOf(kind)
+      const subscription = await world.begins('pro')
+      const steps = [
+        () => ends(world, subscription),
+        () => void world.stripe.refunds(world.stripe.charges[0]!.id, 1_250),
+      ]
+      for (const step of isFirst ? steps : steps.toReversed()) {
+        step()
+        await world.deliver()
+        await world.later(MINUTE)
+      }
+      expect(await world.subjects()).toEqual(told)
+      await world.later(6 * MINUTE)
+      const [refund, ...others] = await world.letters()
+      expect([refund!.subject, others]).toEqual(['You get $12.50 back for Acme Mail', []])
+      expect(refund!.text).not.toContain('goes on')
+    }
   })
 
   test('the second part of a refund is told right when Stripe does not say what was paid back before', async () => {
@@ -411,9 +438,11 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     const [charge] = world.stripe.charges
     world.stripe.refunds(charge!.id, 1_250, false)
     await world.deliver()
+    await world.later(6 * MINUTE)
     expect(await world.subjects()).toEqual(['You get $12.50 back for Acme Mail'])
     world.stripe.refunds(charge!.id, 750, false)
     await world.deliver()
+    await world.later(6 * MINUTE)
     expect(await world.subjects()).toEqual(['You get $7.50 back for Acme Mail'])
   })
 
@@ -424,6 +453,7 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     const [charge] = world.stripe.charges
     world.stripe.refunds(charge!.id, 2_000)
     await world.deliver()
+    await world.later(6 * MINUTE)
     const [part] = await world.letters()
     expect(part!.subject).toBe(`You get ${moneyText(3_000, 'jpy')} back for Acme Mail`)
     expect(factsOf(part!)).toMatchObject({
@@ -435,6 +465,7 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
 
     world.stripe.refunds(charge!.id, 4_000)
     await world.deliver()
+    await world.later(6 * MINUTE)
     expect(await world.subjects()).toEqual([`You get ${moneyText(6_000, 'jpy')} back for Acme Mail`])
   })
 
@@ -615,6 +646,139 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     await world.later(MINUTE)
     await world.moves('free')
     expect(await world.subjects()).toEqual([ends])
+  })
+
+  const heardBetween = (world: World, step: RegExp) => {
+    const inner = globalThis.fetch
+    const heard: Promise<number>[] = []
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init)
+        if (heard.length === 0 && step.test(`${request.method} ${new URL(request.url).pathname}`)) {
+          const wanted = new Set(world.stripe.hooks.flatMap(({ enabled_events }) => enabled_events as string[]))
+          const events = world.stripe.told().filter(({ type }) => wanted.has(type))
+          world.naps.length = 0
+          heard.push(...events.map(async (event) => (await world.post(event)).status))
+          while (world.naps.length < heard.length) await new Promise((done) => setTimeout(done, 1))
+        }
+        return inner(request)
+      },
+      { preconnect: () => undefined },
+    )
+    return async () => {
+      globalThis.fetch = inner
+      return Promise.all(heard)
+    }
+  }
+
+  const betweens: [string, string, { id: string; next?: object | null; cancels?: boolean }, string[]][] = [
+    ['a larger plan', 'max', { id: 'max' }, ['Acme Mail is now on the Max plan']],
+    ['the cancellation', 'free', { id: 'pro', cancels: true }, ['The Pro plan of Acme Mail ends on 9 December 2026']],
+    ['a larger plan that the card does not pay', 'max refused', { id: 'pro', next: { id: 'starter' } }, []],
+  ]
+
+  test.each(betweens)('a smaller plan that gives way to %s is not told as undone, though Stripe tells of each step', async (_name, to, left, told) => {
+    const world = await worldOf(kind)
+    await world.begins('pro')
+    await world.moves('starter')
+    await world.later(6 * MINUTE)
+    await world.letters()
+    const [planId, refused] = to.split(' ')
+    world.stripe.declines = refused !== undefined
+    const answered = heardBetween(world, /^POST \/v1\/subscriptions\/[^/]+$/)
+    const { status } = await world.moves(planId!)
+    expect(status).toBe(refused ? 409 : 200)
+    const posted = await answered()
+    expect(posted.length).toBeGreaterThan(0)
+    expect(new Set(posted)).toEqual(new Set([200]))
+    await world.deliver()
+    await world.later(6 * MINUTE)
+    expect(await world.subjects()).toEqual(told)
+    const plan = await world.plan()
+    expect(plan).toMatchObject({ id: left.id, next: left.next ?? null })
+    expect(plan.endsAt !== null).toBe(left.cancels === true)
+  })
+
+  test('a payment that arrives while the plan is read is told once, and with the right day', async () => {
+    const world = await worldOf(kind)
+    const subscription = await world.begins()
+    world.stripe.declines = true
+    await world.renews(subscription)
+    await world.letters()
+    world.stripe.declines = false
+    const bill = world.stripe.invoices.at(-1)!
+    const inner = globalThis.fetch
+    const paid = Promise.withResolvers<void>()
+    const lists: string[] = []
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init)
+        const { pathname, searchParams } = new URL(request.url)
+        if (pathname === '/v1/invoices' && searchParams.get('status') === 'open') {
+          lists.push(pathname)
+          await paid.promise
+        }
+        const answer = await inner(request)
+        if (pathname === `/v1/subscriptions/${subscription.id}` && bill.status === 'open') {
+          world.stripe.settles(bill.id)
+          paid.resolve()
+        }
+        return answer
+      },
+      { preconnect: () => undefined },
+    )
+    world.stripe.tell('customer.subscription.updated', subscription)
+    const [event] = world.stripe.told()
+    expect((await world.post(event!)).status).toBe(200)
+    globalThis.fetch = inner
+    expect((await world.row()).plan).toMatchObject({ id: 'starter', paidUntil: endOf(subscription) })
+    await world.deliver()
+    await world.later(6 * MINUTE)
+    const [back, ...others] = await world.letters()
+    expect(others).toEqual([])
+    expect(back!.subject).toBe('Acme Mail is back on the Starter plan')
+    expect(factsOf(back!)).toMatchObject({ Invoice: bill.number })
+    expect(lists).toHaveLength(2)
+  })
+
+  test('a cancelled plan that is to change to a smaller one is told in one letter, with the day it changes', async () => {
+    const world = await worldOf(kind)
+    await world.begins('pro')
+    await world.moves('free')
+    await world.letters()
+    await world.later(DAY)
+    const answered = heardBetween(world, /^POST \/v1\/subscription_schedules$/)
+    expect((await world.moves('starter')).status).toBe(200)
+    expect(new Set(await answered())).toEqual(new Set([200]))
+    await world.deliver()
+    const [kept, ...others] = await world.letters()
+    expect(others).toEqual([])
+    expect(kept!.text).toContain('The cancellation of the Pro plan of Acme Mail was undone.')
+    expect(kept!.text).toContain('Starter')
+    expect(await world.plan()).toMatchObject({ id: 'pro', endsAt: null, next: { id: 'starter' } })
+  })
+
+  test('a change that broke off halfway is heard of once nobody is at it any more', async () => {
+    const world = await worldOf(kind)
+    await world.begins('pro')
+    await world.moves('starter')
+    await world.letters()
+    const subscription = world.stripe.subscriptions[0]!
+    const { store } = world
+    const at = Date.now()
+    await store.remove('idempotency', WORKSPACE, 'plan_move')
+    await store.insert('idempotency', {
+      id: 'plan_move', workspaceId: WORKSPACE, createdAt: at, updatedAt: at, count: 1, fingerprint: 'max:month', answer: null,
+    })
+    await (await stripeClientOf(world.stripe.key)).subscriptionSchedules.release(subscription.schedule!)
+    const event = world.stripe.told().at(-1)!
+    expect(await world.post(event)).toEqual({ status: 503, body: { outcome: 'unavailable' } })
+    expect((await world.plan()).next).toMatchObject({ id: 'starter' })
+    expect(await world.letters()).toEqual([])
+    await world.later(3 * MINUTE)
+    expect((await world.post(event)).status).toBe(200)
+    expect((await world.plan()).next).toBeNull()
+    expect((await world.letters())[0]!.text).toContain('The planned change of the Pro plan of Acme Mail was undone.')
   })
 
   test('a smaller plan that is planned, undone and planned again is told each time, and on its day once', async () => {
@@ -914,9 +1078,7 @@ describe.each(Object.keys(STORES))('a database that breaks off for a moment, on 
     world.stripe.refunds(world.stripe.charges.at(-1)!.id, 1_250)
     await hooked('charge.refunded')
     expect(await world.subjects()).toEqual(['You get $12.50 back for Acme Mail'])
-    const { default_payment_method } = subscription
-    subscription.default_payment_method = 'pm_new'
-    world.stripe.tell('customer.subscription.updated', subscription, { default_payment_method })
+    world.stripe.swaps(subscription.id, 'pm_new')
     await hooked('customer.subscription.updated')
     expect(await world.subjects()).toEqual(['The card that pays for Acme Mail expires soon'])
   })
@@ -933,7 +1095,7 @@ describe.each(Object.keys(STORES))('a database that breaks off for a moment, on 
   })
 })
 
-const waitsInVain = async (world: Awaited<ReturnType<typeof worldOf>>) => {
+const waitsInVain = async (world: World) => {
   const seen: number[] = []
   const begun = Date.now()
   for (let run = 0; run < 20; run += 1) {
@@ -957,6 +1119,7 @@ describe('a payment service that does not answer', () => {
     world.stripe.refunds(world.stripe.charges[0]!.id, 100)
     world.stripe.refunds(world.stripe.charges[1]!.id, 200)
     await world.deliver()
+    await world.later(6 * MINUTE)
     const back = world.fails(/^GET \/v1\/invoices\//)
     const answers = await world.letters()
     expect(answers.map(({ subject }) => subject)).toEqual([
@@ -1044,6 +1207,7 @@ describe('a payment service that does not answer', () => {
       expect((await world.post(event)).status).toBe(503)
       back()
       expect((await world.post(event)).status).toBe(200)
+      await world.later(6 * MINUTE)
       const [refund, ...others] = await world.letters()
       expect([refund!.subject, others]).toEqual(['You get $12.50 back for Acme Mail', []])
       expect(factsOf(refund!)).toHaveProperty('Invoice')
@@ -1055,6 +1219,7 @@ describe('a payment service that does not answer', () => {
     await world.renews(await world.begins())
     world.stripe.refunds(world.stripe.charges[0]!.id, 100)
     await world.deliver()
+    await world.later(6 * MINUTE)
     const ports = world.ports()
     const asked: string[] = []
     const waits: unknown[] = []

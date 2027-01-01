@@ -13,6 +13,7 @@ import {
   STRIPE_PAYMENT_ASKS,
   STRIPE_PAYMENT_GOES,
   STRIPE_PENDING_STATUSES,
+  STRIPE_READ_TRIES,
   STRIPE_RENEWAL_REASON,
   STRIPE_SHOWN_INVOICES,
   STRIPE_SUBSCRIPTION_EXPAND,
@@ -115,15 +116,33 @@ const paymentsOf = async (
   return { paying: idsIn(STRIPE_PAYMENT_GOES), confirming: idsIn(STRIPE_PAYMENT_ASKS) }
 }
 
+const isTorn = (subscription: StripeSubscription, open: StripeInvoice[]): boolean =>
+  latestOf(subscription).some(({ id, status }) => {
+    const isListed = open.some((invoice) => invoice.id === id)
+    return isListed !== (status === STRIPE_INVOICE_STATUSES.OPEN)
+  })
+
+const wholeRead = async (
+  client: StripeClient,
+  customer: string,
+  subscriptionId: string,
+  tries: number = STRIPE_READ_TRIES,
+): Promise<[StripeSubscription, StripeInvoice[]]> => {
+  const [subscription, open] = await Promise.all([
+    client.subscriptions.retrieve(subscriptionId, { expand: STRIPE_SUBSCRIPTION_EXPAND }),
+    invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN),
+  ])
+  return tries > 1 && isTorn(subscription, open)
+    ? wholeRead(client, customer, subscriptionId, tries - 1)
+    : [subscription, open]
+}
+
 export const stripeHeldOf = async (
   client: StripeClient,
   customer: string,
   subscriptionId: string,
 ): Promise<StripeHeld> => {
-  const [subscription, open] = await Promise.all([
-    client.subscriptions.retrieve(subscriptionId, { expand: STRIPE_SUBSCRIPTION_EXPAND }),
-    invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN),
-  ])
+  const [subscription, open] = await wholeRead(client, customer, subscriptionId)
   const isOwn = (invoice: StripeInvoice): boolean => billedBy(invoice) === subscriptionId
   const own = open.filter(isOwn)
   const [because, payments] = await Promise.all([
@@ -211,8 +230,14 @@ const failedIn = ({ paying }: StripeHeld, invoices: StripeInvoice[]): StripeInvo
 
 const failedOf = (held: StripeHeld): StripeInvoice[] => failedIn(held, held.open)
 
-const isGivenUp = ({ created }: StripeInvoice): boolean =>
-  stripeSeconds(Date.now()) - created > STRIPE_GIVEN_UP_S
+const isGivenUp = (
+  { subscription: { latest_invoice: newest } }: StripeHeld,
+  { id, status, created, attempt_count: tries }: StripeInvoice,
+): boolean => {
+  const isOld = stripeSeconds(Date.now()) - created > STRIPE_GIVEN_UP_S
+  const isWrittenOff = status === STRIPE_INVOICE_STATUSES.UNCOLLECTIBLE
+  return isOld && (isWrittenOff || tries > 1 || stripeIdOf(newest) !== id)
+}
 
 export const stripeExtrasUnpaid = (held: StripeHeld): StripeInvoice[] => {
   const failed = failedOf(held)
@@ -228,7 +253,7 @@ export const stripePlanUnpaid = (held: StripeHeld): boolean =>
 export const stripeEnded = (held: StripeHeld): boolean =>
   held.subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED ||
   (held.subscription.status === STRIPE_SUBSCRIPTION_STATUSES.UNPAID &&
-    failedOf(held).some((invoice) => billsPlan(invoice) && isGivenUp(invoice)))
+    failedOf(held).some((invoice) => billsPlan(invoice) && isGivenUp(held, invoice)))
 
 export const stripeOwes = (held: StripeHeld): boolean => {
   const ended = stripeEnded(held)

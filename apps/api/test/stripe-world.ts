@@ -76,8 +76,15 @@ export const stripeWorld = async (
   const base = dashboardPorts()
   const platform = dashboardPlatform(env, store, base, { fetcher: mailer.fetcher, maxRetries: 0 })
   const mails: DashboardSystemMail[] = []
+  const naps: number[] = []
   const ports = (): DashboardPorts => ({
     ...base,
+    sleep: async (ms) => {
+      naps.push(ms)
+      const at = Date.now()
+      await base.sleep(Math.ceil(ms / 50))
+      if (Date.now() === at) setSystemTime(at + ms)
+    },
     ...platformPortsOf(platform, env),
     billing: stripeBilling(env),
     appUrl: APP,
@@ -181,7 +188,7 @@ export const stripeWorld = async (
     return at
   }
   return {
-    app, buys, call, checkout, deliver, env, fails, jump, line, mailer, mails, moves, onward,
+    app, buys, call, checkout, deliver, env, fails, jump, line, mailer, mails, moves, naps, onward,
     plan, ports, post, preview, row, send, sends, store, stripe, used, workspace,
   }
 }

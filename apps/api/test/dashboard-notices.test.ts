@@ -532,8 +532,8 @@ for (const kind of ['memory', 'd1']) {
         throw new Error('no hash today')
       }
       await sentFrom(world, 'marketing', 100_000)
-      expect(await world.change('ws_a', { planId: 'max' })).toBe(true)
-      expect((await world.store.get('workspaces', 'ws_a', 'ws_a'))?.usage.marketing).toBe(100_000)
+      await expect(world.change('ws_a', { planId: 'max' })).rejects.toThrow('no hash today')
+      expect(await world.store.get('workspaces', 'ws_a', 'ws_a')).toMatchObject({ plan: { id: 'max' }, usage: { marketing: 100_000 } })
       expect(await world.queued('ws_a')).toEqual([])
     })
 

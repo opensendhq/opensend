@@ -1,13 +1,11 @@
 import type {
-  DashboardBillingChange,
   DashboardMemberRow,
-  DashboardPlanRow,
+  DashboardPlanNews,
   DashboardRow,
   DashboardWorkspaceRow,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type {
-  DashboardBillingEvent,
   DashboardNoticeKind,
   DashboardNoticeOutcome,
   DashboardNoticeTab,
@@ -177,14 +175,8 @@ export interface DashboardReminderDraft {
   values: Record<string, string>
 }
 
-export interface DashboardBillingOutcome {
+export interface DashboardBillingOutcome extends DashboardPlanNews {
   workspace: DashboardWorkspaceRow
-  plan: DashboardPlanRow
-  event: DashboardBillingEvent | null
-  about: string
-  falls: string
-  removed: DashboardMemberRow[]
-  change: DashboardBillingChange
 }
 
 export interface DashboardUsageCrossing {

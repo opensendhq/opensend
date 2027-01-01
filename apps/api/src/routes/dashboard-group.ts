@@ -60,6 +60,7 @@ import { valuesOf } from '#api/constants/sets'
 import { OPENAI_DOMAIN_PROOF } from '#api/constants/openai-domain'
 import { SECURITY_TXT_TYPE, securityTxt } from '#api/constants/security-txt'
 import { afterwards } from '#api/lib/dashboard/afterwards'
+import { billingReadingOf } from '#api/lib/dashboard/billing-events'
 import { cardNoticed, refundNoticed } from '#api/lib/dashboard/billing-notices'
 import { dashboardWebOrigins } from '#api/lib/dashboard/auth'
 import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
@@ -259,7 +260,11 @@ const billingEvent = async (
   const store = slots.store(c.env)
   const ports = slots.ports(c.env, store)
   if (!ports.billing) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
-  const reading = await ports.billing.read(raw, c.req.raw.headers)
+  const reading = await billingReadingOf(store, ports, ports.billing, raw, c.req.raw.headers)
+  if (!reading) {
+    const outcome = DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE
+    return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
+  }
   if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
   const { change, refund, card } = reading
   const settled = change ? await settleBillingChange(store, ports, change) : false

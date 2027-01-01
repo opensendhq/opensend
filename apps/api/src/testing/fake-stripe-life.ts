@@ -152,6 +152,7 @@ export const fakeStripeLife = (
       status: STRIPE_INVOICE_STATUSES.DRAFT,
       billing_reason: reason,
       attempted: false,
+      attempt_count: 0,
       auto_advance: true,
       total: 0,
       amount_due: 0,
@@ -216,6 +217,7 @@ export const fakeStripeLife = (
       status,
       billing_reason: 'manual',
       attempted: false,
+      attempt_count: 0,
       auto_advance: false,
       total: amount,
       amount_due: amount,
@@ -273,6 +275,11 @@ export const fakeStripeLife = (
     tell(STRIPE_EVENTS.CUSTOMER_SUBSCRIPTION_UPDATED, subscription)
   }
 
+  const triedOnce = (invoice: FakeStripeInvoice): void => {
+    invoice.attempted = true
+    invoice.attempt_count = Math.max(1, invoice.attempt_count)
+  }
+
   const paid = (invoice: FakeStripeInvoice): void => {
     const { customer, amount_due: amount } = invoice
     if (amount > 0) {
@@ -288,7 +295,7 @@ export const fakeStripeLife = (
       })
       invoice.payments.data.push({ payment: { type: 'payment_intent', payment_intent } })
     }
-    invoice.attempted = true
+    triedOnce(invoice)
     invoice.status = STRIPE_INVOICE_STATUSES.PAID
     invoice.amount_paid = amount
     invoice.next_payment_attempt = null
@@ -320,6 +327,11 @@ export const fakeStripeLife = (
     else paid(invoice)
   }
 
+  const triedAgain = (invoice: FakeStripeInvoice): void => {
+    invoice.attempt_count += 1
+    tried(invoice)
+  }
+
   const slowly = ({ id }: FakeStripeInvoice): void => {
     asking.delete(id)
     processing.set(id, seconds() + FAKE_STRIPE_PROCESS_SECONDS)
@@ -331,7 +343,7 @@ export const fakeStripeLife = (
       paid(invoice)
       return
     }
-    invoice.attempted = true
+    triedOnce(invoice)
     invoice.status = STRIPE_INVOICE_STATUSES.OPEN
     if (state.processes) slowly(invoice)
     else tried(invoice)
@@ -380,7 +392,7 @@ export const fakeStripeLife = (
       paid(invoice)
       return subscription
     }
-    invoice.attempted = true
+    triedOnce(invoice)
     invoice.status = STRIPE_INVOICE_STATUSES.OPEN
     return subscription
   }
@@ -573,7 +585,9 @@ export const fakeStripeLife = (
 
   const collectingStopped = (subscription: FakeStripeSubscription): void => {
     for (const invoice of invoicesOf(subscription)) {
-      if (STRIPE_WAITING_INVOICES.includes(invoice.status)) invoice.auto_advance = false
+      if (!STRIPE_WAITING_INVOICES.includes(invoice.status)) continue
+      invoice.auto_advance = false
+      invoice.next_payment_attempt = null
     }
   }
 
@@ -941,7 +955,7 @@ export const fakeStripeLife = (
     inProcess,
     asksFor,
     slowly,
-    tried,
+    triedAgain,
     byHand,
     previewed,
     changed,

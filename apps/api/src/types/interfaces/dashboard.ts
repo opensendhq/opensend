@@ -41,6 +41,7 @@ import type {
   DashboardWebhookStatus,
 } from '#api/types/types/dashboard-sets'
 import type { DashboardAskModel } from '#api/types/types/dashboard-ask'
+import type { DashboardBillingEvent } from '#api/types/types/dashboard-notices'
 import type { DashboardAiModel } from '#api/types/types/dashboard-automations'
 import type { DashboardLocatorPort } from '#api/types/interfaces/dashboard-visits'
 import type { DashboardActivityWay } from '#api/types/types/dashboard-activity'
@@ -853,6 +854,18 @@ export interface DashboardBillingPort {
   read: (raw: string, headers: Headers) => Promise<DashboardBillingReading>
 }
 
+export interface DashboardPlanNews {
+  at: number
+  before: DashboardPlanRow
+  plan: DashboardPlanRow
+  event: DashboardBillingEvent | null
+  about: string
+  falls: string
+  opened: boolean
+  removed: DashboardMemberRow[]
+  change: DashboardBillingChange
+}
+
 export interface DashboardWorkspaceRow extends DashboardRow {
   name: string
   slug: string
@@ -868,6 +881,7 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   imageSweep?: string
   requireTwoFactor: boolean
   customerId?: string
+  planNews?: DashboardPlanNews | null
 }
 
 export interface DashboardUsageReportRow extends DashboardRow {

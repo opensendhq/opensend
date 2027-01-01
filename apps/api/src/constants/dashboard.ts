@@ -439,6 +439,8 @@ export const DASHBOARD_PLAN_RENEWS_FIELD: string = 'plan.renewsAt'
 
 export const DASHBOARD_PLAN_TOLD_FIELD: string = 'plan.toldAt'
 
+export const DASHBOARD_PLAN_NEWS_FIELD: string = 'planNews.at'
+
 export const DASHBOARD_PLAN_OWES_FIELD: string = 'plan.owes'
 
 export const DASHBOARD_CUSTOMER_FIELD: string = 'customerId'

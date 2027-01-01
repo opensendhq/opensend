@@ -7,6 +7,7 @@ import { demoSeed } from '#api/lib/dashboard/seed'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { isReplayed, isTurnedDown, stripeSettingsOf } from '#api/lib/dashboard/stripe-client'
 import { collectedAfterAll, debtsLeft } from '#api/lib/dashboard/stripe-customer'
+import { cardToldOf } from '#api/lib/dashboard/stripe-invoice'
 import {
   stripeCancelsAt,
   stripeChoiceOf,
@@ -98,7 +99,14 @@ const heldOf = (
   open: StripeInvoice[],
   older: StripeInvoice[] = [],
   paying: string[] = [],
-): StripeHeld => ({ subscription: subscriptionOf({ status }), open, older, paying, confirming: [] })
+  newest: string | null = null,
+): StripeHeld => ({
+  subscription: subscriptionOf({ status, latest_invoice: newest }),
+  open,
+  older,
+  paying,
+  confirming: [],
+})
 
 describe('what a subscription and its open bills say of a plan', () => {
   const untried = { attempted: false }
@@ -125,6 +133,11 @@ describe('what a subscription and its open bills say of a plan', () => {
     ['that was given up on', heldOf('unpaid', [bill([PLAN, NO_EXTRA], old)]), ['ended', 'unpaid']],
     ['that was given up on with extra emails on the bill', heldOf('unpaid', [bill([PLAN, EXTRA], old)]), ['ended', 'unpaid', 'owes']],
     ['whose bill was written off', heldOf('unpaid', [bill([PLAN, NO_EXTRA], { ...old, status: 'uncollectible' })]), ['ended', 'unpaid']],
+    ['whose bill was tried once and can still be paid', heldOf('unpaid', [bill([PLAN], { ...old, attempt_count: 1 })], [], [], 'in_1'), ['unpaid']],
+    ['whose bill was tried once and another one came after it', heldOf('unpaid', [bill([PLAN], { ...old, attempt_count: 1 })], [], [], 'in_2'), ['ended', 'unpaid']],
+    ['whose bill was tried again and again', heldOf('unpaid', [bill([PLAN], { ...old, attempt_count: 4 })], [], [], 'in_1'), ['ended', 'unpaid']],
+    ['whose bill was tried again and again within the week', heldOf('unpaid', [bill([PLAN], { attempt_count: 4 })], [], [], 'in_1'), ['unpaid']],
+    ['whose bill was written off after one try', heldOf('unpaid', [bill([PLAN], { ...old, attempt_count: 1, status: 'uncollectible' })], [], [], 'in_1'), ['ended', 'unpaid']],
     ['that is late for long and still tried', heldOf('past_due', [bill([PLAN, NO_EXTRA], old)]), ['unpaid']],
     ['that is over', heldOf('canceled', []), ['ended']],
     ['that is over with its last bill refused', heldOf('canceled', [bill([EXTRA])]), ['ended', 'owes']],
@@ -208,6 +221,29 @@ describe('when a plan ends', () => {
     ['with what is paid', { cancel_at_period_end: true }, END],
   ])('%s', (_name, extra, ends) => {
     expect(stripeCancelsAt(subscriptionOf(extra), plan!)).toBe(ends === null ? null : ends * 1_000)
+  })
+})
+
+describe('what an event says of the card that pays', () => {
+  const told = (type: string, now: object, before: object) =>
+    cardToldOf({ type, data: { object: { metadata: { workspaceId: 'ws_1' }, ...now }, previous_attributes: before } } as never)
+  const own = (card: string | null) => ({ default_payment_method: card })
+  const usual = (card: string | null) => ({ invoice_settings: own(card) })
+  const PLAN_CHANGED = 'customer.subscription.updated'
+  const PERSON_CHANGED = 'customer.updated'
+
+  test.each<[string, string, object, object, string | null]>([
+    ['another one for the plan', PLAN_CHANGED, own('pm_new'), own('pm_old'), 'pm_new'],
+    ['the first one for the plan alone', PLAN_CHANGED, own('pm_new'), own(null), 'pm_new'],
+    ['that the one for the plan alone was taken away', PLAN_CHANGED, own(null), own('pm_old'), 'pm_old:gone'],
+    ['another usual one', PERSON_CHANGED, usual('pm_new'), usual('pm_old'), 'pm_new'],
+    ['that the usual one was taken away', PERSON_CHANGED, usual(null), usual('pm_old'), 'pm_old:gone'],
+    ['nothing where the plan changed in another way', PLAN_CHANGED, own('pm_old'), { status: 'past_due' }, null],
+    ['nothing where the person changed in another way', PERSON_CHANGED, usual('pm_old'), { email: 'ada@example.com' }, null],
+    ['nothing where an invoice changed', 'invoice.updated', own('pm_new'), own('pm_old'), null],
+  ])('%s', (_name, type, now, before, id) => {
+    expect(told(type, now, before)).toEqual(id === null ? null : { id, workspaceId: 'ws_1' })
+    expect(told(type, { ...now, metadata: {} }, before)).toBeNull()
   })
 })
 

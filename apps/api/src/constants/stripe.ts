@@ -16,6 +16,8 @@ export const STRIPE_CATALOG_MS: number = 600_000
 
 export const STRIPE_LIST_MAX: number = 100
 
+export const STRIPE_READ_TRIES: number = 3
+
 export const STRIPE_CURRENCY: string = 'usd'
 
 export const STRIPE_TAX_MODES: StripeTaxModes = {
@@ -210,6 +212,8 @@ export const STRIPE_CARD_BRANDS: Record<string, string> = {
 }
 
 export const STRIPE_CARD_UNNAMED: string = 'Card'
+
+export const STRIPE_CARD_GONE: string = 'gone'
 
 export const stripePlanProduct = (planId: string): string =>
   [STRIPE_PLAN_PREFIX, planId].join(STRIPE_KEY_JOIN)

@@ -304,7 +304,9 @@ describe.each(Object.keys(STORES))('a subscription and its events, on the %s sto
       await jump(periodEnd(subscription) + HOUR)
       await jump(Date.now() + 14 * DAY)
       expect(await plan()).toMatchObject({ id: 'free', onHold: { id: 'pro' } })
-      stripe.gives(subscription.id, status)
+      stripe.givesUp = true
+      stripe.again(stripe.invoices.at(-1)!.id)
+      if (status === 'canceled') stripe.gives(subscription.id, status)
       await deliver()
       expect(await plan()).toMatchObject({ id: 'free', onHold: null })
       expect(subscription.status).toBe('canceled')

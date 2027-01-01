@@ -774,7 +774,8 @@ describe.each(Object.keys(STORES))('the last bill of a plan that was cancelled, 
     await world.later(HOUR)
     await world.letters()
     await world.later(14 * DAY)
-    world.stripe.gives(subscription.id, 'unpaid')
+    world.stripe.givesUp = true
+    world.stripe.again(world.stripe.invoices.at(-1)!.id)
     await world.deliver()
     expect(subscription.status).toBe('canceled')
     expect(await world.plan()).toMatchObject({ id: 'free', onHold: null, owes: true })
@@ -847,7 +848,8 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
       if (way === 'left') await world.moves('free')
       else {
         await world.later(14 * DAY)
-        world.stripe.gives(subscription.id, 'unpaid')
+        world.stripe.givesUp = true
+        world.stripe.again(world.stripe.invoices.at(-1)!.id)
       }
       await world.deliver()
       expect(subscription.status).toBe('canceled')
@@ -912,6 +914,22 @@ describe.each(Object.keys(STORES))('what was not paid, on the %s store', (kind) 
     expect(code(await world.checkout('pro'))).toEqual([409, 'plan_overdue'])
     const { id } = world.stripe.invoices.find(({ status }) => status === 'open')!
     expect(errorsOf('billing_plan_not_taken_off')[0]).toMatchObject({ invoiceId: id, status: 400 })
+  })
+
+  test.each([503, 429, 401])('a month that cannot be taken off the bill just now (%p) is taken off with the next delivery', async (status) => {
+    const world = await worldOf(kind)
+    const subscription = await world.spends('starter', 50_000)
+    world.stripe.declines = true
+    await world.jump(endOf(subscription))
+    await world.later(HOUR)
+    world.stripe.gives(subscription.id, 'canceled')
+    const [event] = world.stripe.told()
+    const back = world.fails(/^POST \/v1\/credit_notes/, status)
+    expect((await world.post(event!)).status).toBe(503)
+    expect(errorsOf('billing_plan_not_taken_off')).toEqual([])
+    back()
+    expect((await world.post(event!)).status).toBe(200)
+    expect(world.bills()[1]).toEqual(['open', starter.priceCents + 5_000, 5_000])
   })
 
   test('an invoice somebody made by hand is theirs: it is not voided, not owed and in nobody\'s way', async () => {
@@ -1065,7 +1083,7 @@ describe.each(Object.keys(STORES))('another card, on the %s store', (kind) => {
     expect(warningsOf('billing_invoice_still_open')).toHaveLength(1)
   })
 
-  test('that cannot be charged just now is charged with the next delivery', async () => {
+  test.each([503, 429, 401])('that cannot be charged just now (%p) is charged with the next delivery', async (status) => {
     const world = await worldOf(kind)
     const subscription = await world.buys('pro')
     world.stripe.declines = true
@@ -1074,9 +1092,10 @@ describe.each(Object.keys(STORES))('another card, on the %s store', (kind) => {
     world.stripe.declines = false
     world.stripe.cards(subscription.customer, 'pm_new')
     const [event] = world.stripe.told()
-    const back = world.fails(/^POST \/v1\/invoices\/[^/]+\/pay$/)
+    const back = world.fails(/^POST \/v1\/invoices\/[^/]+\/pay$/, status)
     expect((await world.post(event!)).status).toBe(503)
     expect((await world.plan()).onHold).toMatchObject({ id: 'pro' })
+    expect(warningsOf('billing_invoice_still_open')).toEqual([])
     back()
     expect((await world.post(event!)).status).toBe(200)
     await world.deliver()

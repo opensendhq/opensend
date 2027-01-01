@@ -27,7 +27,7 @@ import {
   customerMailed,
   debtsOf,
   keptOf,
-  managedCardUsed,
+  newCardTried,
   onlyPageOf,
   openPagesClosed,
   subscriptionsOf,
@@ -61,7 +61,11 @@ import {
   stripeInvoicesOf,
   subscriptionToldOf,
 } from '#api/lib/dashboard/stripe-subscription'
-import { paidYearKept, subscriptionTended } from '#api/lib/dashboard/stripe-upkeep'
+import {
+  paidForNothing,
+  paidYearKept,
+  subscriptionTended,
+} from '#api/lib/dashboard/stripe-upkeep'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingPort,
@@ -269,7 +273,9 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
       }
       const kept = await asked(async (client) => {
         const chosen = await keptOf(client, told)
-        return { ...chosen, held: await paidYearKept(client, chosen.held) }
+        const held = await paidYearKept(client, chosen.held)
+        const isNewCard = card !== null && held.subscription.id === subscriptionId
+        return { ...chosen, held: isNewCard ? await newCardTried(client, held) : held }
       })
       const change = stripeChangeOf(kept.held, toldAt)
       return {
@@ -279,7 +285,8 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
         tend: () =>
           asked(async (client) => {
             await subscriptionTended(client, secretKey, kept)
-            if (card) await managedCardUsed(client, kept.held)
+            if (type !== STRIPE_EVENTS.INVOICE_PAID) return
+            await paidForNothing(client, told.subscription, stripeIdOf(event.data?.object?.id))
           }),
       }
     },

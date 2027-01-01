@@ -3,19 +3,30 @@ import {
   DASHBOARD_PLAN_MOVE_LEASE_MS,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_PLAN_MOVING } from '#api/constants/dashboard-refusals'
-import { DASHBOARD_COLLECTIONS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import {
+  DASHBOARD_COLLECTIONS,
+  DASHBOARD_PLAN_IDS,
+  DASHBOARD_REFUSALS,
+} from '#api/constants/dashboard-sets'
 import { STRIPE_IDEMPOTENCY_JOIN } from '#api/constants/stripe'
 import { refusedAs } from '#api/lib/dashboard/errors'
 import type {
+  DashboardBillingChange,
   DashboardContext,
   DashboardIdempotencyRow,
   DashboardPlanMoveRequest,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 
+const targetOf = ({
+  planId,
+  interval,
+}: Pick<DashboardPlanMoveRequest, 'planId' | 'interval'>): string =>
+  [planId, interval].join(STRIPE_IDEMPOTENCY_JOIN)
+
 const claimOf = (
   { actor, ports }: DashboardContext,
-  { planId, interval }: DashboardPlanMoveRequest,
+  request: DashboardPlanMoveRequest,
 ): DashboardIdempotencyRow => {
   const now = ports.now()
   return {
@@ -24,13 +35,36 @@ const claimOf = (
     createdAt: now,
     updatedAt: now,
     count: 1,
-    fingerprint: [planId, interval].join(STRIPE_IDEMPOTENCY_JOIN),
+    fingerprint: targetOf(request),
     answer: null,
   }
 }
 
 const isUnderWay = ({ count, updatedAt }: DashboardIdempotencyRow, now: number): boolean =>
   count > 0 && now - updatedAt < DASHBOARD_PLAN_MOVE_LEASE_MS
+
+const isReached = (target: string, change: DashboardBillingChange): boolean => {
+  const { ended, cancelsAt, next } = change
+  const leaves = ended === true || typeof cancelsAt === 'number'
+  const [planId] = target.split(STRIPE_IDEMPOTENCY_JOIN)
+  return planId === DASHBOARD_PLAN_IDS.FREE
+    ? leaves
+    : !leaves && targetOf(next ?? change) === target
+}
+
+export const isHalfMoved = async (
+  store: DashboardStore,
+  now: number,
+  change: DashboardBillingChange,
+): Promise<boolean> => {
+  const claim = await store.get(
+    DASHBOARD_COLLECTIONS.IDEMPOTENCY,
+    change.workspaceId,
+    DASHBOARD_PLAN_MOVE_CLAIM,
+  )
+  if (!claim || isReached(claim.fingerprint, change)) return false
+  return isUnderWay(claim, now) || claim.updatedAt > (change.toldAt ?? now)
+}
 
 const claimTaken = async (
   store: DashboardStore,

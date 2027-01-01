@@ -8,6 +8,7 @@ import {
   STRIPE_METADATA,
   STRIPE_METER_CUSTOMER,
   STRIPE_METER_VALUE,
+  STRIPE_PAYMENT_GOES,
   STRIPE_PENDING_STATUSES,
   STRIPE_SUBSCRIPTION_EXPAND,
   STRIPE_SUBSCRIPTION_STATUSES,
@@ -15,19 +16,22 @@ import {
   STRIPE_WRONG_STATUS,
   STRIPE_YOUNG_S,
 } from '#api/constants/stripe'
-import { isToldAlready, isTurnedDown, stripeFactsOf } from '#api/lib/dashboard/stripe-client'
+import { isSettledNo, isToldAlready, stripeFactsOf } from '#api/lib/dashboard/stripe-client'
+import { paymentStateOf } from '#api/lib/dashboard/stripe-invoice'
 import {
   billsMore,
   billsPlan,
   customerHeld,
   isMissing,
   isPlanLine,
+  isPlanOff,
   stripeFactOf,
   stripeIdOf,
   stripeItemsOf,
 } from '#api/lib/dashboard/stripe-read'
 import { isManaged, scheduleSettings } from '#api/lib/dashboard/stripe-steps'
 import {
+  billedBy,
   invoicesHeld,
   isOurs,
   stripeEnded,
@@ -143,7 +147,7 @@ const planTakenOff = async (client: StripeClient, invoice: StripeInvoice): Promi
       { idempotencyKey: [STRIPE_CREDIT_STEP, invoice.id].join(STRIPE_IDEMPOTENCY_JOIN) },
     )
   } catch (cause) {
-    if (!isTurnedDown(cause)) throw cause
+    if (!isSettledNo(cause)) throw cause
     log.error('billing_plan_not_taken_off', { invoiceId: invoice.id, ...stripeFactsOf(cause) })
     return true
   }
@@ -264,35 +268,64 @@ const cardTaken = async (
   await client.subscriptions.update(subscription.id, { default_payment_method: card })
 }
 
-const openTried = async (
-  client: StripeClient,
-  customer: string,
-  card: string | null,
-): Promise<void> => {
-  const open = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN)
-  for (const { id } of open.filter((invoice) => invoice.attempted && isOurs(invoice))) {
-    await client.invoices.pay(id, card ? { payment_method: card } : {}).catch((cause) => {
-      if (!isTurnedDown(cause)) throw cause
-      log.warn('billing_invoice_still_open', { invoiceId: id, ...stripeFactsOf(cause) })
-    })
+const usualCardOf = async (client: StripeClient, customer: string): Promise<string> => {
+  const known = await client.customers.retrieve(customer)
+  return known.deleted ? '' : stripeIdOf(known.invoice_settings.default_payment_method)
+}
+
+const isDue = (invoice: StripeInvoice, live: StripeSubscription[]): boolean => {
+  const { attempted, status } = invoice
+  const goesOn = live.some(({ id }) => id === billedBy(invoice))
+  const isUsed = goesOn || !billsPlan(invoice) || isPlanOff(invoice)
+  return status === STRIPE_INVOICE_STATUSES.OPEN && attempted && isOurs(invoice) && isUsed
+}
+
+const invoiceTried = async (client: StripeClient, id: string, card: string): Promise<void> => {
+  try {
+    await client.invoices.pay(id, card ? { payment_method: card } : {})
+  } catch (cause) {
+    if (!isSettledNo(cause)) throw cause
+    const { status } = await client.invoices.retrieve(id)
+    if (status !== STRIPE_INVOICE_STATUSES.OPEN) return
+    log.warn('billing_invoice_still_open', { invoiceId: id, ...stripeFactsOf(cause) })
   }
 }
 
-export const managedCardUsed = async (client: StripeClient, held: StripeHeld): Promise<void> => {
-  const { subscription } = held
-  if (!isManaged(subscription) || stripeEnded(held)) return
-  await openTried(client, stripeIdOf(subscription.customer), null)
+export const newCardTried = async (client: StripeClient, held: StripeHeld): Promise<StripeHeld> => {
+  const { subscription, open, older, paying } = held
+  const customer = stripeIdOf(subscription.customer)
+  const isOver = subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED
+  const due = [...open, ...older].filter(
+    (invoice) => isDue(invoice, isOver ? [] : [subscription]) && !paying.includes(invoice.id),
+  )
+  if (due.length === 0) return held
+  const own = stripeIdOf(subscription.default_payment_method)
+  const usual = await usualCardOf(client, customer)
+  const isFollowed = own === usual && !isManaged(subscription) && !stripeEnded(held)
+  if (isFollowed) return held
+  for (const invoice of due) {
+    const isOwn = billedBy(invoice) === subscription.id
+    await invoiceTried(client, invoice.id, isOwn ? '' : own || usual)
+  }
+  return stripeHeldOf(client, customer, subscription.id)
 }
 
 export const cardFollowed = async (client: StripeClient, customer: string): Promise<void> => {
-  const known = await client.customers.retrieve(customer)
-  const card = known.deleted ? '' : stripeIdOf(known.invoice_settings.default_payment_method)
+  const card = await usualCardOf(client, customer)
   if (!card) return
   const live = await subscriptionsOf(client, customer)
-  if (live.some(isManaged)) return
-  for (const { id } of live) {
+  for (const { id } of live.filter((subscription) => !isManaged(subscription))) {
     const expand = STRIPE_SUBSCRIPTION_EXPAND
     await cardTaken(client, await client.subscriptions.retrieve(id, { expand }), card)
   }
-  await openTried(client, customer, card)
+  const isPlansOwn = live.some(
+    (subscription) =>
+      isManaged(subscription) && stripeIdOf(subscription.default_payment_method) === card,
+  )
+  if (isPlansOwn) return
+  const open = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN)
+  for (const { id } of open.filter((invoice) => isDue(invoice, live))) {
+    if ((await paymentStateOf(client, id)) === STRIPE_PAYMENT_GOES) continue
+    await invoiceTried(client, id, card)
+  }
 }

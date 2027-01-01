@@ -2,10 +2,12 @@ import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import {
   STRIPE_CARD_BRANDS,
   STRIPE_CARD_EXPAND,
+  STRIPE_CARD_GONE,
   STRIPE_CARD_UNNAMED,
   STRIPE_EVENTS,
   STRIPE_EXTRA_NAME,
   STRIPE_GIVEN_UP_S,
+  STRIPE_IDEMPOTENCY_JOIN,
   STRIPE_INVOICE_STATUSES,
   STRIPE_LIST_MAX,
   STRIPE_METADATA,
@@ -223,9 +225,11 @@ export const cardToldOf = (event: StripeToldEvent): DashboardBillingCardChange |
         ? [told, before]
         : []
   const [now, then] = holders
-  const id = stripeIdOf(now?.default_payment_method)
   const isNew = then !== undefined && then !== null && 'default_payment_method' in then
-  return workspaceId && id && isNew ? { id, workspaceId } : null
+  if (!workspaceId || !isNew) return null
+  const gone = [stripeIdOf(then.default_payment_method), STRIPE_CARD_GONE]
+  const id = stripeIdOf(now?.default_payment_method) || gone.join(STRIPE_IDEMPOTENCY_JOIN)
+  return { id, workspaceId }
 }
 
 export const refundToldOf = ({ type, data }: StripeToldEvent): StripeRefundTold | null => {

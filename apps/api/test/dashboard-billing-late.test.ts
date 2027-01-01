@@ -3,6 +3,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_PLAN_MOVE_CLAIM, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_PAYMENT_ON_ITS_WAY } from '#api/constants/dashboard-refusals'
+import { FAKE_STRIPE_BAD_CARD } from '#api/constants/fake-stripe'
 import { STRIPE_USAGE_TYPES } from '#api/constants/stripe'
 import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
@@ -54,9 +55,9 @@ const heldBack = (wanted: (call: string) => boolean) => {
   return { arrived: reached.promise, open: () => opened.resolve() }
 }
 
-const freshWorld = async (kind: string) => {
+const freshWorld = async (kind: string, tax: string = 'managed') => {
   setSystemTime(NOW)
-  const world = await stripeWorld(kind, 'managed')
+  const world = await stripeWorld(kind, tax)
   const { plan } = await world.row()
   await world.store.adjust('workspaces', WORKSPACE, WORKSPACE, {
     at: Date.now(),
@@ -69,8 +70,9 @@ const worldOf = async (
   kind: string,
   planId: DashboardPlanId,
   interval: DashboardBillingInterval = 'month',
+  tax: string = 'managed',
 ) => {
-  const world = await freshWorld(kind)
+  const world = await freshWorld(kind, tax)
   const { stripe, store } = world
   const subscription = await world.buys(planId, interval)
   const endOf = (usage: string) =>
@@ -393,6 +395,174 @@ describe.each(Object.keys(STORES))('extra emails of a month nobody paid for, on 
   })
 })
 
+type Late = Awaited<ReturnType<typeof worldOf>>
+
+const NEW_CARD = 'pm_new'
+
+const NEW_CARDS: Record<string, (world: Late) => void> = {
+  'for the plan': ({ stripe, subscription }) => stripe.swaps(subscription.id, NEW_CARD),
+  'as the usual one': ({ stripe, subscription }) => stripe.cards(subscription.customer, NEW_CARD),
+  'for the plan and as the usual one': ({ stripe, subscription }) => {
+    stripe.swaps(subscription.id, NEW_CARD)
+    stripe.cards(subscription.customer, NEW_CARD)
+  },
+  'as the usual one, in place of the one of the plan': ({ stripe, subscription }) => {
+    stripe.cards(subscription.customer, NEW_CARD)
+    stripe.swaps(subscription.id, null)
+  },
+}
+
+const ORDERS: Record<string, (events: object[]) => object[]> = {
+  'in order': (events) => events,
+  'the last first': (events) => events.toReversed(),
+}
+
+describe.each(Object.keys(STORES))('a new card for a plan on hold, on the %s store', (kind) => {
+  const heldPlan = async (tax: string, once: boolean) => {
+    const world = await worldOf(kind, 'starter', 'month', tax)
+    world.subscription.default_payment_method = FAKE_STRIPE_BAD_CARD
+    world.stripe.givesUp = once
+    await world.past(world.planEnds())
+    expect(world.subscription.status).toBe(once ? 'unpaid' : 'past_due')
+    expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'starter' } })
+    return { ...world, bill: world.stripe.invoices.at(-1)! }
+  }
+  const team = async (world: Late) =>
+    (await world.call('GET', API_PATHS.DASHBOARD_MEMBERS)).body.data.length as number
+  const quietly = async (world: Late) => {
+    await world.letters()
+    await world.letters()
+  }
+
+  describe.each(['managed', ''])('with tax %p', (tax) => {
+    describe.each(Object.keys(ORDERS))('told %s', (order) => {
+      test.each(Object.keys(NEW_CARDS))('%s pays it on every day the letters ask for it', async (way) => {
+        for (const once of [true, false]) {
+          for (const days of [2, 8, 13, 20, 27]) {
+            const world = await heldPlan(tax, once)
+            const members = await team(world)
+            await world.later(days * DAY)
+            await quietly(world)
+            NEW_CARDS[way]!(world)
+            await world.deliver(ORDERS[order])
+            expect([once, days, world.bill.status, world.subscription.status]).toEqual([once, days, 'paid', 'active'])
+            expect(world.charged()).toEqual([starter.priceCents, starter.priceCents])
+            expect(await world.plan()).toMatchObject({ id: 'starter', onHold: null, owes: false })
+            expect(await team(world)).toBe(members)
+            const { name } = await world.row()
+            const told = (await world.letters()).map(([subject]) => subject)
+            expect(new Set(told)).toEqual(new Set([`${name} is back on the Starter plan`]))
+          }
+        }
+      })
+
+      test.each(Object.keys(NEW_CARDS))('%s in the moment the plan ends either keeps it or costs nothing', async (way) => {
+        for (const first of ['the card', 'the last try']) {
+          const world = await heldPlan(tax, false)
+          await world.later(14 * DAY)
+          await quietly(world)
+          const tries = () => world.stripe.again(world.bill.id)
+          world.stripe.givesUp = true
+          if (first === 'the last try') tries()
+          NEW_CARDS[way]!(world)
+          await world.deliver(ORDERS[order])
+          const isKept = world.subscription.status === 'active'
+          expect([first, world.bill.status, world.charged().length]).toEqual([first, isKept ? 'paid' : 'void', isKept ? 2 : 1])
+          expect(await world.plan()).toMatchObject(isKept ? { id: 'starter', onHold: null } : { id: 'free', onHold: null })
+          if (first === 'the card') expect(isKept).toBe(true)
+        }
+      })
+    })
+
+    test('is tried once, and again only when it is another one', async () => {
+      const world = await heldPlan(tax, false)
+      const tries = () => world.stripe.calls.filter(({ path }) => path === `/v1/invoices/${world.bill.id}/pay`).length
+      world.stripe.declines = true
+      for (const [place, way] of Object.keys(NEW_CARDS).slice(0, 3).entries()) {
+        world.stripe.cards(world.subscription.customer, `pm_before_${place}`)
+        world.stripe.swaps(world.subscription.id, `pm_before_${place}`)
+        world.stripe.told()
+        world.stripe.calls.length = 0
+        NEW_CARDS[way]!(world)
+        await world.deliver()
+        expect([way, tries()]).toEqual([way, 1])
+        expect(world.bill.status).toBe('open')
+      }
+    })
+
+    test('is not tried beside a payment that is still on its way', async () => {
+      const world = await heldPlan(tax, false)
+      for (const way of Object.keys(NEW_CARDS)) {
+        world.stripe.cards(world.subscription.customer, 'pm_before')
+        world.stripe.swaps(world.subscription.id, 'pm_before')
+        world.stripe.told()
+        world.stripe.tries(world.bill.id)
+        world.stripe.calls.length = 0
+        NEW_CARDS[way]!(world)
+        await world.deliver()
+        expect(world.stripe.calls.filter(({ path }) => path.endsWith('/pay'))).toEqual([])
+        expect(world.bill.status).toBe('open')
+      }
+    })
+  })
+
+  test('a try that fails on the page of the invoice leaves the plan on hold, for as long as it can be paid', async () => {
+    const world = await heldPlan('managed', true)
+    for (const days of [8, 6, 7, 6]) {
+      await world.later(days * DAY)
+      world.stripe.tell('invoice.payment_failed', world.bill)
+      await world.deliver()
+      expect(world.subscription.status).toBe('unpaid')
+      expect(world.bill.status).toBe('open')
+      expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'starter' } })
+    }
+    world.stripe.settles(world.bill.id)
+    await world.deliver()
+    expect(await world.plan()).toMatchObject({ id: 'starter', onHold: null })
+  })
+
+  test('a plan that is over is not charged for, and money that came for it after all is named in the log', async () => {
+    const world = await heldPlan('managed', true)
+    world.stripe.gives(world.subscription.id, 'canceled')
+    const ended = world.stripe.told()
+    await world.later(MINUTE)
+    NEW_CARDS['as the usual one']!(world)
+    await world.deliver()
+    expect(world.charged()).toEqual([starter.priceCents])
+    world.stripe.settles(world.bill.id)
+    await world.deliver()
+    for (const event of ended) expect((await world.post(event)).status).toBe(200)
+    expect(toldOf(logs.error, 'billing_paid_after_end')).toEqual([
+      {
+        customerId: world.subscription.customer,
+        subscriptionId: world.subscription.id,
+        invoiceId: world.bill.id,
+        cents: starter.priceCents,
+      },
+    ])
+    expect((await world.plan()).id).toBe('free')
+  })
+
+  test('the last extra emails of an old plan are tried on the card of the plan that took its place', async () => {
+    const world = await worldOf(kind, 'pro')
+    await world.spends(50_000)
+    world.subscription.default_payment_method = FAKE_STRIPE_BAD_CARD
+    expect((await world.change('free')).status).toBe(200)
+    await world.past(world.planEnds())
+    await world.later(2 * HOUR)
+    const owed = world.stripe.invoices.at(-1)!
+    expect([owed.status, owed.amount_due]).toEqual(['open', pro.extraEmailCents! * 50])
+    expect((await world.plan()).owes).toBe(true)
+    const begun = { id: 'sub_again', status: 'active', created: Math.floor(Date.now() / 1000), latest_invoice: null }
+    const again = { ...structuredClone(world.subscription), ...begun, ended_at: null, cancel_at: null, canceled_at: null }
+    world.stripe.subscriptions.push(again)
+    world.stripe.swaps(again.id, NEW_CARD)
+    await world.deliver()
+    expect(owed.status).toBe('paid')
+    expect(await world.plan()).toMatchObject({ id: 'pro', owes: false })
+  })
+})
+
 describe.each(Object.keys(STORES))('an invoice that was written off, on the %s store', (kind) => {
   test('counts as one nobody paid: the plan is on hold, and ends when the next one is due', async () => {
     const world = await worldOf(kind, 'pro')
@@ -479,17 +649,21 @@ describe.each(Object.keys(STORES))('a paid year, on the %s store', (kind) => {
     expect(toldOf(logs.error, 'billing_year_cut')[0]).toMatchObject({ subscriptionId: world.subscription.id, status: 400 })
   })
 
-  test('is asked for again while Stripe does not answer', async () => {
-    const world = await worldOf(kind, 'pro', 'year')
-    const ends = world.planEnds()
-    world.stripe.cuts(world.subscription.id)
-    const event = world.stripe.told().at(-1)!
-    const back = world.fails(/^POST \/v1\/subscriptions\//)
-    expect((await world.post(event)).status).toBe(503)
-    expect(await world.plan()).toMatchObject({ endsAt: null })
-    back()
-    expect((await world.post(event)).status).toBe(200)
-    expect(await world.plan()).toMatchObject({ endsAt: isoOf(ends) })
+  test.each([503, 429, 401])('is asked for again while Stripe does not answer (%p), also with a smaller plan after it', async (status) => {
+    for (const steps of [/^POST \/v1\/subscriptions\//, /^POST \/v1\/subscription_schedules\/[^/]+\/release$/]) {
+      const world = await worldOf(kind, 'pro', 'year')
+      const ends = world.planEnds()
+      if (steps.source.includes('release')) await world.moves('starter')
+      world.stripe.cuts(world.subscription.id)
+      const event = world.stripe.told().at(-1)!
+      const back = world.fails(steps, status)
+      expect((await world.post(event)).status).toBe(503)
+      expect(await world.plan()).toMatchObject({ endsAt: null })
+      back()
+      expect((await world.post(event)).status).toBe(200)
+      expect(await world.plan()).toMatchObject({ endsAt: isoOf(ends) })
+      expect(toldOf(logs.error, 'billing_year_cut')).toEqual([])
+    }
   })
 
   test('is whole again too when somebody stays before we heard of it', async () => {

@@ -18,6 +18,7 @@ import type {
   DashboardContext,
   DashboardMemberRow,
   DashboardPlan,
+  DashboardPlanNews,
   DashboardPlanNext,
   DashboardPlanOffer,
   DashboardPlanRow,
@@ -44,7 +45,6 @@ import {
   dashboardPlanOffer,
 } from '#api/constants/dashboard-plans'
 import { programKeysRemoved } from '#api/lib/dashboard/api-keys'
-import { planEndOf, planEndTold } from '#api/lib/dashboard/extra-emails'
 import { membershipsOf } from '#api/lib/dashboard/membership'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { noticeLink } from '#api/lib/dashboard/notices'
@@ -305,7 +305,7 @@ export const unpaidPlanOf = async (
   return rows.some((row) => row?.plan.id === free.id) ? DASHBOARD_UNPAID_PLAN : free
 }
 
-const teammatesRemoved = async (
+const teammatesOf = async (
   store: DashboardStore,
   workspaceId: string,
 ): Promise<DashboardMemberRow[]> => {
@@ -314,19 +314,31 @@ const teammatesRemoved = async (
     limit: Number.MAX_SAFE_INTEGER,
     offset: 0,
   })
-  const gone = members.filter((member) => member.role !== DASHBOARD_MEMBER_ROLES.OWNER)
-  await store.removeMany(
-    DASHBOARD_COLLECTIONS.MEMBERS,
-    workspaceId,
-    gone.map((member) => member.id),
-  )
+  return members.filter((member) => member.role !== DASHBOARD_MEMBER_ROLES.OWNER)
+}
+
+export const teammatesRemoved = async (
+  store: DashboardStore,
+  workspaceId: string,
+): Promise<void> => {
+  const gone = await teammatesOf(store, workspaceId)
   await inLanes(
     gone.flatMap((member) => member.userId ?? []),
     DASHBOARD_LOOKUP_LANES,
     (personId) => programKeysRemoved(store, workspaceId, personId),
   )
-  return gone.filter((member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE)
+  await store.removeMany(
+    DASHBOARD_COLLECTIONS.MEMBERS,
+    workspaceId,
+    gone.map((member) => member.id),
+  )
 }
+
+export const isRoomier = (before: DashboardPlanRow, plan: DashboardPlanRow): boolean =>
+  plan.id !== before.id || Boolean(plan.owes) !== Boolean(before.owes)
+
+export const hasNews = ({ event, opened, removed, before, plan }: DashboardPlanNews): boolean =>
+  event !== null || opened || removed.length > 0 || isRoomier(before, plan)
 
 const cancelsAtOf = (before: DashboardPlanRow, change: DashboardBillingChange): number | null => {
   if (!change.active) return null
@@ -403,6 +415,7 @@ export const changeBilling = async (
   store: DashboardStore,
   now: number,
   change: DashboardBillingChange,
+  opened: boolean = false,
 ): Promise<DashboardBillingOutcome | null> => {
   const workspace = await workspaceStored(store, now, change.workspaceId)
   if (!workspace) return null
@@ -410,11 +423,16 @@ export const changeBilling = async (
   if (passedOver(before, change)) return null
   const was = paidPlanOf(before.id)
   const paying = change.active ? DASHBOARD_PLANS[change.planId] : null
-  const offer = paying ?? (await unpaidPlanOf(store, workspace))
   const cancelsAt = cancelsAtOf(before, change)
   const next = nextPlanOf(change, cancelsAt)
   const held = paying || change.ended ? null : heldPlanOf(before, change)
   const event = billingEventOf(before, change, cancelsAt, next)
+  const isStaying = paying !== null && event !== DASHBOARD_BILLING_EVENTS.CANCELLED
+  const [lands, team] = await Promise.all([
+    isStaying ? paying : unpaidPlanOf(store, workspace),
+    change.ended && !paying ? teammatesOf(store, workspace.id) : [],
+  ])
+  const offer = paying ?? lands
   const subscriptionId =
     paying || held ? (change.subscriptionId ?? before.subscriptionId) : undefined
   const customerId = paying || !workspace.customerId ? change.customerId : undefined
@@ -432,33 +450,30 @@ export const changeBilling = async (
     ...(subscriptionId ? { subscriptionId } : {}),
     ...(toldAt === undefined ? {} : { toldAt }),
   }
+  const news: DashboardPlanNews = {
+    at: now,
+    before,
+    plan,
+    event,
+    about: (paying ?? paidPlanOf(held) ?? was ?? paidPlanOf(before.held))?.name ?? before.name,
+    falls: lands.id,
+    opened,
+    removed: team.filter((member) => member.status === DASHBOARD_MEMBER_STATUSES.ACTIVE),
+    change,
+  }
   const saved = await store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, workspace.id, workspace.id, {
     at: now,
     when: {
       [DASHBOARD_PLAN_RENEWS_FIELD]: before.renewsAt,
       [DASHBOARD_PLAN_TOLD_FIELD]: before.toldAt ?? null,
     },
-    set: { plan, ...(customerId ? { [DASHBOARD_CUSTOMER_FIELD]: customerId } : {}) },
+    set: {
+      plan,
+      ...(customerId ? { [DASHBOARD_CUSTOMER_FIELD]: customerId } : {}),
+      ...(hasNews(news) ? { planNews: news } : {}),
+    },
   })
-  if (!saved) return changeBilling(store, now, change)
-  const endsAt = change.ended
-    ? (change.endedAt ?? before.paidUntil ?? null)
-    : planEndOf(plan)
-  const [removed] = await Promise.all([
-    change.ended && !paying ? teammatesRemoved(store, workspace.id) : [],
-    planEndTold(store, now, workspace.id, endsAt),
-  ])
-  const falls =
-    event === DASHBOARD_BILLING_EVENTS.CANCELLED ? (await unpaidPlanOf(store, workspace)).id : plan.id
-  return {
-    workspace,
-    plan,
-    event,
-    about: (paying ?? paidPlanOf(held) ?? was ?? paidPlanOf(before.held))?.name ?? before.name,
-    falls,
-    removed,
-    change,
-  }
+  return saved ? { ...news, workspace } : changeBilling(store, now, change, opened)
 }
 
 export const applyBillingChange = async (

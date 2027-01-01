@@ -2,8 +2,7 @@ import { DASHBOARD_LOG_SCOPE, DASHBOARD_ORDER_USER_FIELD } from '#api/constants/
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_MEMBER_ROLES } from '#api/constants/dashboard-sets'
 import { changeBilling } from '#api/lib/dashboard/billing'
-import { limitWaitsWoken } from '#api/lib/dashboard/limit-waits'
-import { billingNoticed, invoiceNoticed } from '#api/lib/dashboard/billing-notices'
+import { invoiceNoticed } from '#api/lib/dashboard/billing-notices'
 import {
   membershipsOf,
   openedWorkspace,
@@ -11,6 +10,8 @@ import {
   slugOf,
 } from '#api/lib/dashboard/membership'
 import { keptPictureFile } from '#api/lib/dashboard/pictures'
+import { planNewsLeft, planNewsTold } from '#api/lib/dashboard/plan-news'
+import { retried } from '#api/lib/dashboard/retried'
 import { workspacePictureCounted } from '#api/lib/dashboard/workspace-picture'
 import { createLog } from '#api/lib/log'
 import type { DashboardStorageEntry } from '#api/types/interfaces/dashboard-storage'
@@ -145,23 +146,19 @@ export const settleBillingChange = async (
   ports: DashboardPorts,
   change: DashboardBillingChange,
 ): Promise<boolean> => {
-  const opened = await openOrderedWorkspace(store, ports, change)
   const { workspaceId } = change
-  const outcome = await changeBilling(store, ports.now(), change)
+  const [opened] = await Promise.all([
+    openOrderedWorkspace(store, ports, change),
+    planNewsLeft(store, ports, workspaceId),
+  ])
+  const outcome = await changeBilling(store, ports.now(), change, opened)
+  if (outcome) await planNewsTold(store, ports, outcome)
   await invoiceNoticed(store, ports, change)
-  if (outcome) await billingNoticed(store, ports, outcome, opened)
   if (opened) {
-    await store.remove(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, workspaceId, workspaceId)
+    await retried(ports, () =>
+      store.remove(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, workspaceId, workspaceId),
+    )
   }
-  if (!outcome) {
-    await strayPaymentTold(store, change)
-    return opened
-  }
-  const { plan: before } = outcome.workspace
-  const roomier =
-    outcome.plan.id !== before.id || Boolean(outcome.plan.owes) !== Boolean(before.owes)
-  if (roomier) {
-    await limitWaitsWoken(store, ports.now(), workspaceId)
-  }
-  return true
+  if (!outcome) await strayPaymentTold(store, change)
+  return outcome !== null || opened
 }

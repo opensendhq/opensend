@@ -28,6 +28,7 @@ const PAID: DashboardPlanId[] = ['starter', 'pro', 'max']
 const PERIODS: DashboardBillingInterval[] = ['month', 'year']
 const OFTEN = new Set([
   'buys',
+  'is tried again by Stripe',
   'moves',
   'sends',
   'waits',
@@ -318,7 +319,9 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (wasDown || lateness > 0) return
     for (const id of refusals) {
       const { number } = stripe.invoices.find((invoice) => invoice.id === id)!
-      if (naming(number, REFUSALS).length > 1) wrong(`${number} is refused more than once`)
+      const [first, second, ...others] = naming(number, REFUSALS).map(({ kind }) => kind)
+      const isAskedNow = first !== 'payment-confirm' && second === 'payment-confirm'
+      if (others.length > 0 || (second && !isAskedNow)) wrong(`${number} is refused more than once`)
     }
     for (const line of logged) {
       if (!EXPECTED.some((name) => line.includes(name))) wrong(`the log says ${line}`)
@@ -499,6 +502,44 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       cards += 1
       if (customerId) stripe.cards(customerId, `pm_${cards}`)
     },
+    'has another card for the plan alone': async () => {
+      const [subscription] = live()
+      Object.assign(stripe, { declines: false, asks: false })
+      cards += 1
+      if (!subscription) return
+      stripe.swaps(subscription.id, `pm_${cards}`)
+      reached.add('a card for the plan alone')
+    },
+    'has the card of the plan taken away': async () => {
+      const [subscription] = live()
+      if (!subscription?.default_payment_method) return
+      stripe.swaps(subscription.id, null)
+      reached.add('a plan without a card of its own')
+    },
+    'is tried again by Stripe': async () => {
+      const isNext = (invoice: FakeStripeInvoice) =>
+        invoice.status === 'open' && invoice.next_payment_attempt !== null && isRefused(invoice)
+      if (!refused().some(isNext)) {
+        const next = stripe.nextAt()
+        if (next === null || next - Date.now() > 60 * DAY) return
+        stripe.declines = true
+        await until(next + 2 * HOUR)
+      }
+      const { givesUp } = stripe
+      for (let tries = 1 + Math.floor(random() * 4); tries > 0; tries -= 1) {
+        const invoice = refused().find(isNext)
+        if (!invoice) break
+        await until(invoice.next_payment_attempt! * 1_000)
+        if (!isNext(invoice)) break
+        if (chance(0.2)) Object.assign(stripe, { declines: false, asks: false })
+        if (tries === 1) stripe.givesUp = chance(0.6)
+        stripe.again(invoice.id)
+        const { status } = invoice
+        reached.add(`a payment that is tried again and ${status === 'paid' ? 'goes through' : 'is refused'}`)
+        if (status === 'open' && stripe.givesUp) reached.add('a payment that is given up on')
+      }
+      stripe.givesUp = givesUp
+    },
     'pays an open invoice': async () => {
       const [invoice] = refused()
       Object.assign(stripe, { declines: false, asks: false })
@@ -608,9 +649,14 @@ test('a plan, its extra emails and its letters add up, whatever happens to a wor
   expect(faults).toEqual([])
   expect([...reached].toSorted()).toEqual([
     'a cancellation',
+    'a card for the plan alone',
     'a move that is planned',
+    'a payment that is given up on',
+    'a payment that is tried again and goes through',
+    'a payment that is tried again and is refused',
     'a payment that takes a day',
     'a plan on hold',
+    'a plan without a card of its own',
     'an email of an earlier month that is called off',
     'an email that is called off',
     'an email that is called off on another plan',

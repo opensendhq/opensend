@@ -15,7 +15,7 @@ import {
 } from '#api/constants/stripe'
 import {
   isReplayed,
-  isTurnedDown,
+  isSettledNo,
   stripeCatalogOf,
   stripeFactsOf,
 } from '#api/lib/dashboard/stripe-client'
@@ -29,6 +29,7 @@ import {
   billsMore,
   billsPlan,
   isMissing,
+  isPlanOff,
   stripeCancelsAt,
   stripeIdOf,
   stripeItemsOf,
@@ -54,7 +55,7 @@ const isYearly = (subscription: StripeSubscription): boolean =>
   stripeItemsOf(subscription)?.choice.interval === DASHBOARD_BILLING_INTERVALS.YEAR
 
 const yearNotKept = ({ id }: StripeSubscription, cause: unknown): void => {
-  if (!isTurnedDown(cause)) throw cause
+  if (!isSettledNo(cause)) throw cause
   log.error('billing_year_cut', { subscriptionId: id, ...stripeFactsOf(cause) })
 }
 
@@ -102,7 +103,7 @@ const plannedMoveDropped = async (
   try {
     await scheduleReleased(client, schedule, true)
   } catch (cause) {
-    if (!isTurnedDown(cause)) throw cause
+    if (!isSettledNo(cause)) throw cause
   }
 }
 
@@ -237,6 +238,24 @@ const leftSettled = async (
   }
   const last = own.filter((invoice) => !billsPlan(invoice))
   await collectedAfterAll(client, [...last, ...(await debtsLeft(client, open))])
+}
+
+export const paidForNothing = async (
+  client: StripeClient,
+  { id, customer, ended_at: endedAt }: StripeSubscription,
+  invoiceId: string,
+): Promise<void> => {
+  if (!endedAt || !invoiceId) return
+  const invoice = await client.invoices.retrieve(invoiceId)
+  const { amount_paid: cents, status_transitions: turned } = invoice
+  const isForPlan = billsPlan(invoice) && !isPlanOff(invoice)
+  if (!isForPlan || cents <= 0 || (turned.paid_at ?? 0) <= endedAt) return
+  log.error('billing_paid_after_end', {
+    customerId: stripeIdOf(customer),
+    subscriptionId: id,
+    invoiceId,
+    cents,
+  })
 }
 
 export const subscriptionTended = async (

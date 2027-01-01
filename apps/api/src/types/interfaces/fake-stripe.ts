@@ -253,6 +253,7 @@ export interface FakeStripeInvoice {
   status: string
   billing_reason: string
   attempted: boolean
+  attempt_count: number
   auto_advance: boolean
   total: number
   amount_due: number
@@ -390,7 +391,7 @@ export interface FakeStripeLife {
   inProcess: (invoiceId: string) => boolean
   asksFor: (invoiceId: string) => boolean
   slowly: (invoice: FakeStripeInvoice) => void
-  tried: (invoice: FakeStripeInvoice) => void
+  triedAgain: (invoice: FakeStripeInvoice) => void
   byHand: (customer: string, amount: number, status: string) => FakeStripeInvoice
   previewed: (form: FakeStripeForm) => FakeStripeInvoice
   changed: (subscription: FakeStripeSubscription, form: FakeStripeForm) => void
@@ -426,6 +427,7 @@ export interface FakeStripe extends FakeStripeState {
   inProcess: (invoiceId: string) => boolean
   tries: (invoiceId: string) => void
   again: (invoiceId: string) => void
+  swaps: (subscriptionId: string, card: string | null) => void
   expires: (card: string, month: number, year: number) => void
   tell: (type: string, object: object, before?: object) => void
   bills: (customerId: string, amount: number, status?: string) => FakeStripeInvoice

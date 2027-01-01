@@ -2759,9 +2759,11 @@ for a person.
   their own at their next request, as anyone with no workspace does.
 - Over means over. The reader (`stripeChangeOf` in `lib/dashboard/stripe-subscription.ts`) marks a
   change `ended` for a subscription that is `canceled`, or `unpaid` because of an invoice for the plan
-  that is more than a week old (`STRIPE_GIVEN_UP_S`), and only an ended change removes anybody. The week
-  is for the payments Stripe tries only once (Cash App Pay, Amazon Pay and cards issued in India). Such a
-  plan is `unpaid` on the first day, and its owner has to get a chance to pay. A renewal that failed and
+  that was given up on (`isGivenUp`), and only an ended change removes anybody. Given up on is an invoice
+  more than a week old (`STRIPE_GIVEN_UP_S`) that Stripe tried more than once, that somebody wrote off, or
+  that a newer one came after. That leaves time for the payments Stripe tries only once (Cash App Pay,
+  Amazon Pay and cards issued in India): such a plan is `unpaid` on the first day, and its owner can pay
+  until the next invoice is made. A renewal that failed and
   is being tried again (`past_due`), a pause
   and a trial that ran out take the plan away as before and keep the team, so a card that
   expired does not cost a customer their teammates: on a first workspace they go on working
@@ -9412,8 +9414,11 @@ leaves, and whoever waited for it would wait for good.
   `POST /webhooks/stripe` only names a subscription and its customer. The reader then asks Stripe for
   that subscription, the customer's open invoices and the payments of those that were tried, as they are
   now (`stripeHeldOf`, `stripeChangeOf`), and sets the plan and how it is paid from the answer
-  (`interval`, `paidUntil`). So
-  events that come late, twice or in another order end in the same place. A subscription whose first
+  (`interval`, `paidUntil`). The subscription and the open invoices are asked for side by side. A payment
+  that arrives between the two answers leaves them at odds, with an invoice that is open in one and paid in
+  the other, and then both are asked for again, three times in all (`wholeRead`, since 2027-01-01). So
+  events that come late, twice, at the same moment or in another order end in the same place. A
+  subscription whose first
   invoice is not paid yet changes nothing (`stripeStarting`). One that is over takes the paid plan away:
   the workspace is back on Free, or on
   `none` when its owner already has a free workspace (More workspaces), and its teammates are removed,
@@ -9426,6 +9431,20 @@ leaves, and whoever waited for it would wait for good.
   otherwise. The workspace is the one the subscription's metadata names, which comes from our
   checkout, and a subscription that names none is somebody else's and is answered 200. One whose plan
   the object does not know is logged (`billing_plan_unknown`).
+- **An event in the middle of a change of ours waits for it** (`billingReadingOf` in
+  `lib/dashboard/billing-events.ts`, since 2027-01-01). A move can take several calls, and Stripe posts an
+  event after each, so one of them finds the planned plan let go and the larger one not begun. The row
+  `plan_move` (above) says where the change is going. What is not there yet is read again after half a
+  second, after one and after two, and then the event is answered with 503, so that Stripe posts it again.
+  Before, a letter could say that a planned plan was undone while its owner was moving to a larger one.
+- **What follows a change is saved with it** (`lib/dashboard/plan-news.ts`, since 2027-01-01).
+  `changeBilling` writes the plan and `planNews` in one write: the plan before, what happened, when, and who
+  has to leave. `planNewsTold` then does the rest: it removes the teammates of a plan that is over, the keys
+  they made first, gives the last report of extra emails its end, queues the letters and the reminders,
+  wakes the emails that waited for room, and takes `planNews` off the row. Each part can be done twice
+  without doing it double. When the database breaks off on the way, the event is answered with an error. It
+  is posted again, and whichever event of that workspace comes first finishes what was left
+  (`planNewsLeft`) before it does anything of its own. A row without `planNews` has nothing left to do.
 - **A payment can take a day.** A card issued in India is charged 26 hours after Stripe asked for the
   payment (`https://docs.stripe.com/india-recurring-payments`), and until then its invoice looks like one
   that was refused: open, and tried. So an open invoice counts as refused only when no payment for it is
@@ -9456,7 +9475,12 @@ leaves, and whoever waited for it would wait for good.
   - A plan nobody paid for is ended once Stripe has given up on its payment (`unpaid`) and the invoice
     is more than a week old, with a last invoice for the extra emails that were on none yet. With a card
     that Stripe goes on trying, that is the day of the last try. With one it tries only once, the plan is
-    on hold until the next invoice is made, can be paid all that time, and ends on that day.
+    on hold until the next invoice is made, can be paid all that time, and ends on that day. Which of the
+    two it is, `attempt_count` says: it counts the first try and Stripe's own later ones, and none that a
+    person or a new card makes.
+  - A month of a plan that was over by the time it was paid is money for nothing (`paidForNothing`, since
+    2027-01-01). A payment that takes a day can arrive after the end. Nothing is paid back by itself: the
+    log says so (`billing_paid_after_end`).
   - A plan that is paid goes on when Stripe has given up on its extra emails alone. Stripe then leaves
     every later invoice a draft, so those are collected here (`draftsCollected`).
   - When a subscription is over, its open invoices for the plan are voided, since nobody used what they
@@ -9481,11 +9505,15 @@ leaves, and whoever waited for it would wait for good.
   a subscription goes on with the one it was bought with. So when an event says that the card changed
   (`customer.updated`), the subscription and a planned move take the new one, and what is open after a
   failed try is charged to it there and then, the last invoice of a plan that is over included. When
-  that is refused too, the log says so (`billing_invoice_still_open`) and Stripe's own tries go on.
-  With Managed Payments a customer changes the card of the plan itself on Stripe's page, and the API may not
-  set it (`https://docs.stripe.com/payments/managed-payments/how-it-works`). So there only what is open
-  after a failed try is charged to it, as soon as the event says that the plan has a new card
-  (`managedCardUsed`, since 2027-01-01).
+  that is refused too, the log says so (`billing_invoice_still_open`) and Stripe's own tries go on. An
+  invoice whose payment is on its way is left alone, and so is the month of a plan that is over, which
+  nobody used.
+  With Managed Payments the API may not set the card of a plan
+  (`https://docs.stripe.com/payments/managed-payments/how-it-works`). There a customer gives the plan a card
+  of its own on Stripe's page, or takes that one off, and then the plan goes on with the customer's usual
+  one. Either way the event (`customer.subscription.updated`) has what is open charged first and reads the
+  plan after that (`newCardTried`, since 2027-01-01). So a plan on hold is back with that event, and one that
+  was about to end stays. A new usual card pays what is open there too.
 - **Closing a workspace and deleting an account end it at Stripe too** (`forget`, `customerForgotten`),
   before anything is removed here. The open checkout pages are closed. While Stripe still has a
   subscription the answer is `workspace_paid` (`account_paid`), whatever our own row says, so nobody
@@ -9773,15 +9801,16 @@ payment takes a day from one that was refused.
 | `dashboard-billing-stripe.test.ts` | The port: checkout in each way to deal with tax, the billing page, invoices, signatures, and every state of a subscription |
 | `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, two people who choose different plans, a plan on hold that is left, a key refused |
 | `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace while somebody opens a checkout page, right after a cancel and while Stripe stops answering, events that change nothing, and the price of extra emails beside the plan |
-| `dashboard-billing-late.test.ts` | A payment that takes a day, one that Stripe tries once, an invoice that was written off, a month with extra emails that nobody paid for, a paid year that was cut, two changes in the same moment, one price for extra emails beside a plan, and the price of a larger plan for somebody who had cancelled |
+| `dashboard-billing-late.test.ts` | A payment that takes a day, one that Stripe tries once, a new card on each day the letters ask for one and in the moment the plan ends, an invoice that was written off, a month with extra emails that nobody paid for, a paid year that was cut, two changes in the same moment, one price for extra emails beside a plan, and the price of a larger plan for somebody who had cancelled |
 | `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan, in a later month, beside a broadcast and while others are sent, moved several times or by several requests at once, a database that fails once in the middle, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
-| `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
-| `dashboard-billing-lives.test.ts` | Four hundred made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, paid back, written off and given up on, over years, with and without tax, with cards that are tried once, take a day, run out or belong to a bank that asks, Stripe down for a while and its events late, twice and in any order. Both kinds of email are sent, some are refused, and scheduled ones are called off, in a later month and while others are being sent too. After each step the month has to have exactly the extra emails, at exactly the cost, that a count of the whole of it says, and the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. The letters are sent along the way, the reminders on their day: each has to be true at the moment it goes out (its amounts, its days and what it says of the plan), none goes out twice, and at the end every paid invoice is named as paid in exactly one letter to the owner and every refund has one. `LIVES=5000` plays more of them and `LIVES_FROM=1` starts with another seed. 96,000 were played on 2026-12-31, 40,000 more on 2027-01-01, when the count of a month became exact, and 36,000 with their letters that day |
+| `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what an event says of the card that pays, what a bill is called, what a refusal means, and what each change does to a workspace |
+| `dashboard-billing-lives.test.ts` | Four hundred made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, paid back, written off and given up on, over years, with and without tax, with cards that are tried once or again and again until Stripe gives up, take a day, run out, are changed for the plan alone or belong to a bank that asks, Stripe down for a while and its events late, twice and in any order. Both kinds of email are sent, some are refused, and scheduled ones are called off, in a later month and while others are being sent too. After each step the month has to have exactly the extra emails, at exactly the cost, that a count of the whole of it says, and the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. The letters are sent along the way, the reminders on their day: each has to be true at the moment it goes out (its amounts, its days and what it says of the plan), none goes out twice, and at the end every paid invoice is named as paid in exactly one letter to the owner and every refund has one. `LIVES=5000` plays more of them and `LIVES_FROM=1` starts with another seed. 96,000 were played on 2026-12-31, 40,000 more on 2027-01-01, when the count of a month became exact, and 36,000 with their letters that day |
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |
 | `dashboard-billing-screens.test.ts` | The words of the dialog, the plans and the notices for each case, and what the Billing tab shows to each role, while an invoice is open, while the plans do not load and right after a payment |
-| `dashboard-payment-letters.test.ts` | The emails about money, from Stripe's event to the letter: an invoice, a refund, a payment the bank wants approved or that stays open, a card that expires, a plan that ends, an invoice with extra emails ahead, and Stripe not answering meanwhile |
+| `dashboard-payment-letters.test.ts` | The emails about money, from Stripe's event to the letter: an invoice, a refund, a payment the bank wants approved or that stays open, a card that expires, a plan that ends, an invoice with extra emails ahead, a plan that changes, ends or is paid while the events are still on their way, and Stripe not answering meanwhile |
+| `dashboard-billing-breaks.test.ts` | Thirteen events of a plan, from its first payment to a refund, on both stores. In the first part each call to the database breaks off in turn, before it was carried out or after, once or from there on. In the second the events of one moment are worked on at once, each step of them in a random order, and half the time each event comes twice. The letters, the plan, the people, their keys, the order, the invoices and the reminders have to be those of a day on which nothing went wrong |
 | `currency.test.ts` | How an amount is written in each kind of currency: with hundredths, with no smaller coin and with thousandths |
 | `dashboard-billing-workerd.test.ts` | The library inside workerd, where the API runs |
 | `dashboard-payment-ids-migration.test.ts` | The migration that takes off the ids of customers Stripe did not make |
@@ -9793,6 +9822,7 @@ payment takes a day from one that was refused.
 | Event | What happened | What to do |
 | --- | --- | --- |
 | `billing_paid_twice` | Two plans were paid for one workspace, and the younger was ended | Refund its invoice in Stripe's dashboard, or leave the money on the customer's balance |
+| `billing_paid_after_end` | A month of a plan was paid after the plan had ended, mostly with a payment that took a day. The line names the customer, the invoice and the amount | Refund the invoice in Stripe's dashboard |
 | `billing_workspace_gone` | A plan is paid for a workspace that does not exist. With `billing_order_orphaned` before it, whoever ordered that workspace has deleted their account | Cancel the subscription there and refund it |
 | `billing_customer_kept` | Somebody left with something to pay, or with a subscription that was sold by hand: the line names the invoices and the subscriptions | Collect each invoice or mark it as uncollectible, and end the subscription if it is over. A draft that came to nothing needs nothing |
 | `billing_credit_dropped` | A workspace closed with money left over on its account at Stripe | Nothing, or refund it if they ask |
@@ -9807,7 +9837,8 @@ payment takes a day from one that was refused.
 | `billing_extra_price_missing` | Stripe has no price for the extra emails of a plan | `bun run billing:sync` |
 | `extra_emails_lost` | A report was given up after 34 days, or turned down while a workspace was closing, so those emails are on no bill | Nothing, or an invoice by hand |
 | `extra_emails_told_late` | A report arrived after the invoice it belonged on. While the plan goes on they are on the next one. After its end, or once a smaller plan took its place, they are on none | Nothing, or an invoice by hand |
-| `billing_notice_failed`, `billing_reminder_failed`, `invoice_notice_failed`, `usage_notice_failed`, `limit_notice_failed` | A letter about a plan, a payment or a limit could not be queued. The plan and the count are right all the same | Look at the error in the line |
+| `billing_notice_failed` | What follows a change of plan broke off: a letter, a reminder or the removal of a teammate. The plan is changed all the same | Nothing when it stops: the event comes again and finishes it. Otherwise look at the error in the line |
+| `usage_notice_failed`, `limit_notice_failed` | A letter about a limit could not be queued. The count is right all the same | Look at the error in the line |
 | `handler_failed` at `/webhooks/stripe` | An event could not be dealt with to its end, for example a refund or a new card whose letter could not be queued | Nothing when it stops: Stripe posts the event again. Otherwise look at the cause in the line |
 | `notice_given_up` | A letter was tried six times in the course of a day and did not go out. The admin lists it under Platform mail, Scheduled, as given up | Look at `notice_failed` or `system_mail_refused` before it |
 | `notice_without_invoice` | Stripe did not say what an invoice holds, three times, so the letter about its payment went out without the number and the amounts. A receipt is nothing without them, so it waits through all six tries | Nothing: the billing page has them |
@@ -9908,7 +9939,8 @@ What Stripe would write to a customer, and what we write in its place:
   the plan before with the event and answers a `DashboardBillingOutcome` with one of eleven events
   (`DASHBOARD_BILLING_EVENTS`): started, changed, planned, renewed, cancelled, kept, failed, recovered,
   owed, settled, ended. Owed and settled are told after the end of a plan too. The same event twice
-  changes nothing the second time, so it sends nothing. For the three
+  changes nothing the second time, so it sends nothing. Teammates who are removed hear of it
+  (`access_ended`) whatever else the event was. For the three
   it could not otherwise see, the plan of a workspace row now also holds `cancelsAt` (the day a
   cancelled plan ends) and `held` (the paid plan that is on hold while a payment is retried).
   Since 2026-12-22 it holds `next` too, the plan it moves to at the renewal, and since 2026-12-30
@@ -9949,7 +9981,10 @@ What Stripe would write to a customer, and what we write in its place:
   newest one of the plan when that was paid before, as it can be after a change in the hour in which a
   renewal is still a draft.
 - **A refund** is told from `charge.refunded` (`refundNoticed`), with what was paid back this time and not
-  in all, so two partial refunds are two letters. Stripe says with the event what had been paid back before.
+  in all, so two partial refunds are two letters. The letter goes out five minutes later
+  (`DASHBOARD_NOTICE_SOON_MS`) and says that the plan goes on only if it does by then (`refundTold`), since
+  whoever pays a payment back at Stripe often ends the plan with it, before or after. Stripe says with the
+  event what had been paid back before.
   When it does not, the refunds of the charge are read, and the last one is told (`lastRefundOf`). The amount
   is in the currency the customer paid in, at the rate of their payment, which is the one Stripe pays back at
   (`paidBackAs`). The workspace comes from the customer at Stripe.
@@ -9992,6 +10027,7 @@ What Stripe would write to a customer, and what we write in its place:
   | `plan_ending` | For the day a cancelled plan ends, if that is more than ten days off: closer than that, the letter about the cancellation has just said it | The same day still set |
   | `bill_ahead` | For the day Stripe makes the next invoice of extra emails | Stripe is asked what that invoice comes to so far, and on which day it is made now. Nothing is sent when that is another day, without extra emails on it, or under 50 cents |
   | `payment_open` | 3 and 6 days after a payment was refused, and for a plan on hold after 13, 20 and 27 days too. The link to an invoice works for 30 days | That invoice still open, the workspace still on hold or owing, and no payment on its way |
+  | `payment_refunded` | Five minutes after money was paid back | The plan as it is then. The letter goes out in any case, and says that the plan goes on when it does |
   | `card_expiring` | Five minutes after a plan is paid, changed or kept, and after a card was changed | Stripe is asked for the card. When it is good for more than thirty days, a reminder for the thirtieth day before its end takes this one's place. Nothing is sent when the plan ends before the card does |
 
   The letter before a renewal says what a year costs, from `DASHBOARD_PLANS`, and when a smaller plan
@@ -10047,10 +10083,11 @@ What Stripe would write to a customer, and what we write in its place:
   mail). They are removed after 40 days
   (`DASHBOARD_HOUSEKEEPING`), which is longer than the month a usage mark has to last.
 - **When the database breaks off for a moment**, no letter is lost and none goes twice. What queues a letter
-  or a reminder, and what writes on its row that it was sent, is tried three times in a row (`retried`). If
-  a refund or a new card still cannot be queued, the event is answered with an error and Stripe posts it
-  again. If only the letter about a change of plan cannot, the plan is changed all the same and the log says
-  so (`billing_notice_failed`). The order of a new workspace is removed only once its letter is queued
+  or a reminder, and what writes on its row that it was sent, is tried three times in a row (`retried`). What
+  still cannot be queued has the event answered with an error, and Stripe posts it again. Since the plan is
+  changed by then, the same event alone would see no change and tell nothing. So what there is to tell is
+  saved with the plan (`planNews`, Billing) and told by the next delivery, and the log says that it waits
+  (`billing_notice_failed`). The order of a new workspace is removed only once its letter is queued
   (`settleBillingChange`), so an event that breaks off halfway still ends in `workspace_ready`.
 - **When Stripe does not answer**, a letter that needs something of it waits, and the others go out. Each
   question may take 8 seconds (`askingBilling` in `lib/dashboard/billing-asks.ts`). After the first one
