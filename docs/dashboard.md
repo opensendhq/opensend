@@ -3513,7 +3513,7 @@ workspace at once.
   counts go back to zero and `renewsAt` moves to the first of the next month. Whoever comes first
   turns it, once, so an email counted in the same moment stays counted.
 - **How a month was counted** (since 2027-01-01) is on the workspace row too, in `counts`
-  (`lib/dashboard/month-counts.ts`). For this month and the two before it, it keeps how many
+  (`lib/dashboard/month-counts.ts`). For this month and the eleven before it, it keeps how many
   transactional and how many marketing emails were counted under which number and at which price. Each
   change of the plan within a month begins a new stretch of it (`s1_100000_60` is the second one, with
   100,000 emails and 60 cents for 1,000 more). The statement that adds emails to the month or takes some out
@@ -3545,9 +3545,10 @@ workspace at once.
   where sending stops holds only while the number stays within the limit, so of two requests that ask
   for the last emails one gets them. `settleEmails` gives back what did not go out (a refusal, a
   service that cannot be reached, an email whose every address is blocked), and only to the month it
-  was taken from. What was sent past the
-  number becomes extra there, one by one, and the letters about a limit are decided there too, from
-  what was really sent.
+  was taken from. What was sent past the number becomes extra there, one by one, and the letters about
+  a limit are decided there too, from what was really sent. Extra emails are told on the newest copy of
+  the workspace that has a price for them (`extrasTold`), so emails taken on Free that are refused after
+  a plan was bought come off its bill too.
 - **What was already under way waits, and goes on by itself.** A broadcast that finds less room
   than its audience sends what fits and waits, with `pausedReason: limit` and its status still
   `sending`. An automation that has to send pauses itself with the same reason, and its runs are
@@ -3589,8 +3590,14 @@ workspace at once.
   Stripe is told the difference as a negative number. So an email of a smaller plan comes off at the
   smaller plan's price, one that a larger plan had room for takes nothing off, transactional and
   marketing emails never stand in for each other, and two cancels never give the same extra email back
-  twice, in the same month or in a later one. Three months are enough for that: what is counted on 31
-  January goes out, or is cancelled, on 2 March at the latest.
+  twice, in the same month or in a later one. An email can be moved again and again, by up to 30 days
+  each time, so the counts of a whole year are kept.
+
+  A write that the database refuses is tried again (`retried`), and no other step of a cancel can stop
+  this one. Where it cannot be known whether a number reached the report, one that comes off the bill is
+  told in a report of its own and one that would be charged is not: a fault of ours is never paid for by
+  the customer. An email that several requests move at the same moment is counted once (`counted.at` on
+  its row).
 
   Stripe adds up what it was told for a period and never bills less than nothing. So what is called off
   comes off the extra emails of the period in which it happens. Where that has fewer, or the plan is
@@ -8145,8 +8152,9 @@ leaves, and whoever waited for it would wait for good.
 - **Closing a workspace and deleting an account end it at Stripe too** (`forget`, `customerForgotten`),
   before anything is removed here. The open checkout pages are closed. While Stripe still has a
   subscription the answer is `workspace_paid` (`account_paid`), whatever our own row says, so nobody
-  goes on paying for a workspace that is gone. The reports of extra emails that still wait are told
-  (`customerLeaving`), since the row that would send them goes with the workspace. Then the customer is
+  goes on paying for a workspace that is gone. The reports of extra emails that still wait are told, the
+  ones that take something off included (`customerLeaving`), since the row that would send them goes with
+  the workspace. Then the customer is
   deleted there, which leaves the invoices and payments with Stripe. It stays when there is something
   left to pay (an open invoice for extra emails, a last one still to come, or one made by hand) and
   when somebody sold it a subscription by hand. None of them keeps anybody from leaving, and the log
@@ -8157,7 +8165,8 @@ leaves, and whoever waited for it would wait for good.
   while the workspace is being removed goes with it: `startCheckout` looks for the workspace again once
   the page is made, and `wipeWorkspace` asks Stripe once more right before it removes the row and again
   right after it, so whichever comes last closes the page (`again`). That holds for a customer that is
-  kept for a last bill too, and a plan that was bought on the way refuses the closing after all. The
+  kept for a last bill too, and a plan that was bought on the way refuses the closing after all. Stripe
+  was asked before the removal began, so one that stops answering on the way holds nothing up. The
   General tab says at the button that the plan has to be cancelled and its period over.
 
 **Extra emails** (`lib/dashboard/extra-emails.ts`). They are counted where every email is, in
@@ -8416,9 +8425,9 @@ payment takes a day from one that was refused.
 | --- | --- |
 | `dashboard-billing-stripe.test.ts` | The port: checkout in each way to deal with tax, the billing page, invoices, signatures, and every state of a subscription |
 | `dashboard-billing-moves.test.ts` | Previews and moves: larger, smaller, by the year, called off, cancelled, a discount that stays, a refused card, a lost answer, a move that fails half way, a button pressed twice, two people who choose different plans, a plan on hold that is left, a key refused |
-| `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace while somebody opens a checkout page too, events that change nothing, and the price of extra emails beside the plan |
+| `dashboard-billing-safety.test.ts` | One plan and no second one, what is left unpaid, the last bill of a plan that is over, what somebody sold by hand, another workspace made by its payment, what a workspace falls to when its plan ends, a new card, a new billing email, closing a workspace while somebody opens a checkout page, right after a cancel and while Stripe stops answering, events that change nothing, and the price of extra emails beside the plan |
 | `dashboard-billing-late.test.ts` | A payment that takes a day, one that Stripe tries once, an invoice that was written off, a month with extra emails that nobody paid for, a paid year that was cut, two changes in the same moment, one price for extra emails beside a plan, and the price of a larger plan for somebody who had cancelled |
-| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan, in a later month, beside a broadcast and while others are sent, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
+| `dashboard-extra-emails.test.ts` | Extra emails from the sending to the invoice, on both stores: many at once, refused ones, ones that reach nobody, ones given back later, on a larger or a smaller plan, in a later month, beside a broadcast and while others are sent, moved several times or by several requests at once, a database that fails once in the middle, scheduled ones and those set for after what is paid for, a broadcast the database cannot keep, a month that turns, a service that is down, a report that comes late or is not taken, and those nobody pays for |
 | `dashboard-billing-readings.test.ts` | How each answer of Stripe is read, one row for each: what a subscription and its open bills say of a plan, when a plan ends and another starts, what a move asks for, what is still owed of a bill, what a bill is called, what a refusal means, and what each change does to a workspace |
 | `dashboard-billing-lives.test.ts` | Two hundred and fifty made-up lives of a plan, each from a fixed seed: bought, moved, cancelled, cut, refused, written off and given up on, with cards that are tried once or take a day, Stripe down for a while and its events late, twice and in any order. Both kinds of email are sent, some are refused, and scheduled ones are called off, in a later month and while others are being sent too. After each step the month has to have exactly the extra emails, at exactly the cost, that a count of the whole of it says, and the workspace has to say what Stripe holds, and at the end every extra email has to be on one bill or on an invoice the log named. `LIVES=5000` plays more of them and `LIVES_FROM=1` starts with another seed. 96,000 were played on 2026-12-31, and 40,000 more on 2027-01-01, when the count of a month became exact |
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |

@@ -50,6 +50,7 @@ import {
   placeNow,
 } from '#api/lib/dashboard/month-counts'
 import { usageNoticed } from '#api/lib/dashboard/notices'
+import { retried } from '#api/lib/dashboard/retried'
 import type {
   DashboardAiRoom,
   DashboardContext,
@@ -58,6 +59,7 @@ import type {
   DashboardEmailRow,
   DashboardEmailTaking,
   DashboardEmailsBack,
+  DashboardExtras,
   DashboardPorts,
   DashboardRefusalDetail,
   DashboardStore,
@@ -264,6 +266,7 @@ const takenFrom = async (
   if (!row) return null
   return {
     workspace,
+    stored: row,
     place,
     count,
     after: row.usage[limitId] ?? count,
@@ -323,17 +326,32 @@ const uncounted = async (
   return row && { workspace: row, extra: extrasMoved(row, place, -count) }
 }
 
-const takenBack = async (
+const takenBack = (
   store: DashboardStore,
-  now: number,
+  ports: DashboardPorts,
   workspace: DashboardWorkspaceRow,
   place: DashboardCountPlace,
   count: number,
-): Promise<DashboardEmailsBack | null> => {
-  const back = await uncounted(store, now, workspace, place, count)
-  if (back) return back
-  const stored = await workspaceStored(store, now, workspace.id)
-  return stored && uncounted(store, now, stored, place, count)
+): Promise<DashboardEmailsBack | null> =>
+  retried(ports, async () => {
+    const now = ports.now()
+    const back = await uncounted(store, now, workspace, place, count)
+    if (back) return back
+    const stored = await workspaceStored(store, now, workspace.id)
+    return stored && uncounted(store, now, stored, place, count)
+  })
+
+const extrasTold = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  rows: DashboardWorkspaceRow[],
+  { at }: DashboardCountPlace,
+  extra: DashboardExtras,
+): Promise<void> => {
+  const paying = rows.find((row) => planRateOf(row) !== null)
+  if (!paying) return
+  if (isOfThisMonth(paying, at)) await extraCounted(store, ports, paying, extra)
+  else await extraReported(store, ports, paying, extra.emails)
 }
 
 export const countedBy = ({
@@ -346,12 +364,12 @@ export const settleEmails = async (
   taking: DashboardEmailTaking,
   sent: number,
 ): Promise<void> => {
-  const { workspace, place, count, after, extra } = taking
+  const { workspace, stored, place, count, after, extra } = taking
   const { limitId } = place
   const unsent = count - sent
-  const back =
-    unsent > 0 ? await takenBack(store, ports.now(), workspace, place, unsent) : null
-  await extraCounted(store, ports, workspace, back ? extrasPlus(extra, back.extra) : extra)
+  const back = unsent > 0 ? await takenBack(store, ports, workspace, place, unsent) : null
+  const rows = [back?.workspace ?? stored, workspace]
+  await extrasTold(store, ports, rows, place, back ? extrasPlus(extra, back.extra) : extra)
   if (sent === 0) return
   await usageNoticed(store, ports, {
     workspace,
@@ -401,7 +419,7 @@ export const uncountEmail = async (
 ): Promise<void> => {
   if (count <= 0 || email.countsLater) return
   const now = ports.now()
-  const workspace = await workspaceNow(store, now, email.workspaceId)
+  const workspace = await retried(ports, () => workspaceNow(store, now, email.workspaceId))
   if (!workspace) return
   const { at, stretch }: DashboardEmailCount = email.counted ?? { at: email.createdAt }
   if (email.mode === DASHBOARD_MODES.TEST) {
@@ -410,9 +428,6 @@ export const uncountEmail = async (
     return
   }
   const place = { at, stretch, limitId: DASHBOARD_LIMIT_IDS.TRANSACTIONAL }
-  const back = await takenBack(store, now, workspace, place, count)
-  if (!back) return
-  const paying = payingRowOf(back.workspace)
-  if (isOfThisMonth(paying, at)) await extraCounted(store, ports, paying, back.extra)
-  else await extraReported(store, ports, paying, back.extra.emails)
+  const back = await takenBack(store, ports, workspace, place, count)
+  if (back) await extrasTold(store, ports, [payingRowOf(back.workspace)], place, back.extra)
 }

@@ -248,7 +248,7 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     await uncountEmail(store, world.ports(), email, mine.count)
     its.transactional = its.transactional.filter((other) => other !== mine)
     const back = before - (await told())
-    const isKept = monthsOf(month.renewsAt) - monthsOf(its.renewsAt) < 3
+    const isKept = monthsOf(month.renewsAt) - monthsOf(its.renewsAt) < 12
     const now = worthOf(its)
     const due = paysOf(row) && isKept ? was.emails - now.emails : 0
     say(`${mine.count} scheduled emails are called off, and ${back} extra ones are given back`)

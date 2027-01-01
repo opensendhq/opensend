@@ -27,6 +27,7 @@ export const WORKSPACE = 'ws_demo'
 export const DOMAIN = 'in.acme.test'
 export const SUPPORT = `support@${DOMAIN}`
 export const HOUR = 3_600_000
+const DAY = 24 * HOUR
 const SECRET = 'a secret that is long enough to seal with'
 const RAW_AT = 'https://files.platform.test/raw/'
 export const ENV: DashboardEnv = {
@@ -63,7 +64,7 @@ const PASSED = { spf: 'pass', dkim: 'pass', dmarc: 'pass', spam: 'pass', virus: 
 
 export const inboxWorld = (kind: string, override: Partial<DashboardPorts> = {}) => {
   const store = STORES[kind]!()
-  const clock = { now: Date.now() }
+  const clock = { now: (Math.floor(Date.now() / DAY) + 0.5) * DAY }
   const api = fakePlatform(OWNER, () => clock.now)
   const posts: { url: string; body: any; headers: Record<string, string> }[] = []
   const files = memoryFiles()

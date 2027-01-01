@@ -1542,6 +1542,7 @@ export interface DashboardRowRevision<Row> {
 
 export interface DashboardEmailTaking {
   workspace: DashboardWorkspaceRow
+  stored: DashboardWorkspaceRow
   place: DashboardCountPlace
   count: number
   after: number

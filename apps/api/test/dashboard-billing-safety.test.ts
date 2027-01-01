@@ -5,6 +5,7 @@ import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { FAKE_IMAGE_WEBP } from '#api/constants/fake-images'
 import { FAKE_STRIPE_BAD_CARD } from '#api/constants/fake-stripe'
+import { fillPath } from '#api/constants/paths'
 import { STRIPE_USAGE_TYPES } from '#api/constants/stripe'
 import { unpaidPlanOf } from '#api/lib/dashboard/billing'
 import { inspectPlanChange } from '#api/lib/dashboard/billing-switch'
@@ -406,6 +407,26 @@ describe.each(Object.keys(STORES))('closing a workspace that knows the payment s
     expect((await world.plan()).id).toBe('pro')
   })
 
+  test('goes through when the payment service stops answering on the way, since it was asked before', async () => {
+    const world = await worldOf(kind)
+    await world.page('pro')
+    const inner = globalThis.fetch
+    let refused: number | null = null
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (refused === null) return inner(input, init)
+        refused += 1
+        const headers = { 'content-type': 'application/json', 'stripe-should-retry': 'false' }
+        return new Response(JSON.stringify({ error: { type: 'api_error', message: 'x' } }), { status: 503, headers })
+      },
+      { preconnect: () => undefined },
+    )
+    const release = async () => void (refused = 0)
+    expect(await world.closes({ release })).toMatchObject({ deleted: true })
+    expect(refused).toBeGreaterThan(0)
+    expect(await world.store.get('workspaces', WORKSPACE, WORKSPACE)).toBeNull()
+  })
+
   test('makes no page for a workspace that is gone by the time the page is there', async () => {
     const world = await worldOf(kind)
     const inner = globalThis.fetch
@@ -495,6 +516,27 @@ describe.each(Object.keys(STORES))('closing a workspace that knows the payment s
       ['paid', starter.priceCents, starter.priceCents],
       ['paid', 6_000, 6_000],
     ])
+  })
+
+  test('tells what was cancelled in the last minutes too, so nobody pays for an email that never went out', async () => {
+    const world = await worldOf(kind)
+    const subscription = await world.spends('starter', 0)
+    const ends = endOf(subscription)
+    const told = () => world.stripe.uses.reduce((sum, { value }) => sum + value, 0)
+    await world.jump(NOW + 5 * DAY)
+    const readers = Array.from({ length: 50 }, (_, index) => `a${index}@example.com`)
+    const { body } = await world.send(readers, { scheduledAt: new Date(ends + DAY).toISOString() })
+    await world.later(20 * MINUTE)
+    expect(told()).toBe(50)
+    await world.moves('free')
+    await world.jump(ends - MINUTE)
+    expect((await world.call('POST', fillPath(API_PATHS.DASHBOARD_EMAIL_CANCEL, { id: body.id }))).status).toBe(200)
+    await world.passes(ends)
+    expect((await world.plan()).id).toBe('free')
+    expect(await world.closes()).toMatchObject({ deleted: true })
+    expect(told()).toBe(0)
+    await world.passes(ends + HOUR)
+    expect(world.bills().at(-1)).toEqual(['paid', 0, 0])
   })
 
   test('keeps the customer for a last bill that shows nothing yet, since what was told late is on it once it is done', async () => {

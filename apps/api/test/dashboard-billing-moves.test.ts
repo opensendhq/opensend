@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import {
   DASHBOARD_BILLING_CENTS_OFF,
@@ -18,6 +18,7 @@ import { networkBack, STORES, stripeWorld, WORKSPACE } from '#api-test/stripe-wo
 
 const DAY = 86_400_000
 const HOUR = 3_600_000
+const NOW = Date.UTC(2026, 10, 9, 10, 1)
 const { starter, pro, max } = DASHBOARD_PLANS
 
 afterEach(() => {
@@ -33,6 +34,7 @@ const worldOf = async (
   planId: DashboardPlanId,
   interval: DashboardBillingInterval = 'month',
 ) => {
+  setSystemTime(NOW)
   const world = await stripeWorld(kind)
   const subscription = await world.buys(planId, interval)
   const invoices = (): FakeStripeInvoice[] =>

@@ -78,9 +78,8 @@ export const wipeWorkspace = async (
   const { id } = workspace
   const last = (await context.store.get(DASHBOARD_COLLECTIONS.WORKSPACES, id, id)) ?? workspace
   const again = last.customerId === workspace.customerId
-  if (!(await customerForgotten(context, last, again))) {
-    throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
-  }
+  const isSettled = await customerForgotten(context, last, again).catch(() => true)
+  if (!isSettled) throw refused(DASHBOARD_REFUSALS.WORKSPACE_PAID)
   await context.store.removeWorkspace(id)
   await customerForgotten(context, last, true).catch(() => false)
   await removeInboundFilesOf(context.ports, workspace.id).catch(() => 0)

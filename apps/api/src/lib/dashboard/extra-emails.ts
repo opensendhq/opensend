@@ -27,6 +27,7 @@ import {
   dashboardPlanOffer,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
+import { retried } from '#api/lib/dashboard/retried'
 import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { createLog } from '#api/lib/log'
 import type {
@@ -89,13 +90,15 @@ const reportKept = async (
     dueAt: begins + 2 * DASHBOARD_EXTRA_WINDOW_MS,
     tries: 0,
   }
-  if (await addedTo(store, report)) return
-  if (await store.insert(DASHBOARD_COLLECTIONS.USAGE_REPORTS, report)) return
-  if (await addedTo(store, report)) return
-  await store.insert(DASHBOARD_COLLECTIONS.USAGE_REPORTS, {
-    ...report,
-    id: ports.id(DASHBOARD_ID_PREFIXES.USAGE_REPORT),
-  })
+  try {
+    if (await addedTo(store, report)) return
+    if (await store.insert(DASHBOARD_COLLECTIONS.USAGE_REPORTS, report)) return
+    if (await addedTo(store, report)) return
+  } catch (cause) {
+    if (count > 0) throw cause
+  }
+  const alone = { ...report, id: ports.id(DASHBOARD_ID_PREFIXES.USAGE_REPORT) }
+  await retried(ports, () => store.insert(DASHBOARD_COLLECTIONS.USAGE_REPORTS, alone))
 }
 
 export const extraReported = async (
@@ -205,11 +208,13 @@ export const customerLeaving = async (
 ): Promise<DashboardCustomerLeaving> => {
   const now = ports.now()
   const rows = await reportsKept(store, now, workspaceId)
-  const counted = rows.filter((row) => row.count > 0 && row.customerId === customerId)
+  const counted = rows.filter((row) => row.count !== 0 && row.customerId === customerId)
   return {
     customerId,
     reports: counted.filter(({ dueAt }) => dueAt !== null).map((row) => usageOf(row, now)),
-    lately: counted.some(({ updatedAt }) => now - updatedAt < DASHBOARD_EXTRA_DRAFT_MOST_MS),
+    lately: counted.some(
+      ({ count, updatedAt }) => count > 0 && now - updatedAt < DASHBOARD_EXTRA_DRAFT_MOST_MS,
+    ),
   }
 }
 

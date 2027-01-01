@@ -2,7 +2,9 @@ import type { DashboardExtras } from '#api/types/interfaces/dashboard'
 
 export const DASHBOARD_COUNTS_FIELD: string = 'counts'
 
-export const DASHBOARD_COUNT_MONTHS: number = 3
+export const DASHBOARD_COUNTED_AT_FIELD: string = 'counted.at'
+
+export const DASHBOARD_COUNT_MONTHS: number = 12
 
 export const DASHBOARD_COUNT_MONTH: string = 'm'
 

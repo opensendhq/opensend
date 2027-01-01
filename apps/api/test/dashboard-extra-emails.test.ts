@@ -74,6 +74,21 @@ const keepingNoEmails =
       },
     })
 
+const failingOnce =
+  (state: { at: string | null }) =>
+  (store: DashboardStore): DashboardStore =>
+    new Proxy(store, {
+      get: (target, name) => {
+        const held = Reflect.get(target, name)
+        if (typeof held !== 'function') return held
+        return (...given: unknown[]) => {
+          if (state.at !== `${String(name)} ${given[0]}`) return held.apply(target, given)
+          state.at = null
+          return Promise.reject(new Error('storage is busy'))
+        }
+      },
+    })
+
 const slowed = (store: DashboardStore): DashboardStore => {
   const waits = [0, 3, 1, 2, 0, 1]
   let asked = 0
@@ -133,14 +148,16 @@ const paying = async (
     const { extra } = await world.workspace()
     return [told(), extra.emails, extra.cents]
   }
+  const movesTo = async (id: string, at: number) =>
+    (await world.call('PATCH', fillPath(API_PATHS.DASHBOARD_EMAIL, { id }), { scheduledAt: iso(at) })).status
   const schedules = async (to: string | string[], at: number): Promise<string> => {
     const { status, body } = await world.send(to, { scheduledAt: iso(at) })
     expect([status, body.status]).toEqual([200, 'scheduled'])
     return body.id
   }
   return {
-    ...world, amounts, broadcasts, cancels, charged, ends, goesOut, happens, later, metersBack, metersDown, reports, schedules,
-    subscription, told, waits,
+    ...world, amounts, broadcasts, cancels, charged, ends, goesOut, happens, later, metersBack, metersDown, movesTo, reports,
+    schedules, subscription, told, waits,
   }
 }
 
@@ -441,7 +458,7 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     expect((await world.charged()).slice(0, 2)).toEqual([50, 50])
   })
 
-  test('come off the bill of a month that is over as they would have in it, however late the cancel can be', async () => {
+  test('come off the bill of a month that is over as they would have in it', async () => {
     const world = await paying(kind, 'starter', 'month', undefined, Date.UTC(2027, 0, 20, 10))
     await world.jump(Date.UTC(2027, 0, 31, 10))
     await world.used({ transactional: starter.limits.transactional! - 20 })
@@ -458,6 +475,66 @@ describe.each(Object.keys(STORES))('emails past the limit of a paid plan, on the
     expect(await world.charged()).toEqual([before - 50, 0, 0])
     expect(await world.cancels(second)).toBe(200)
     expect(await world.charged()).toEqual([before - 80, 0, 0])
+  })
+
+  test('come off the bill however often an email was moved, and however late it is cancelled', async () => {
+    const world = await paying(kind, 'starter', 'month', undefined, Date.UTC(2027, 0, 20, 10))
+    await world.jump(Date.UTC(2027, 0, 25, 10))
+    await world.used({ transactional: starter.limits.transactional! })
+    const id = await world.schedules(readersOf(50, 'a'), Date.UTC(2027, 1, 22, 10))
+    expect((await world.charged()).slice(0, 2)).toEqual([50, 50])
+    for (const month of [1, 2, 3, 4, 5]) {
+      await world.jump(Date.UTC(2027, month, 19, 10))
+      expect(await world.movesTo(id, Date.UTC(2027, month + 1, 18, 10))).toBe(200)
+    }
+    await world.jump(Date.UTC(2027, 6, 1, 10))
+    expect(world.told()).toBe(50)
+    expect(await world.cancels(id)).toBe(200)
+    expect(await world.charged()).toEqual([0, 0, 0])
+  })
+
+  test('count once when several requests move an email at the same moment', async () => {
+    const world = await paying(kind, 'pro', 'month', slowed)
+    await world.used({ transactional: FULL })
+    const at = NOW + 5 * DAY
+    const id = await world.schedules(readersOf(50, 'a'), at)
+    await world.store.adjust('workspaces', WORKSPACE, WORKSPACE, { at: NOW, set: { 'plan.owes': true } })
+    await world.used({ transactional: 0 })
+    const answers = await Promise.all([at, at, at, at + HOUR].map((time) => world.movesTo(id, time)))
+    expect(answers).toContain(200)
+    expect((await world.row()).usage.transactional).toBe(50)
+  })
+
+  test.each(['get workspaces', 'amend workspaces', 'amend usage_reports', 'insert usage_reports', 'get held_emails'])(
+    'come off the bill with one answer, although the database fails once, at %s',
+    async (at) => {
+      const state = { at: null as string | null }
+      const world = await paying(kind, 'starter', 'month', failingOnce(state))
+      await world.jump(Date.UTC(2026, 10, 20))
+      await world.used({ transactional: starter.limits.transactional! })
+      const id = await world.schedules(readersOf(50, 'a'), world.ends() + 5 * DAY)
+      expect((await world.charged()).slice(0, 2)).toEqual([50, 50])
+      toldTo(spyOn(console, 'error'), 'afterwards_failed')
+      state.at = at
+      expect(await world.cancels(id)).toBe(200)
+      state.at = null
+      expect((await world.charged()).slice(0, 2)).toEqual([0, 0])
+    },
+  )
+
+  test('are none when emails taken on the free plan are refused after a plan was bought and its number was used', async () => {
+    setSystemTime(NOW)
+    const world = await stripeWorld(kind)
+    await world.used({ transactional: 0 })
+    await world.store.adjust('workspaces', WORKSPACE, WORKSPACE, { at: NOW, set: { 'plan.id': 'free' } })
+    const taking = await takeEmails(world.store, world.ports(), WORKSPACE, 'transactional', 100)
+    await world.buys('starter')
+    expect(await world.sends(starter.limits.transactional!)).toBe(true)
+    expect((await world.workspace()).extra.emails).toBe(100)
+    await settleEmails(world.store, world.ports(), taking!, 0)
+    expect((await world.workspace()).extra).toEqual({ emails: 0, cents: 0 })
+    await world.jump(NOW + 20 * MINUTE)
+    expect(world.stripe.uses.reduce((sum, { value }) => sum + value, 0)).toBe(0)
   })
 
   test('are given back when an email is cancelled between the count of others and their sending', async () => {
