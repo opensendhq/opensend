@@ -72,6 +72,11 @@ export const SMTP_TEST_LOGO_BASE64: string =
 
 export const SMTP_TEST_LOGO_HTML: string = '<p><img src="cid:logo" alt="Acme"></p>'
 
+export const SMTP_TEST_THREAD: string[] = Array.from(
+  { length: 60 },
+  (_, index) => `<message-number-${index}@example.net>`,
+)
+
 export const SMTP_TEST_ORDER_HEADER: string = 'X-Order-Number'
 
 export const SMTP_TEST_ORDER: string = '1042'

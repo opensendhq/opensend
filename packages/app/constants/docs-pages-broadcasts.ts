@@ -352,12 +352,12 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
       title: 'Send it',
       blocks: [
         docsText(
-          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it. The domain of its sender has to be verified in your workspace at that time too. When it is not, the broadcast waits up to a day for it, and then the readers who are left count in `failed`. When the domain is gone, they count there at once.',
+          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it. The domain of its sender has to be verified in your workspace at that time too. When it is not, the broadcast waits up to a day for it, with `sender` as its `pausedReason`, and then the readers who are left count in `failed`. When the domain is gone, they count there at once.',
         ),
         docsExample(DOCS_SAMPLE_BROADCASTS_SEND),
         docsList(
           'A large broadcast goes out in parts. Its status is `sending` until the last part is out, then `sent`.',
-          '`recipients` is how many contacts are subscribed to its audience until it sends, and then how many copies were handed over. `delivered` is how many copies were delivered, and `failed` how many could not be sent.',
+          '`recipients` is how many contacts are subscribed to its audience until it sends, and then how many copies were handed over. `delivered` is how many copies were delivered, and `failed` how many could not be sent. `failedDetail` says why the last of those could not.',
           'A copy the platform does not take is tried again at the end, for up to a day, and holds up nobody else. After that it counts in `failed`.',
           '`email_no_subject` and `email_no_body`: the broadcast has no subject yet, or no message.',
           '`broadcast_empty`: nobody is subscribed to the audience.',
@@ -365,7 +365,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           '`broadcast_past`: `scheduledAt` is not in the future.',
           '`email_limit`: the audience is larger than what is left of the month, and sending stops at the limit. That is so on the free plan, and while an invoice for extra emails is not paid. Otherwise a paid plan sends on, and the emails past its number are extra ones.',
           'Where sending stops, a broadcast that runs out of emails while it goes out sends what still fits and waits. Its status stays `sending`, and `pausedReason` is `limit`. It goes on by itself when the count of the month starts again, or at once when the workspace moves to a larger plan or pays that invoice.',
-          `${docsServerFrom(SITE_SERVER_WAITS_VERSION)}, a broadcast waits the same way while <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail> or <selfHostingAmazonSes>Amazon SES</selfHostingAmazonSes> takes nothing from a server of your own, as at the limit of a day. \`pausedReason\` is then \`service\`, and it goes on by itself.`,
+          `${docsServerFrom(SITE_SERVER_WAITS_VERSION)}, a broadcast waits the same way while <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail> or <selfHostingAmazonSes>Amazon SES</selfHostingAmazonSes> takes nothing from a server of your own, as at the limit of a day or while your account at Amazon is still in the sandbox. \`pausedReason\` is then \`service\`, \`pausedDetail\` holds what the service said, and it goes on by itself.`,
           '`broadcast_sent`: it has already been sent, so it cannot be sent or changed again.',
         ),
       ],

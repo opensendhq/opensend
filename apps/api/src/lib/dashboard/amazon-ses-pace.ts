@@ -1,18 +1,23 @@
 import {
   AMAZON_SES_ACCOUNT_TTL_MS,
+  AMAZON_SES_CODES,
   AMAZON_SES_LANE_SECONDS,
   AMAZON_SES_LANES_MAX,
   AMAZON_SES_LANES_MIN,
   AMAZON_SES_PROBATION,
   AMAZON_SES_PROBE_TIMEOUT_MS,
   AMAZON_SES_RESERVE_SHARE,
+  AMAZON_SES_RESERVED,
   AMAZON_SES_ROOM_SECONDS,
   AMAZON_SES_SHUTDOWN,
+  AMAZON_SES_SUSPENDED,
   AMAZON_SES_TURN_MAX_MS,
 } from '#api/constants/amazon-ses'
 import { AWS_CODES, AWS_METHODS } from '#api/constants/aws'
+import { DASHBOARD_SERVICE_ROOM_ENDLESS } from '#api/constants/dashboard-service-sends'
 import { SECOND_MS } from '#api/constants/generals'
 import { AMAZON_SES_API_PATHS } from '#api/constants/vendor-paths'
+import { amazonSesReasonOf } from '#api/lib/dashboard/amazon-ses-failures'
 import { amazonSesAccount } from '#api/lib/dashboard/amazon-ses-shapes'
 import { begun } from '#api/lib/dashboard/ask-once'
 import { awsFailureOf } from '#api/lib/dashboard/aws-client'
@@ -23,6 +28,7 @@ import type {
   AmazonSesPaceState,
   DashboardAmazonSesTools,
 } from '#api/types/interfaces/amazon-ses'
+import type { DashboardServiceRoom } from '#api/types/interfaces/dashboard'
 import type { AwsAsk } from '#api/types/types/aws'
 
 export const amazonSesAccountRead = async (ask: AwsAsk, at: number): Promise<AmazonSesAccount> => {
@@ -46,6 +52,8 @@ export const amazonSesAccountRead = async (ask: AwsAsk, at: number): Promise<Ama
   }
 }
 
+const noneLeft = (waitsFor: string): DashboardServiceRoom => ({ left: 0, waitsFor })
+
 export const amazonSesPace = (
   ask: AwsAsk,
   { now, wait }: DashboardAmazonSesTools,
@@ -55,7 +63,7 @@ export const amazonSesPace = (
     account: null,
     asking: null,
     askedAt: Number.NEGATIVE_INFINITY,
-    shut: false,
+    shut: null,
     sent: 0,
     next: 0,
     until: 0,
@@ -74,11 +82,11 @@ export const amazonSesPace = (
   const asked = async (): Promise<AmazonSesAccount | null> => {
     try {
       state.account = await amazonSesAccountRead(ask, moment())
-      state.shut = false
+      state.shut = null
       state.sent = 0
     } catch (error) {
-      const { code, unreachable } = awsFailureOf(error)
-      state.shut = unreachable || code === AWS_CODES.KEY_REFUSED
+      const { code, message, unreachable } = awsFailureOf(error)
+      state.shut = unreachable || code === AWS_CODES.KEY_REFUSED ? message : null
     }
     state.asking = null
     return state.account
@@ -98,7 +106,7 @@ export const amazonSesPace = (
     account: accountOf,
     reaches: async () => {
       await accountOf(true)
-      return !state.shut
+      return state.shut === null
     },
     turn: async (recipients) => {
       const rate = (await accountOf())?.rate ?? 0
@@ -111,18 +119,19 @@ export const amazonSesPace = (
       return true
     },
     room: async () => {
-      if (moment() < state.until) return 0
+      if (moment() < state.until) return noneLeft(amazonSesReasonOf(AMAZON_SES_CODES.QUOTA))
       const account = await accountOf(isOld())
-      if (state.shut) return 0
-      if (!account) return Number.POSITIVE_INFINITY
+      if (state.shut !== null) return noneLeft(state.shut)
+      if (!account) return DASHBOARD_SERVICE_ROOM_ENDLESS
       const { suspended, dayMax, daySent, rate } = account
-      if (suspended) return 0
-      const left =
+      if (suspended) return noneLeft(AMAZON_SES_SUSPENDED)
+      const daily =
         dayMax > 0
           ? dayMax * (1 - AMAZON_SES_RESERVE_SHARE) - daySent - state.sent
           : Number.POSITIVE_INFINITY
       const paced = rate > 0 ? rate * AMAZON_SES_ROOM_SECONDS : Number.POSITIVE_INFINITY
-      return Math.max(0, Math.floor(Math.min(left, paced)))
+      const left = Math.floor(Math.min(daily, paced))
+      return left < 1 ? noneLeft(AMAZON_SES_RESERVED) : { left, waitsFor: '' }
     },
     lanes: async () => {
       const wanted = Math.ceil(((await accountOf())?.rate ?? 0) * AMAZON_SES_LANE_SECONDS)

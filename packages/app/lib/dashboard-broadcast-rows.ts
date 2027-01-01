@@ -1,6 +1,9 @@
 import { DASHBOARD_BROADCAST_UNSCHEDULED } from '@/constants/dashboard-broadcast-lists'
 import type { DashboardBroadcastStatus } from '@repo/api/types/types/dashboard-sets'
-import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_BROADCAST_PAUSE_REASONS,
+  DASHBOARD_BROADCAST_STATUSES,
+} from '@repo/api/constants/dashboard-sets'
 import type { DashboardBroadcast } from '@/types/interfaces/dashboard-lists'
 import type { DashboardApiBroadcast } from '@/types/types/dashboard-api'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
@@ -22,6 +25,7 @@ export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroad
   name: broadcast.name,
   status: broadcast.status,
   pausedReason: broadcast.pausedReason,
+  pausedDetail: broadcast.pausedDetail,
   audience: broadcast.audienceName,
   recipients: broadcast.recipients,
   delivered:
@@ -43,6 +47,13 @@ export const broadcastSendReason = (
   }
   return refuser === null ? undefined : m['dashboard.broadcasts.sendingOff']({ name: refuser })
 }
+
+export const broadcastWaits = (
+  { pausedReason }: DashboardApiBroadcast,
+  refuser: string | null,
+): boolean =>
+  pausedReason !== null &&
+  (refuser === null || pausedReason !== DASHBOARD_BROADCAST_PAUSE_REASONS.SERVICE)
 
 export const broadcastEditable = (broadcast: DashboardApiBroadcast): boolean =>
   broadcast.status === DASHBOARD_BROADCAST_STATUSES.DRAFT ||
@@ -87,6 +98,16 @@ export const broadcastDetailsOf = (
           value: broadcast.failed.toLocaleString(),
           counted: true,
         },
+        ...(broadcast.failed > 0 && broadcast.failedDetail
+          ? [
+              {
+                id: 'refused',
+                label: m['dashboard.rows.notSentReason'](),
+                value: broadcast.failedDetail,
+                whole: true,
+              },
+            ]
+          : []),
       ]),
   {
     id: 'when',

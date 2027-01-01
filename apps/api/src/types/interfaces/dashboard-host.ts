@@ -70,6 +70,7 @@ export interface DashboardSmtpHost {
 export interface DashboardInstanceSending {
   way: DashboardServerSending | null
   key: string | null
+  unread: boolean
 }
 
 export interface DashboardServerSendingInput {

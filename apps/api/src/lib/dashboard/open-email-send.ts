@@ -1,5 +1,6 @@
 import { DASHBOARD_DOMAIN_NAME_FIELD } from '#api/constants/dashboard'
 import { DASHBOARD_PLATFORM_SEND_KEY } from '#api/constants/dashboard-platform'
+import { DASHBOARD_SERVICE_ROOM_ENDLESS } from '#api/constants/dashboard-service-sends'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_DOMAIN_STATUSES,
@@ -51,6 +52,7 @@ import type {
   DashboardEnv,
   DashboardOutgoing,
   DashboardPorts,
+  DashboardServiceRoom,
   DashboardStore,
   DashboardSystemMail,
   DashboardTransportResult,
@@ -321,9 +323,13 @@ const reserveOf = (usages: z.output<typeof openEmailUsage>[]): number => {
 export const openEmailRoom =
   (link: DashboardOpenEmail): NonNullable<DashboardPorts['room']> =>
   async (workspaceId, domain) => {
+    const spent: DashboardServiceRoom = {
+      left: 0,
+      waitsFor: openEmailReasonOf(OPEN_EMAIL_CODES.RATE_LIMITED),
+    }
     const mailboxId = await link.senderOf(workspaceId, domain)
-    if (!mailboxId) return Number.POSITIVE_INFINITY
-    if (link.heldUntil(mailboxId) > link.tools.now()) return 0
+    if (!mailboxId) return DASHBOARD_SERVICE_ROOM_ENDLESS
+    if (link.heldUntil(mailboxId) > link.tools.now()) return spent
     try {
       const accountId = await link.accountId(workspaceId)
       const [mailbox, account] = await Promise.all([
@@ -340,9 +346,10 @@ export const openEmailRoom =
         openEmailUsage.parse(mailbox.body),
         openEmailAccountUsage.parse(account.body).send,
       ]
-      const room = Math.min(...usages.map(roomOf)) - reserveOf(usages)
-      return Math.max(0, Math.floor(room))
+      const left = Math.floor(Math.min(...usages.map(roomOf)) - reserveOf(usages))
+      return left < 1 ? spent : { left, waitsFor: '' }
     } catch (error) {
-      return openEmailFailureOf(error).unreachable ? 0 : Number.POSITIVE_INFINITY
+      const { message, unreachable } = openEmailFailureOf(error)
+      return unreachable ? { left: 0, waitsFor: message } : DASHBOARD_SERVICE_ROOM_ENDLESS
     }
   }

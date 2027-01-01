@@ -45,6 +45,8 @@ import {
 } from '#server/constants/server-tests'
 import {
   SMTP_BASE64,
+  SMTP_REFERENCES_HEADER,
+  SMTP_REFERENCES_MAX,
   SMTP_BEARER,
   SMTP_CHECK_PARAM,
   SMTP_ENV,
@@ -107,6 +109,7 @@ import {
   SMTP_TEST_SUBJECT,
   SMTP_TEST_TEMP_PREFIX,
   SMTP_TEST_TEXT,
+  SMTP_TEST_THREAD,
   SMTP_TEST_TOO_BIG,
   SMTP_TEST_UNSTUFFED,
   SMTP_TEST_WAIT_MS,
@@ -678,6 +681,24 @@ describe('SMTP on a server of one\'s own', () => {
     const [id = ''] = idsOf(first.response)
     const headers = Object.keys((await emailOf(keys.test, id)).headers).map((name) => name.toLowerCase())
     expect(headers).toEqual([SMTP_TEST_ORDER_HEADER.toLowerCase()])
+  })
+
+  test('keeps the first and the newest mails of a long thread, where the whole list is too long for a header', async () => {
+    const [first = ''] = SMTP_TEST_THREAD
+    const newest = SMTP_TEST_THREAD.at(-1) ?? ''
+    const info = await mailer(tlsPort, true, keys.test).sendMail(
+      letter({ inReplyTo: newest, references: SMTP_TEST_THREAD }),
+    )
+    const [id = ''] = idsOf(info.response)
+    const { headers } = await emailOf(keys.test, id)
+    const named = Object.fromEntries(
+      Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]),
+    )
+    expect(named['in-reply-to']).toBe(newest)
+    const kept = named[SMTP_REFERENCES_HEADER] ?? ''
+    expect(kept.length).toBeLessThanOrEqual(SMTP_REFERENCES_MAX)
+    expect(kept).toStartWith(`${first} <`)
+    expect(kept).toEndWith(newest)
   })
 
   test('answers a key that is not one with 535, and a refusal of the API with a 5xx that carries its sentence', async () => {

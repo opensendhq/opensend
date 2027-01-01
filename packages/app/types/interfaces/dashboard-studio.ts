@@ -2,6 +2,7 @@ import type { DashboardDesignEditorState } from '@/types/interfaces/dashboard-de
 import type { DashboardDesign } from '@repo/api/types/interfaces/dashboard-design'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import type { DashboardApiBroadcast, DashboardApiTemplateDetail } from '@/types/types/dashboard-api'
+import type { DashboardBroadcastPauseReason } from '@repo/api/types/types/dashboard-sets'
 import type { SaveIndicatorState } from '@repo/ui/types/types/save-indicator'
 import type { ReactNode } from 'react'
 
@@ -158,6 +159,11 @@ export interface DashboardTemplateVariablesProps {
 
 export interface DashboardBroadcastsOffProps {
   name: string
+}
+
+export interface DashboardBroadcastWaitingProps {
+  reason: DashboardBroadcastPauseReason
+  detail: string
 }
 
 export interface DashboardBroadcastStudioProps {

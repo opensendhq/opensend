@@ -7,6 +7,7 @@ import {
   DASHBOARD_BROADCAST_LEASE_MS,
   DASHBOARD_BROADCAST_PAGES,
   DASHBOARD_BROADCAST_ROUNDS_MS,
+  DASHBOARD_BROADCAST_SENDER_GONE,
 } from '#api/constants/dashboard-broadcasts'
 import { DASHBOARD_LIMIT_LOOK_MS, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { dashboardMembershipId } from '#api/constants/dashboard-people'
@@ -144,11 +145,11 @@ describe.each(Object.keys(STORES))('a broadcast on its way, on the %s store', (k
     const { store, call, readers, drafted, sent, read, mailed } = world()
     const { audienceId } = await readers(3)
     const id = await drafted(audienceId)
-    const { pausedReason, going, aside, after, dueAt, ...before } = (await store.get('broadcasts', WORKSPACE, id))!
-    expect({ pausedReason, going, aside, after, dueAt }).toEqual({ pausedReason: null, going: [], aside: {}, after: null, dueAt: null })
+    const { pausedReason, pausedDetail, failedDetail, going, aside, after, dueAt, ...before } = (await store.get('broadcasts', WORKSPACE, id))!
+    expect({ pausedReason, pausedDetail, failedDetail, going, aside, after, dueAt }).toEqual({ pausedReason: null, pausedDetail: '', failedDetail: '', going: [], aside: {}, after: null, dueAt: null })
     await store.remove('broadcasts', WORKSPACE, id)
     await store.insert('broadcasts', before as unknown as DashboardBroadcastRow)
-    expect(await read(id)).toMatchObject({ status: 'draft', pausedReason: null })
+    expect(await read(id)).toMatchObject({ status: 'draft', pausedReason: null, pausedDetail: '', failedDetail: '' })
     expect((await call('GET', API_PATHS.DASHBOARD_BROADCASTS)).body.data).toMatchObject([{ id, pausedReason: null }])
     expect((await call('PATCH', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id }), { name: 'Later news' })).status).toBe(200)
     expect((await sent(id)).body).toMatchObject({ status: 'sent', recipients: 3, pausedReason: null })
@@ -304,15 +305,15 @@ describe.each(Object.keys(STORES))('a broadcast on its way, on the %s store', (k
     expect(await read(going)).toMatchObject(begun)
     await turned('pending')
     await tick(10 * MINUTE)
-    expect(await read(going)).toMatchObject(begun)
-    expect(await read(later)).toMatchObject({ status: 'scheduled' })
+    expect(await read(going)).toMatchObject({ ...begun, pausedReason: 'sender' })
+    expect(await read(later)).toMatchObject({ status: 'scheduled', pausedReason: 'sender' })
     expect(await tick()).toBe(0)
     expect(await tick(5 * MINUTE)).toBe(2)
     await turned('verified')
     await tick(5 * MINUTE)
     await tick()
     for (const id of [going, later]) {
-      expect(await read(id)).toMatchObject({ status: 'sent', recipients: ROUND + 10, failed: 0 })
+      expect(await read(id)).toMatchObject({ status: 'sent', recipients: ROUND + 10, failed: 0, pausedReason: null })
       expect(await store.get('broadcasts', WORKSPACE, id)).toMatchObject({ unverifiedSince: null })
     }
     expect(mailed()).toHaveLength(2 * (ROUND + 10))
@@ -329,14 +330,15 @@ describe.each(Object.keys(STORES))('a broadcast on its way, on the %s store', (k
     await tick(DAY - MINUTE)
     expect(await read(id)).toMatchObject({ status: 'scheduled' })
     await tick(6 * MINUTE)
-    expect(await read(id)).toMatchObject({ status: 'sent', recipients: 0, failed: 10 })
+    const unsent = { status: 'sent', recipients: 0, failed: 10, failedDetail: DASHBOARD_BROADCAST_SENDER_GONE }
+    expect(await read(id)).toMatchObject(unsent)
 
     await store.adjust('domains', WORKSPACE, domain!.id, { at: clock.now, set: { status: 'verified' } })
     const next = await drafted(audienceId)
     await sent(next, clock.now + MINUTE)
     await store.remove('domains', WORKSPACE, domain!.id)
     await tick(2 * MINUTE)
-    expect(await read(next)).toMatchObject({ status: 'sent', recipients: 0, failed: 10 })
+    expect(await read(next)).toMatchObject(unsent)
     expect(mailed()).toEqual([])
   })
 

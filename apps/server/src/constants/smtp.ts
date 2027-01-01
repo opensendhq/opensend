@@ -105,6 +105,10 @@ export const SMTP_INSTRUCTION_HEADERS: Set<string> = new Set([
   DASHBOARD_SMTP_TOPIC_HEADER.toLowerCase(),
 ])
 
+export const SMTP_REFERENCES_HEADER: string = 'references'
+
+export const SMTP_REFERENCES_MAX: number = 998
+
 export const SMTP_PLAIN_NAME: RegExp = /^[A-Za-z0-9 !#$%&'*+\-/=?^_`{|}~]+$/
 
 export const SMTP_NAME_ESCAPES: RegExp = /(["\\])/g
@@ -127,7 +131,7 @@ export const SMTP_CERT_CHECK_MS: number = 3_600_000
 
 export const SMTP_API_TIMEOUT_MS: number = 120_000
 
-export const SMTP_STOP_GRACE_MS: number = 10_000
+export const SMTP_STOP_GRACE_MS: number = 8_000
 
 export const SMTP_PROBE_HOST: string = '127.0.0.1'
 

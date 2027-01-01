@@ -1,3 +1,5 @@
+import type { DashboardServiceRoom } from '#api/types/interfaces/dashboard'
+
 export const DASHBOARD_SENDS_KNOWN_MAX: number = 10_000
 
 export const DASHBOARD_SENDS_OPEN_MAX: number = 10_000
@@ -25,6 +27,11 @@ export const DASHBOARD_SENDS_SLOW_MS: number = 5_000
 export const DASHBOARD_SENDS_LIKE_MS: number = 3_600_000
 
 export const DASHBOARD_SENDS_SKEW_MS: number = 60_000
+
+export const DASHBOARD_SERVICE_ROOM_ENDLESS: DashboardServiceRoom = {
+  left: Number.POSITIVE_INFINITY,
+  waitsFor: '',
+}
 
 export const DASHBOARD_SENDS_UNSURE_DETAIL: string =
   'The sending service did not answer, so it is not certain that it took this email.'

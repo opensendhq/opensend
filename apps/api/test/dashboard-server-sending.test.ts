@@ -10,7 +10,7 @@ import {
   instanceHosted,
   instanceOwner,
   instanceSending,
-  instanceSendingChanged,
+  instanceSendingChangeTaken,
   makeInstanceOwner,
 } from '#api/lib/dashboard/instance'
 import { dashboardPlatformFor, dashboardPorts, dashboardPortsFor } from '#api/lib/dashboard/ports'
@@ -151,8 +151,8 @@ describe('how a server of one\'s own sends', () => {
       domains: 0,
       smtp: null,
     })
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
-    expect(instanceSendingChanged(env)).toBe(false)
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
+    expect(instanceSendingChangeTaken(env)).toBe(false)
 
     const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'platform',
@@ -160,8 +160,8 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(chosen.status).toBe(200)
     expect(JSON.stringify(chosen.body)).not.toContain(KEY)
-    expect(instanceSendingChanged(env)).toBe(true)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(instanceSendingChangeTaken(env)).toBe(true)
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
 
     const after = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
     expect(after.body).toMatchObject({ way: 'platform', key: true })
@@ -169,6 +169,18 @@ describe('how a server of one\'s own sends', () => {
     const row = await dashboardStoreFor(env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
     expect(JSON.stringify(row)).not.toContain(KEY)
     expect(row?.platformKey).toBeTruthy()
+  })
+
+  test('says when the saved key was sealed with another secret, and tells each change once', async () => {
+    const { env, ownerIn } = worldOf()
+    const owner = await ownerIn()
+    await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform', platformKey: KEY })
+    const moved = { ...env, AUTH_SECRET: 'another-secret-that-is-long-enough-0123456789' }
+    expect(await instanceSending(moved)).toEqual({ way: 'platform', key: null, unread: true })
+    expect(instanceSendingChangeTaken(env)).toBe(true)
+    expect(instanceSendingChangeTaken(env)).toBe(false)
+    await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { platformKey: KEY })
+    expect(instanceSendingChangeTaken(env)).toBe(true)
   })
 
   test('needs a key for the platform and an installed engine for the engine, and says which is missing', async () => {
@@ -180,12 +192,12 @@ describe('how a server of one\'s own sends', () => {
     const noEngine = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
     expect(noEngine.status).toBe(422)
     expect(noEngine.body.error.message).toContain('not installed')
-    expect(instanceSendingChanged(env)).toBe(false)
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    expect(instanceSendingChangeTaken(env)).toBe(false)
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
 
     const closed = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { signUps: 'open' })
     expect(closed.status).toBe(200)
-    expect(instanceSendingChanged(env)).toBe(false)
+    expect(instanceSendingChangeTaken(env)).toBe(false)
   })
 
   test('takes the engine where it is installed, and keeps a saved key for a way back', async () => {
@@ -193,17 +205,17 @@ describe('how a server of one\'s own sends', () => {
     const owner = await ownerIn()
     const keyed = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { platformKey: KEY })
     expect(keyed.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
 
     const engine = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
     expect(engine.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'engine', key: null })
+    expect(await instanceSending(env)).toEqual({ way: 'engine', key: null, unread: false })
     const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
     expect(shown.body).toMatchObject({ way: 'engine', key: true, engine: true })
 
     const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform' })
     expect(back.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
   })
 
   test('takes OpenEmail with an account key of its own, kept sealed beside the platform\'s', async () => {
@@ -214,7 +226,7 @@ describe('how a server of one\'s own sends', () => {
     expect(bare.body.error.message).toContain('openEmailKey')
     const wrongKey = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'openemail', platformKey: KEY })
     expect(wrongKey.status).toBe(422)
-    expect(instanceSendingChanged(env)).toBe(false)
+    expect(instanceSendingChangeTaken(env)).toBe(false)
 
     const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'openemail',
@@ -222,8 +234,8 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(chosen.status).toBe(200)
     expect(JSON.stringify(chosen.body)).not.toContain(OPEN_EMAIL_KEY)
-    expect(instanceSendingChanged(env)).toBe(true)
-    expect(await instanceSending(env)).toEqual({ way: 'openemail', key: OPEN_EMAIL_KEY })
+    expect(instanceSendingChangeTaken(env)).toBe(true)
+    expect(await instanceSending(env)).toEqual({ way: 'openemail', key: OPEN_EMAIL_KEY, unread: false })
     const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
     expect(shown.body).toMatchObject({ way: 'openemail', key: false, openEmailKey: true })
     const row = await dashboardStoreFor(env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
@@ -233,10 +245,10 @@ describe('how a server of one\'s own sends', () => {
 
     const platform = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform', platformKey: KEY })
     expect(platform.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
     const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'openemail' })
     expect(back.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'openemail', key: OPEN_EMAIL_KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'openemail', key: OPEN_EMAIL_KEY, unread: false })
   })
 
   test('asks OpenEmail about a key before it keeps it, and says why one is refused', async () => {
@@ -252,7 +264,7 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(refused.status).toBe(422)
     expect(refused.body.error.message).toContain('not an account API key')
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
     const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'openemail',
       openEmailKey: OPEN_EMAIL_KEY,
@@ -269,7 +281,7 @@ describe('how a server of one\'s own sends', () => {
     expect(bare.body.error.message).toContain('cloudflareToken')
     const wrongKey = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare', openEmailKey: OPEN_EMAIL_KEY })
     expect(wrongKey.status).toBe(422)
-    expect(instanceSendingChanged(env)).toBe(false)
+    expect(instanceSendingChangeTaken(env)).toBe(false)
 
     const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'cloudflare',
@@ -277,8 +289,8 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(chosen.status).toBe(200)
     expect(JSON.stringify(chosen.body)).not.toContain(CLOUDFLARE_TOKEN)
-    expect(instanceSendingChanged(env)).toBe(true)
-    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN })
+    expect(instanceSendingChangeTaken(env)).toBe(true)
+    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN, unread: false })
     const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
     expect(shown.body).toMatchObject({ way: 'cloudflare', key: false, openEmailKey: false, cloudflareToken: true })
     expect(JSON.stringify(shown.body)).not.toContain(CLOUDFLARE_TOKEN)
@@ -289,10 +301,10 @@ describe('how a server of one\'s own sends', () => {
 
     const platform = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform', platformKey: KEY })
     expect(platform.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
     const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare' })
     expect(back.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN })
+    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN, unread: false })
   })
 
   test('asks Cloudflare about a token before it keeps it, and says which permission is missing', async () => {
@@ -310,7 +322,7 @@ describe('how a server of one\'s own sends', () => {
       messageKey: 'errors.dashboard.sendingKeyUnfit',
       messageParams: { reason: expect.stringContaining('Zone: Read') },
     })
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
     const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare', cloudflareToken: CLOUDFLARE_TOKEN })
     expect(taken.status).toBe(200)
     expect(asked).toEqual(['cf_narrow', NOWHERE, 'cf_narrow', NOWHERE, CLOUDFLARE_TOKEN, NOWHERE])
@@ -334,7 +346,7 @@ describe('how a server of one\'s own sends', () => {
       expect(refused.status).toBe(422)
       expect(refused.body.error.message).toContain(said)
     }
-    expect(instanceSendingChanged(env)).toBe(false)
+    expect(instanceSendingChangeTaken(env)).toBe(false)
 
     const taken = await chosen({
       sending: 'ses',
@@ -342,7 +354,7 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(taken.status).toBe(200)
     expect(JSON.stringify(taken.body)).not.toContain(SES_KEY.secretAccessKey)
-    expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT })
+    expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT, unread: false })
     const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
     expect(shown.body).toMatchObject({ way: 'ses', key: false, cloudflareToken: false, amazonSesKey: true, amazonSesRegion: 'eu-west-1' })
     const row = await dashboardStoreFor(env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
@@ -352,9 +364,9 @@ describe('how a server of one\'s own sends', () => {
     }
 
     expect((await chosen({ sending: 'platform', platformKey: KEY })).status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
     expect((await chosen({ sending: 'ses' })).status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT })
+    expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT, unread: false })
   })
 
   test('says which Region of Amazon it sends from, wherever the access key came from', async () => {
@@ -391,7 +403,7 @@ describe('how a server of one\'s own sends', () => {
       messageKey: 'errors.dashboard.sendingKeyUnfit',
       messageParams: { reason: expect.stringContaining('ses:GetAccount') },
     })
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
     const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'ses', amazonSesKey: SES_KEY })
     expect(taken.status).toBe(200)
     expect(asked).toEqual([['us-east-1', NOWHERE], ['us-east-1', NOWHERE], ['eu-west-1', NOWHERE]])
@@ -418,7 +430,7 @@ describe('how a server of one\'s own sends', () => {
       const refused = await chosen(part)
       expect(refused.status).toBe(422)
       expect(refused.body.error.message).toContain('This server has 1 domain registered in the AWS account and Region it sends from now')
-      expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT })
+      expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT, unread: false })
     }
     for (const accessKeyId of ['AKIAROTATEDKEY000001', 'AKIAUNREACHABLE00001']) {
       expect((await chosen({ accessKeyId })).status).toBe(200)
@@ -463,7 +475,7 @@ describe('how a server of one\'s own sends', () => {
     const { env, ownerIn } = worldOf()
     const owner = await ownerIn()
     expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { cloudflareToken: CLOUDFLARE_TOKEN })).status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN })
+    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN, unread: false })
   })
 
   test('is changed by the owner of the server alone', async () => {
@@ -492,7 +504,7 @@ describe('how a server of one\'s own sends', () => {
       platformKey: KEY,
     })
     expect(written.status).toBe(403)
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
   })
 
   test('does not change way while the server has a domain, and frees the links of the way it leaves', async () => {
@@ -533,7 +545,7 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(refused.status).toBe(422)
     expect(refused.body.error.message).toContain('1 domain')
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
     expect(await store.get('platform_links', workspaceId, 'link')).not.toBeNull()
 
     const same = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'engine' })
@@ -546,7 +558,7 @@ describe('how a server of one\'s own sends', () => {
       platformKey: KEY,
     })
     expect(moved.status).toBe(200)
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
     expect(await store.get('platform_links', workspaceId, 'link')).toBeNull()
   })
 
@@ -563,8 +575,8 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(refused.status).toBe(422)
     expect(refused.body.error.message).toContain('did not accept')
-    expect(await instanceSending(env)).toEqual({ way: null, key: null })
-    expect(instanceSendingChanged(env)).toBe(false)
+    expect(await instanceSending(env)).toEqual({ way: null, key: null, unread: false })
+    expect(instanceSendingChangeTaken(env)).toBe(false)
 
     const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
       sending: 'platform',
@@ -575,7 +587,7 @@ describe('how a server of one\'s own sends', () => {
       ['nm_live_a_key_that_was_revoked', NOWHERE],
       [KEY, NOWHERE],
     ])
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
   })
 
   const askedMeanwhile = () => {
@@ -611,7 +623,7 @@ describe('how a server of one\'s own sends', () => {
     expect(chosen.body.signUps).toBe('closed')
     expect(await row()).toMatchObject({ signUps: 'closed', limits: { contacts: 5, members: 3 }, sending: 'platform' })
     expect((await row())?.openEmailKey).toBeTruthy()
-    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY, unread: false })
   })
 
   test('is not given back to an owner who lost it while the platform was asked about a key', async () => {

@@ -97,6 +97,7 @@ import {
   SERVER_TEST_HALF_KEY_PROBLEMS,
   SERVER_TEST_OTHER_ACCESS_KEY_ID,
   SERVER_TEST_OTHER_CLOUDFLARE_TOKEN,
+  SERVER_TEST_OTHER_SECRET,
   SERVER_TEST_QUEUE_LOOK_MS,
   SERVER_TEST_QUEUE_QUIET_MS,
   SERVER_TEST_QUEUE_WAIT_MS,
@@ -121,6 +122,7 @@ import {
   SERVER_TEST_ENGINE_KEY,
   SERVER_TEST_ENGINE_MARK,
   SERVER_TEST_BROKEN_KEY,
+  SERVER_TEST_CHECK_MS,
   SERVER_TEST_FILE_BYTES,
   SERVER_TEST_FILE_KEY,
   SERVER_TEST_FILE_TYPE,
@@ -166,10 +168,15 @@ import {
   SERVER_TEST_SHELL,
   SERVER_TEST_SETTINGS,
   SERVER_TEST_SETTLE_MS,
+  SERVER_TEST_SLOW_MAIL_MS,
+  SERVER_TEST_SLOW_MAIL_PARTS,
+  SERVER_TEST_SLOW_MAILS,
   SERVER_TEST_SLOW_MS,
   SERVER_TEST_SLOW_TIMEOUT_MS,
   SERVER_TEST_SETUP_ADDRESS,
   SERVER_TEST_SETUP_CODE,
+  SERVER_TEST_STOP_GRACE_MS,
+  SERVER_TEST_STOP_MOST_MS,
   SERVER_TEST_TEMP_PREFIX,
   SERVER_TEST_TOKEN_PARAM,
   SERVER_TEST_STRANGER,
@@ -203,6 +210,7 @@ import type {
   ServerTestBrowser,
   ServerTestAmazonSes,
   ServerTestCloudflare,
+  ServerTestCloudflareServer,
   ServerTestDomain,
   ServerTestEmail,
   ServerTestEngine,
@@ -377,6 +385,80 @@ const openEmailStandIn = (): ServerTestOpenEmail => {
 const cloudflareStandIn = (): ServerTestCloudflare => {
   const api = fakeCloudflareEmail(SERVER_TEST_CLOUDFLARE_TOKEN, Date.now)
   return { api, url: servedAt((request) => api.fetcher(request)) }
+}
+
+const serverAtCloudflare = async (dataDir: string): Promise<ServerTestCloudflareServer> => {
+  const cloudflare = cloudflareStandIn()
+  const settings = settingsFor(dataDir, {
+    SERVER_URL: SERVER_TEST_MINIMAL_URL,
+    CLOUDFLARE_EMAIL_TOKEN: SERVER_TEST_CLOUDFLARE_TOKEN,
+    CLOUDFLARE_EMAIL_API_URL: cloudflare.url,
+  })
+  await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+  const server = await started(settings)
+  cloudflare.api.reachedBy((request) => {
+    expect(request.url.startsWith(SERVER_TEST_MINIMAL_URL)).toBe(true)
+    return fetch(new Request(request.url.replace(SERVER_TEST_MINIMAL_URL, server.localUrl), request))
+  })
+  const owner = browserOf(server, SERVER_TEST_MINIMAL_URL)
+  await owner.signIn(SERVER_TEST_EMAIL)
+  cloudflare.api.zone(SERVER_TEST_CLOUDFLARE_ZONE)
+  const made = await owner.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
+    name: SERVER_TEST_SENDING_DOMAIN,
+  })
+  expect(made.body).toMatchObject({ status: 'verified' })
+  return { ...cloudflare, server, owner, domain: made.body as ServerTestDomain }
+}
+
+const receivesAtCloudflare = async ({
+  owner,
+  domain: { id },
+}: ServerTestCloudflareServer): Promise<void> => {
+  await owner.call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_PUBLISH, { id }), {})
+  const inbox = await owner.call('POST', API_PATHS.DASHBOARD_INBOXES, {
+    address: SERVER_TEST_SUPPORT,
+  })
+  expect(inbox.status).toBe(200)
+}
+
+const slowly = (bytes: Uint8Array): ReadableStream<Uint8Array> => {
+  const step = Math.ceil(bytes.length / SERVER_TEST_SLOW_MAIL_PARTS)
+  const sent: Uint8Array[] = []
+  return new ReadableStream({
+    pull: async (controller) => {
+      await Bun.sleep(SERVER_TEST_SLOW_MAIL_MS / SERVER_TEST_SLOW_MAIL_PARTS)
+      const from = sent.length * step
+      if (from >= bytes.length) return controller.close()
+      const part = bytes.subarray(from, from + step)
+      sent.push(part)
+      controller.enqueue(part)
+    },
+  })
+}
+
+const waitedForSlowMails = async (): Promise<unknown[]> => {
+  const world = await serverAtCloudflare(join(folder(), 'data'))
+  await receivesAtCloudflare(world)
+  const { api, server } = world
+  const begun: Request[] = []
+  api.reachedBy(async (request) => {
+    begun.push(request)
+    const isSlow = begun.length <= SERVER_TEST_SLOW_MAILS
+    const bytes = new Uint8Array(await request.arrayBuffer())
+    return fetch(request.url.replace(SERVER_TEST_MINIMAL_URL, server.localUrl), {
+      method: request.method,
+      headers: request.headers,
+      body: isSlow ? slowly(bytes) : bytes,
+    })
+  })
+  const mails = Array.from({ length: SERVER_TEST_SLOW_MAILS + 1 }, (_, index) =>
+    api.arrive({
+      from: 'bounce@mailer.example.net',
+      to: SERVER_TEST_SUPPORT,
+      raw: SERVER_TEST_MAIL.replace('<q1@', `<q${index}@`),
+    }),
+  )
+  return Promise.all(mails)
 }
 
 const amazonSesStandIn = (): ServerTestAmazonSes => {
@@ -663,18 +745,21 @@ describe('the server', () => {
   })
 
   test(
-    'drops a request that stops half-way, and waits for a slow answer and for the next request',
+    'drops a request that stops half-way, and waits for a slow answer, for the next request and for a mail whose turn comes late',
     async () => {
       const settings = settingsFor(join(folder(), 'data'), { [SERVER_ENV.ENGINE]: 'on' })
       const server = await started(settings, engineStandIn(false, SERVER_TEST_SLOW_MS))
-      const [slow, ...open] = await Promise.all([
+      const [slow, mails, ...open] = await Promise.all([
         browserOf(server).call('GET', SERVER_TEST_PATHS.TRACKED),
+        waitedForSlowMails(),
         staysOpen(server, SERVER_TEST_HALF_HEADER),
         staysOpen(server, SERVER_TEST_HALF_BODY),
         staysOpen(server, SERVER_TEST_WHOLE_REQUEST),
       ])
       expect(slow.body).toBe(SERVER_TEST_ENGINE_MARK)
       expect(open).toEqual([false, false, true])
+      expect(mails).toHaveLength(SERVER_TEST_SLOW_MAILS + 1)
+      for (const mail of mails) expect(mail).toEqual({ taken: true, rejected: null, failed: null })
     },
     SERVER_TEST_SLOW_TIMEOUT_MS,
   )
@@ -1444,29 +1529,9 @@ describe('sending', () => {
   })
 
   test('sends an email through Cloudflare over the wire, hears what became of it, and takes a mail in', async () => {
-    const cloudflare = cloudflareStandIn()
     const dataDir = join(folder(), 'data')
-    const settings = settingsFor(dataDir, {
-      SERVER_URL: SERVER_TEST_MINIMAL_URL,
-      CLOUDFLARE_EMAIL_TOKEN: SERVER_TEST_CLOUDFLARE_TOKEN,
-      CLOUDFLARE_EMAIL_API_URL: cloudflare.url,
-    })
-    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
-    const server = await started(settings)
-    cloudflare.api.reachedBy((request) => {
-      expect(request.url.startsWith(SERVER_TEST_MINIMAL_URL)).toBe(true)
-      return fetch(
-        new Request(request.url.replace(SERVER_TEST_MINIMAL_URL, server.localUrl), request),
-      )
-    })
-    const owner = browserOf(server, SERVER_TEST_MINIMAL_URL)
-    await owner.signIn(SERVER_TEST_EMAIL)
-
-    cloudflare.api.zone(SERVER_TEST_CLOUDFLARE_ZONE)
-    const made = await owner.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
-      name: SERVER_TEST_SENDING_DOMAIN,
-    })
-    expect(made.body).toMatchObject({ status: 'verified' })
+    const cloudflare = await serverAtCloudflare(dataDir)
+    const { server, owner } = cloudflare
     const { calls, workers, queues } = cloudflare.api.state
     expect(calls.every(({ token }) => token === SERVER_TEST_CLOUDFLARE_TOKEN)).toBe(true)
     expect(workers).toHaveLength(1)
@@ -1490,12 +1555,7 @@ describe('sending', () => {
     const shown = await owner.call('GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: email.id }))
     expect(shown.body).toMatchObject({ id: email.id, status: 'delivered' })
 
-    const { id } = made.body as ServerTestDomain
-    await owner.call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_PUBLISH, { id }), {})
-    const inbox = await owner.call('POST', API_PATHS.DASHBOARD_INBOXES, {
-      address: SERVER_TEST_SUPPORT,
-    })
-    expect(inbox.status).toBe(200)
+    await receivesAtCloudflare(cloudflare)
     expect(
       await cloudflare.api.arrive({
         from: 'bounce@mailer.example.net',
@@ -1597,6 +1657,101 @@ describe('sending', () => {
     )
     expect(restarted.sending).toBe(SERVER_SENDINGS.SES)
     expect(restarted.overruled).toEqual([SERVER_AMAZON_SES_KEY_ENV])
+  })
+
+  test('follows the save that ended last when two overlap, and holds to it after a restart', async () => {
+    const cloudflare = fakeCloudflareEmail(SERVER_TEST_CLOUDFLARE_TOKEN, Date.now)
+    const settings = settingsFor(join(folder(), 'data'), {
+      AWS_SES_API_URL: amazonSesStandIn().url,
+      CLOUDFLARE_EMAIL_API_URL: servedAt(async (request) => {
+        await Bun.sleep(SERVER_TEST_CHECK_MS)
+        return cloudflare.fetcher(request)
+      }),
+    })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    cloudflare.zone(SERVER_TEST_CLOUDFLARE_ZONE)
+    const slow = owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'cloudflare',
+      cloudflareToken: SERVER_TEST_CLOUDFLARE_TOKEN,
+    })
+    const quick = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'ses',
+      amazonSesKey: SERVER_TEST_AMAZON_SES_KEY,
+    })
+    expect(quick.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.SES)
+    expect((await slow).status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.CLOUDFLARE)
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'cloudflare', running: 'cloudflare' })
+    await stopped(server)
+    expect((await started(settings)).sending).toBe(SERVER_SENDINGS.CLOUDFLARE)
+  })
+
+  test('says that it cannot read a key sealed with another secret, and names no key as overruled', async () => {
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir)
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'ses',
+      amazonSesKey: SERVER_TEST_AMAZON_SES_KEY,
+    })
+    await stopped(server)
+    expect(logged.filter(({ event }) => event === 'sending_key_unread')).toEqual([])
+
+    const moved = await started(
+      settingsFor(dataDir, {
+        [SERVER_ENV.AUTH_SECRET]: SERVER_TEST_OTHER_SECRET,
+        [SERVER_OPEN_EMAIL_KEY_ENV]: SERVER_TEST_OPEN_EMAIL_KEY,
+      }),
+    )
+    const [told, ...more] = logged.filter(({ event }) => event === 'sending_key_unread')
+    expect(more).toEqual([])
+    expect(told).toMatchObject({ level: 'warn', fields: { sending: 'ses' } })
+    expect(String(told?.fields.why)).toContain(SERVER_ENV.AUTH_SECRET)
+    expect(moved.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+    expect(moved.overruled).toEqual([])
+  })
+
+  test('stops within its time while Amazon takes connections and does not answer', async () => {
+    const amazon = amazonSesStandIn()
+    const silent: number[] = []
+    const url = servedAt((request) => {
+      if (silent.length === 0) return amazon.api.fetcher(request)
+      silent.push(Date.now())
+      return new Promise<Response>(() => undefined)
+    })
+    const settings = settingsFor(join(folder(), 'data'), {
+      ...SERVER_TEST_AMAZON_SES_ENV,
+      AWS_SES_API_URL: url,
+    })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const first = await started(settings)
+    const owner = browserOf(first)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const made = await owner.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
+      name: SERVER_TEST_SENDING_DOMAIN,
+    })
+    expect(made.status).toBe(200)
+    await stopped(first)
+
+    silent.push(Date.now())
+    const second = await startServer(settings, {
+      log: (entry) => logged.push(entry),
+      stopGraceMs: SERVER_TEST_STOP_GRACE_MS,
+    })
+    expect(await comes(async () => silent.length > 1)).toBe(true)
+    const asked = Date.now()
+    await second.stop()
+    const took = Date.now() - asked
+    expect(took).toBeGreaterThanOrEqual(SERVER_TEST_STOP_GRACE_MS - SERVER_TEST_SETTLE_MS)
+    expect(took).toBeLessThan(SERVER_TEST_STOP_MOST_MS)
   })
 
   test('sends an email through Amazon SES over the wire, and reads by itself what became of it and what arrives', async () => {

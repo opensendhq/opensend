@@ -346,7 +346,7 @@ describe.each(Object.keys(STORES))('sending through Amazon SES on the %s store',
     expect(spent.status).toBe(503)
     expect(spent.body.error.message).toBe('This email cannot leave right now. Nothing was sent, so it is safe to try again later. The Amazon SES account has sent as many emails as it may in 24 hours.')
     expect(did('SendEmail')).toHaveLength(1)
-    expect(await ports.room!(WORKSPACE, SUB)).toBe(0)
+    expect(await ports.room!(WORKSPACE, SUB)).toEqual({ left: 0, waitsFor: 'The Amazon SES account has sent as many emails as it may in 24 hours.' })
     api.state.account.daySent = 0
     clock.now += 11 * MINUTE
     expect((await call('POST', EMAILS, letter)).status).toBe(200)

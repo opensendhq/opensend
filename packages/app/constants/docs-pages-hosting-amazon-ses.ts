@@ -101,7 +101,7 @@ export const DOCS_HOSTING_AMAZON_SES: DocsSection = {
         ],
         [
           'The sandbox',
-          'It holds in each Region by itself. An email to an address you did not verify is refused, and the answer says so. That holds for the mail your server sends for itself too, so ask for production access before you invite people. An address can be put on the suppression list by hand only after it, and an import leaves that list behind until then',
+          'It holds in each Region by itself. An email to an address you did not verify is refused, and the answer says so. A broadcast reaches the addresses you verified and waits for the others until Amazon gives you production access. The refusal holds for the mail your server sends for itself too, so ask for production access before you invite people. An address can be put on the suppression list by hand only after it, and an import leaves that list behind until then',
         ],
         [
           'The standing of your account',

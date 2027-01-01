@@ -6,6 +6,7 @@ import {
   AMAZON_SES_OWN_HEADER_STEM,
   AMAZON_SES_OWN_HEADERS,
   AMAZON_SES_REFERENCES,
+  AMAZON_SES_SENDER_HEADER,
   amazonSesHeaderLong,
   amazonSesHeaderRefused,
 } from '#api/constants/amazon-ses'
@@ -13,6 +14,7 @@ import { amazonSesReasonOf } from '#api/lib/dashboard/amazon-ses-failures'
 import { referencesWithin } from '#api/lib/dashboard/mail-text'
 import { wordsOf } from '#api/lib/dashboard/raw-letter'
 import { headersWithin } from '#api/lib/dashboard/relayed-headers'
+import { senderDomainName } from '#api/lib/dashboard/sender'
 import type { AmazonSesHeadersRead, AmazonSesWireHeader } from '#api/types/interfaces/amazon-ses'
 import type { DashboardOutgoing } from '#api/types/interfaces/dashboard'
 
@@ -44,14 +46,19 @@ export const amazonSesHeadersOf = ({
   }
 }
 
-const fitting = (name: string, written: string): string | null => {
-  const value = withinRoom(name, written.trim())
-  const isTaken = !isAmazons(name.toLowerCase()) && wordsOf(value).length <= roomOf(name)
-  return isTaken ? value : null
-}
+const isStrange = (lower: string, value: string, from: string): boolean =>
+  lower === AMAZON_SES_SENDER_HEADER && senderDomainName(value) !== senderDomainName(from)
 
-export const amazonSesHeadersTaken = (headers: Record<string, string>): Record<string, string> =>
-  headersWithin(headers, {
-    fitting,
-    most: AMAZON_SES_HEADERS_RELAYED,
-  })
+export const amazonSesHeadersTaken = (
+  headers: Record<string, string>,
+  from: string,
+): Record<string, string> => {
+  const fitting = (name: string, written: string): string | null => {
+    const lower = name.toLowerCase()
+    const value = withinRoom(name, written.trim())
+    const isTaken =
+      !isAmazons(lower) && !isStrange(lower, value, from) && wordsOf(value).length <= roomOf(name)
+    return isTaken ? value : null
+  }
+  return headersWithin(headers, { fitting, most: AMAZON_SES_HEADERS_RELAYED })
+}

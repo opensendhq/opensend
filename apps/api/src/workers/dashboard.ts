@@ -73,10 +73,12 @@ export const handleDashboardRequest = async (
 export const handleDashboardSchedule = async (
   _controller: unknown,
   env: DashboardEnv,
+  context?: ExecutionContext,
 ): Promise<void> => {
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
   const scheduled: DashboardPorts = { ...ports, queuesWebhooks: true }
+  const defer: DashboardDefer = (work) => context?.waitUntil(work)
   const jobs = {
     handOverHeldEmails,
     advanceSandbox,
@@ -97,7 +99,7 @@ export const handleDashboardSchedule = async (
     askInboxAgents,
     lookAtDomains: () =>
       cloudflareEmailLooksBegun(
-        { store, ports: scheduled, platform: null },
+        { store, ports: { ...scheduled, webhooksAfter: defer }, platform: null },
         dashboardCloudflareEmailFor(env, store),
       ),
   }

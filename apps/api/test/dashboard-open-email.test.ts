@@ -1119,7 +1119,7 @@ describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s stor
     const audience = await audienceWith(call, people)
     const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, { name: 'News', subject: 'News', audienceId: audience.id, from: `news@${DOMAIN}`, text: 'Hi' })
     api.state.limits.accountDay = 0
-    ports.room = async () => 10
+    ports.room = async () => ({ left: 10, waitsFor: '' })
     const before = (await call('GET', API_PATHS.DASHBOARD_EMAILS)).body.total
     const started = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
     expect(started.status).toBe(200)

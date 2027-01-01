@@ -49,7 +49,16 @@ export const DASHBOARD_BROADCAST_WAITING_HINTS = (): Record<
 > => ({
   [DASHBOARD_BROADCAST_PAUSE_REASONS.LIMIT]: m['dashboard.lists.broadcastWaitingHint'](),
   [DASHBOARD_BROADCAST_PAUSE_REASONS.SERVICE]: m['dashboard.lists.broadcastWaitingService'](),
+  [DASHBOARD_BROADCAST_PAUSE_REASONS.SENDER]: m['dashboard.lists.broadcastWaitingSender'](),
 })
+
+export const broadcastWaitHint = (
+  reason: DashboardBroadcastPauseReason,
+  detail: string | undefined,
+): string =>
+  detail
+    ? m['dashboard.lists.broadcastWaitingDetail']({ detail })
+    : DASHBOARD_BROADCAST_WAITING_HINTS()[reason]
 
 export const dashboardBroadcastLook = (
   status: DashboardBroadcastStatus,
@@ -73,7 +82,7 @@ export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] 
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
       <Hint
-        label={row.pausedReason ? DASHBOARD_BROADCAST_WAITING_HINTS()[row.pausedReason] : undefined}
+        label={row.pausedReason ? broadcastWaitHint(row.pausedReason, row.pausedDetail) : undefined}
       >
         <Badge
           variant={dashboardBroadcastLook(row.status, row.pausedReason).badge}

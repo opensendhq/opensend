@@ -27,6 +27,7 @@ import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-d
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { broadcastRowOf, broadcastSendReason } from '@/lib/dashboard-broadcast-rows'
+import { broadcastSentToast } from '@/lib/dashboard-broadcast-toast'
 import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
 import { DashboardBroadcastsOff } from '@/components/dashboard/dashboard-broadcasts-off'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
@@ -145,15 +146,10 @@ export function DashboardBroadcasts() {
   )
   const send = useMutation(
     api.broadcasts.send.mutationOptions({
-      onSuccess: (broadcast) => {
+      onSuccess: (sent) => {
         void refresh()
         void queryClient.invalidateQueries(api.workspace.pathFilter())
-        toast.success(m['dashboard.broadcasts.broadcastScheduled'](), {
-          description: m['dashboard.broadcasts.goesToPeople']({
-            name: broadcast.name,
-            recipients: broadcast.recipients.toLocaleString(),
-          }),
-        })
+        broadcastSentToast(sent, sending?.recipients ?? sent.recipients)
       },
       onError: dashboardFailed(m['dashboard.broadcasts.broadcastNotSent']()),
     }),

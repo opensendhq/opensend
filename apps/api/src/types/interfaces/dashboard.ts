@@ -366,6 +366,8 @@ export interface DashboardBroadcastProgress {
   going: string[][]
   aside: Record<string, number>
   pausedReason: DashboardBroadcastPauseReason | null
+  pausedDetail: string
+  failedDetail: string
   unverifiedSince?: number | null
 }
 
@@ -1062,6 +1064,12 @@ export interface DashboardTransportResult {
   doubtful?: boolean
   listed?: boolean
   waitsFor?: string
+  stands?: boolean
+}
+
+export interface DashboardServiceRoom {
+  left: number
+  waitsFor: string
 }
 
 export interface DashboardSendOptions {
@@ -1164,11 +1172,13 @@ export interface DashboardPorts {
   addresses: DashboardAddressPort | null
   bulkRefusal: string | null
   messageIdOf: ((providerId: string) => string) | null
-  headersTaken: ((headers: Record<string, string>) => Record<string, string>) | null
+  headersTaken:
+    | ((headers: Record<string, string>, from: string) => Record<string, string>)
+    | null
   untracked: string | null
   sendsOnly: string | null
   release: ((workspaceId: string) => Promise<void>) | null
-  room: ((workspaceId: string, domain: string) => Promise<number>) | null
+  room: ((workspaceId: string, domain: string) => Promise<DashboardServiceRoom>) | null
   heldSchedule: boolean
   apiUrl: string | null
   appUrl: string | null

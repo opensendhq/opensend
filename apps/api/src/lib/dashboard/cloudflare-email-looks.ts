@@ -38,7 +38,7 @@ export const cloudflareEmailLooksBegun = (
   link: DashboardCloudflareEmail | null,
 ): void => {
   if (!link || link.looks.running) return
-  link.looks.running = cloudflareEmailLooked(deps, link)
+  const running = cloudflareEmailLooked(deps, link)
     .catch((error: unknown) => {
       log.warn('cloudflare_email_looks_failed', {
         error: error instanceof Error ? error.message : String(error),
@@ -47,4 +47,6 @@ export const cloudflareEmailLooksBegun = (
     .finally(() => {
       link.looks.running = null
     })
+  link.looks.running = running
+  deps.ports.webhooksAfter?.(running)
 }

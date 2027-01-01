@@ -49,6 +49,11 @@ const PROGRAMS: Record<string, Record<string, string>> = {
   'a program that came from Amazon': { 'X-SES-CONFIGURATION-SET': 'main', 'X-Order': '42' },
 }
 
+const THROUGH_AMAZON: Record<string, string[]> = {
+  'a script on behalf of another': ['Errors-To', 'Resent-From'],
+  'a program that came from Amazon': ['X-Order'],
+}
+
 const THROUGH_CLOUDFLARE: Record<string, Record<string, string>> = {
   Thunderbird: { 'X-Mozilla-Draft-Info': 'internal/draft' },
   Exchange: Object.fromEntries(Object.entries(EXCHANGE).filter(([name]) => name !== 'Accept-Language')),
@@ -153,7 +158,9 @@ describe('a mail that came over SMTP leaves through Amazon SES', () => {
     expect(sent.status).toBe(200)
     const kept = headersOfSent(world)
     expect((await world.store.get('emails', WORKSPACE, sent.body.id))!.headers).toEqual(kept)
-    expect(Object.keys(kept).length).toBe(Math.min(AMAZON_SES_HEADERS_RELAYED, Object.keys(headers).filter((name) => !name.startsWith('X-SES-')).length))
+    const taken = THROUGH_AMAZON[program] ?? Object.keys(headers)
+    expect(Object.keys(kept).length).toBe(Math.min(AMAZON_SES_HEADERS_RELAYED, taken.length))
+    expect(taken).toEqual(expect.arrayContaining(Object.keys(kept)))
     for (const name of Object.keys(kept)) expect(kept[name]).toBe(headers[name]!)
   })
 
@@ -181,9 +188,28 @@ describe('a mail that came over SMTP leaves through Amazon SES', () => {
     expect(names).toEqual(expect.arrayContaining(['List-Unsubscribe', 'List-Unsubscribe-Post', 'In-Reply-To']))
   })
 
+  test.each([
+    [`Robot <robot@${AMAZON_SUB}>`, true],
+    [`robot@${AMAZON_SUB.toUpperCase()}`, true],
+    ['robot@other.test', false],
+    ['nobody', false],
+  ])('with a Sender of %p or without it, since Amazon wants its domain verified too', async (sender, isKept) => {
+    const world = amazonWorld('memory')
+    await world.ready()
+    const headers = { Sender: sender }
+    expect((await world.call('POST', EMAILS, { ...amazonLetter, headers }, RELAY)).status).toBe(200)
+    expect(headersOfSent(world)).toEqual(isKept ? headers : {})
+    const named = await world.call('POST', EMAILS, { ...amazonLetter, headers: { Sender: 'robot@other.test' } })
+    expect(named.status).toBe(422)
+    expect(named.body.error.message).toContain('robot@other.test')
+  })
+
   test('without a value that is too long, and with the text of another language as it was written', () => {
     const ids = Array.from({ length: 40 }, (_, index) => `<message-number-${index}@example.net>`).join(' ')
-    const taken = amazonSesHeadersTaken({ 'X-Long': 'a'.repeat(998), 'X-Hello': 'Grüße', 'X-Wide': 'ü'.repeat(900), References: ids })
+    const taken = amazonSesHeadersTaken(
+      { 'X-Long': 'a'.repeat(998), 'X-Hello': 'Grüße', 'X-Wide': 'ü'.repeat(900), References: ids },
+      amazonLetter.from,
+    )
     expect(Object.keys(taken)).toEqual(['X-Hello', 'References'])
     expect(taken['X-Hello']).toBe('Grüße')
     expect(taken.References!.length).toBeLessThanOrEqual(996)

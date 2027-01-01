@@ -33,6 +33,7 @@ export interface DashboardBroadcast {
   name: string
   status: DashboardBroadcastStatus
   pausedReason?: DashboardBroadcastPauseReason | null
+  pausedDetail?: string
   audience: string
   recipients: number
   delivered: number | null

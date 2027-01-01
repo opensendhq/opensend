@@ -28,6 +28,7 @@ export interface DashboardBroadcastGroup {
   people: string[]
   stored: number
   unfit: number
+  refusal: string
   letters: DashboardBroadcastLetter[]
 }
 
@@ -44,6 +45,8 @@ export interface DashboardBroadcastLetter {
 export interface DashboardBroadcastOutcome {
   waiting: string[]
   waitsFor: string
+  stands: boolean
+  refusal: string
   lost: string[]
   reached: number
   failed: number

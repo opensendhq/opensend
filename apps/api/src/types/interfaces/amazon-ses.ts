@@ -3,6 +3,7 @@ import type {
   DashboardDomainRow,
   DashboardPlatformLinkRow,
   DashboardPorts,
+  DashboardServiceRoom,
   DashboardStore,
   DashboardSuppression,
   DashboardTransportResult,
@@ -199,7 +200,7 @@ export interface AmazonSesPaceState {
   account: AmazonSesAccount | null
   asking: Promise<AmazonSesAccount | null> | null
   askedAt: number
-  shut: boolean
+  shut: string | null
   sent: number
   next: number
   until: number
@@ -209,7 +210,7 @@ export interface AmazonSesPace {
   account: (fresh?: boolean) => Promise<AmazonSesAccount | null>
   reaches: () => Promise<boolean>
   turn: (recipients: number) => Promise<boolean>
-  room: () => Promise<number>
+  room: () => Promise<DashboardServiceRoom>
   lanes: () => Promise<number>
   hold: (until: number) => void
   heldUntil: () => number
@@ -296,6 +297,7 @@ export interface AmazonSesHanding {
   workspaceId: string | null
   sender: string
   waits: boolean
+  isBroadcast: boolean
 }
 
 export interface AmazonSesHanded {

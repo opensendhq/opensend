@@ -11,12 +11,10 @@ import {
   DASHBOARD_BROADCAST_NO_RECIPIENTS,
   DASHBOARD_BROADCAST_NO_SENDER,
   DASHBOARD_BROADCAST_SCHEDULE,
-  DASHBOARD_BROADCAST_SCHEDULED_TITLE,
   DASHBOARD_BROADCAST_SCHEDULE_DESCRIPTION,
   DASHBOARD_BROADCAST_SCHEDULE_TITLE,
   DASHBOARD_BROADCAST_SEND,
   DASHBOARD_BROADCAST_SEND_FAILED_TITLE,
-  DASHBOARD_BROADCAST_SENT_TITLE,
   DASHBOARD_BROADCAST_SUBJECT_PROBLEM,
   DASHBOARD_BROADCAST_TEST_DESCRIPTION,
   DASHBOARD_STUDIO_DELETE,
@@ -29,9 +27,7 @@ import {
   DASHBOARD_STUDIO_TEST_SENT_TITLE,
   DASHBOARD_STUDIO_TEST_TITLE,
   broadcastDeleteTitle,
-  broadcastScheduledDetail,
   broadcastSendTitle,
-  broadcastSentDetail,
   studioTestSentDetail,
 } from '@/constants/dashboard-studio'
 import {
@@ -55,7 +51,6 @@ import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-d
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { dashboardAddresses, dashboardMomentOf } from '@/constants/dashboard-lists'
 import { DashboardDesignUndo } from '@/components/dashboard/dashboard-design-undo'
-import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { designFromHtml, designTurnedToast } from '@/lib/dashboard-design-studio'
 import { DASHBOARD_RESCHEDULE_FIELDS } from '@/constants/dashboard-email-lists'
 import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
@@ -65,6 +60,7 @@ import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
+import { broadcastSentToast } from '@/lib/dashboard-broadcast-toast'
 import { broadcastSendLine } from '@/lib/dashboard-broadcast-cost'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -73,7 +69,6 @@ import { SaveIndicator } from '@repo/ui/components/save-indicator'
 import { SubmitButton } from '@repo/ui/components/submit-button'
 import { MoreMenu } from '@repo/ui/components/more-menu'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
-import { dashboardMoment } from '@/lib/dashboard-format'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { toast } from '@repo/ui/lib/toast'
@@ -125,17 +120,7 @@ export function DashboardBroadcastActions({
     api.broadcasts.send.mutationOptions({
       onSuccess: (sent) => {
         refresh()
-        const scheduled =
-          sent.status === DASHBOARD_BROADCAST_STATUSES.SCHEDULED && Boolean(sent.scheduledAt)
-        toast.success(
-          scheduled ? DASHBOARD_BROADCAST_SCHEDULED_TITLE() : DASHBOARD_BROADCAST_SENT_TITLE(),
-          {
-            description:
-              scheduled && sent.scheduledAt
-                ? broadcastScheduledDetail(sent.recipients, dashboardMoment(sent.scheduledAt))
-                : broadcastSentDetail(sent.recipients, sent.audienceName),
-          },
-        )
+        broadcastSentToast(sent, broadcast.recipients)
       },
       onError: dashboardFailed(DASHBOARD_BROADCAST_SEND_FAILED_TITLE()),
     }),

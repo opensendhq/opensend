@@ -304,6 +304,8 @@ export const FAKE_AMAZON_FILE_FIELDS: readonly string[] = [
   'ContentId',
 ]
 
+export const FAKE_AMAZON_SENDER_HEADER: string = 'sender'
+
 export const FAKE_AMAZON_OWN_HEADERS: readonly string[] = [
   'bcc',
   'cc',

@@ -23,6 +23,7 @@ import {
   FAKE_AMAZON_RECIPIENTS_MAX,
   FAKE_AMAZON_SECOND_MS,
   FAKE_AMAZON_SEND_FIELDS,
+  FAKE_AMAZON_SENDER_HEADER,
   FAKE_AMAZON_SIMPLE_FIELDS,
   FAKE_AMAZON_STATUSES,
   FAKE_AMAZON_TAG,
@@ -492,6 +493,14 @@ const fileProblem = (file: Record<string, unknown>): string => {
   return wrong === undefined ? '' : `Invalid value <${fakeText(wrong)}> of an attachment.`
 }
 
+const senderNamedIn = ({ body }: FakeAmazonCall): string[] => {
+  const { Headers } = fakeObject(fakeObject(body.Content).Simple)
+  return (Array.isArray(Headers) ? Headers : [])
+    .map(fakeObject)
+    .filter(({ Name }) => fakeText(Name).toLowerCase() === FAKE_AMAZON_SENDER_HEADER)
+    .map(({ Value }) => fakeAddressOf(fakeText(Value)))
+}
+
 const contentProblem = ({ body }: FakeAmazonCall): string => {
   const strange = strangeIn(body, FAKE_AMAZON_SEND_FIELDS)
   if (strange) return `Unknown field ${strange}.`
@@ -546,7 +555,7 @@ const sendsHandled = (world: FakeAmazonWorld): Record<string, FakeAmazonHandler>
     const set = fakeText(ConfigurationSetName)
     const tenantName = fakeText(TenantName)
     const failed = [
-      ...(isVerified(state, from) ? [] : [from]),
+      ...[from, ...senderNamedIn(call)].filter((address) => !isVerified(state, address)),
       ...(state.account.production
         ? []
         : recipients.filter((to) => !state.boxed.includes(to) && !isVerified(state, to))),

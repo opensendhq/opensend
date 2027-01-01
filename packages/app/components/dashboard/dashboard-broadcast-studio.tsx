@@ -16,14 +16,16 @@ import {
   DASHBOARD_EDITOR_SKELETON_CLASS,
 } from '@/constants/dashboard-automation-editor'
 import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
+import { DashboardBroadcastWaiting } from '@/components/dashboard/dashboard-broadcast-waiting'
 import { DashboardBroadcastActions } from '@/components/dashboard/dashboard-broadcast-actions'
 import { DashboardBroadcastDesign } from '@/components/dashboard/dashboard-broadcast-design'
 import { DashboardBroadcastForm } from '@/components/dashboard/dashboard-broadcast-form'
 import { DashboardBroadcastsOff } from '@/components/dashboard/dashboard-broadcasts-off'
-import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-broadcast-lists'
+import { dashboardBroadcastLook } from '@/constants/dashboard-broadcast-lists'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { useDashboardStudioDesign } from '@/hooks/use-dashboard-studio-design'
 import { broadcastDraftOf, broadcastInputOf } from '@/lib/dashboard-studio'
+import { broadcastWaits } from '@/lib/dashboard-broadcast-rows'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { useDashboardAutosave } from '@/hooks/use-dashboard-autosave'
@@ -62,7 +64,8 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
   })
 
   const draft = editor.draft
-  const look = DASHBOARD_BROADCAST_LOOKS()[broadcast.status]
+  const { pausedDetail, pausedReason } = broadcast
+  const look = dashboardBroadcastLook(broadcast.status, pausedReason)
   const recipients = broadcastGoesTo(broadcast.recipients, broadcast.audienceName)
   const set = (change: Partial<DashboardBroadcastDraft>) => {
     const current = editor.read()
@@ -109,6 +112,11 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
           <DashboardBroadcastsOff name={refuser} />
         </div>
       )}
+      {pausedReason && broadcastWaits(broadcast, refuser) ? (
+        <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
+          <DashboardBroadcastWaiting reason={pausedReason} detail={pausedDetail} />
+        </div>
+      ) : null}
       {draft?.design ? (
         <DashboardBroadcastDesign
           broadcast={broadcast}

@@ -935,12 +935,14 @@ BroadcastsCreateOutput = TypedDict(
         "audienceName": str,
         "topicId": str | None,
         "status": Literal["draft", "scheduled", "sent", "sending"],
-        "pausedReason": Literal["limit", "service"] | None,
+        "pausedReason": Literal["limit", "service", "sender"] | None,
+        "pausedDetail": str,
         "scheduledAt": str | None,
         "sentAt": str | None,
         "recipients": int,
         "delivered": int,
         "failed": int,
+        "failedDetail": str,
         "from": str,
         "replyTo": str,
         "openTracking": bool,
@@ -972,8 +974,13 @@ the contacts who get that topic.
 `pausedReason`: Why it is not going on right now, or `null`. `limit` means the plan
 has no marketing emails left this month. It goes on by itself once the month has
 turned, the plan is larger or an open invoice for extra emails is paid. `service`
-means the service that sends takes no more for now, such as at its limit for a day.
-It goes on by itself once that service does.
+means the service that sends takes none of it for now, such as at its limit for a
+day, and `pausedDetail` says more. It goes on by itself once that service does.
+`sender` means the domain of its sender is not verified. It goes on once it is, and
+after a day whoever is left counts in `failed`.
+
+`pausedDetail`: What the service that sends said about it while `pausedReason` is
+`service`. Empty when there is nothing to add.
 
 `scheduledAt`: When it starts sending, or `null` when no time is set.
 
@@ -985,6 +992,8 @@ it starts sending, how many messages it has handed over.
 `delivered`: How many messages were delivered.
 
 `failed`: How many could not be sent.
+
+`failedDetail`: Why the last of those could not be sent. Empty while there is none.
 
 `from`: The sender, such as `Acme <news@mail.example.com>`.
 

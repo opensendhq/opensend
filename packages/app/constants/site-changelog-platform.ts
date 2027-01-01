@@ -51,6 +51,7 @@ import {
 import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
 import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_CHANGELOG_INBOX_EVENT_COUNT } from '@/constants/site-changelog-inboxes'
+import { SITE_CHANGELOG_BROADCAST_REASONS } from '@/constants/site-changelog-server-ways'
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
@@ -119,6 +120,12 @@ const agent = (client: string): string => fillPath(APP_PATHS.AGENT_CLIENT, { cli
 const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).format(value)
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
+  {
+    date: '2027-01-01',
+    title: () => m['site.changelog.releases.p0101Title'](),
+    summary: () => m['site.changelog.releases.p0101Summary'](),
+    changes: [SITE_CHANGELOG_BROADCAST_REASONS],
+  },
   {
     date: '2026-12-31',
     title: () => m['site.changelog.releases.p1231Title'](),

@@ -35,7 +35,7 @@ const { CLOUDFLARE, ENGINE, OPENEMAIL, PLATFORM, SES } = DASHBOARD_SERVER_SENDIN
 
 const changed = new WeakSet<DashboardStore>()
 
-export const serverSendingChanged = (store: DashboardStore): boolean => changed.has(store)
+export const serverSendingChangeTaken = (store: DashboardStore): boolean => changed.delete(store)
 
 export const noteServerSendingChanged = (store: DashboardStore): void => {
   changed.add(store)

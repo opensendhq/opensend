@@ -1,7 +1,7 @@
 import type { FakeAmazonSes } from '@repo/api/types/interfaces/fake-amazon-ses'
 import type { FakeCloudflareEmail } from '@repo/api/types/interfaces/fake-cloudflare-email'
 import type { FakeOpenEmail } from '@repo/api/types/interfaces/fake-open-email'
-import type { EngineModule } from '#server/types/interfaces/server'
+import type { EngineModule, RunningServer } from '#server/types/interfaces/server'
 
 export interface ServerTestAnswer {
   status: number
@@ -22,6 +22,12 @@ export interface ServerTestOpenEmail {
 export interface ServerTestCloudflare {
   api: FakeCloudflareEmail
   url: string
+}
+
+export interface ServerTestCloudflareServer extends ServerTestCloudflare {
+  server: RunningServer
+  owner: ServerTestBrowser
+  domain: ServerTestDomain
 }
 
 export interface ServerTestAmazonSes {

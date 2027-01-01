@@ -205,6 +205,7 @@ export interface DashboardBroadcastStatuses {
 export interface DashboardBroadcastPauseReasons {
   LIMIT: 'limit'
   SERVICE: 'service'
+  SENDER: 'sender'
 }
 
 export interface DashboardTemplateStatuses {

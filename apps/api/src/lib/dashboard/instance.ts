@@ -5,7 +5,7 @@ import { noteDashboardHost } from '#api/lib/dashboard/host'
 import { passwordProblems } from '#api/lib/dashboard/invitation'
 import { dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { serverOwnerNamed, serverRowOf } from '#api/lib/dashboard/server'
-import { serverSendingChanged } from '#api/lib/dashboard/server-sending'
+import { serverSendingChangeTaken } from '#api/lib/dashboard/server-sending'
 import { setupCodeOf, setupNeeded } from '#api/lib/dashboard/setup'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
 import type {
@@ -115,11 +115,13 @@ export const instanceSending = async (env: DashboardEnv): Promise<DashboardInsta
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
   const held = await serverRowOf(store, ports)
-  return { way: held.sending, key: (await ports.vault?.open(sealedKeyOf(held))) ?? null }
+  const sealed = sealedKeyOf(held)
+  const key = (await ports.vault?.open(sealed)) ?? null
+  return { way: held.sending, key, unread: Boolean(sealed) && key === null }
 }
 
-export const instanceSendingChanged = (env: DashboardEnv): boolean =>
-  serverSendingChanged(dashboardStoreFor(env))
+export const instanceSendingChangeTaken = (env: DashboardEnv): boolean =>
+  serverSendingChangeTaken(dashboardStoreFor(env))
 
 export const instanceServer = async (env: DashboardEnv): Promise<DashboardInstanceServer> => {
   const store = dashboardStoreFor(env)

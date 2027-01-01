@@ -50,5 +50,10 @@ export const waitingWith = (reason: string): DashboardTransportResult => ({
   waitsFor: reason,
 })
 
+export const standingWith = (reason: string): DashboardTransportResult => ({
+  ...waitingWith(reason),
+  stands: true,
+})
+
 export const waitReasonOf = ({ doubtful, waitsFor }: DashboardTransportResult): string | null =>
   doubtful ? DASHBOARD_SENDS_UNSURE_DETAIL : (waitsFor ?? null)

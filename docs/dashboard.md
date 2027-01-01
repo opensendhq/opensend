@@ -3448,6 +3448,9 @@ wrote. The migration fills them in, and until it is applied such an inbox answer
 `0061_payment_ids.sql` takes the id of a customer Stripe did not make off workspaces and orders, with
 the id of its subscription, and removes the reports of extra emails that belong to one. Such an id is
 from before 2026-12-30, and Stripe would refuse every checkout of that workspace (Billing).
+`0062_broadcast_details.sql` gives every broadcast an empty `pausedDetail` and `failedDetail` (Contacts,
+broadcasts and unsubscribing). One made between the migration and the new Worker has neither, and reads as
+if both were empty.
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -4707,12 +4710,13 @@ neither changes anything for the platform. Where the service can make a reader w
 (`ports.room` is set), one group goes at a time and one broadcast after another, each with an equal share
 of the half minute the schedule gives them.
 
-- `ports.room(workspaceId, domain)` says how many more emails the service takes now. For
+- `ports.room(workspaceId, domain)` says how many more emails the service takes now (`left`) and, while it
+  takes none, why (`waitsFor`). For
   OpenEmail it reads the send usage of the mailbox and of the account (`/send-usage`), takes
   the smallest room among the limits of both, and leaves a fifth of the smallest hourly limit
   to other mail (`OPEN_EMAIL_ROOM_RESERVE_SHARE`). A group is cut to it, and the broadcast waits,
-  still `sending` and with `pausedReason: service`, while it is zero. It is zero too while OpenEmail
-  cannot be reached.
+  with `pausedReason: service` and that reason, while it is zero. It is zero too while OpenEmail
+  cannot be reached. One that had not begun stays `scheduled` meanwhile.
 - A result with `deferred` (a limit met in the middle of a group) stops the group there.
   `deliverMany` sends one email at a time and answers every later one as deferred too. Those
   readers stay in the broadcast's `going`, nobody of them is counted as failed, and a later run
@@ -5249,7 +5253,8 @@ that was handled.
 the message and hands it to the code a platform `email.routed` takes: the same rows, the same storage
 rules, the same threads in an inbox. The Worker cannot read a message for us in its time, so the
 server does, with the `mailparser` its SMTP side has (SMTP), handed to the API as `readsMail` of the
-host. Two messages are read at a time and twenty wait, and the next is told to come later. Who wrote
+host. Two messages are read at a time and twenty wait, each for up to four minutes (`SERVER_PATIENT_PATHS`,
+On a server of one's own), and the next is told to come later. Who wrote
 it is judged by the `Authentication-Results` that Cloudflare itself put first (`mx.cloudflare.net`),
 and by none when a message has more than one author, which is how a forged one hides. `spam` is always
 false, since Cloudflare hands over no verdict: before it reaches us it refuses mail that passes neither
@@ -5601,13 +5606,16 @@ things are ours to settle:
   than the second try, when a program repeats without a key, and when the server stops in the middle of a send.
 - **The sandbox.** A new account sends 200 emails a day, one a second and only to addresses verified at
   Amazon, in each Region by itself, until Amazon gives it production access. A refusal for that says so in
-  words (`AMAZON_SES_SANDBOX`), and so does the history of every domain.
+  words (`AMAZON_SES_SANDBOX`), and so does the history of every domain. A broadcast waits for it instead,
+  with that sentence, and who is verified gets theirs meanwhile. Until 2027-01-01 it counted everybody as not
+  sent, was over, and gave no reason.
 - **A refusal that is not about the email.** As with Cloudflare Email, `emails.send` answers the reason
   at once, and a held email, a broadcast and the step of an automation wait with it: when the access key
   was not accepted or lacks a right, when the account was stopped or paused
   (`AMAZON_SES_STANDING_CODES`), and when Amazon no longer holds the domain of the sender as verified
-  (`AMAZON_SES_SENDER_UNVERIFIED`), because it was deleted there or its records are gone. Such a domain is
-  noted (`link.doubted`) and looked at with the next look, within a minute. That puts a deleted one back at
+  (`AMAZON_SES_SENDER_UNVERIFIED`), because it was deleted there or its records are gone. At each of these
+  refusals the domain is noted (`link.doubted`) and looked at with the next look, within a minute, so its
+  page says what is wrong. That puts a deleted one back at
   Amazon and the domain here to `pending`, so what is to leave from it waits for its records. An automation
   waits differently from then on: at the next step that sends from a domain that is not verified here it
   pauses itself with the reason `sender`, as with every way of sending, and goes on once somebody resumes it.
@@ -5615,7 +5623,7 @@ things are ours to settle:
   pause one, and so may a person in the SES console. Its documentation names no code for the refusal that
   follows, so after a refusal that is not about the domain of the sender the server reads the tenant
   (`amazonSesPauseFound`, `GetTenant`, once in five seconds at most). When it is paused, `emails.send`
-  answers that (`AMAZON_SES_PAUSED`), a broadcast waits with `pausedReason: service`, and a held email and a
+  answers that (`AMAZON_SES_PAUSED`), a broadcast waits with it, and a held email and a
   step wait a day. The domain is looked at within a minute. It stays `verified`, since nothing about it
   changed, its history says the same sentence, and while it does the domain is looked at more often, so the
   sentence goes soon after the pause. The sending is resumed in the SES console under Tenants. A pause that
@@ -5636,7 +5644,8 @@ sending the loop ends at once. While much waits it asks over up to eight connect
 email is taken in its order, and five emails are worked on at a time. What was taken is deleted. What
 could not be taken yet comes back after 2 seconds and then twice as long each time, up to an hour, for the
 14 days the queue keeps it. While no workspace is linked, nothing is asked. When the server stops, the turn
-is broken off, a mail that is being fetched included, and nothing is lost: what it had not finished goes
+is broken off, a mail that is being fetched included, and eight seconds later the server ends whatever
+Amazon has not answered by then. Nothing is lost: what it had not finished goes
 back into the queue at once.
 
 **What is wrong at the account does not stop the queue.** Setting up the shared parts again can be
@@ -8205,22 +8214,35 @@ plans grew: until then a broadcast moved one group of 25 a minute, which is two 
 - **Its sender is looked at again.** A broadcast can wait for weeks, and its domain can leave the
   workspace or be moved to another meanwhile. So before each round hands anything over, the domain
   has to be verified in this workspace still (`senderVerified`). While it is not, the broadcast
-  rests, asks again every five minutes (`DASHBOARD_SENDER_LOOK_MS`) and keeps since when in
-  `unverifiedSince`. After a day, or at once when the workspace no longer has the domain, whoever is
-  left counts in `failed`. An edit that crosses the start of the sending is refused with
+  rests with `pausedReason: sender`, asks again every five minutes (`DASHBOARD_SENDER_LOOK_MS`) and keeps
+  since when in `unverifiedSince`. After a day, or at once when the workspace no longer has the domain,
+  whoever is left counts in `failed`. An edit that crosses the start of the sending is refused with
   `broadcast_sent`, so the sender cannot be changed under a broadcast that is on its way.
 - **Where the service takes no broadcasts, it waits.** A broadcast that was scheduled before a server
-  of one's own was moved to such a service rests while `ports.bulkRefusal` is set, and nobody in it is
-  counted as failed. Once the server sends another way it goes out only if its domain is there again by
+  of one's own was moved to such a service rests while `ports.bulkRefusal` is set, with that sentence as
+  the reason, and nobody in it is counted as failed. One whose server sends no way at all rests the same
+  (`DASHBOARD_BROADCAST_UNCONNECTED`). Once the server sends another way it goes out only if its domain is there again by
   the next minute (Cloudflare Email, Transactional email only). One to test addresses alone goes
   out, since nothing of it reaches a service.
 - **While the service takes nothing it waits too**: with OpenEmail and Amazon SES at a limit that is used
   up, while the account may not send and while the service cannot be reached, and on every way of sending
   while the link of the workspace is refused (`waitedOut` in `hand-over.ts` makes a result that waits of
-  that refusal, for whatever can wait). It is then `sending` with `pausedReason: service`, its badge says
-  "Waiting", its page says why, and the server's log has `broadcast_waits_for_service` once with the
-  reason. It goes on by itself, and the next group that leaves takes the reason away. While the platform
+  that refusal, for whatever can wait). It then has `pausedReason: service`, whether it is `sending` or had
+  not begun, and `pausedDetail` holds what the service said. Its badge says
+  "Waiting", the list, the studio and its page say why, and the server's log has
+  `broadcast_waits_for_service` once with the
+  reason. It goes on by itself, and the next group that leaves takes the reason away. It tries again every
+  minute, and only every ten (`DASHBOARD_BROADCAST_STANDING_LOOK_MS`) where somebody has to do something first
+  (`stands` on a result, made by `standingWith`): an account at Amazon that is stopped or in its sandbox, a
+  workspace paused there, an access key that is refused. While the platform
   or the engine cannot be reached it waits and tries again every minute as well, but gives no reason.
+- **Why somebody was not reached.** `failedDetail` holds what was said about the last reader who counts in
+  `failed`: the refusal of the service, the letter that came out too long, or the domain that was gone. The
+  page of the broadcast shows it under "Not sent". A refused copy is stored nowhere else, so until
+  2027-01-01 nobody could find out.
+- **What "Send now" says** comes from the answer, and both places that send one say it the same way
+  (`broadcastSentToast`): that it is on its way, with the number of people in the audience and not in the
+  first group, that it waits and why, or why nobody could be reached.
 - **A letter that comes out too long** for one reader (The email API, What variables may add to it)
   counts in `failed` for that reader, and everybody else gets theirs. The characters a run may hold
   are counted on the letters as they are filled, and are shared by the broadcasts of that run. A
@@ -13853,7 +13875,17 @@ that does none of it, so since 2026-12-23 the server does it itself:
   allows 255 seconds (`SERVER_IDLE_SECONDS`, the most Bun takes), for its answer and then for the next
   request, so a proxy can keep its connections. While a request is still arriving the ten seconds stay
   (`onceArrived` in `src/lib/once-arrived.ts`), so half a header or half a body holds a connection for
-  twelve seconds and not for four minutes.
+  twelve seconds and not for four minutes. One address has the 255 seconds from the start
+  (`SERVER_PATIENT_PATHS`): the one Cloudflare posts a mail to. Two mails are read at a time there, and the
+  body of one that waits is not read before its turn, so until 2027-01-01 a large one that waited behind two
+  others on a slow line lost its connection and came only when its sender tried again. A stranger is turned
+  away there before the body is read, and can hold a connection no longer than with any whole request.
+- **A stop ends by itself.** `stop` in `src/lib/server.ts` takes nothing new, breaks off the turn at
+  Amazon's queue, and gives what is at work eight seconds in all (`SERVER_STOP_GRACE_MS`): requests, mail
+  over SMTP, the schedule, webhooks and the looks at domains. Docker waits ten and systemd thirty. Until
+  2027-01-01 it waited for everything it had begun, so a stop took 40 seconds and more while Amazon took
+  connections and did not answer. What is cut off is left as it is after a power cut, and goes on at the
+  next start.
 - **The program** is one file, written without the spaces and in the shortest form (The package,
   below), so a start reads less of it.
 
@@ -14006,7 +14038,9 @@ ways that a self-hoster would feel is a change to those tables.
   with none of the five it cannot send and the product says so (`planOf` in
   `apps/server/src/lib/server.ts`). A key in the
   settings file that the dashboard has overruled is named in the log at every start
-  (`settings_overruled`), like the other two settings.
+  (`settings_overruled`), like the other two settings. A key saved in the dashboard that was sealed with
+  another `AUTH_SECRET`, as on a server that was moved without it, cannot be read. The log then says so with
+  what to do (`sending_key_unread`), and the server sends with what its settings file gives, if anything.
 - **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
   the platform before it is kept (`platformKeyRefused`: one `GET` of who the key is, `/keys/self`,
   which every key may ask, and a 401 or 403 means no. Until 2026-12-13 it asked for the list
@@ -14050,9 +14084,11 @@ ways that a self-hoster would feel is a change to those tables.
   says.
 - **The switch happens at once.** `apps/server` reads the choice at every start
   (`instanceSending`, the one place the key is unsealed) and again the moment `server.update`
-  changes it (`instanceSendingChanged`): it starts or stops the engine, hands the API a new
+  changes it (`instanceSendingChangeTaken`): it starts or stops the engine, hands the API a new
   environment over a new view of the same database, so that the store, the platform link and
   the sign-in are all built again, and only then lets the answer and the next request through.
+  Every save is followed by its own look at what is stored, so when two overlap, because the key of the
+  first is still being asked about, the one that is stored last is the one the server sends with.
   A way that cannot start leaves the server running without sending and writes
   `sending_failed` to the log. At start it is different: an engine that cannot start stops the
   server, and the error ends with how to start without it (`serverEngineStartFailed`:
@@ -14818,8 +14854,8 @@ the docs and the dashboard show as well are in `apps/api/src/constants/dashboard
 **Why the conversation is ours.** Under Bun 1.3.14 the usual library, `smtp-server`, takes plain
 connections but never finishes TLS, neither STARTTLS nor TLS from the first byte: it wraps the
 accepted socket in `tls.TLSSocket`, which hangs. `Bun.listen({ tls })` works, so the relay
-speaks SMTP itself on it, and `mailparser` (3.15.4, a dependency of `apps/server`; nodemailer
-10.6.6 is its test client) reads the message. The same library reads a mail that arrives through
+speaks SMTP itself on it, and `mailparser` (3.15.5, a dependency of `apps/server`; nodemailer
+10.6.7 is its test client) reads the message. The same library reads a mail that arrives through
 Cloudflare Email or Amazon SES (`lib/mail-reader.ts`, with settings of its own in `constants/mail-reader.ts`), so
 nothing had to be added for that. Bun cannot turn an accepted socket into a TLS one,
 so STARTTLS is not offered: TLS starts with the first byte, as on port 465.
@@ -14888,12 +14924,15 @@ they are, an attached message kept as a file and no checksums (`SMTP_PARSER`).
   as an ordinary attachment, whatever its headers say.
 - Headers go along when `emails.send` takes them (its own name and value patterns and reserved
   list, `DASHBOARD_EMAIL_HEADERS_MAX` at most, the first of a name), and never a `Content-`
-  header, which describes a body the platform builds again.
+  header, which describes a body the platform builds again. `References` names every mail of a thread, so in
+  a long one it outgrows the 998 characters of a value. It is then cut to its first id and the newest ones
+  (`referencesWithin`), where it was left out whole until 2027-01-01.
 - **Headers a service refuses.** Cloudflare refuses a whole email for one header it does not take, and
   Amazon has a list of its own that it writes itself. A mail program sets headers nobody chose
   (`Thread-Topic`, `User-Agent`, `Importance`), so hardly one could send through either. `emails.send`
   therefore lets a request of the SMTP door (known by its user agent, `asRelayed` in `emails.ts`) leave
-  without them: another name, a value the service does not read, one that is too long, and what is past
+  without them: another name, a value the service does not read, one that is too long, a `Sender` at
+  another domain than From with Amazon, which wants that domain verified too, and what is past
   its number or its bytes in all, where the headers of a thread are kept before the rest
   (`headersWithin` in `relayed-headers.ts`). A request over the API is still refused with the name of the
   header, since a program chose it. `test/dashboard-service-headers.test.ts` holds both.
@@ -14945,7 +14984,7 @@ ports that were bound). The Server tab shows it last (`DashboardServerSmtp`, whi
 scene of that tab draws too), and the Integrations tab says On or Off on such a server, and on
 our cloud On once `SMTP_HOST` names a running relay and Soon until then.
 
-**Checked.** `test/smtp.test.ts` in `apps/server` (26 tests, with nodemailer as the client over
+**Checked.** `test/smtp.test.ts` in `apps/server` (29 tests, with nodemailer as the client over
 real sockets on `127.0.0.1`, and a certificate made with `openssl` while the tests run): the
 settings and their refusals, a port that is taken already; through the real server with the in-process API and its SQLite
 file, a message with text, HTML and a file as one email over TLS, the plain port with AUTH

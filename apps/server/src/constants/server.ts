@@ -127,6 +127,8 @@ export const serverOwnerBefore = (email: string): string =>
 export const SERVER_OVERRULED: string =
   'The owner changed this in the dashboard, under Settings, Server. The value in the settings file only applies to a new server.'
 
+export const SERVER_KEY_UNREAD: string = `The key saved in the dashboard was sealed with another ${SERVER_ENV.AUTH_SECRET}, so this server cannot read it. Start it with the secret it had before, or save the key again under Settings, Server.`
+
 export const SERVER_PASSWORD_SET: string =
   'The password is set, and every session of that account is signed out.'
 
@@ -289,7 +291,9 @@ export const SERVER_SCHEDULE_MS: number = 60_000
 
 export const SERVER_IDLE_SECONDS: number = 255
 
-export const SERVER_STOP_GRACE_MS: number = 10_000
+export const SERVER_PATIENT_PATHS: string[] = [API_PATHS.DASHBOARD_HOOK_CLOUDFLARE_MAIL]
+
+export const SERVER_STOP_GRACE_MS: number = 8_000
 
 export const SERVER_SITE_INDEX: string = 'index.html'
 

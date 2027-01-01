@@ -4263,8 +4263,10 @@ export interface OpenSendOutputs {
       topicId: string | null
       /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
       status: 'draft' | 'scheduled' | 'sent' | 'sending'
-      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does. */
-      pausedReason: 'limit' | 'service' | null
+      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`. */
+      pausedReason: 'limit' | 'service' | 'sender' | null
+      /** What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add. */
+      pausedDetail: string
       /** When it starts sending, or `null` when no time is set. */
       scheduledAt: string | null
       /** When the last message was handed over, or `null`. */
@@ -4275,6 +4277,8 @@ export interface OpenSendOutputs {
       delivered: number
       /** How many could not be sent. */
       failed: number
+      /** Why the last of those could not be sent. Empty while there is none. */
+      failedDetail: string
       /** The sender, such as `Acme <news@mail.example.com>`. */
       from: string
       /** The address replies go to. Empty when it is the default of the workspace, or the sender when there is none. */
@@ -4341,8 +4345,10 @@ export interface OpenSendOutputs {
           topicId: string | null
           /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
           status: 'draft' | 'scheduled' | 'sent' | 'sending'
-          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does. */
-          pausedReason: 'limit' | 'service' | null
+          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`. */
+          pausedReason: 'limit' | 'service' | 'sender' | null
+          /** What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add. */
+          pausedDetail: string
           /** When it starts sending, or `null` when no time is set. */
           scheduledAt: string | null
           /** When the last message was handed over, or `null`. */
@@ -4353,6 +4359,8 @@ export interface OpenSendOutputs {
           delivered: number
           /** How many could not be sent. */
           failed: number
+          /** Why the last of those could not be sent. Empty while there is none. */
+          failedDetail: string
           /** The sender, such as `Acme <news@mail.example.com>`. */
           from: string
           /** The address replies go to. Empty when it is the default of the workspace, or the sender when there is none. */

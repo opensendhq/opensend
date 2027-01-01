@@ -535,9 +535,13 @@ describe.each(Object.keys(STORES))('sending through Cloudflare on the %s store',
     expect(api.state.sends.splice(0).map(({ body }) => body)).toMatchObject([{ to: [{ address: 'me@acme.test' }], subject: '[Test] News' }])
 
     const row = await store.get('broadcasts', WORKSPACE, draft.body.id)
-    await store.replace('broadcasts', { ...row!, status: 'scheduled', scheduledAt: clock.now - 1 } as any)
+    await store.replace('broadcasts', { ...row!, status: 'scheduled', scheduledAt: clock.now - 1, dueAt: clock.now - 1 } as any)
     await advanceDueBroadcasts(store, ports)
-    expect((await store.get('broadcasts', WORKSPACE, draft.body.id))!.status).not.toBe('sent')
+    expect((await call('GET', fillPath(API_PATHS.DASHBOARD_BROADCAST, { id: draft.body.id }))).body).toMatchObject({
+      status: 'scheduled',
+      pausedReason: 'service',
+      pausedDetail: expect.stringContaining('carries transactional email only'),
+    })
     expect(api.state.sends).toHaveLength(0)
 
     const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)

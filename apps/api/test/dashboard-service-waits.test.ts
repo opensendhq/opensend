@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_BROADCAST_STANDING_LOOK_MS } from '#api/constants/dashboard-broadcasts'
 import { fillPath } from '#api/constants/paths'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
@@ -10,6 +11,10 @@ type World = Awaited<ReturnType<typeof amazonReady>>
 
 const EMAILS = API_PATHS.DASHBOARD_EMAILS
 const PEOPLE = 230
+const LOOK = DASHBOARD_BROADCAST_STANDING_LOOK_MS
+
+const readersTo = (people: number): string[] =>
+  Array.from({ length: people }, (_, person) => `reader${person}@example.com`)
 
 const amazonReady = async (kind: string) => {
   const world = amazonWorld(kind)
@@ -156,14 +161,76 @@ describe.each(Object.keys(STORES))('a broadcast through a service with limits on
       await advanceDueBroadcasts(store, ports)
     }
     expect(api.state.sends).toHaveLength(0)
-    expect(await news.read()).toMatchObject({ status: 'sending', pausedReason: 'service' })
+    expect(await news.read()).toMatchObject({
+      status: 'sending',
+      pausedReason: 'service',
+      pausedDetail: expect.stringContaining('has paused the sending of this workspace'),
+    })
     tenant!.sending = 'ENABLED'
-    clock.now += 2 * MINUTE
+    clock.now += LOOK
     await advanceDueBroadcasts(store, ports)
-    expect(await news.read()).toMatchObject({ status: 'sent', pausedReason: null, recipients: 40 })
+    expect(await news.read()).toMatchObject({ status: 'sent', pausedReason: null, pausedDetail: '', recipients: 40 })
     expect(new Set(api.state.sends.flatMap(({ recipients }) => recipients)).size).toBe(40)
     expect(api.state.sends).toHaveLength(40)
   }, 60_000)
+
+  test('waits while the account is in the sandbox, and writes to everybody once Amazon lets it out', async () => {
+    const world = await amazonReady(kind)
+    const { api, clock, did, ports, store } = world
+    const news = await broadcastOf(world, await audienceOf(world, 4))
+    api.state.account.production = false
+    api.state.boxed = ['reader1@example.com']
+    clock.now += 2 * MINUTE
+    expect((await news.send()).body).toMatchObject({
+      status: 'sending',
+      pausedReason: 'service',
+      pausedDetail: expect.stringContaining('still in the sandbox'),
+      recipients: 1,
+      failed: 0,
+      failedDetail: '',
+    })
+    const tries = did('SendEmail').length
+    clock.now += LOOK - 2 * MINUTE
+    await advanceDueBroadcasts(store, ports)
+    expect(did('SendEmail')).toHaveLength(tries)
+    api.state.account.production = true
+    clock.now += 2 * MINUTE
+    await advanceDueBroadcasts(store, ports)
+    expect(await news.read()).toMatchObject({ status: 'sent', pausedReason: null, pausedDetail: '', recipients: 4, failed: 0 })
+    expect(api.state.sends.flatMap(({ recipients }) => recipients).toSorted()).toEqual(readersTo(4))
+  })
+
+  test.each([
+    ['has sent almost as many emails', ({ api }: World) => { api.state.account.daySent = api.state.account.dayMax }],
+    ['has stopped the sending of this AWS account', ({ api }: World) => { api.state.account.enforcement = 'SHUTDOWN' }],
+    ['did not accept the access key', ({ api }: World) => { api.fail('GetAccount', { status: 403, code: 'InvalidClientTokenId', message: 'The security token included in the request is invalid.', times: 9 }) }],
+  ])('says that it waits before its first email: Amazon SES %s', async (said, trouble) => {
+    const world = await amazonReady(kind)
+    const { api, clock, ports, store, turn } = world
+    const news = await broadcastOf(world, await audienceOf(world, 3))
+    trouble(world)
+    clock.now += 2 * MINUTE
+    const waits = { status: 'scheduled', pausedReason: 'service', pausedDetail: expect.stringContaining(said) }
+    expect((await news.send()).body).toMatchObject(waits)
+    clock.now += MINUTE
+    await advanceDueBroadcasts(store, ports)
+    expect(await news.read()).toMatchObject(waits)
+    expect(api.state.sends).toHaveLength(0)
+    if (api.state.account.enforcement !== 'SHUTDOWN') return
+    await turn()
+    const { body } = await world.call('GET', API_PATHS.DASHBOARD_DOMAINS)
+    const { events } = (await store.get('domains', WORKSPACE, body.data[0].id))!
+    expect(events.at(-1)!.detail).toContain(said)
+  })
+
+  test('keeps why the last email that could not leave was refused', async () => {
+    const world = await amazonReady(kind)
+    const news = await broadcastOf(world, await audienceOf(world, 3))
+    world.api.fail('SendEmail', { status: 400, code: 'BadRequestException', message: 'Local address contains control or whitespace' })
+    const sent = { status: 'sent', recipients: 2, failed: 1, failedDetail: expect.stringContaining('control or whitespace'), pausedDetail: '' }
+    expect((await news.send()).body).toMatchObject(sent)
+    expect(await news.read()).toMatchObject(sent)
+  })
 
   test('takes its turn beside another one', async () => {
     const world = await amazonReady(kind)

@@ -183,6 +183,7 @@ export interface ServerParts {
   log?: (entry: ServerLogEntry) => void
   smtpLimits?: SmtpLimits
   lookup?: ServerLookup
+  stopGraceMs?: number
 }
 
 export interface RunningServer {

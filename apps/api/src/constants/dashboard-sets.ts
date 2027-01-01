@@ -266,6 +266,7 @@ export const DASHBOARD_BROADCAST_STATUSES: DashboardBroadcastStatuses = {
 export const DASHBOARD_BROADCAST_PAUSE_REASONS: DashboardBroadcastPauseReasons = {
   LIMIT: 'limit',
   SERVICE: 'service',
+  SENDER: 'sender',
 }
 
 export const DASHBOARD_TEMPLATE_STATUSES: DashboardTemplateStatuses = {

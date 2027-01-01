@@ -13,34 +13,25 @@ import {
   DASHBOARD_STUDIO_DUPLICATE,
   broadcastDeleteTitle,
 } from '@/constants/dashboard-studio'
-import {
-  DASHBOARD_BROADCAST_WAITING_HINTS,
-  dashboardBroadcastLook,
-} from '@/constants/dashboard-broadcast-lists'
-import {
-  DASHBOARD_BROADCAST_PAUSE_REASONS,
-  DASHBOARD_BROADCAST_STATUSES,
-} from '@repo/api/constants/dashboard-sets'
+import { DashboardBroadcastWaiting } from '@/components/dashboard/dashboard-broadcast-waiting'
+import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
 import { DashboardBroadcastsOff } from '@/components/dashboard/dashboard-broadcasts-off'
+import { dashboardBroadcastLook } from '@/constants/dashboard-broadcast-lists'
 import type { DashboardBroadcastReportProps } from '@/types/interfaces/dashboard-studio'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
-import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { DASHBOARD_PAGE_STACK_CLASS } from '@/constants/dashboard-live'
-import { broadcastDetailsOf } from '@/lib/dashboard-broadcast-rows'
+import { broadcastDetailsOf, broadcastWaits } from '@/lib/dashboard-broadcast-rows'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { dashboardBroadcastWaitLine } from '@/lib/dashboard-usage'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { PropertyList } from '@repo/ui/components/property-list'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
-import { Copy, Trash, Warning } from '@phosphor-icons/react'
-import { Notice } from '@repo/ui/components/notice'
+import { Copy, Trash } from '@phosphor-icons/react'
 import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
@@ -53,10 +44,8 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
   const [removing, setRemoving] = useState(false)
   const untracked = useDashboardUntracked()
   const id = broadcast.id
-  const workspace = useDashboardWorkspace().data
   const refuser = useDashboardBroadcastRefuser()
-  const { pausedReason, status } = broadcast
-  const hints = DASHBOARD_BROADCAST_WAITING_HINTS()
+  const { pausedDetail, pausedReason, status } = broadcast
   const look = dashboardBroadcastLook(status, pausedReason)
   const refresh = () => {
     void queryClient.invalidateQueries(api.broadcasts.pathFilter())
@@ -126,15 +115,8 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
         {refuser !== null && status === DASHBOARD_BROADCAST_STATUSES.SENDING ? (
           <DashboardBroadcastsOff name={refuser} />
         ) : null}
-        {pausedReason === DASHBOARD_BROADCAST_PAUSE_REASONS.LIMIT ? (
-          <DashboardLimitNotice>
-            {workspace ? dashboardBroadcastWaitLine(workspace) : hints[pausedReason]}
-          </DashboardLimitNotice>
-        ) : null}
-        {refuser === null && pausedReason === DASHBOARD_BROADCAST_PAUSE_REASONS.SERVICE ? (
-          <Notice tone="warn" icon={Warning}>
-            {hints[pausedReason]}
-          </Notice>
+        {pausedReason && broadcastWaits(broadcast, refuser) ? (
+          <DashboardBroadcastWaiting reason={pausedReason} detail={pausedDetail} />
         ) : null}
         <div className="bg-card rounded-surface border p-6">
           <PropertyList items={broadcastDetailsOf(broadcast, untracked !== null)} />

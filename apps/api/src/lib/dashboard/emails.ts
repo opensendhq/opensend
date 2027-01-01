@@ -551,7 +551,7 @@ const asRelayed = (
 ): z.output<typeof emailSendInput> => {
   const agent = request?.headers.get(DASHBOARD_USER_AGENT_HEADER) ?? ''
   if (!input.headers || !ports.headersTaken || !agent.startsWith(DASHBOARD_SMTP_AGENT)) return input
-  return { ...input, headers: ports.headersTaken(input.headers) }
+  return { ...input, headers: ports.headersTaken(input.headers, input.from ?? '') }
 }
 
 const draftsOf = async (

@@ -160,6 +160,8 @@ export const SERVER_TEST_OPEN_EMAIL_KEY: string = 'oek_0123456789abcdef012345678
 
 export const SERVER_TEST_CLOUDFLARE_TOKEN: string = 'cf_test_token_0123456789abcdef0123456789'
 
+export const SERVER_TEST_OTHER_SECRET: string = 'another secret that is long enough to be taken'
+
 export const SERVER_TEST_OTHER_CLOUDFLARE_TOKEN: string = 'cf_another_token_0123456789abcdef0123456'
 
 export const SERVER_TEST_CLOUDFLARE_ZONE: string = 'example.com'
@@ -392,6 +394,18 @@ export const SERVER_TEST_HEX: RegExp = /^[0-9a-f]{64}$/
 export const SERVER_TEST_SLOW_MS: number = 16_000
 
 export const SERVER_TEST_SLOW_TIMEOUT_MS: number = 30_000
+
+export const SERVER_TEST_SLOW_MAIL_MS: number = 14_000
+
+export const SERVER_TEST_SLOW_MAIL_PARTS: number = 28
+
+export const SERVER_TEST_SLOW_MAILS: number = 2
+
+export const SERVER_TEST_CHECK_MS: number = 300
+
+export const SERVER_TEST_STOP_GRACE_MS: number = 300
+
+export const SERVER_TEST_STOP_MOST_MS: number = 3_000
 
 export const SERVER_TEST_SETTLE_MS: number = 5
 

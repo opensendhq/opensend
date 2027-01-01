@@ -423,6 +423,9 @@ export const DASHBOARD_BROADCAST_SENT_TITLE = (): string =>
 export const DASHBOARD_BROADCAST_SCHEDULED_TITLE = (): string =>
   m['dashboard.studio.broadcastScheduledTitle']()
 
+export const DASHBOARD_BROADCAST_WAITS_TITLE = (): string =>
+  m['dashboard.studio.broadcastWaitsTitle']()
+
 export const DASHBOARD_BROADCAST_REPORT_EYEBROW = (): string =>
   m['dashboard.studio.broadcastReportEyebrow']()
 

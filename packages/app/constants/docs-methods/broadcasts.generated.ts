@@ -501,11 +501,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "pausedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "scheduledAt",
@@ -541,6 +549,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "failedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "from",
@@ -1362,11 +1377,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "pausedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "scheduledAt",
@@ -1402,6 +1425,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "failedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "from",
@@ -2341,11 +2371,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "pausedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "scheduledAt",
@@ -2381,6 +2419,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "failedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "from",
@@ -2825,11 +2870,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "pausedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "scheduledAt",
@@ -2865,6 +2918,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "failedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "from",
@@ -3594,11 +3654,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "pausedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "scheduledAt",
@@ -3634,6 +3702,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "failedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "from",
@@ -4071,11 +4146,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "pausedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "scheduledAt",
@@ -4111,6 +4194,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "failedDetail",
+        "depth": 0,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "from",
@@ -4614,11 +4704,19 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.",
         "values": [
           "limit",
-          "service"
+          "service",
+          "sender"
         ]
+      },
+      {
+        "path": "data[].pausedDetail",
+        "depth": 1,
+        "type": "string",
+        "required": true,
+        "description": "What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add."
       },
       {
         "path": "data[].scheduledAt",
@@ -4654,6 +4752,13 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "type": "integer",
         "required": true,
         "description": "How many could not be sent."
+      },
+      {
+        "path": "data[].failedDetail",
+        "depth": 1,
+        "type": "string",
+        "required": true,
+        "description": "Why the last of those could not be sent. Empty while there is none."
       },
       {
         "path": "data[].from",

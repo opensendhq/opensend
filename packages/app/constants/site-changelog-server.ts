@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
 } from '@/constants/site-changelog-inboxes'
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_BROADCAST_REASONS } from '@/constants/site-changelog-server-ways'
 import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import {
@@ -126,6 +127,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
           }),
         to: docs('self-hosting'),
       },
+      SITE_CHANGELOG_BROADCAST_REASONS,
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.HOSTING,

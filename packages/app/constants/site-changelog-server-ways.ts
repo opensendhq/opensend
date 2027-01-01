@@ -13,6 +13,14 @@ export const SITE_CHANGELOG_SERVER_WAYS_DOCS: string = fillPath(APP_PATHS.DOCS_T
   topic: DOCS_HEADS.HOSTING.slug,
 })
 
+export const SITE_CHANGELOG_BROADCAST_REASONS: SiteChangelogChange = {
+  kind: SITE_CHANGELOG_KINDS.IMPROVED,
+  area: SITE_CHANGELOG_AREAS.EMAILS,
+  lead: () => m['site.changelog.notes.broadcastReasonsLead'](),
+  line: () => m['site.changelog.notes.broadcastReasonsLine'](),
+  to: fillPath(APP_PATHS.DOCS_TOPIC, { topic: DOCS_HEADS.BROADCASTS.slug }),
+}
+
 export const SITE_CHANGELOG_SERVER_WAYS_CHANGES: SiteChangelogChange[] = [
   {
     kind: SITE_CHANGELOG_KINDS.NEW,
@@ -36,4 +44,5 @@ export const SITE_CHANGELOG_SERVER_WAYS_CHANGES: SiteChangelogChange[] = [
       m['site.changelog.notes.serverWaysUnsureLine']({ version: SITE_SERVER_CLOUDFLARE_VERSION }),
     to: SITE_CHANGELOG_SERVER_WAYS_DOCS,
   },
+  SITE_CHANGELOG_BROADCAST_REASONS,
 ]

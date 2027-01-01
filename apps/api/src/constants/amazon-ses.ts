@@ -216,6 +216,8 @@ export const AMAZON_SES_ROOM_SECONDS: number = 15
 
 export const AMAZON_SES_RESERVE_SHARE: number = 0.05
 
+export const AMAZON_SES_RESERVED: string = `The ${AMAZON_SES_NAME} account has sent almost as many emails as it may in 24 hours. The last ${AMAZON_SES_RESERVE_SHARE * 100} percent are kept for other emails than broadcasts.`
+
 export const AMAZON_SES_TOPIC_POLICY: string = 'Policy'
 
 export const AMAZON_SES_QUEUE_PROTOCOL: string = 'sqs'
@@ -438,6 +440,8 @@ export const AMAZON_SES_OWN_HEADERS: readonly string[] = [
 export const AMAZON_SES_OWN_HEADER_STEM: string = 'x-ses-'
 
 export const AMAZON_SES_REFERENCES: string = 'references'
+
+export const AMAZON_SES_SENDER_HEADER: string = 'sender'
 
 export const AMAZON_SES_HEADER_MAX: number = 996
 

@@ -11,7 +11,7 @@ import {
 } from '@repo/api/lib/dashboard/amazon-ses-key'
 import {
   instanceSending,
-  instanceSendingChanged,
+  instanceSendingChangeTaken,
   instanceServer,
   instanceSetupCode,
 } from '@repo/api/lib/dashboard/instance'
@@ -33,9 +33,11 @@ import {
   SERVER_FORWARDED_HEADER,
   SERVER_FORWARDED_SEPARATOR,
   SERVER_IDLE_SECONDS,
+  SERVER_KEY_UNREAD,
   SERVER_OPEN_EMAIL_KEY_ENV,
   SERVER_OTHERS_OFF,
   SERVER_OVERRULED,
+  SERVER_PATIENT_PATHS,
   SERVER_PLATFORM_KEY_ENV,
   SERVER_SCHEDULE_MS,
   SERVER_SENDINGS,
@@ -195,7 +197,7 @@ const overruledOf = async (
       ? [SERVER_ENV.PLAN_LIMITS]
       : []),
     ...keysGivenIn(settings.passed)
-      .filter(({ key }) => chosen.way !== null && chosen.key !== key)
+      .filter(({ key }) => chosen.way !== null && !chosen.unread && chosen.key !== key)
       .map(({ name }) => name),
   ]
 }
@@ -243,7 +245,7 @@ export const startServer = async (
   }
   const pending = new Set<Promise<void>>()
   const schedules: ServerSchedule[] = []
-  const switching = new WeakSet<DashboardEnv>()
+  const grace = parts.stopGraceMs ?? SERVER_STOP_GRACE_MS
   const live: ServerLive = {
     env: instance.env,
     engine: null,
@@ -260,6 +262,10 @@ export const startServer = async (
       )
       .finally(() => pending.delete(tracked))
     pending.add(tracked)
+  }
+
+  const workDone = async (): Promise<void> => {
+    while (pending.size > 0) await Promise.allSettled(pending)
   }
 
   const queueLeft = (): void => {
@@ -288,8 +294,16 @@ export const startServer = async (
       live.queue = startQueue(live.env, waitUntil, log)
     }
 
+    const chosenNow = async (): Promise<DashboardInstanceSending> => {
+      const chosen = await instanceSending(instance.env)
+      if (chosen.unread) {
+        log.warn('sending_key_unread', { sending: chosen.way, why: SERVER_KEY_UNREAD })
+      }
+      return chosen
+    }
+
     const switched = async (): Promise<void> => {
-      const plan = planOf(settings, await instanceSending(instance.env), installed)
+      const plan = planOf(settings, await chosenNow(), installed)
       try {
         await applied(plan)
         log.info('sending_changed', { sending: live.sending })
@@ -301,7 +315,7 @@ export const startServer = async (
       }
     }
 
-    const chosen = await instanceSending(instance.env)
+    const chosen = await chosenNow()
     const first = planOf(settings, chosen, installed)
     await applied(first).catch((error: unknown) => {
       if (first.sending !== SERVER_SENDINGS.ENGINE) throw error
@@ -328,10 +342,7 @@ export const startServer = async (
       await live.settled
       const env = live.env
       const response = await handleDashboardRequest(request, env, contextOf())
-      if (instanceSendingChanged(env) && !switching.has(env)) {
-        switching.add(env)
-        live.settled = live.settled.then(switched)
-      }
+      if (instanceSendingChangeTaken(env)) live.settled = live.settled.then(switched)
       await live.settled
       return response
     }
@@ -368,7 +379,9 @@ export const startServer = async (
       fetch: (request, server) => {
         if (closing.length > 0) return new Response(null, { status: 503 })
         const peer = server.requestIP(request)?.address ?? null
-        const asked = onceArrived(request, () => server.timeout(request, SERVER_IDLE_SECONDS))
+        const kept = (): void => server.timeout(request, SERVER_IDLE_SECONDS)
+        if (SERVER_PATIENT_PATHS.includes(new URL(request.url).pathname)) kept()
+        const asked = onceArrived(request, kept)
         const work: Promise<Response> = Promise.resolve(answered(asked, peer)).finally(() =>
           inFlight.delete(work),
         )
@@ -384,7 +397,7 @@ export const startServer = async (
     const runs: Promise<void>[] = []
     const runSchedule = async (): Promise<void> => {
       if (runs.length > 0) return
-      const run = handleDashboardSchedule(null, live.env)
+      const run = handleDashboardSchedule(null, live.env, contextOf())
         .catch((error: unknown) => log.error('schedule_failed', { error: errorText(error) }))
         .finally(() => {
           runs.length = 0
@@ -423,15 +436,16 @@ export const startServer = async (
       smtp,
       runSchedule,
       stop: async () => {
-        await smtp?.stop()
+        const over = Bun.sleep(grace)
+        const inTime = (work: Promise<unknown>): Promise<unknown> => Promise.race([work, over])
         for (const schedule of schedules) clearInterval(schedule)
         closing.push(Date.now())
         queueLeft()
-        await Promise.race([Promise.allSettled(inFlight), Bun.sleep(SERVER_STOP_GRACE_MS)])
+        await inTime(Promise.allSettled([smtp?.stop(), ...inFlight]))
         await http.stop(true)
-        await live.settled
+        await inTime(live.settled)
         queueLeft()
-        await Promise.allSettled([...runs, ...pending])
+        await inTime(Promise.allSettled(runs).then(workDone))
         await live.engine?.stop()
         instance.close()
       },
@@ -441,7 +455,7 @@ export const startServer = async (
     await smtp?.stop()
     for (const schedule of schedules) clearInterval(schedule)
     queueLeft()
-    await Promise.allSettled(pending)
+    await Promise.race([workDone(), Bun.sleep(grace)])
     await live.engine?.stop().catch(() => undefined)
     instance.close()
     throw error

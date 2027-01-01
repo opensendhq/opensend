@@ -61,6 +61,7 @@ import {
   doubtfulWith,
   letterCanWait,
   refusedWith,
+  standingWith,
   takenWith,
   unreachedWith,
   waitingWith,
@@ -210,26 +211,25 @@ const refusesSender = (message: string, sender: string): boolean =>
 
 const refusalOf = async (
   link: DashboardAmazonSes,
-  { sender, waits, workspaceId }: AmazonSesHanding,
+  { isBroadcast, sender, waits, workspaceId }: AmazonSesHanding,
   failure: AwsFailureFacts,
 ): Promise<DashboardTransportResult> => {
   const { pace, doubted } = link
   const { message, unreachable } = failure
   if (unreachable) return unreachedWith(message)
+  const standing = (reason: string): DashboardTransportResult => {
+    doubted.add(sender)
+    return waits ? standingWith(reason) : refusedWith(reason)
+  }
   const isUnverified = AMAZON_SES_UNVERIFIED.test(message)
-  if (isUnverified && refusesSender(message, sender)) {
-    doubted.add(sender)
-    return waits
-      ? waitingWith(AMAZON_SES_SENDER_UNVERIFIED)
-      : refusedWith(AMAZON_SES_SENDER_UNVERIFIED)
-  }
+  if (isUnverified && refusesSender(message, sender)) return standing(AMAZON_SES_SENDER_UNVERIFIED)
   if (workspaceId && (await amazonSesPauseFound(link, workspaceId))) {
-    doubted.add(sender)
-    return waits ? waitingWith(AMAZON_SES_PAUSED) : refusedWith(AMAZON_SES_PAUSED)
+    return standing(AMAZON_SES_PAUSED)
   }
-  if (waits && isStanding(failure)) return waitingWith(message)
-  const boxed = isUnverified && (await pace.account())?.production === false
-  return refusedWith(boxed ? AMAZON_SES_SANDBOX : message)
+  if (isStanding(failure)) return standing(message)
+  const isBoxed = isUnverified && (await pace.account())?.production === false
+  if (!isBoxed) return refusedWith(message)
+  return isBroadcast ? standingWith(AMAZON_SES_SANDBOX) : refusedWith(AMAZON_SES_SANDBOX)
 }
 
 const handed = async (
@@ -318,6 +318,7 @@ const sentOne = async (
         workspaceId: email.workspaceId,
         sender: email.domain,
         waits,
+        isBroadcast: Boolean(email.broadcastId),
       }
       const first = await handed(link, handing, body)
       const again = first.lost && (await repairedFor(link, email.workspaceId))
@@ -375,6 +376,7 @@ export const amazonSesMail =
       workspaceId: null,
       sender: senderDomainName(from),
       waits: false,
+      isBroadcast: false,
     }
     const { result } = await handed(link, handing, {
       FromEmailAddress: mailboxOf(from),

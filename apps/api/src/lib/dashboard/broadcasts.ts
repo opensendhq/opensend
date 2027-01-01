@@ -120,7 +120,12 @@ export const broadcastView = z.object({
     .nativeEnum({ ...DASHBOARD_BROADCAST_PAUSE_REASONS })
     .nullable()
     .describe(
-      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.',
+      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`.',
+    ),
+  pausedDetail: z
+    .string()
+    .describe(
+      'What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add.',
     ),
   scheduledAt: dashboardTime
     .nullable()
@@ -133,6 +138,9 @@ export const broadcastView = z.object({
     .describe('Before it sends, how many people are subscribed to its audience. Once it starts sending, how many messages it has handed over.'),
   delivered: z.number().int().nonnegative().describe('How many messages were delivered.'),
   failed: z.number().int().nonnegative().describe('How many could not be sent.'),
+  failedDetail: z
+    .string()
+    .describe('Why the last of those could not be sent. Empty while there is none.'),
   from: z.string().describe('The sender, such as `Acme <news@mail.example.com>`.'),
   replyTo: z
     .string()
@@ -332,6 +340,7 @@ export const broadcastViewOf = (
   topicId: row.topicId ?? null,
   status: row.status,
   pausedReason: row.pausedReason ?? null,
+  pausedDetail: row.pausedDetail ?? '',
   scheduledAt: isoOrNull(row.scheduledAt),
   sentAt: isoOrNull(row.sentAt),
   recipients: row.recipients,
@@ -339,6 +348,7 @@ export const broadcastViewOf = (
   openTracking: row.openTracking,
   clickTracking: row.clickTracking,
   failed: row.failed,
+  failedDetail: row.failedDetail ?? '',
   from: row.from,
   replyTo: row.replyTo ?? '',
   html: row.html,

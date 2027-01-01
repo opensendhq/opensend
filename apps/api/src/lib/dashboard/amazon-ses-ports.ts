@@ -1,4 +1,4 @@
-import { amazonSesReceivesNothing } from '#api/constants/amazon-ses'
+import { AMAZON_SES_SUSPENDED, amazonSesReceivesNothing } from '#api/constants/amazon-ses'
 import { amazonSesDomains } from '#api/lib/dashboard/amazon-ses-domains'
 import { amazonSesHeadersTaken } from '#api/lib/dashboard/amazon-ses-headers'
 import { amazonSesMessageIdOf } from '#api/lib/dashboard/amazon-ses-place'
@@ -37,6 +37,10 @@ export const amazonSesPortsOf = (
   untracked: null,
   sendsOnly: link.receives ? null : amazonSesReceivesNothing(link.region),
   release: (workspaceId) => link.release(workspaceId),
-  room: () => link.pace.room(),
+  room: async (_workspaceId, domain) => {
+    const room = await link.pace.room()
+    if (room.waitsFor === AMAZON_SES_SUSPENDED) link.doubted.add(domain)
+    return room
+  },
   heldSchedule: true,
 })

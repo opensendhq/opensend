@@ -10,6 +10,7 @@ import {
   DASHBOARD_SMTP_TOPIC_HEADER,
 } from '@repo/api/constants/dashboard-smtp'
 import { givenContentIdOf, htmlNamesContentId, lenientContentIds } from '@repo/api/content-ids'
+import { referencesWithin } from '@repo/api/mail-text'
 import { simpleParser } from 'mailparser'
 import type { AddressObject, Attachment, EmailAddress, ParsedMail } from 'mailparser'
 import { createHash } from 'node:crypto'
@@ -29,6 +30,8 @@ import {
   SMTP_PARSER,
   SMTP_PLAIN_NAME,
   SMTP_QUOTE,
+  SMTP_REFERENCES_HEADER,
+  SMTP_REFERENCES_MAX,
   SMTP_SPACE,
   SMTP_SPLIT_KEY_LENGTH,
   SMTP_SPLIT_KEY_SEPARATOR,
@@ -72,6 +75,11 @@ const unfolded = (line: string): string => {
     .trim()
 }
 
+const valueOf = (lower: string, line: string): string => {
+  const value = unfolded(line)
+  return lower === SMTP_REFERENCES_HEADER ? referencesWithin(value, SMTP_REFERENCES_MAX) : value
+}
+
 const instructionOf = (mail: ParsedMail, name: string): string | undefined => {
   const wanted = name.toLowerCase()
   const found = mail.headerLines.find((header) => header.key === wanted)
@@ -87,7 +95,7 @@ const headersOf = (mail: ParsedMail): Record<string, string> | undefined => {
     const at = header.line.indexOf(SMTP_HEADER_COLON)
     const name = header.line.slice(0, Math.max(at, 0)).trim()
     const lower = name.toLowerCase()
-    const value = unfolded(header.line)
+    const value = valueOf(lower, header.line)
     const passed =
       at > 0 &&
       !seen.has(lower) &&
