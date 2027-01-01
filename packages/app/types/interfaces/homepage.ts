@@ -394,6 +394,10 @@ export interface HomepageHostChipsProps {
   className?: string
 }
 
+export interface HomepageSendingChipsProps {
+  className?: string
+}
+
 export interface HomepageHostingWay {
   id: string
   icon: HomepageIcon

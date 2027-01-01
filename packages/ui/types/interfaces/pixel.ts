@@ -1,5 +1,5 @@
 import type { PixelMode, PixelPattern } from '#ui/types/types/pixel'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 export interface PixelPatterns {
   HERO: 'hero'
@@ -136,6 +136,7 @@ export interface PixelTallyProps {
   total?: number
   lines?: number
   code?: boolean
+  rowLabel?: (label: string) => ReactNode
   className?: string
 }
 

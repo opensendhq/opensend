@@ -2,6 +2,7 @@ import { DocsBlocks } from '@/components/docs/docs-blocks'
 import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
 import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
+import { HomepageMarkAmazonSes } from '@/components/homepage/homepage-mark-amazon-ses'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteSettingValues } from '@/components/site/pages/site-setting-values'
@@ -25,11 +26,11 @@ import {
   siteAmazonSesSoon,
   siteAmazonSesValues,
 } from '@/constants/site-amazon-ses'
+import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
 import {
   ArrowSquareOut,
   ArrowsLeftRight,
-  EnvelopeSimple,
   Globe,
   ListNumbers,
   NotEquals,
@@ -50,8 +51,8 @@ export function SiteAmazonSes() {
         rest={siteAmazonSesRest()}
         docs={SITE_AMAZON_SES_DOCS}
         ownServer
-        tag={{ icon: EnvelopeSimple, label: AMAZON_SES_NAME }}
-        aside={<SiteSettingValues icon={EnvelopeSimple} items={siteAmazonSesValues()} />}
+        tag={{ brand: SITE_SENDING_WAY_IDS.AMAZON_SES, label: AMAZON_SES_NAME }}
+        aside={<SiteSettingValues icon={HomepageMarkAmazonSes} items={siteAmazonSesValues()} />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_AMAZON_SES_FACTS} />

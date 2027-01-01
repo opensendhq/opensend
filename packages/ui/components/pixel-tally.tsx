@@ -20,6 +20,7 @@ export function PixelTally({
   total,
   lines,
   code = false,
+  rowLabel,
   className,
 }: PixelTallyProps) {
   const narrow = pixelTallyIsNarrow(groups)
@@ -63,7 +64,7 @@ export function PixelTally({
                       code && PIXEL_TALLY_CODE_CLASS,
                     )}
                   >
-                    {row.label}
+                    {rowLabel ? rowLabel(row.label) : row.label}
                   </span>
                   <span className="flex min-w-0 items-center gap-3">
                     <PixelTallySquares

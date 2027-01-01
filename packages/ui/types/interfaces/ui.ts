@@ -1492,6 +1492,7 @@ export interface ResponsiveTableProps {
   head: string[]
   rows: string[][]
   cell?: (value: string, column: number, row: number) => ReactNode
+  headCell?: (title: string) => ReactNode
   groups?: ResponsiveTableGroup[]
   stacked?: boolean
   flush?: boolean

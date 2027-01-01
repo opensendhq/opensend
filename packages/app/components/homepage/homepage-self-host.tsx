@@ -1,6 +1,7 @@
 import { HomepageHeading } from '@/components/homepage/homepage-heading'
 import { HomepageHostingCard } from '@/components/homepage/homepage-hosting-card'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { HomepageSendingChips } from '@/components/homepage/homepage-sending-chips'
 import { HomepageStackMark } from '@/components/homepage/homepage-stack-mark'
 import {
   HOMEPAGE_BAND_TAG_CLASS,
@@ -41,7 +42,7 @@ export function HomepageSelfHost() {
             </ToneTag>
           </div>
           <div className={cn(HOMEPAGE_INSET_CLASS, 'grid gap-12 py-16 lg:gap-16 lg:py-24')}>
-            <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+            <div className="grid gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
               <div className="min-w-0">
                 <HomepageHeading
                   lead={m['homepage.selfHost.lead']()}
@@ -61,6 +62,7 @@ export function HomepageSelfHost() {
                     </Link>
                   </Button>
                 </div>
+                <HomepageSendingChips className="mt-10" />
               </div>
               <HomepageHostingCard
                 label={m['homepage.selfHost.waysLabel']()}

@@ -1,3 +1,5 @@
+import { DocsServiceRow } from '@/components/docs/docs-service-row'
+import { DocsTable } from '@/components/docs/docs-table'
 import { DocsText } from '@/components/docs/docs-text'
 import { DocsView } from '@/components/docs/docs-view'
 import { DocsWalkthrough } from '@/components/docs/docs-walkthrough'
@@ -9,6 +11,7 @@ import {
   DOCS_STACK_CLASS,
 } from '@/constants/docs'
 import { docsKeyed } from '@/lib/docs-blocks'
+import { docsNamesServices } from '@/lib/docs-service'
 import type { DocsBlocksProps } from '@/types/interfaces/docs'
 import type { DocsBlock } from '@/types/types/docs'
 import { m } from '@repo/messages/paraglide/messages'
@@ -17,7 +20,6 @@ import { CodeSamples } from '@repo/ui/components/code-samples'
 import { CopyButton } from '@repo/ui/components/copy-button'
 import { Notice } from '@repo/ui/components/notice'
 import { PixelTally } from '@repo/ui/components/pixel-tally'
-import { ResponsiveTable } from '@repo/ui/components/responsive-table'
 import { cn } from '@repo/ui/lib/utils'
 import type { ReactNode } from 'react'
 
@@ -73,15 +75,7 @@ const drawn = (block: DocsBlock, links?: Record<string, string>): ReactNode => {
     )
   }
   if (block.kind === DOCS_BLOCK_KINDS.TABLE) {
-    return (
-      <ResponsiveTable
-        label={block.label}
-        head={block.head}
-        rows={block.rows}
-        wide={block.wide}
-        cell={(value) => <DocsText text={value} links={links} />}
-      />
-    )
+    return <DocsTable block={block} links={links} />
   }
   if (block.kind === DOCS_BLOCK_KINDS.TALLY) {
     return (
@@ -92,6 +86,11 @@ const drawn = (block: DocsBlock, links?: Record<string, string>): ReactNode => {
         total={block.total}
         lines={block.lines}
         code={block.code}
+        rowLabel={
+          docsNamesServices(block.groups.flatMap((group) => group.rows.map((row) => row.label)))
+            ? (label) => <DocsServiceRow name={label}>{label}</DocsServiceRow>
+            : undefined
+        }
       />
     )
   }

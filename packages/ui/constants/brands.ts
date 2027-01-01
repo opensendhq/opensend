@@ -11,6 +11,7 @@ import {
   siX,
 } from 'simple-icons'
 import {
+  BRAND_AMAZON_SES,
   BRAND_BOLT,
   BRAND_GROK,
   BRAND_LINKEDIN,
@@ -52,4 +53,5 @@ export const BRANDS: Record<string, Brand> = {
   lovable: BRAND_LOVABLE,
   replit: brandOf(siReplit),
   cloudflare: brandOf(siCloudflare),
+  'amazon-ses': BRAND_AMAZON_SES,
 }

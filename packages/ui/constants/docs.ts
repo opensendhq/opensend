@@ -322,6 +322,8 @@ export const LANGUAGE_TILE_DEFAULT_CLASS: string = 'bg-muted-foreground/20 text-
 
 export const BRAND_MARK_CLASS: string = 'size-[14px] shrink-0'
 
+export const BRAND_EVEN_ODD_CLASS: string = '[fill-rule:evenodd]'
+
 export const BRAND_DIM_BELOW: number = 0.08
 
 export const BRAND_VIEW_BOX: string = '0 0 24 24'

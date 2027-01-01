@@ -547,7 +547,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, shared inboxes, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. Shared inboxes took the cell of inbound mail on 2026-12-27, whose page they link to, so that there are still fifteen. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 80% less than Resend." with the plans of 2026-12-22), then one cell for each of the four plans, full: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the first plan at which Resend costs less for the emails alone, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band. "Two ways to run it." with "Use our cloud" and "Host it yourself", beside one card, "Who hosts it", with the two ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, which says that our cloud sends through the platform, and you host it, which names the ways a server of one's own can send). Until 2026-12-23 there were three rows, two of them for a server of one's own (Two versions and no third, below). Below them two cards of the same kind (`HomepageHostingCard`), which both say in their title that they are about hosting it: "What you own when you host it" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start when you host it" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Two ways to run it." with "Use our cloud" and "Host it yourself", and under them "On your own server, send with", a row of links to the page of each way a published version of the server sends, each with its mark (`HomepageSendingChips`, since 2027-01-01), beside one card, "Who hosts it", with the two ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, which says that our cloud sends through the platform, and you host it, which names the ways a server of one's own can send). Until 2026-12-23 there were three rows, two of them for a server of one's own (Two versions and no third, below). Below them two cards of the same kind (`HomepageHostingCard`), which both say in their title that they are about hosting it: "What you own when you host it" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start when you host it" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band as wide as the window with the hero's pixel field, one sentence and the two buttons |
 
@@ -1299,10 +1299,14 @@ What the groups hold:
   `docs/` that records a decision about it keeps that name. OpenEmail is shown with its own
   mark wherever it has one (`HomepageMarkOpenEmail`, and on the grey tile of its page's tag).
   He asked for it the same day ("we should use their logo everywhere"). OpenEmail is his own project, and the
-  mark is the file its own site serves (`docs/design-system.md`, The logo). Amazon SES has a plain
-  envelope in every one of these places, and not Amazon's logo: Amazon had its marks taken out of the
-  icon set, and allows its own icons in architecture diagrams alone. Whether its logo is shown is the
-  owner's to decide, as for every such mark (The homepage, The price comparison).
+  mark is the file its own site serves (`docs/design-system.md`, The logo). Amazon SES has Amazon's logo
+  and Cloudflare Email has Cloudflare's in every one of these places. Amazon's was a plain envelope until
+  2027-01-01, when the owner decided on both ("we need to show the amazon logo everywhere, also the
+  Cloudflare one please"). Each company has rules of its own for its logo
+  (`aws.amazon.com/trademark-guidelines`, `cloudflare.com/trademark`), so a mark can be taken away in two
+  places: the `icon` of its way in `SITE_SENDING_WAYS`, and `DashboardServerSendingMark`. Since that day
+  the marks also stand before the names in the tables of the docs and the blog (`docs/design-system.md`,
+  Tables on a public page) and in a row of links on the homepage (`HomepageSendingChips`, The homepage).
   **`/providers/cloudflare`** (`SiteCloudflare`) is Cloudflare Email's page. The owner asked for it on
   2026-12-16, while the way was only planned ("even the soon has a page, we mentioned there what we
   want to do, so soon is clickable"), and since 2026-12-31 it has the steps, as OpenEmail's has. Its
@@ -5783,8 +5787,8 @@ suppression lists at Amazon (`dashboardListsDropped`). Whether a new access key 
 only Amazon can tell, and the server asks as it saves. So once one is typed the form says that the lists go
 if it does (`dashboardListsAtRisk`). It says neither while the server has a
 domain, since nothing can be moved then. A domain is added by its name alone, since its Region is the
-account's. The way is shown with a plain envelope and not with Amazon's logo (What the page promises,
-The name and the mark of a way).
+account's. The way is shown with Amazon's logo since 2027-01-01 (What the page promises, The name and the
+mark of a way).
 
 **The tests.** `test/aws-client.test.ts` in `apps/api` holds the signature, the XML and the client.
 `test/dashboard-amazon-ses-domains.test.ts`, `-sending`, `-receiving`, `-key`, `-import` (an account that
@@ -11356,8 +11360,10 @@ package edits that version's entry, since the changelog check refuses an older e
    minute, the script says npm is checking it and must not be published again, rather than
    failing. The owner may remove a placeholder within 72 hours with
    `npm unpublish <package>@0.0.0-stage`. npm plans to end direct publishing with a two-factor
-   bypass token in January 2027 (such a token will only stage, and a maintainer approves with
-   his second factor), and the script has to change with it.
+   bypass token on 2027-02-28 (its changelog of 2026-12-14, which moved it from January). On that day
+   such tokens expire. A token may then only stage a version, and a maintainer approves it with his
+   second factor, several packages at once if he likes (npm 11.15 or newer), so the script has to change
+   before the first release after that day.
 
    Agents publish by that one command and no other way. `scripts/deploy-guard.jq` lets
    `bun run release:publish`, `bun run release:tokens` and `bun run image:publish` through and
@@ -14022,8 +14028,8 @@ account API key of it (OpenEmail, above), and since 2026-12-31 Cloudflare Email 
 (Cloudflare Email, above) and Amazon SES with a Region and an access key (Amazon SES, above). The order
 of the first two is his of 2026-12-06: the platform "selected by default", the engine as the
 other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
-name, at the owner's request of 2026-12-12, OpenEmail and Cloudflare a mark of their own, and Amazon SES
-a plain envelope (`DashboardServerSendingMark`), in
+name, at the owner's request of 2026-12-12, and OpenEmail, Cloudflare and Amazon SES a mark of their own
+(`DashboardServerSendingMark`), in
 the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
 scene share. A way that takes a key or a token has one line in `DASHBOARD_SERVER_SENDING_SECRETS`,
 from which the form draws its field, its placeholder and what it says when it is empty or refused.

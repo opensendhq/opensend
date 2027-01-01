@@ -1,5 +1,4 @@
 import type { DashboardServerSendingMarkProps } from '@/types/interfaces/dashboard-server'
-import { EnvelopeSimple } from '@phosphor-icons/react'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { AppMark } from '@repo/ui/components/app-mark'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
@@ -11,7 +10,7 @@ export function DashboardServerSendingMark({ way, className }: DashboardServerSe
     return <LanguageMark language={way} className={className} />
   }
   if (way === DASHBOARD_SERVER_SENDINGS.SES) {
-    return <EnvelopeSimple aria-hidden className={className} />
+    return <LanguageMark language="amazon-ses" className={className} />
   }
   return <AppMark label="" className={className} />
 }

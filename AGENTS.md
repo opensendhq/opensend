@@ -513,10 +513,10 @@ settings hold them (`docs/dashboard.md`, Hosting).
   the server from version 0.6.0, with a page at `/providers/amazon-ses`. How it was built was not his
   words: the server makes a topic, a queue, a bucket and a configuration set in that account and fetches
   from there what became of an email and what arrived, so Amazon never has to reach it; each workspace has
-  a tenant there, with a suppression list of its own; a domain proves itself with its signing records,
-  and one the account already holds is added by the owner of the server alone; and a plain envelope
-  stands where the others have their mark, since whether Amazon's logo is shown is his to decide
-  (`docs/dashboard.md`, Amazon SES). On 2026-12-15 he
+  a tenant there, with a suppression list of its own; and a domain proves itself with its signing
+  records, and one the account already holds is added by the owner of the server alone. On 2027-01-01
+  he decided that Amazon's logo and Cloudflare's stand wherever the two are named as a way to send
+  ("we need to show the amazon logo everywhere") (`docs/dashboard.md`, Amazon SES). On 2026-12-15 he
   asked for OpenEmail and the ways that are coming wherever the site lists the others
   ("include it everywhere how we include the others"). So the ways a server sends are one
   list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:

@@ -28,6 +28,7 @@ export function ResponsiveTable({
   head,
   rows,
   cell,
+  headCell,
   groups,
   stacked = true,
   flush = false,
@@ -38,6 +39,7 @@ export function ResponsiveTable({
   const scrolls = fixed && head.length >= TABLE_SCROLL_COLUMNS
   const render = (value: string, column: number, index: number) =>
     cell ? cell(value, column, index) : value
+  const titled = (title: string) => (headCell ? headCell(title) : title)
   const entries = keyedRows(rows)
   const groupAt = (index: number) => groups?.find((group) => group.start === index)?.label ?? null
   const pad = cn(
@@ -70,7 +72,7 @@ export function ResponsiveTable({
                 wide && column === 0 && [TABLE_WIDE_LEAD_CLASS, DOT_GROUND_CLASS],
               )}
             >
-              {title}
+              {titled(title)}
             </th>
           ))}
         </tr>
@@ -157,7 +159,7 @@ export function ResponsiveTable({
                         'text-muted-foreground text-[10px] leading-4',
                       )}
                     >
-                      {head[column]}
+                      {titled(head[column] ?? '')}
                     </dt>
                     <dd className={cn('min-w-0', column === 0 && TABLE_LEAD_CELL_CLASS)}>
                       {render(value, column, index)}

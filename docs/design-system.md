@@ -370,6 +370,13 @@ the same ones (`SiteMethodsView` does).
   one such table of a blog post was thousands of pixels long on a phone. The area takes the keyboard's
   focus and carries the table's label, so the arrow keys scroll it. In a post or a guide it is
   `docsWideTable`.
+- A table or a chart of squares in the docs or in a post that names services which send email shows
+  the mark of each before its name, in the head and in the first column (`DocsTable`, since
+  2027-01-01). `docsServiceOf` (`packages/app/lib/docs-service.ts`) finds it by the name alone: our own
+  mark, the mark of a way in `SITE_SENDING_WAYS`, or a line of `DOCS_SERVICE_BRANDS` for the others.
+  So a post needs nothing for it. A service with no mark there keeps the room of one, so the names
+  stay in one line. Only the first cell's whole text counts, so a sentence that names a service gets
+  none.
 - A row has no hover unless the whole row is a link. The owner asked on 2026-12-05 why a table
   with no action answered the pointer: a fill that follows the pointer promises a click. So
   `TABLE_ROW_CLASS` is still, and a row that leads somewhere adds `TABLE_ROW_LINKED_CLASS` and
@@ -1704,7 +1711,7 @@ site shows) are there since 2026-12-22, for the share links of a blog post.
 A mark the icon set does not carry is kept from its owner's own file in
 `constants/brand-art.ts` (`brand-art-senders.ts` and `brand-art-rest.ts` for the marks of those two
 files), as the owner asked on 2026-12-17 for the logos that were missing
-in the pricing table and in the AI menu. Twelve are there: send.io's (`icon.svg` of its site, an
+in the pricing table and in the AI menu. Thirteen are there: send.io's (`icon.svg` of its site, an
 orange square and a dark glyph), Postmark's (its `logo-stamp-simple.svg`, a yellow stamp and
 a black letter), Bolt's (the glyph of its `favicon.svg`, without the tile), OpenAI's (the
 knot of its `favicon.svg`, for Codex and ChatGPT), Lovable's (the shape of its `favicon.svg`
@@ -1714,7 +1721,10 @@ the registered sign), React Email's (the glyph and the thin line around it from 
 `favicon.svg` of react.email, without the black tile), AWS Lambda's (an orange tile and a white
 letter, `Arch_AWS-Lambda_48.svg` of AWS's own set of architecture icons), Customer.io's (the shape
 and the two colours of its `favicon.svg`, on a square tile), Mailchimp's (the icon set's face, dark on
-the yellow of the brand, because the face alone cannot be seen on a dark ground) and SendGrid's.
+the yellow of the brand, because the face alone cannot be seen on a dark ground), Amazon's (the
+drawing in the head of `aws.amazon.com/ses`, read on 2027-01-01, its letters in the text colour as on
+that page and its smile orange, for Amazon SES) and SendGrid's. The letters of a mark with several
+layers stay black or white where the text around them is grey (`BrandMark`).
 SendGrid's is the one that is
 rebuilt and not copied: its app serves the mark only as a picture, seven squares in four
 blues on a grid of three by three, and the table holds those squares in those colours. A
@@ -1738,9 +1748,9 @@ own mark, and `BRANDS` has it too, under the product's slug, for a place where i
 such as the two sides of a move on `/migrate/<service>`. The rule: an icon that stands for one product
 or one language is that mark, and one
 that stands for a kind of thing stays a Phosphor icon, such as the terminal of the command line
-and the machine of the server on the changelog, which have no company behind them. Amazon SES is the one
-product with a plain icon, an envelope: Amazon had its marks taken out of the icon set, and showing one
-that was withdrawn is the owner's decision (`docs/dashboard.md`, The pages behind the menus). Where a page
+and the machine of the server on the changelog, which have no company behind them. Amazon SES had a
+plain envelope until 2027-01-01, when the owner decided to show Amazon's logo (`docs/dashboard.md`, The
+pages behind the menus). Where a page
 or a card is about the product itself, its mark is in its own colours instead: the `mark` of a `ToneTag`,
 `IconTile brand` or a `LanguageMark`.
 

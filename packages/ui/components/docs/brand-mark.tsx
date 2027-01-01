@@ -1,4 +1,4 @@
-import { BRAND_MARK_CLASS, BRAND_VIEW_BOX } from '#ui/constants/docs'
+import { BRAND_EVEN_ODD_CLASS, BRAND_MARK_CLASS, BRAND_VIEW_BOX } from '#ui/constants/docs'
 import { cn } from '#ui/lib/utils'
 import type { BrandLayer, BrandMarkProps } from '#ui/types/interfaces/docs'
 import { useId } from 'react'
@@ -21,6 +21,7 @@ export function BrandMark({ brand, className, mono = false }: BrandMarkProps) {
         BRAND_MARK_CLASS,
         'fill-current',
         tinted && brand.dim ? 'dark:text-current!' : null,
+        layers ? 'text-foreground!' : null,
         className,
       )}
     >
@@ -51,7 +52,12 @@ export function BrandMark({ brand, className, mono = false }: BrandMarkProps) {
             )}
           </defs>
           {layers.map((layer) => (
-            <path key={layer.id} d={layer.path} fill={fillOf(scope, layer)} />
+            <path
+              key={layer.id}
+              d={layer.path}
+              fill={fillOf(scope, layer)}
+              className={layer.evenOdd ? BRAND_EVEN_ODD_CLASS : undefined}
+            />
           ))}
         </>
       ) : (
@@ -59,7 +65,7 @@ export function BrandMark({ brand, className, mono = false }: BrandMarkProps) {
           d={brand.path}
           stroke={brand.stroke ? 'currentColor' : undefined}
           strokeWidth={brand.stroke}
-          className={brand.evenOdd ? '[fill-rule:evenodd]' : undefined}
+          className={brand.evenOdd ? BRAND_EVEN_ODD_CLASS : undefined}
         />
       )}
     </svg>

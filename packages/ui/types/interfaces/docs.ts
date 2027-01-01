@@ -18,6 +18,7 @@ export interface BrandGlow {
 export interface BrandLayer {
   id: string
   path: string
+  evenOdd?: boolean
   hex?: string
   glow?: BrandGlow
 }

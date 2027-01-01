@@ -48,6 +48,9 @@ export const HOMEPAGE_HOSTING_ROW_CLASS: string =
 export const HOMEPAGE_HOSTING_CHIP_CLASS: string =
   'inline-flex h-8 items-center gap-2 rounded-md border border-current/25 px-2.5 text-[13px] font-medium'
 
+export const HOMEPAGE_SENDING_CHIP_CLASS: string =
+  'bg-card text-foreground hover:bg-background focus-visible:ring-ring inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium no-underline outline-none transition-hover focus-visible:ring-2'
+
 export const HOMEPAGE_OWNED_PARTS: HomepageOwnedPart[] = [
   { id: 'bun', name: () => 'Bun', note: () => m['homepage.selfHost.ownBun'](), mark: 'bun' },
   {

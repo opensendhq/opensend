@@ -1,3 +1,4 @@
+import { HomepageMarkAmazonSes } from '@/components/homepage/homepage-mark-amazon-ses'
 import { HomepageMarkCloudflare } from '@/components/homepage/homepage-mark-cloudflare'
 import { HomepageMarkOpenEmail } from '@/components/homepage/homepage-mark-open-email'
 import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
@@ -12,7 +13,7 @@ import {
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
 import type { SiteSendingWay, SiteSendingWayIds } from '@/types/interfaces/site-sending'
-import { Engine, EnvelopeSimple } from '@phosphor-icons/react'
+import { Engine } from '@phosphor-icons/react'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
@@ -98,7 +99,7 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
     line: () => m['homepage.selfHost.amazonSesLine'](),
     lede: () => m['homepage.pages.amazonSesLede'](),
     menuLine: () => m['homepage.menu.amazonSesLine'](),
-    icon: EnvelopeSimple,
+    icon: HomepageMarkAmazonSes,
     since: SITE_SERVER_AMAZON_SES_VERSION,
     to: SITE_AMAZON_SES_PATH,
   },
