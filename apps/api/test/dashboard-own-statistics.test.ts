@@ -21,11 +21,15 @@ import {
 } from '#api-test/amazon-ses-world'
 import { DASHBOARD_STATISTICS_LISTED_PATIENCE_MS } from '#api/constants/dashboard-statistics'
 import type { DashboardStatisticsQuery } from '#api/types/interfaces/dashboard-statistics'
-import { DASHBOARD_PLATFORM_SEND_KEY } from '#api/constants/dashboard-platform'
+import {
+  DASHBOARD_PLATFORM_EVENTS,
+  DASHBOARD_PLATFORM_SEND_KEY,
+} from '#api/constants/dashboard-platform'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { ownStatistics } from '#api/lib/dashboard/own-statistics'
+import { outcomesAfter } from '#api/lib/dashboard/recipient-outcomes'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { API_PATHS } from '#api/constants/api-paths'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
@@ -153,6 +157,40 @@ const counting = (
     port.read(WORKSPACE, { ...WEEK, ...query })
   return { store: inner, clock, reads, port, keep, read }
 }
+
+describe('where each recipient stands after a report', () => {
+  const { EMAIL_BOUNCED, EMAIL_DELIVERED, EMAIL_OPENED } = DASHBOARD_PLATFORM_EVENTS
+  const after = (given: Partial<DashboardEmailRow>, type: string, people: string[]) =>
+    outcomesAfter(emailOf({ to: [ADA, BOB], ...given }), {
+      id: 'ev_1',
+      type,
+      status: 'sent',
+      at: MIDNIGHT,
+      detail: '',
+      recipients: people.length,
+      people,
+    })
+
+  test('keeps the worse news, whichever of two reports comes last', () => {
+    const bounced = after({}, EMAIL_BOUNCED, [`Ada <${ADA.toUpperCase()}>`])
+    expect(bounced).toEqual({ [ADA]: 'bounced' })
+    expect(after({ outcomes: bounced }, EMAIL_DELIVERED, [ADA, BOB])).toEqual({
+      [ADA]: 'bounced',
+      [BOB]: 'delivered',
+    })
+    expect(after({ outcomes: { [ADA]: 'delivered' } }, EMAIL_BOUNCED, [ADA])).toEqual({
+      [ADA]: 'bounced',
+    })
+  })
+
+  test('names nobody the email did not go to, and nobody for an open', () => {
+    expect(after({ to: [ADA], bcc: [BOB] }, EMAIL_DELIVERED, [BOB, CY])).toEqual({
+      [BOB]: 'delivered',
+    })
+    expect(after({}, EMAIL_DELIVERED, [CY])).toBeUndefined()
+    expect(after({}, EMAIL_OPENED, [ADA])).toBeUndefined()
+  })
+})
 
 describe.each(Object.keys(STORES))(
   'the statistics a server counts itself on the %s store',

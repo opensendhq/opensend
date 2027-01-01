@@ -19,7 +19,6 @@ import type {
   DashboardTrackedMark,
 } from '#api/types/interfaces/dashboard-tracking'
 import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
-import { recipientAddressesOf } from '#api/lib/dashboard/recipient-outcomes'
 import { DASHBOARD_CONTENT_TYPE_HEADER } from '#api/constants/dashboard'
 import { trackedMarkOf } from '#api/lib/dashboard/own-tracking'
 import { emailMoved } from '#api/lib/dashboard/email-move'
@@ -36,7 +35,6 @@ const hitNoted = async (
   const status = url === null ? DASHBOARD_EMAIL_STATUSES.OPENED : DASHBOARD_EMAIL_STATUSES.CLICKED
   const last = row.events.findLast(({ type }) => type === status)
   if (last && at - last.at < DASHBOARD_TRACKED_AGAIN_MS) return
-  const people = recipientAddressesOf(row)
   await emailMoved(store, ports, row, {
     id: ports.id(DASHBOARD_ID_PREFIXES.EVENT),
     type:
@@ -47,7 +45,6 @@ const hitNoted = async (
     at,
     detail: url ?? '',
     recipients: 1,
-    people: people.length === 1 ? people : [],
   })
   await textSettled(store, ports.now())
 }
