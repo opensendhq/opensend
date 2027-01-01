@@ -1,7 +1,7 @@
 {
   "python": {
-    "version": "1.4.0",
-    "digest": "91b0085911cc6d90ac875d73ee6ab2c6457bee440e11976c8cb2ed4f5407543a",
+    "version": "1.5.0",
+    "digest": "bb433090398eacbf51a7575957a86293eacb5a9f86cf598a0c5250d95257c88f",
     "files": 13
   },
   "ruby": {
@@ -10,8 +10,8 @@
     "files": 13
   },
   "go": {
-    "version": "1.4.0",
-    "digest": "f1a7eb2a8e9520b6564a0bdf53a826d6928e9e2ab642512fe1d8b933df7b96d5",
+    "version": "1.5.0",
+    "digest": "fe9376ad026dfec3d53d55b687084403130f0323019b80245c10ab0e46309656",
     "files": 13
   },
   "php": {

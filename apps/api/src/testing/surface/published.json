@@ -1,6 +1,6 @@
 {
-  "sdk": "1.8.0",
-  "cli": "1.6.0",
+  "sdk": "1.9.0",
+  "cli": "1.7.0",
   "methods": [
     {
       "name": "emails.send",
@@ -1381,11 +1381,13 @@
         "topicId",
         "status",
         "pausedReason",
+        "pausedDetail",
         "scheduledAt",
         "sentAt",
         "recipients",
         "delivered",
         "failed",
+        "failedDetail",
         "from",
         "replyTo",
         "openTracking",
@@ -1949,11 +1951,13 @@
         "topicId",
         "status",
         "pausedReason",
+        "pausedDetail",
         "scheduledAt",
         "sentAt",
         "recipients",
         "delivered",
         "failed",
+        "failedDetail",
         "from",
         "replyTo",
         "openTracking",
@@ -2650,11 +2654,13 @@
         "topicId",
         "status",
         "pausedReason",
+        "pausedDetail",
         "scheduledAt",
         "sentAt",
         "recipients",
         "delivered",
         "failed",
+        "failedDetail",
         "from",
         "replyTo",
         "openTracking",
@@ -2736,11 +2742,13 @@
         "topicId",
         "status",
         "pausedReason",
+        "pausedDetail",
         "scheduledAt",
         "sentAt",
         "recipients",
         "delivered",
         "failed",
+        "failedDetail",
         "from",
         "replyTo",
         "openTracking",
@@ -2895,11 +2903,13 @@
         "topicId",
         "status",
         "pausedReason",
+        "pausedDetail",
         "scheduledAt",
         "sentAt",
         "recipients",
         "delivered",
         "failed",
+        "failedDetail",
         "from",
         "replyTo",
         "openTracking",
@@ -2973,11 +2983,13 @@
         "topicId",
         "status",
         "pausedReason",
+        "pausedDetail",
         "scheduledAt",
         "sentAt",
         "recipients",
         "delivered",
         "failed",
+        "failedDetail",
         "from",
         "replyTo",
         "openTracking",
@@ -3111,11 +3123,13 @@
         "data[].topicId",
         "data[].status",
         "data[].pausedReason",
+        "data[].pausedDetail",
         "data[].scheduledAt",
         "data[].sentAt",
         "data[].recipients",
         "data[].delivered",
         "data[].failed",
+        "data[].failedDetail",
         "data[].from",
         "data[].replyTo",
         "data[].openTracking",
@@ -14785,7 +14799,8 @@
         "candidates[].zoneName",
         "state",
         "publishedAt",
-        "error"
+        "error",
+        "setupUrl"
       ]
     },
     {
@@ -17165,7 +17180,7 @@
           "required": false,
           "limits": {
             "minLength": 1,
-            "maxLength": 500
+            "maxLength": 2500
           }
         }
       ],
@@ -19953,6 +19968,7 @@
         "plan.onHold",
         "plan.onHold.id",
         "plan.onHold.name",
+        "plan.owes",
         "plan.extraEmailCents",
         "plan.stopsAtLimit",
         "limits",
@@ -20114,6 +20130,7 @@
         "plan.onHold",
         "plan.onHold.id",
         "plan.onHold.name",
+        "plan.owes",
         "plan.extraEmailCents",
         "plan.stopsAtLimit",
         "limits",
@@ -20408,6 +20425,9 @@
         "running",
         "key",
         "openEmailKey",
+        "cloudflareToken",
+        "amazonSesKey",
+        "amazonSesRegion",
         "engine",
         "domains",
         "smtp",
@@ -21252,6 +21272,11 @@
       "status": 503
     },
     {
+      "code": "send_unsure",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
       "code": "send_refused",
       "type": "validation_error",
       "status": 422
@@ -21287,6 +21312,11 @@
       "status": 409
     },
     {
+      "code": "broadcasts_off",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
       "code": "unsubscribe_invalid",
       "type": "not_found_error",
       "status": 404
@@ -21300,6 +21330,36 @@
       "code": "plan_unsold",
       "type": "validation_error",
       "status": 422
+    },
+    {
+      "code": "plan_current",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "plan_overdue",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "payment_refused",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "amount_changed",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "not_subscribed",
+      "type": "conflict_error",
+      "status": 409
+    },
+    {
+      "code": "plan_unsure",
+      "type": "api_error",
+      "status": 503
     },
     {
       "code": "billing_unreachable",

@@ -21,7 +21,7 @@ export const SITE_SERVER_CARD_ICONS: Record<string, string> = {
 }
 
 export const SITE_MCP_REGISTRY_PROOF: string =
-  'v=MCPv1; k=ed25519; p=nkjVyUr1AHSzoDKTnRt6yPBs8LAe/pqi1bv+QmEpe60='
+  'v=MCPv1; k=ed25519; p=aZb1YHqFRKpXycC5LSnijfQd4c7oaYwgmTLWrf1yPvo='
 
 export const SITE_AI_CATALOG_TYPE: string = 'application/ai-catalog+json'
 

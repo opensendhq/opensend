@@ -10458,9 +10458,9 @@ is on npm since
 On 2026-12-13 the SDK went to 1.4.0 and the CLI to 1.2.0, both from `f30dfc102`
 (`sdk-v1.4.0`, `cli-v1.2.0`). With the inboxes the SDK went to 1.8.0 and the CLI to 1.6.0 on
 2026-12-29, both from `86746ff0`, at the owner's word, and so did the SDKs in the seven other languages.
-Every version between has its day in the changelog. The Registry lists the CLI's 1.6.0 since that day.
-The SDK's 1.9.0 and the CLI's 1.7.0 carry the extra emails and the billing on Stripe of 2026-12-31. They
-are in the code and wait for a release.
+Every version between has its day in the changelog. The SDK's 1.9.0 and the CLI's 1.7.0, with the extra
+emails and the billing on Stripe of 2026-12-31, went out on 2027-01-01 from `b4720ae4`, with the Python
+and the Go SDK's 1.5.0, at the owner's word, and the Registry lists the CLI's 1.7.0 since that day.
 npm made a
 placeholder version `0.0.0-stage` for each new package (Releasing, below). Their workspace
 manifests stay private, and what npm gets is built
@@ -10580,11 +10580,11 @@ serves is the one the owner signed, and a program compiled against Central's cop
   written into `version.rb`, which the gemspec reads; `SDK_GO_VERSION`, 1.5.0, written into
   `constants.go` as `Version`, since a Go module has no version but its tag; `SDK_PHP_VERSION`,
   1.3.0, written into `Constants.php` as `VERSION`, since Packagist takes a version from its
-  tag too; .NET, Rust and Java at 1.3.0). Python and Go are at 1.5.0 since 2026-12-31, because the
-  descriptions their types carry changed with the extra emails, and wait for a release. What the
-  registries serve went out on 2026-12-29 with the inboxes, Python and Go at 1.4.0, and they
-  keep their connections (Connections that stay open, below; Java's did before). The version before
-  each of those carries the plans of 2026-12-22 and went out on 2026-12-23. Each has a changelog
+  tag too; .NET, Rust and Java at 1.3.0). Python and Go went to 1.5.0 on 2027-01-01, because the
+  descriptions their types carry changed with the extra emails. The version before, of 2026-12-29,
+  which is the newest of the other languages, came with the inboxes and keeps its connections
+  (Connections that stay open, below; Java's did before). The one before that carries the plans of
+  2026-12-22 and went out on 2026-12-23. Each has a changelog
   track of its own (The changelog).
 - **Python.** `sdks/python`: `src/<module>/` holds a hand-written core (`_client.py`,
   `_connections.py`, `_errors.py`, `_webhooks.py`) and four generated files: `types.py` (a `TypedDict` for the input

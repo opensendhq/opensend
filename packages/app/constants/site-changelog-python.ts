@@ -22,6 +22,7 @@ export const SITE_CHANGELOG_PYTHON: SiteChangelogRelease[] = [
   {
     date: '2026-12-31',
     version: '1.5.0',
+    published: '2027-01-01',
     title: () => m['site.changelog.releases.extraEmailsTitle'](),
     summary: () => m['site.changelog.releases.extraEmailsSummary'](),
     changes: [...SITE_CHANGELOG_EXTRA_EMAILS_CHANGES, ...SITE_CHANGELOG_SERVER_WAYS_CHANGES],

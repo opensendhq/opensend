@@ -104,21 +104,6 @@ type WorkspaceGetOutputViewer = {
   /** Their role in the workspace, or `null` for an API key. */
   role: 'owner' | 'admin' | 'member' | 'viewer' | null
 }
-type SuppressionsCreateOutput = {
-  object: 'suppression'
-  /** The id of the entry. */
-  id: string
-  /** The address that is not sent to. */
-  email: string
-  /** Why it is on the list: `bounce`, `complaint` or `manual` when you put it there. */
-  reason: 'bounce' | 'complaint' | 'manual'
-  /** More about the reason, or `null`. */
-  detail: string | null
-  /** Whether the entry can be removed. An address that complained cannot. */
-  removable: boolean
-  /** When the address was put on the list. */
-  createdAt: string
-}
 type AutomationsCreateOutputStats = {
   /** How many runs have started. */
   entered: number
@@ -148,6 +133,21 @@ type AutomationsCreateOutputProblems = {
   message: string
   /** `true` when it has to be fixed before the automation can be published. */
   blocking: boolean
+}
+type SuppressionsCreateOutput = {
+  object: 'suppression'
+  /** The id of the entry. */
+  id: string
+  /** The address that is not sent to. */
+  email: string
+  /** Why it is on the list: `bounce`, `complaint` or `manual` when you put it there. */
+  reason: 'bounce' | 'complaint' | 'manual'
+  /** More about the reason, or `null`. */
+  detail: string | null
+  /** Whether the entry can be removed. One that complained cannot, unless the service a server of your own sends through allows it. */
+  removable: boolean
+  /** When the address was put on the list. */
+  createdAt: string
 }
 type EventsCreateOutput = {
   object: 'event'
@@ -352,7 +352,7 @@ type ApiKeysEnrollOutput = {
 }
 type BroadcastsRemoveOutput = {
   /** What kind of thing was removed. */
-  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment' | 'dns_connection' | 'dns_connection_start' | 'domain_dns' | 'domain_publish' | 'inbox' | 'inbox_label' | 'thread' | 'thread_email' | 'note' | 'draft' | 'draft_text'
+  object: 'list' | 'email' | 'broadcast' | 'audience' | 'template' | 'template_version' | 'automation_version' | 'template_starter' | 'automation' | 'metrics' | 'domain' | 'api_key' | 'webhook' | 'log' | 'workspace' | 'member' | 'method' | 'account' | 'inbound_email' | 'webhook_delivery' | 'contact' | 'plan' | 'plan_change' | 'checkout' | 'invoice' | 'ask_answer' | 'suppression' | 'chat' | 'automation_run' | 'event' | 'event_receipt' | 'import' | 'import_inventory' | 'topic' | 'contact_property' | 'image' | 'server' | 'statistics' | 'attachment' | 'dns_connection' | 'dns_connection_start' | 'domain_dns' | 'domain_publish' | 'inbox' | 'inbox_label' | 'thread' | 'thread_email' | 'note' | 'draft' | 'draft_text'
   /** The id of what was removed. */
   id: string
   /** Always `true`: it is gone for good. */
@@ -596,6 +596,28 @@ type ImagesAddOutput = {
   /** When it was last copied or tried. */
   updatedAt: string
 }
+type AutomationsCreateInputTriggerConditionsConditions = {
+  /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
+  kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
+  /** For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties. */
+  field?: string
+  /** For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`. */
+  operator?: 'equals' | 'not_equals' | 'greater_than' | 'greater_or_equal' | 'less_than' | 'less_or_equal' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'exists' | 'is_empty'
+  /** What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact. */
+  value?: string | number | boolean
+  /** For `email`: the id of the step that sent it. */
+  step?: string
+  /** For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`. */
+  status?: 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
+  /** For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones. */
+  event?: string
+  /** For `event`: how many days back to look. Without it, since the run started. */
+  withinDays?: number
+  /** For `audience`: the id of the audience. */
+  audienceId?: string
+  /** `true` turns the test around. */
+  not?: boolean
+}
 type WorkspaceGetOutputPlan = {
   /** The id of the plan: `free`, `starter`, `pro` or `max`, `self_hosted` on a server a team hosts itself, or `none` while a workspace that has to be paid for waits for its plan and can do nothing. */
   id: string
@@ -627,32 +649,12 @@ type WorkspaceGetOutputPlan = {
       /** The name of that plan. */
       name: string
     } | null
-  /** Always `null`, and kept so that programs written before 2026-12-22 still work: no plan charges for emails past its limit. */
+  /** Whether an invoice for emails past the limit is unpaid. Until it is paid, sending stops at the limit and no plan can be bought. */
+  owes: boolean
+  /** What every 1,000 emails past the limit cost now, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it. */
   extraEmailCents: number | null
-  /** Whether sending stops when the emails of the month are used up, until the count starts again or the workspace moves to a larger plan. It does on every plan sold here. */
+  /** Whether sending stops when the emails of the month are used up. When it does not, `extraEmailCents` says what the emails past the limit cost. */
   stopsAtLimit: boolean
-}
-type AutomationsCreateInputTriggerConditionsConditions = {
-  /** What is tested: `data` (a value in what started the run), `waited` (a value in an event a wait step received), `contact` (a field or a property of the contact), `email` (what happened to an email this run sent), `event` (whether the person sent an event), `audience` (whether they are in an audience), `subscribed` (whether the contact is subscribed) or `group` (several tests as one). */
-  kind: 'data' | 'waited' | 'contact' | 'email' | 'event' | 'audience' | 'subscribed' | 'group'
-  /** For `data`, `waited` and `contact`: the name of the value, such as `plan` or `order.total`. A contact has `email`, `first_name`, `last_name`, `status` and its properties. */
-  field?: string
-  /** For `data`, `waited` and `contact`: how the value is compared. `exists` and `is_empty` take no `value`. */
-  operator?: 'equals' | 'not_equals' | 'greater_than' | 'greater_or_equal' | 'less_than' | 'less_or_equal' | 'contains' | 'not_contains' | 'starts_with' | 'ends_with' | 'exists' | 'is_empty'
-  /** What the value is compared with. Text can hold `{{name}}` slots, filled from the data of the run, what its waits received and the contact. */
-  value?: string | number | boolean
-  /** For `email`: the id of the step that sent it. */
-  step?: string
-  /** For `email`: what has to have happened to it: `delivered`, `opened`, `clicked`, `bounced` or `complained`. */
-  status?: 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained'
-  /** For `event` and `waited`: the name of the event. `event` sees only events sent with `events.send` or a `send_event` step, not the built-in ones. */
-  event?: string
-  /** For `event`: how many days back to look. Without it, since the run started. */
-  withinDays?: number
-  /** For `audience`: the id of the audience. */
-  audienceId?: string
-  /** `true` turns the test around. */
-  not?: boolean
 }
 type BroadcastsEditInputOperationsSet = {
   /** Where the block sits across its line: `left`, `center` or `right`. */
@@ -796,7 +798,7 @@ type BroadcastsCreateInputDesignBody = {
 export interface OpenSendInputs {
   emails: {
     /**
-     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and an email that would pass the limit of the plan is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`.
+     * Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month. Past the limit a paid plan charges for each, and any other refuses with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it goes only to the addresses that get that topic, and is kept as `failed` when none does. With a time to send at as well, the topic is checked again then, and the email goes out up to a minute later. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, test addresses and real ones in one email are refused with `sandbox_mixed`.
      *
      * Calls `POST /v1/emails`.
      * @see https://opensend.sh/docs/sdk/emails/send
@@ -846,7 +848,7 @@ export interface OpenSendInputs {
       idempotencyKey?: string
     }
     /**
-     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a batch that would pass the limit of the plan, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`.
+     * Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a plan that stops at its limit and has no room for all of it, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that none of its addresses gets refuses nothing: it is kept as `failed`, with the code `topic_opted_out` in its entry.
      *
      * Calls `POST /v1/emails/batch`.
      * @see https://opensend.sh/docs/sdk/emails/batch
@@ -1109,7 +1111,7 @@ export interface OpenSendInputs {
         }>
     }
     /**
-     * Send broadcast. Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the emails the plan has left this month do not cover the audience. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.
+     * Send broadcast. Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the plan stops at its limit and has too few emails left this month. A paid plan charges for the ones past it. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it.
      *
      * Calls `POST /v1/broadcasts/{id}/send`.
      * @see https://opensend.sh/docs/sdk/broadcasts/send
@@ -2485,7 +2487,7 @@ export interface OpenSendInputs {
   }
   domains: {
     /**
-     * Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send.
+     * Add domain. Adds a domain to the workspace and returns the DNS records it needs to send.
      *
      * Calls `POST /v1/domains`.
      * @see https://opensend.sh/docs/sdk/domains/create
@@ -2600,7 +2602,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place.
+     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives.
      *
      * Calls `GET /v1/domains/{id}/dns`.
      * @see https://opensend.sh/docs/sdk/domains/dns
@@ -2611,7 +2613,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written.
+     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says.
      *
      * Calls `POST /v1/domains/{id}/publish`.
      * @see https://opensend.sh/docs/sdk/domains/publish
@@ -2957,7 +2959,7 @@ export interface OpenSendInputs {
   }
   billing: {
     /**
-     * List plans. The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more.
+     * List plans. The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. `extraEmailCents` says whether sending stops at the limit or what 1,000 emails more cost.
      *
      * Calls `GET /v1/billing/plans`.
      * @see https://opensend.sh/docs/sdk/billing/plans
@@ -2965,7 +2967,7 @@ export interface OpenSendInputs {
      */
     plans: Record<string, never>
     /**
-     * Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two.
+     * Start checkout. Answers with the address of a checkout page for a plan. The plan changes once it is paid. A workspace that pays already gets the address of its billing page instead, where a person confirms the move, so it never pays for two.
      *
      * Calls `POST /v1/billing/checkout`.
      * @see https://opensend.sh/docs/sdk/billing/checkout
@@ -2978,7 +2980,7 @@ export interface OpenSendInputs {
       interval?: 'month' | 'year'
     }
     /**
-     * Open billing portal. Answers with the address of the page where the card, the plan and past invoices are managed.
+     * Open billing portal. Answers with the address of the page to change the card and the name, address and tax ID on the invoices, read them and cancel the plan. The workspace must have opened a checkout before.
      *
      * Calls `POST /v1/billing/portal`.
      * @see https://opensend.sh/docs/sdk/billing/portal
@@ -3429,7 +3431,7 @@ export interface OpenSendInputs {
       unblock?: string[]
     }
     /**
-     * Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received.
+     * Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. Its emails stay, and new mail to the address still arrives, except on a subdomain of a server of one's own with Cloudflare Email.
      *
      * Calls `DELETE /v1/inboxes/{id}`.
      * @see https://opensend.sh/docs/sdk/inboxes/remove
@@ -3981,7 +3983,7 @@ export interface OpenSendInputs {
      */
     get: Record<string, never>
     /**
-     * Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.
+     * Inspect how the server sends. How a server a team hosts itself sends email: with the engine on the server, or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.
      *
      * Calls `GET /v1/server/sending`.
      * @see https://opensend.sh/docs/sdk/server/inspect
@@ -4058,7 +4060,7 @@ export interface OpenSendInputs {
 
 export interface OpenSendOutputs {
   emails: {
-    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month, and an email that would pass the limit of the plan is refused with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it only goes to the addresses that get that topic, and it is kept as `failed` and not sent when nobody it is for does. With a topic and a time to send at, the topic is checked again when that time comes, and the email goes out up to a minute after it. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, an email to test addresses and real ones together is refused with `sandbox_mixed`. */
+    /** Send email. Sends one email to up to fifty addresses, from an address on a verified domain of the workspace. Each address counts as one email of the month. Past the limit a paid plan charges for each, and any other refuses with `email_limit`. It takes cc, bcc, a reply address, headers, tags, attachments, a published template with its variables and a time to send at. With a topic it goes only to the addresses that get that topic, and is kept as `failed` when none does. With a time to send at as well, the topic is checked again then, and the email goes out up to a minute later. With an idempotency key (the field, or the Idempotency-Key header) a repeat within a day answers with the first email. Sent with a test key, or to test addresses only, the email belongs to the sandbox: its `mode` is `test`, it reaches nobody and what happens to it is simulated. With a live key, test addresses and real ones in one email are refused with `sandbox_mixed`. */
     send: {
       object: 'email'
       /** The id of the email. */
@@ -4115,7 +4117,7 @@ export interface OpenSendOutputs {
       /** What has happened to the email, oldest first. */
       events: EmailsSendOutputEvents[]
     }
-    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a batch that would pass the limit of the plan, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that nobody it is for gets refuses nothing: it is kept as `failed`, and its entry says so with the code `topic_opted_out`. */
+    /** Send emails in a batch. Sends up to a hundred emails in one request. Every email is checked first and one that is refused refuses the whole batch, unless `validation` is `permissive`: then the rest are sent and the refused one is listed with its reason. Either way, a malformed field in any email refuses the whole batch, and so does a plan that stops at its limit and has no room for all of it, with `email_limit`. After that each email is accepted or refused by itself, and the answer says which. An email on a topic that none of its addresses gets refuses nothing: it is kept as `failed`, with the code `topic_opted_out` in its entry. */
     batch: {
       object: 'list'
       /** One entry for each email you sent, in the same order. */
@@ -4261,8 +4263,10 @@ export interface OpenSendOutputs {
       topicId: string | null
       /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
       status: 'draft' | 'scheduled' | 'sent' | 'sending'
-      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger. */
-      pausedReason: 'limit' | null
+      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`. */
+      pausedReason: 'limit' | 'service' | 'sender' | null
+      /** What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add. */
+      pausedDetail: string
       /** When it starts sending, or `null` when no time is set. */
       scheduledAt: string | null
       /** When the last message was handed over, or `null`. */
@@ -4273,6 +4277,8 @@ export interface OpenSendOutputs {
       delivered: number
       /** How many could not be sent. */
       failed: number
+      /** Why the last of those could not be sent. Empty while there is none. */
+      failedDetail: string
       /** The sender, such as `Acme <news@mail.example.com>`. */
       from: string
       /** The address replies go to. Empty when it is the default of the workspace, or the sender when there is none. */
@@ -4311,7 +4317,7 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['broadcasts']['create']
     /** Edit broadcast design. Changes single blocks of a broadcast built from blocks, in place of sending its whole design, while it is a draft or scheduled: add a block, change its fields, its style, its phone style or its dark mode colours, move it, take it out or copy it, or change the style, the dark mode colours, the preview, the fonts or the CSS of the whole message. It takes the operations `templates.edit` takes. They run in order, and when one is refused nothing is saved. The HTML and the plain text are made from the design again, and the audience, the recipients and the schedule stay as they are. */
     edit: OpenSendOutputs['broadcasts']['create']
-    /** Send broadcast. Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the emails the plan has left this month do not cover the audience. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it. */
+    /** Send broadcast. Sends a broadcast now, or at `scheduledAt`, to everyone subscribed to its audience. It is refused without a subject or a message, with a sender not on a verified domain, when nobody is subscribed, or when the plan stops at its limit and has too few emails left this month. A paid plan charges for the ones past it. Sending a scheduled one again replaces its time, and deleting a broadcast is the only way to stop it. */
     send: OpenSendOutputs['broadcasts']['create']
     /** Send test of broadcast. Sends the broadcast as it is saved now to the addresses you give, with "[Test]" before the subject, and leaves the broadcast as it is. It needs a sender, a subject and a message, and it is a real email that counts as one. Only `{{first_name}}`, `{{last_name}}`, `{{email}}` and `{{unsubscribe_url}}` are filled in, and the names and the link are empty unless the first address is a contact of the audience and the key may read contacts, which one with sending access may not. A test key may send it to test addresses only, and the email is then simulated. */
     test: OpenSendOutputs['emails']['send']
@@ -4339,8 +4345,10 @@ export interface OpenSendOutputs {
           topicId: string | null
           /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
           status: 'draft' | 'scheduled' | 'sent' | 'sending'
-          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned or the plan is larger. */
-          pausedReason: 'limit' | null
+          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes none of it for now, such as at its limit for a day, and `pausedDetail` says more. It goes on by itself once that service does. `sender` means the domain of its sender is not verified. It goes on once it is, and after a day whoever is left counts in `failed`. */
+          pausedReason: 'limit' | 'service' | 'sender' | null
+          /** What the service that sends said about it while `pausedReason` is `service`. Empty when there is nothing to add. */
+          pausedDetail: string
           /** When it starts sending, or `null` when no time is set. */
           scheduledAt: string | null
           /** When the last message was handed over, or `null`. */
@@ -4351,6 +4359,8 @@ export interface OpenSendOutputs {
           delivered: number
           /** How many could not be sent. */
           failed: number
+          /** Why the last of those could not be sent. Empty while there is none. */
+          failedDetail: string
           /** The sender, such as `Acme <news@mail.example.com>`. */
           from: string
           /** The address replies go to. Empty when it is the default of the workspace, or the sender when there is none. */
@@ -4731,7 +4741,7 @@ export interface OpenSendOutputs {
       description: string
       /** `draft` until it is published, `active` while people can enter, `paused` when it is held. */
       status: 'draft' | 'active' | 'paused'
-      /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused. */
+      /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused. */
       pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | 'model' | null
       /** More about why it is paused. Empty when a person paused it. */
       pausedDetail: string
@@ -5067,7 +5077,7 @@ export interface OpenSendOutputs {
           description: string
           /** `draft` until it is published, `active` while people can enter, `paused` when it is held. */
           status: 'draft' | 'active' | 'paused'
-          /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned or the plan is larger. `null` while it is not paused. */
+          /** Why it is paused: `manual` when a person paused it, what stopped working (`sender`, `template`, `audience`, `webhook`, or `model` when no model is connected for an AI step), or `limit` when the plan has no emails left this month, which ends by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `null` while it is not paused. */
           pausedReason: 'manual' | 'sender' | 'template' | 'audience' | 'webhook' | 'limit' | 'model' | null
           /** More about why it is paused. Empty when a person paused it. */
           pausedDetail: string
@@ -5637,9 +5647,9 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. */
+          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
           opened: number
-          /** How many had a link clicked. */
+          /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
           /** How many bounced. */
           bounced: number
@@ -5665,9 +5675,9 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. */
+          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
           opened: number
-          /** How many had a link clicked. */
+          /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
           /** How many bounced. */
           bounced: number
@@ -5682,9 +5692,9 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. */
+          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
           opened: number
-          /** How many had a link clicked. */
+          /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
           /** How many bounced. */
           bounced: number
@@ -5697,7 +5707,7 @@ export interface OpenSendOutputs {
     /** Retrieve platform statistics. What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself. */
     inspect: {
       object: 'statistics'
-      /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty. */
+      /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty. */
       connected: boolean
       /** The start of the period: midnight of its first day, in UTC or in `timezone`. */
       from: string
@@ -5765,7 +5775,7 @@ export interface OpenSendOutputs {
     }
   }
   domains: {
-    /** Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send. */
+    /** Add domain. Adds a domain to the workspace and returns the DNS records it needs to send. */
     create: {
       object: 'domain'
       /** The id of the domain. */
@@ -5906,18 +5916,18 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['domains']['create']
     /** Delete domain. Removes a domain from the workspace. Mail can no longer be sent from it, and an API key limited to it can send nothing, even after the same name is added again. */
     remove: BroadcastsRemoveOutput
-    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. */
+    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives. */
     dns: {
       object: 'domain_dns'
       /** The id of the domain. */
       domainId: string
-      /** Whether DNS connections are available here. Without them nothing below is known. */
+      /** Whether the records can be written from here: through a DNS connection, or by Cloudflare itself on a server of your own that sends through Cloudflare Email. Without it nothing below is known. */
       connected: boolean
       /** `resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known. */
       zone: 'resolved' | 'ambiguous' | 'none' | 'unusable' | null
       /** The zone that holds the domain, or `null`. */
       zoneName: string | null
-      /** The connection that writes it, or `null` while none is chosen. */
+      /** The connection that writes it, or `null` while none is chosen or where none is needed. */
       connectionId: string | null
       /** The account at the DNS provider that holds the zone. */
       account: string | null
@@ -5936,8 +5946,10 @@ export interface OpenSendOutputs {
       publishedAt: string | null
       /** What went wrong the last time, or `null`. */
       error: string | null
+      /** The page at the DNS provider where you approve the records for sending, with Amazon SES, or `null`. */
+      setupUrl: string | null
     }
-    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. */
+    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says. */
     publish: {
       object: 'domain_publish'
       /** The id of the domain. */
@@ -5946,7 +5958,7 @@ export interface OpenSendOutputs {
       outcome: 'published' | 'needs_choice'
       /** The zone the records went into, or `null`. */
       zoneName: string | null
-      /** The connection they went through, or `null`. */
+      /** The connection they went through, or `null` where none is needed. */
       connectionId: string | null
       /** The records that were written. */
       written: Array<{
@@ -6251,7 +6263,7 @@ export interface OpenSendOutputs {
     remove: BroadcastsRemoveOutput
   }
   billing: {
-    /** List plans. The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. A plan has one price: at its limit sending stops, and a larger plan allows more. */
+    /** List plans. The plans, what each allows, what it costs by the month and by the year, and which one the workspace is on. `extraEmailCents` says whether sending stops at the limit or what 1,000 emails more cost. */
     plans: {
       object: 'list'
       /** Every plan, cheapest first. */
@@ -6265,7 +6277,7 @@ export interface OpenSendOutputs {
           priceCents: number
           /** What a year costs when it is paid by the year, in cents of a US dollar. */
           yearlyPriceCents: number
-          /** Always `null`, and kept so that programs written before 2026-12-22 still work: sending stops at the limit of a plan, and nothing is charged past it. */
+          /** What every 1,000 emails past the limit cost, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it. */
           extraEmailCents: number | null
           /** What the plan allows, by limit id: emails and requests in a month, the rest at any one time, with `storage` in bytes. An id the plan leaves out has no limit. */
           limits: {
@@ -6283,13 +6295,13 @@ export interface OpenSendOutputs {
       /** How the current plan is paid: by the `month` or by the `year`. `null` when nobody pays for it. */
       interval: 'month' | 'year' | null
     }
-    /** Start checkout. Answers with the address of a checkout page for a plan, paid by the month or by the year. The plan changes once it is paid. A workspace that already pays for a plan gets the address of its billing page instead, where it moves to another plan or period, so that it never pays for two. */
+    /** Start checkout. Answers with the address of a checkout page for a plan. The plan changes once it is paid. A workspace that pays already gets the address of its billing page instead, where a person confirms the move, so it never pays for two. */
     checkout: {
       object: 'checkout'
       /** The address of the page to send the person to: the checkout, or the billing page. */
       url: string
     }
-    /** Open billing portal. Answers with the address of the page where the card, the plan and past invoices are managed. */
+    /** Open billing portal. Answers with the address of the page to change the card and the name, address and tax ID on the invoices, read them and cancel the plan. The workspace must have opened a checkout before. */
     portal: {
       object: 'checkout'
       /** The address of the page to send the person to: the checkout, or the billing page. */
@@ -6603,7 +6615,7 @@ export interface OpenSendOutputs {
     get: OpenSendOutputs['inboxes']['create']
     /** Update inbox. Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address. */
     update: OpenSendOutputs['inboxes']['create']
-    /** Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received. */
+    /** Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. Its emails stay, and new mail to the address still arrives, except on a subdomain of a server of one's own with Cloudflare Email. */
     remove: BroadcastsRemoveOutput
   }
   labels: {
@@ -7140,11 +7152,11 @@ export interface OpenSendOutputs {
           /** How much of it is used: emails and requests this month, everything else as it stands now. */
           used: number
         }>
-      /** Kept so that programs written before 2026-12-22 still work. Both numbers are zero. */
+      /** What this month has used beyond the plan. Zero on a plan that stops at its limits. */
       extra: {
-          /** Always `0`: no email is sent past the limits of a plan. */
+          /** How many emails went past the limits of the plan this month. */
           emails: number
-          /** Always `0`: nothing is charged beyond the price of the plan. */
+          /** What they cost so far, in cents of a US dollar. */
           cents: number
         }
       /** Who is asking. */
@@ -7203,17 +7215,23 @@ export interface OpenSendOutputs {
           limit: number | null
         }>
     }
-    /** Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail. */
+    /** Inspect how the server sends. How a server a team hosts itself sends email: with the engine on the server, or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail. */
     inspect: {
       object: 'server_sending'
-      /** What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide. */
-      way: 'platform' | 'engine' | 'openemail' | null
+      /** What the owner chose in the dashboard: `platform` for Nextmail, `engine` for the engine on this server, `openemail` for OpenEmail, `cloudflare` for Cloudflare Email or `ses` for Amazon SES. `null` while nothing was chosen there, and the settings the server started with decide. */
+      way: 'platform' | 'engine' | 'openemail' | 'cloudflare' | 'ses' | null
       /** How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected. */
-      running: 'platform' | 'engine' | 'openemail' | null
-      /** Whether an API key of Nextmail is saved on the server. The key itself is never returned. */
+      running: 'platform' | 'engine' | 'openemail' | 'cloudflare' | 'ses' | null
+      /** Whether an API key of Nextmail is saved. The key is never returned. */
       key: boolean
-      /** Whether an account API key of OpenEmail is saved on the server. The key itself is never returned. */
+      /** Whether an account API key of OpenEmail is saved. The key is never returned. */
       openEmailKey: boolean
+      /** Whether an API token of Cloudflare is saved. The token is never returned. */
+      cloudflareToken: boolean
+      /** Whether an access key for Amazon SES is saved. The key is never returned. */
+      amazonSesKey: boolean
+      /** The AWS Region the server sends from through Amazon SES, or while it sends another way the Region of the access key that is saved. `null` when there is neither. */
+      amazonSesRegion: string | null
       /** Whether the engine is installed on this server, so that it can be chosen. */
       engine: boolean
       /** How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`. */
