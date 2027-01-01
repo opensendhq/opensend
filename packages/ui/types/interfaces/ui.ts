@@ -737,6 +737,7 @@ export interface NoticeProps {
   icon?: React.ComponentType<{ className?: string }>
   children: ReactNode
   className?: string
+  still?: boolean
   tone?: StatusTone
 }
 

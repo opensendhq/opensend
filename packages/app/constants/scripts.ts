@@ -14,7 +14,7 @@ import {
 import type { BrandDotsLook } from '@/types/interfaces/gif'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_ENV_PREFIX } from '@repo/api/constants/product-config'
-import { SITE_PAGE_SHAPES, SYSTEM_PATHS } from '@/constants/system-paths'
+import { SITE_MOVED_PAGES, SITE_PAGE_SHAPES, SYSTEM_PATHS } from '@/constants/system-paths'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ROUTE_STUB_PACKAGE: string = '@repo/app'
@@ -248,9 +248,10 @@ export const SITE_FILES_SITEMAP_OPEN: string =
 
 export const SITE_FILES_SITEMAP_CLOSE: string = '</urlset>'
 
-export const SITE_FILES_REDIRECTS: string[] = SITE_PAGE_SHAPES.map(
-  (shape) => `${shape}/ ${shape} 301`,
-)
+export const SITE_FILES_REDIRECTS: string[] = [
+  ...SITE_PAGE_SHAPES.map((shape) => `${shape}/ ${shape} 301`),
+  ...SITE_MOVED_PAGES.map(([from, to]) => `${from} ${to} 301`),
+]
 
 export const SITE_FILES_FEED_OPEN: string =
   '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">'

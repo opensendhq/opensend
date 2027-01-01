@@ -251,7 +251,7 @@ export const DOCS_PAGE_MAILGUN: DocsPage = {
           'IP pools and warming up an address. A <selfHosting>server of your own</selfHosting> can send from its own address.',
           'Subaccounts. Make a workspace for each customer or brand, with its own domains, people, keys and plan.',
           'A list as an address its members can write to.',
-          'SMTP on our cloud. Mail goes over the API, and <selfHostingSmtp>a server of your own</selfHostingSmtp> takes SMTP too.',
+          'SMTP on our cloud. Mail goes over the API, and <smtp>a server of your own</smtp> takes SMTP too.',
           DOCS_MOVE_SERVER,
           'The history. Logs and statistics stay at Mailgun.',
         ),

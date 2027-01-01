@@ -1,3 +1,4 @@
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import type { SystemPaths } from '@/types/interfaces/system-paths'
 
 export const SYSTEM_PATHS: SystemPaths = {
@@ -50,3 +51,5 @@ export const SYSTEM_PATHS: SystemPaths = {
 }
 
 export const SITE_PAGE_SHAPES: string[] = ['/:a', '/:a/:b', '/:a/:b/:c', '/:a/:b/:c/:d']
+
+export const SITE_MOVED_PAGES: string[][] = [['/providers', APP_PATHS.SELF_HOST]]

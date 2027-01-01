@@ -17,6 +17,7 @@ import {
 } from '@repo/api/constants/dashboard-smtp'
 import { DASHBOARD_PLATFORM_KEY_SCOPES } from '@repo/api/constants/dashboard-platform'
 import { DOCS_KEY_ENV, DOCS_URL_ENV } from '@/constants/docs'
+import type { DocsWaySections } from '@/types/interfaces/docs'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
@@ -55,6 +56,35 @@ export const DOCS_HOSTING_AMAZON_SES_FILES: string =
   'https://docs.aws.amazon.com/ses/latest/dg/header-fields.html#mime-types'
 
 export const DOCS_HOSTING_PRIVATE_HOSTS: string = 'SERVER_PRIVATE_HOSTS'
+
+export const DOCS_WAY_SECTIONS: DocsWaySections = {
+  WHAT: 'what',
+  SETUP: 'setup',
+  TOKEN: 'token',
+  POLICY: 'policy',
+  RECORDS: 'records',
+  SERVER_RECORDS: 'server-records',
+  MAILBOX: 'mailbox',
+  PRODUCTION: 'production',
+  COST: 'cost',
+  LIMITS: 'limits',
+  REGIONS: 'regions',
+  MARKETING: 'marketing',
+  DELIVERY: 'delivery',
+  RECEIVING: 'receiving',
+  SUPPRESSIONS: 'suppressions',
+  WORKSPACES: 'workspaces',
+  DOMAINS: 'domains',
+  ACCOUNT: 'account',
+  REMOVING: 'removing',
+  DIFFERENCES: 'differences',
+  SETTINGS: 'settings',
+  RELAY: 'relay',
+  CLIENT: 'client',
+  MESSAGE: 'message',
+  REPLIES: 'replies',
+  REACH: 'reach',
+}
 
 export const DOCS_HOSTING_LAST_OPEN_VERSION: string = '0.3.0'
 

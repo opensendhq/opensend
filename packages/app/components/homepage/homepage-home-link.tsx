@@ -12,7 +12,7 @@ export function HomepageHomeLink({ className }: HomepageHomeLinkProps) {
   return (
     <PageLink
       to={APP_PATHS.HOME}
-      aria-label={m['homepage.nav.home']({ product: PRODUCT_NAME })}
+      aria-label={m['homepage.nav.home']({ product: PRODUCT_NAME, platform: APP_NAME })}
       className={cn(
         'text-foreground focus-visible:ring-ring flex shrink-0 flex-col items-end rounded-sm no-underline outline-none focus-visible:ring-2',
         className,

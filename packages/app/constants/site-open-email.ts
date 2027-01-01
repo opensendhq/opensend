@@ -1,13 +1,14 @@
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
   DOCS_HOSTING_CHOOSE_SECTION,
   DOCS_HOSTING_OPEN_EMAIL_KEY,
-  DOCS_HOSTING_OPEN_EMAIL_SECTION,
   DOCS_HOSTING_OPEN_EMAIL_URL,
+  DOCS_WAY_SECTIONS,
 } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { DOCS_PAGE_OPEN_EMAIL } from '@/constants/docs-pages-hosting-open-email'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { docsSectionBlocks } from '@/lib/docs-sections'
@@ -39,7 +40,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_OPEN_EMAIL_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`
+export const SITE_OPEN_EMAIL_DOCS: string = docsPagePath(DOCS_WAY_HEADS.OPENEMAIL.slug)
 
 export const siteOpenEmailValues = (): PropertyListItem[] => [
   {
@@ -59,8 +60,8 @@ export const siteOpenEmailValues = (): PropertyListItem[] => [
   },
 ]
 
-const setupOf = (kind: DocsBlockKind): DocsBlock[] =>
-  docsSectionBlocks(DOCS_PAGE_HOSTING, DOCS_HOSTING_OPEN_EMAIL_SECTION, kind)
+const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
+  docsSectionBlocks(DOCS_PAGE_OPEN_EMAIL, section, kind)
 
 export const SITE_OPEN_EMAIL_COMPARED: DocsBlock[] = docsSectionBlocks(
   DOCS_PAGE_HOSTING,
@@ -69,9 +70,9 @@ export const SITE_OPEN_EMAIL_COMPARED: DocsBlock[] = docsSectionBlocks(
 )
 
 export const SITE_OPEN_EMAIL_SETUP: DocsBlock[] = [
-  ...setupOf(DOCS_BLOCK_KINDS.NOTE).slice(0, 1),
-  ...setupOf(DOCS_BLOCK_KINDS.STEPS),
-  ...setupOf(DOCS_BLOCK_KINDS.TABLE).slice(0, 1),
+  ...blocksOf(DOCS_WAY_SECTIONS.WHAT, DOCS_BLOCK_KINDS.NOTE),
+  ...blocksOf(DOCS_WAY_SECTIONS.SETUP, DOCS_BLOCK_KINDS.STEPS),
+  ...blocksOf(DOCS_WAY_SECTIONS.RECORDS, DOCS_BLOCK_KINDS.TABLE),
 ]
 
 export const SITE_OPEN_EMAIL_FACTS: HomepageFact[] = [

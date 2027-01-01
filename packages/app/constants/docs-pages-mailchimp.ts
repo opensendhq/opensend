@@ -287,7 +287,7 @@ export const DOCS_PAGE_MAILCHIMP: DocsPage = {
           'SMS, WhatsApp and posts on social networks.',
           'A/B and multivariate tests, send time optimisation and delivery by time zone.',
           'The rules engine of Transactional and its dedicated addresses. A <selfHosting>server of your own</selfHosting> can send from its own address.',
-          'SMTP on our cloud. Mail goes over the API, and <selfHostingSmtp>a server of your own</selfHostingSmtp> takes SMTP too.',
+          'SMTP on our cloud. Mail goes over the API, and <smtp>a server of your own</smtp> takes SMTP too.',
           DOCS_MOVE_SERVER,
           'The history. Reports, opens and clicks stay at Mailchimp.',
         ),

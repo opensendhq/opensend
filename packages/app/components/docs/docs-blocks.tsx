@@ -67,7 +67,7 @@ const drawn = (block: DocsBlock, links?: Record<string, string>): ReactNode => {
   if (block.kind === DOCS_BLOCK_KINDS.SAMPLES) return <CodeSamples samples={block.samples} />
   if (block.kind === DOCS_BLOCK_KINDS.NOTE) {
     return (
-      <Notice>
+      <Notice still>
         <p className="min-w-0 text-sm leading-6">
           <DocsText text={block.text} links={links} />
         </p>

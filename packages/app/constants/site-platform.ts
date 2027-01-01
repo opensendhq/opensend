@@ -1,6 +1,5 @@
 import { docsTable } from '@/constants/docs'
-import { DOCS_HEADS } from '@/constants/docs-heads'
-import { DOCS_HOSTING_PLATFORM_SECTION } from '@/constants/docs-hosting'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import { siteOtherServices, siteServicesNoted } from '@/constants/site-services'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_SETTING_SENDER } from '@/constants/site'
@@ -40,7 +39,7 @@ import { TOKEN_KINDS } from '@repo/ui/constants/docs'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_PLATFORM_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`
+export const SITE_PLATFORM_DOCS: string = docsPagePath(DOCS_WAY_HEADS.PLATFORM.slug)
 
 export const SITE_PLATFORM_ENV_PREFIX: string = APP_SLUG.toUpperCase()
 

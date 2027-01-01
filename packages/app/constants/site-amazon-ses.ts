@@ -1,24 +1,31 @@
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
   DOCS_HOSTING_AMAZON_SES_KEY_ID,
   DOCS_HOSTING_AMAZON_SES_REGION,
   DOCS_HOSTING_AMAZON_SES_REGION_SAMPLE,
   DOCS_HOSTING_AMAZON_SES_SECRET,
-  DOCS_HOSTING_AMAZON_SES_SECTION,
   DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_WAY_SECTIONS,
 } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { DOCS_PAGE_AMAZON_SES } from '@/constants/docs-pages-hosting-amazon-ses'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import {
   DASHBOARD_ACCESS_KEY_ID_PLACEHOLDER,
   DASHBOARD_SECRET_ACCESS_KEY_PLACEHOLDER,
 } from '@/constants/dashboard-placeholders'
+import {
+  AMAZON_SES_PLAN_PRICES,
+  AMAZON_SES_PRICES,
+  SENDING_PRICES_MONTH,
+} from '@/constants/sending-prices'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { SITE_SERVER_AMAZON_SES_VERSION } from '@/constants/site-server-versions'
 import { docsSectionBlocks } from '@/lib/docs-sections'
+import { sendingPrice } from '@/lib/sending-prices'
 import { siteSettingTokens } from '@/lib/site-setting-tokens'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
@@ -47,7 +54,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_AMAZON_SES_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_AMAZON_SES_SECTION}`
+export const SITE_AMAZON_SES_DOCS: string = docsPagePath(DOCS_WAY_HEADS.AMAZON_SES.slug)
 
 export const SITE_AMAZON_SES_CHECKED: string = '2026-12-31'
 
@@ -100,8 +107,8 @@ export const siteAmazonSesValues = (): PropertyListItem[] => [
   },
 ]
 
-const blocksOf = (kind: DocsBlockKind): DocsBlock[] =>
-  docsSectionBlocks(DOCS_PAGE_HOSTING, DOCS_HOSTING_AMAZON_SES_SECTION, kind)
+const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
+  docsSectionBlocks(DOCS_PAGE_AMAZON_SES, section, kind)
 
 export const SITE_AMAZON_SES_COMPARED: DocsBlock[] = docsSectionBlocks(
   DOCS_PAGE_HOSTING,
@@ -110,12 +117,15 @@ export const SITE_AMAZON_SES_COMPARED: DocsBlock[] = docsSectionBlocks(
 )
 
 export const SITE_AMAZON_SES_SETUP: DocsBlock[] = [
-  ...blocksOf(DOCS_BLOCK_KINDS.NOTE).slice(0, 1),
-  ...blocksOf(DOCS_BLOCK_KINDS.STEPS),
-  ...blocksOf(DOCS_BLOCK_KINDS.CODE),
+  ...blocksOf(DOCS_WAY_SECTIONS.WHAT, DOCS_BLOCK_KINDS.NOTE),
+  ...blocksOf(DOCS_WAY_SECTIONS.SETUP, DOCS_BLOCK_KINDS.STEPS),
+  ...blocksOf(DOCS_WAY_SECTIONS.POLICY, DOCS_BLOCK_KINDS.CODE),
 ]
 
-export const SITE_AMAZON_SES_RECORDS: DocsBlock[] = blocksOf(DOCS_BLOCK_KINDS.TABLE).slice(0, 1)
+export const SITE_AMAZON_SES_RECORDS: DocsBlock[] = blocksOf(
+  DOCS_WAY_SECTIONS.RECORDS,
+  DOCS_BLOCK_KINDS.TABLE,
+)
 
 export const SITE_AMAZON_SES_FACTS: HomepageFact[] = [
   {
@@ -225,6 +235,10 @@ export const siteAmazonSesQuestions = (): FaqEntry[] => [
       ]
     : []),
   {
+    q: m['site.openEmail.questionDashboard']({ name: AMAZON_SES_NAME }),
+    a: m['site.amazonSes.answerDashboard'](),
+  },
+  {
     q: m['site.openEmail.questionCloud']({ name: AMAZON_SES_NAME }),
     a: m['site.openEmail.answerCloud']({ name: AMAZON_SES_NAME, platform: APP_NAME }),
   },
@@ -236,5 +250,13 @@ export const siteAmazonSesQuestions = (): FaqEntry[] => [
   },
   { q: m['site.cloudflare.questionReceive'](), a: m['site.amazonSes.answerReceive']() },
   { q: m['site.openEmail.questionSwitch'](), a: m['site.openEmail.answerSwitch']() },
-  { q: m['site.cloudflare.questionPay'](), a: m['site.amazonSes.answerPay']() },
+  {
+    q: m['site.cloudflare.questionPay'](),
+    a: m['site.amazonSes.answerPay']({
+      month: SENDING_PRICES_MONTH,
+      sent: sendingPrice(AMAZON_SES_PLAN_PRICES.ESSENTIALS.tiers[0]?.perThousand ?? 0),
+      received: sendingPrice(AMAZON_SES_PRICES.received),
+      attachments: sendingPrice(AMAZON_SES_PRICES.attachmentGigabyte),
+    }),
+  },
 ]

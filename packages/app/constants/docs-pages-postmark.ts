@@ -226,7 +226,7 @@ export const DOCS_PAGE_POSTMARK: DocsPage = {
           'Dedicated addresses. A <selfHosting>server of your own</selfHosting> can send from its own address.',
           'Pushing templates from one server to another, and a list of network addresses that may use a token.',
           'DMARC reports.',
-          'SMTP on our cloud. Mail goes over the API, and <selfHostingSmtp>a server of your own</selfHostingSmtp> takes SMTP too.',
+          'SMTP on our cloud. Mail goes over the API, and <smtp>a server of your own</smtp> takes SMTP too.',
           DOCS_MOVE_SERVER,
           'The history. Messages and statistics stay at Postmark.',
         ),

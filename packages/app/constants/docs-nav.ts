@@ -2,15 +2,9 @@ import { AGENT_INSTALL_CLAUDE_SECTION } from '@/constants/agent-installs'
 import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
-import {
-  DOCS_HOSTING_AMAZON_SES_SECTION,
-  DOCS_HOSTING_CHOOSE_SECTION,
-  DOCS_HOSTING_CLOUDFLARE_SECTION,
-  DOCS_HOSTING_ENGINE_SECTION,
-  DOCS_HOSTING_OPEN_EMAIL_SECTION,
-  DOCS_HOSTING_PLATFORM_SECTION,
-  DOCS_HOSTING_SMTP_SECTION,
-} from '@/constants/docs-hosting'
+import { DOCS_HOSTING_CHOOSE_SECTION, DOCS_WAY_SECTIONS } from '@/constants/docs-hosting'
+import { DOCS_WAY_HEADS, DOCS_WAY_PAGES } from '@/constants/docs-way-heads'
+import { DOCS_WAY_ICONS } from '@/constants/docs-way-icons'
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DOCS_FACES, DOCS_SLUG_HYPHEN, DOCS_TABS } from '@/constants/docs'
 import {
@@ -82,6 +76,15 @@ const migrateItem: DocsNavItem = {
   items: DOCS_MOVE_GUIDES.map((head) => ({ ...pageItem(head), mark: head.mark, aside: true })),
 }
 
+const hostingItem: DocsNavItem = {
+  ...pageItem(DOCS_HEADS.HOSTING),
+  items: DOCS_WAY_PAGES.map((head) => ({
+    ...pageItem(head),
+    icon: DOCS_WAY_ICONS[head.slug],
+    aside: true,
+  })),
+}
+
 const outsideItem = (link: HomepageSiteLink): DocsNavItem => ({
   to: link.to ?? link.href ?? APP_PATHS.AGENTS,
   label: link.title(),
@@ -149,6 +152,7 @@ export const DOCS_NAV_PAGES: DocsPageHead[] = [
   ...DOCS_INTEGRATE_PAGES,
   ...DOCS_MOVE_GUIDES,
   ...DOCS_HOSTING_PAGES,
+  ...DOCS_WAY_PAGES,
   ...DOCS_SDK_PAGES,
   ...DOCS_CLI_PAGES,
   ...DOCS_MCP_PAGES,
@@ -263,7 +267,9 @@ export const DOCS_DOCUMENTATION_TAB: DocsNavTab = {
     {
       id: 'hosting',
       label: () => m['docs.nav.hosting'](),
-      items: DOCS_HOSTING_PAGES.map(pageItem),
+      items: DOCS_HOSTING_PAGES.map((page) =>
+        page === DOCS_HEADS.HOSTING ? hostingItem : pageItem(page),
+      ),
     },
   ],
 }
@@ -378,13 +384,9 @@ export const DOCS_LINKS: Record<string, string> = {
   changelogDotnet: SITE_CHANGELOG_DOTNET_PATH,
   changelogRust: SITE_CHANGELOG_RUST_PATH,
   changelogServer: SITE_CHANGELOG_SERVER_PATH,
-  selfHostingSmtp: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_SMTP_SECTION}`,
   selfHostingChoose: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`,
-  selfHostingPlatform: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
-  selfHostingEngine: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_ENGINE_SECTION}`,
-  selfHostingOpenEmail: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
-  selfHostingCloudflare: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CLOUDFLARE_SECTION}`,
-  selfHostingAmazonSes: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_AMAZON_SES_SECTION}`,
+  cloudflareImport: `${docsPagePath(DOCS_WAY_HEADS.CLOUDFLARE.slug)}#${DOCS_WAY_SECTIONS.SUPPRESSIONS}`,
+  amazonSandbox: `${docsPagePath(DOCS_WAY_HEADS.AMAZON_SES.slug)}#${DOCS_WAY_SECTIONS.PRODUCTION}`,
   agentClaude: fillPath(APP_PATHS.AGENT_CLIENT, { client: AGENT_INSTALL_CLAUDE_SECTION }),
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
   reactEmail: APP_PATHS.REACT_EMAIL,

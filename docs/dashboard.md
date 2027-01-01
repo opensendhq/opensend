@@ -617,8 +617,8 @@ and Mailgun's come from `simple-icons`. The set has none for SendGrid, Postmark 
 until 2026-12-17, when the owner asked for them ("why those logos missing, lets add these
 everywhere"). They are kept from each company's own files in
 `packages/ui/constants/brand-art.ts` (`docs/design-system.md`, The logo). Showing the mark of
-a company that had it withdrawn from the icon set is his decision. Amazon SES is left out: it is a sending service with no product around it, and its
-icons may only be used in architecture diagrams. The homepage's Price section draws Resend and
+a company that had it withdrawn from the icon set is his decision. Amazon SES is left out of this table, because it is a sending service with no product around it: the
+blog compares it, and Cloudflare Email, with what the others charge (The blog). The homepage's Price section draws Resend and
 Mailgun (`HOMEPAGE_COMPARE_RIVALS`) at the allowance of each plan (`lib/homepage-price.ts`),
 and its heading takes the largest saving among the paid plans. The blog reads the same tables
 in three posts (the announcement, the comparison of alternatives and the one on what Resend
@@ -11580,8 +11580,8 @@ API key made for it.
 ## The docs
 
 The public documentation is served by the web app under `/docs`. It is developer documentation and
-nothing else: 69 pages of prose, of which 38 are quickstarts and six are guides for coming from another
-service, a page for each of the 31 API resources and a page for each of
+nothing else: 75 pages of prose, of which 38 are quickstarts, six are guides for coming from another
+service and six say how a server of one's own sends (below), a page for each of the 31 API resources and a page for each of
 the 182 methods (`bun run docs:reference` prints the last two counts). The owner asked for that shape on 2026-11-27, after an earlier version that sat
 inside the marketing frame with a flat list of links ("no search no structure").
 
@@ -11664,7 +11664,7 @@ that writes the code of an app (Pages made at build time, A skill for an agent t
 `DOCS_PAGE_LOADERS` (`constants/docs-page-loaders.ts`) has a line for each address, `DocsTopicPage`
 waits for that one file (`docsPageLoading`), and what a page needs before its text comes, its title,
 its description and its place in the navigation, is in its head (`DOCS_HEADS`, `DOCS_GUIDE_HEADS`,
-`DOCS_MOVE_HEADS`). Every page of prose is in a file of its own since 2026-12-23
+`DOCS_MOVE_HEADS`, `DOCS_WAY_HEADS`). Every page of prose is in a file of its own since 2026-12-23
 (`constants/docs-pages-<page>.ts`). The list of all texts, `DOCS_PAGES` (`constants/docs-pages.ts`),
 is read by the search, the Markdown twins and the tests, and by no page.
 
@@ -11844,6 +11844,21 @@ constant in `docs-pages-*.ts` that starts with that head, one entry in a list of
 `apps/web`, add its address at the end of `SHARE_CARD_APPENDED_PATHS`, and run
 `bun run share:pictures` there with `bun run dev` running (Pages made at build
 time).
+
+**How a server sends.** The guide to self-hosting had grown to 22,500 words in one page, which took 4.5
+seconds to show on a phone, and a search for one service led into the middle of it. So since 2027-01-01
+each way a server of one's own can send has a page of its own, and SMTP one more: `/docs/nextmail`,
+`/docs/engine`, `/docs/openemail`, `/docs/cloudflare-email`, `/docs/amazon-ses` and `/docs/smtp`. Their heads are
+`DOCS_WAY_HEADS` (`constants/docs-way-heads.ts`), their texts `docs-pages-hosting-<way>.ts`, and the names of
+their sections `DOCS_WAY_SECTIONS` (`docs-hosting.ts`), which the pages behind the menus read the steps, the
+records and the policy by. They share one order: how it works, set it up, the key or the records, what it
+costs, the limits, bounces, receiving, who can add a domain, what the server makes in the account, what
+else is different and what has to be reachable. In the sidebar they open under Self-hosting, each with the
+mark of its service (`DOCS_WAY_ICONS`, drawn by `DocsNavBranch`). The guide keeps a short section for each at the
+address it had (`/docs/self-hosting#amazon-ses`), so a link somebody saved still arrives, and its table of
+all ways side by side. A price of Amazon or Cloudflare stands once, in `constants/sending-prices.ts`, with the
+day it was read and the page it is from: the docs, the provider pages and the blog compute theirs from
+it (`lib/sending-prices.ts`).
 
 **Quickstarts.** The owner asked on 2026-12-22 for the row of languages and frameworks of Resend's
 Docs menu, polished. A mark is worth having only with a page behind it, so there are 38: a guide for
@@ -12695,6 +12710,8 @@ file. A full build takes about twenty seconds.
   but for the time being (307), and a search engine then keeps both. A line names each part of the
   address, and a part is never empty, so `//other.example/` matches none and nobody can make an
   address of ours that leads somewhere else.
+  After them come the addresses people type and no page has (`SITE_MOVED_PAGES`): `/providers` leads to
+  the self-host page, which lists them.
 - **Which pages changed, and who is told.** Since 2026-12-23 the build writes `page-days.json`: for
   every page a digest of its Markdown twin and the day that text last changed. It reads the list the
   live site has and compares (`lib/site-page-days.ts`), so a page whose text stayed keeps its day, and
@@ -12754,7 +12771,10 @@ file. A full build takes about twenty seconds.
   (`homepage.meta.title`), the page of a client "Email MCP server for Claude", a migration page "Open
   source SendGrid alternative: how to migrate" (`site.meta.moveTitle`), the gallery "Free email
   templates, ready to send" and the blog "Blog on email APIs and deliverability". The headings on the
-  pages stayed. The words were not the owner's, and he was told of them.
+  pages stayed. The words were not the owner's, and he was told of them. Since 2027-01-01 the pages of
+  Amazon SES and Cloudflare Email are "Self-hosted Amazon SES dashboard and API" there
+  (`site.meta.providerDashboardTitle`), because a dashboard is what people look for beside them, and each
+  page answers that question in its own words.
 - **One first heading, and none in a picture.** A page has one `h1` and its headings go down one
   level at a time. A picture of the product has no heading at all (`docs/design-system.md`, The
   shell).
@@ -13279,7 +13299,8 @@ docs is at 1.03, because it prints examples and those still bring the whole refe
 new pages and their marks in the menus put 0.01 to 0.02 on every other page: the homepage was at 0.92
 that evening, a page behind the menus at 0.69 and a post at 0.87. What keeps it so:
 
-- The heads of the guides (`constants/docs-heads.ts`, `docs-guide-heads.ts` and `docs-move-heads.ts`)
+- The heads of the guides (`constants/docs-heads.ts`, `docs-guide-heads.ts`, `docs-move-heads.ts` and
+  `docs-way-heads.ts`)
   are apart from their text, and
   `constants/docs-nav.ts` reads the heads alone. The text comes in through `DOCS_PAGE_LOADERS`, one
   file for the page that is open, and through `DOCS_PAGES` for the search alone, once it is opened.
@@ -14057,13 +14078,12 @@ The hosting page of the docs (`docs-pages-hosting.ts`) is where a self-hoster ch
 first table lists the five ways, `Choose how it sends` sets the platform, OpenEmail, Cloudflare Email
 and Amazon SES side by side (what each is, what it costs, how much it sends, broadcasts, the records, opens and
 clicks, the schedule, mail that arrives, the suppression list, statistics, several workspaces), and each
-of the four has a section of its own with its steps and a table of how it is (Cloudflare Email's is in
-`docs-pages-hosting-cloudflare.ts` and Amazon's in `docs-pages-hosting-amazon-ses.ts`). Since 2026-12-22 the
-engine has one too, `/docs/self-hosting#engine`: what it is, how to turn it on, the five records, the
+way has a page of its own with its steps and how it is (The docs, How a server sends). The engine's says
+what it is, how to turn it on, the five records, the
 letter to a host that opens port 25, how it tries again, how it is, and its settings. It says first
 that the engine is new and that nobody has measured yet where its mail lands. `/providers/engine` is
-drawn from that section (The pages behind the menus). A change to any of the five
-ways that a self-hoster would feel is a change to those tables.
+drawn from that page (The pages behind the menus). A change to any of the five
+ways that a self-hoster would feel is a change to that table and to the page of the way.
 
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with

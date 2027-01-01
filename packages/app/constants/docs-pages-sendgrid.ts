@@ -260,7 +260,7 @@ export const DOCS_PAGE_SENDGRID: DocsPage = {
         docsList(
           'Subusers. Make a workspace for each customer or brand, with its own domains, people, keys and plan.',
           'IP pools and dedicated addresses. A <selfHosting>server of your own</selfHosting> can send from its own address.',
-          'SMTP on our cloud. Mail goes over the API, and <selfHostingSmtp>a server of your own</selfHostingSmtp> takes SMTP too.',
+          'SMTP on our cloud. Mail goes over the API, and <smtp>a server of your own</smtp> takes SMTP too.',
           DOCS_MOVE_SERVER,
           'A/B tests of a Single Send, signup forms, address validation, inbox previews and the engagement score.',
           'The history. Opens, clicks and statistics stay at SendGrid.',

@@ -27,7 +27,7 @@ export function SiteLogsEntry() {
       <div className="grid gap-5 p-5">
         {log.error ? (
           <>
-            <Notice tone={STATUS_TONES.BAD} icon={WarningCircle} className="animate-none">
+            <Notice still tone={STATUS_TONES.BAD} icon={WarningCircle}>
               {log.error.message}
             </Notice>
             <PropertyList columns={2} className="gap-y-4" items={logReasonOf(log.error)} />

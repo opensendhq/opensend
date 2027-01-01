@@ -1,18 +1,22 @@
 import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
   DOCS_HOSTING_CHOOSE_SECTION,
-  DOCS_HOSTING_CLOUDFLARE_SECTION,
   DOCS_HOSTING_CLOUDFLARE_TOKEN,
   DOCS_HOSTING_CLOUDFLARE_URL,
+  DOCS_WAY_SECTIONS,
 } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { DOCS_PAGE_CLOUDFLARE_EMAIL } from '@/constants/docs-pages-hosting-cloudflare'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
+import { CLOUDFLARE_EMAIL_PRICES, SENDING_PRICES_MONTH } from '@/constants/sending-prices'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
 import { docsSectionBlocks } from '@/lib/docs-sections'
+import { homepageCount } from '@/lib/homepage-pricing'
+import { sendingPrice } from '@/lib/sending-prices'
 import { siteSettingTokens } from '@/lib/site-setting-tokens'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
@@ -41,7 +45,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_CLOUDFLARE_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CLOUDFLARE_SECTION}`
+export const SITE_CLOUDFLARE_DOCS: string = docsPagePath(DOCS_WAY_HEADS.CLOUDFLARE.slug)
 
 export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-30'
 
@@ -77,8 +81,8 @@ export const siteCloudflareValues = (): PropertyListItem[] => [
   },
 ]
 
-const blocksOf = (kind: DocsBlockKind): DocsBlock[] =>
-  docsSectionBlocks(DOCS_PAGE_HOSTING, DOCS_HOSTING_CLOUDFLARE_SECTION, kind)
+const blocksOf = (section: string, kind: DocsBlockKind): DocsBlock[] =>
+  docsSectionBlocks(DOCS_PAGE_CLOUDFLARE_EMAIL, section, kind)
 
 export const SITE_CLOUDFLARE_COMPARED: DocsBlock[] = docsSectionBlocks(
   DOCS_PAGE_HOSTING,
@@ -87,14 +91,14 @@ export const SITE_CLOUDFLARE_COMPARED: DocsBlock[] = docsSectionBlocks(
 )
 
 export const SITE_CLOUDFLARE_SETUP: DocsBlock[] = [
-  ...blocksOf(DOCS_BLOCK_KINDS.NOTE).slice(0, 1),
-  ...blocksOf(DOCS_BLOCK_KINDS.STEPS),
-  ...blocksOf(DOCS_BLOCK_KINDS.TABLE).slice(0, 1),
+  ...blocksOf(DOCS_WAY_SECTIONS.WHAT, DOCS_BLOCK_KINDS.NOTE),
+  ...blocksOf(DOCS_WAY_SECTIONS.SETUP, DOCS_BLOCK_KINDS.STEPS),
+  ...blocksOf(DOCS_WAY_SECTIONS.TOKEN, DOCS_BLOCK_KINDS.TABLE),
 ]
 
 export const SITE_CLOUDFLARE_RECORDS: DocsBlock[] = [
-  ...blocksOf(DOCS_BLOCK_KINDS.TABLE).slice(1, 2),
-  ...blocksOf(DOCS_BLOCK_KINDS.NOTE).slice(1, 2),
+  ...blocksOf(DOCS_WAY_SECTIONS.RECORDS, DOCS_BLOCK_KINDS.TABLE),
+  ...blocksOf(DOCS_WAY_SECTIONS.RECORDS, DOCS_BLOCK_KINDS.NOTE),
 ]
 
 export const SITE_CLOUDFLARE_FACTS: HomepageFact[] = [
@@ -200,6 +204,10 @@ export const siteCloudflareQuestions = (): FaqEntry[] => [
       ]
     : []),
   {
+    q: m['site.openEmail.questionDashboard']({ name: CLOUDFLARE_EMAIL_NAME }),
+    a: m['site.cloudflare.answerDashboard'](),
+  },
+  {
     q: m['site.openEmail.questionCloud']({ name: CLOUDFLARE_EMAIL_NAME }),
     a: m['site.openEmail.answerCloud']({ name: CLOUDFLARE_EMAIL_NAME, platform: APP_NAME }),
   },
@@ -207,5 +215,13 @@ export const siteCloudflareQuestions = (): FaqEntry[] => [
   { q: m['site.cloudflare.questionMove'](), a: m['site.cloudflare.answerMove']() },
   { q: m['site.cloudflare.questionReceive'](), a: m['site.cloudflare.answerReceive']() },
   { q: m['site.openEmail.questionSwitch'](), a: m['site.openEmail.answerSwitch']() },
-  { q: m['site.cloudflare.questionPay'](), a: m['site.cloudflare.answerPay']() },
+  {
+    q: m['site.cloudflare.questionPay'](),
+    a: m['site.cloudflare.answerPay']({
+      month: SENDING_PRICES_MONTH,
+      monthly: sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly),
+      included: homepageCount(CLOUDFLARE_EMAIL_PRICES.included),
+      more: sendingPrice(CLOUDFLARE_EMAIL_PRICES.perThousand),
+    }),
+  },
 ]

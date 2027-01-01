@@ -38,7 +38,7 @@ export function SiteLegal({ lead, rest, since, sinceLabel, sections }: SiteLegal
             className={cn(HOMEPAGE_INSET_CLASS, 'min-w-0 flex-1 py-12 lg:py-16')}
           >
             <div className={cn(DOCS_COLUMN_CLASS, 'mx-0')}>
-              <Notice icon={CalendarBlank}>
+              <Notice still icon={CalendarBlank}>
                 <p className="min-w-0 text-sm leading-6">
                   {sinceLabel
                     ? sinceLabel(siteLegalDay(since))

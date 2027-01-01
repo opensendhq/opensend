@@ -12,6 +12,7 @@ import type {
 } from '@/types/types/docs'
 import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 import type { DashboardScreen } from '@/types/types/dashboard'
+import type { HomepageIcon } from '@/types/types/homepage'
 import type { Icon } from '@phosphor-icons/react'
 import type {
   DashboardDocsField,
@@ -538,6 +539,44 @@ export interface DocsMoveHeads {
   CUSTOMER_IO: DocsGuideHead
 }
 
+export interface DocsWayHeads {
+  PLATFORM: DocsPageHead
+  ENGINE: DocsPageHead
+  OPENEMAIL: DocsPageHead
+  CLOUDFLARE: DocsPageHead
+  AMAZON_SES: DocsPageHead
+  SMTP: DocsPageHead
+}
+
+export interface DocsWaySections {
+  WHAT: 'what'
+  SETUP: 'setup'
+  TOKEN: 'token'
+  POLICY: 'policy'
+  RECORDS: 'records'
+  SERVER_RECORDS: 'server-records'
+  MAILBOX: 'mailbox'
+  PRODUCTION: 'production'
+  COST: 'cost'
+  LIMITS: 'limits'
+  REGIONS: 'regions'
+  MARKETING: 'marketing'
+  DELIVERY: 'delivery'
+  RECEIVING: 'receiving'
+  SUPPRESSIONS: 'suppressions'
+  WORKSPACES: 'workspaces'
+  DOMAINS: 'domains'
+  ACCOUNT: 'account'
+  REMOVING: 'removing'
+  DIFFERENCES: 'differences'
+  SETTINGS: 'settings'
+  RELAY: 'relay'
+  CLIENT: 'client'
+  MESSAGE: 'message'
+  REPLIES: 'replies'
+  REACH: 'reach'
+}
+
 export interface DocsHeads {
   START: DocsPageHead
   QUICKSTARTS: DocsPageHead
@@ -638,6 +677,7 @@ export interface DocsNavItem {
   to: string
   label: string
   mark?: string
+  icon?: HomepageIcon
   caption?: () => string
   aside?: boolean
   verb?: string

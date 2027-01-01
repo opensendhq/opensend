@@ -554,7 +554,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `The operators are ${DOCS_CONDITION_OPERATORS}.`,
           'Text is compared without regard to capitals, and numbers and dates by their value.',
           'A value that is not there never matches, apart from `is_empty`.',
-          `On a server of your own that sends through a service that counts no opens and clicks, such as <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail>, a condition on one is never met and a wait for one always runs out. The same holds for <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through a service that counts no opens and clicks, such as <openemail>OpenEmail</openemail>, a condition on one is never met and a wait for one always runs out. The same holds for <cloudflareEmail>Cloudflare Email</cloudflareEmail>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
           'A condition tests what the contact really holds. The fallback of a property is never taken for its value.',
           '`not: true` turns a test around.',
           'A `value` can hold `{{name}}` slots. In a wait for an event that is how the event is tied to the run: `{ "kind": "data", "field": "order_id", "operator": "equals", "value": "{{order_id}}" }`.',
@@ -592,7 +592,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'Every email a run sends is in <refEmails>the emails</refEmails>, with its status and events.',
         ),
         docsNote(
-          `With \`respectUnsubscribes\` on, which is how an automation starts, a trigger and a backfill leave an unsubscribed contact out (\`automations.enroll\` still starts a run), a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt. On a server of your own that sends through <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>, which takes transactional email only, an automation that has it on cannot be published. One that was published before the server sent that way stays on, and its runs fail at their first marketing email.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `With \`respectUnsubscribes\` on, which is how an automation starts, a trigger and a backfill leave an unsubscribed contact out (\`automations.enroll\` still starts a run), a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt. On a server of your own that sends through <cloudflareEmail>Cloudflare Email</cloudflareEmail>, which takes transactional email only, an automation that has it on cannot be published. One that was published before the server sent that way stays on, and its runs fail at their first marketing email.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
         ),
         docsText(
           'Give a send step a `topicId` to send its email on a <broadcasts>topic</broadcasts>. A person who does not get the topic is skipped at that step, and the run goes on with the step after it. The run says so: the step is `skipped`, with the reason in its `detail`.',

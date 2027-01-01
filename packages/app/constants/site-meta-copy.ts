@@ -215,22 +215,22 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
       m['site.meta.openEmail']({ product: PRODUCT_NAME, openEmail: OPEN_EMAIL_NAME }),
   },
   [SITE_CLOUDFLARE_PATH]: {
-    title: () => m['site.meta.providerTitle']({ provider: CLOUDFLARE_EMAIL_NAME }),
+    title: () => m['site.meta.providerDashboardTitle']({ provider: CLOUDFLARE_EMAIL_NAME }),
     description: () =>
       siteServerHas(SITE_SERVER_CLOUDFLARE_VERSION)
-        ? m['site.meta.cloudflare']({ product: PRODUCT_NAME })
+        ? m['site.meta.cloudflare']({ product: PRODUCT_NAME, provider: CLOUDFLARE_EMAIL_NAME })
         : m['site.meta.cloudflareNext']({
-            product: PRODUCT_NAME,
+            provider: CLOUDFLARE_EMAIL_NAME,
             version: SITE_SERVER_CLOUDFLARE_VERSION,
           }),
   },
   [SITE_AMAZON_SES_PATH]: {
-    title: () => m['site.meta.providerTitle']({ provider: AMAZON_SES_NAME }),
+    title: () => m['site.meta.providerDashboardTitle']({ provider: AMAZON_SES_NAME }),
     description: () =>
       siteServerHas(SITE_SERVER_AMAZON_SES_VERSION)
-        ? m['site.meta.amazonSes']({ product: PRODUCT_NAME })
+        ? m['site.meta.amazonSes']({ product: PRODUCT_NAME, provider: AMAZON_SES_NAME })
         : m['site.meta.amazonSesNext']({
-            product: PRODUCT_NAME,
+            provider: AMAZON_SES_NAME,
             version: SITE_SERVER_AMAZON_SES_VERSION,
           }),
   },

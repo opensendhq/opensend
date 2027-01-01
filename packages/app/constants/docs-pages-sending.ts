@@ -236,7 +236,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
       title: 'Send over SMTP',
       blocks: [
         docsText(
-          'A server you host also takes email over SMTP, for a program that speaks nothing else. The program signs in with an API key as its password, and its messages become emails of this API, under the rules on this page. <selfHostingSmtp>Self-hosting</selfHostingSmtp> has the settings, the ports and an example. Our cloud does not offer SMTP yet.',
+          'A server you host also takes email over SMTP, for a program that speaks nothing else. The program signs in with an API key as its password, and its messages become emails of this API, under the rules on this page. <smtp>SMTP on your own server</smtp> has the settings, the ports and an example. Our cloud does not offer SMTP yet.',
         ),
         docsText(
           `Two headers of the message are read as instructions and taken off it: \`${DASHBOARD_SMTP_IDEMPOTENCY_HEADER}\` is the idempotency key above, and \`${DASHBOARD_SMTP_TOPIC_HEADER}\` sends the email on a topic.`,

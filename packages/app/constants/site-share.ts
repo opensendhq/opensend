@@ -5,6 +5,7 @@ import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
+import { DOCS_WAY_PAGES } from '@/constants/docs-way-heads'
 import { HOMEPAGE_SITE_LINKS } from '@/constants/homepage-features'
 import {
   SITE_CHANGELOG_DOTNET_PATH,
@@ -92,6 +93,7 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'labels' }),
   fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'notes' }),
   SITE_AMAZON_SES_PATH,
+  ...DOCS_WAY_PAGES.map((head) => fillPath(APP_PATHS.DOCS_TOPIC, { topic: head.slug })),
 ]
 
 export const SHARE_CARD_GUIDE_PATHS: string[] = [

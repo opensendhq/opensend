@@ -17,6 +17,7 @@ import {
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { MethodTag } from '@repo/ui/components/method-tag'
 import { TabIndicator } from '@repo/ui/components/tab-indicator'
+import { BRAND_MARK_CLASS } from '@repo/ui/constants/docs'
 import { SHELL_NAV_INDICATOR_CLASS } from '@repo/ui/constants/shell'
 import { TAB_INDICATOR_VARIANTS } from '@repo/ui/constants/ui'
 import { cn } from '@repo/ui/lib/utils'
@@ -100,6 +101,7 @@ export function DocsNavBranch({ item, path, scope, onNavigate }: DocsNavBranchPr
                   />
                 ) : null}
                 {child.mark ? <LanguageMark language={child.mark} /> : null}
+                {child.icon ? <child.icon className={BRAND_MARK_CLASS} /> : null}
                 <span className="min-w-0 flex-1 truncate">{child.label}</span>
                 {child.verb ? <MethodTag method={child.verb} /> : null}
               </PageLink>

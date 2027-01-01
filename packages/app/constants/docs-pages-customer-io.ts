@@ -273,7 +273,7 @@ export const DOCS_PAGE_CUSTOMER_IO: DocsPage = {
           'Objects with their relationships, collections, geofences and data pipelines.',
           'Segments that fill themselves. Send an event when it becomes true, or test the person in the automation.',
           'Holdouts and experiments. A `split` step shares people out, and you compare the shares yourself.',
-          'SMTP on our cloud. Mail goes over the API, and <selfHostingSmtp>a server of your own</selfHostingSmtp> takes SMTP too.',
+          'SMTP on our cloud. Mail goes over the API, and <smtp>a server of your own</smtp> takes SMTP too.',
           DOCS_MOVE_SERVER,
           'The history. Deliveries, opens and the events of a person stay at Customer.io.',
         ),

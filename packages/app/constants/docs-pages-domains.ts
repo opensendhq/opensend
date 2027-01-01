@@ -112,9 +112,9 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
         docsList(
           'A domain that only sends does not need that record. Leave it out, and mail to the domain goes on arriving where it does today.',
           'The record takes the mail of every address on its host. When people already read mail at `example.com`, add a subdomain such as `mail.example.com` here and keep the MX records of `example.com` as they are.',
-          'On a server of your own that sends through OpenEmail, a domain you add only sends, so it lists no such record. <selfHostingOpenEmail>Self-hosting</selfHostingOpenEmail> says more.',
-          `On a server of your own that sends through Cloudflare Email, Cloudflare writes every record by itself, and this one comes when you press Turn on receiving on the page of the domain. <selfHostingCloudflare>Self-hosting</selfHostingCloudflare> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
-          `On a server of your own that sends through Amazon SES, the record is listed in the Regions of AWS that receive mail, and left out for a domain whose mail goes to another service. <selfHostingAmazonSes>Self-hosting</selfHostingAmazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
+          'On a server of your own that sends through OpenEmail, a domain you add only sends, so it lists no such record. <openemail>Send through OpenEmail</openemail> says more.',
+          `On a server of your own that sends through Cloudflare Email, Cloudflare writes every record by itself, and this one comes when you press Turn on receiving on the page of the domain. <cloudflareEmail>Send through Cloudflare Email</cloudflareEmail> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through Amazon SES, the record is listed in the Regions of AWS that receive mail, and left out for a domain whose mail goes to another service. <amazonSes>Send through Amazon SES</amazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),
       ],
     },
@@ -179,7 +179,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           },
         ),
         docsNote(
-          `On a server of your own that sends through <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail>, neither is counted, and the switches change nothing. The same holds for <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through <openemail>OpenEmail</openemail>, neither is counted, and the switches change nothing. The same holds for <cloudflareEmail>Cloudflare Email</cloudflareEmail>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
         ),
       ],
     },

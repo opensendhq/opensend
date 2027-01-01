@@ -46,7 +46,7 @@ export function SiteApiKeysShown() {
             value={SITE_API_KEYS_TOKEN.slice(0, typed)}
             copyLabel={m['site.apiKeys.copyKey']()}
           />
-          <Notice tone="warn" icon={Info}>
+          <Notice still tone="warn" icon={Info}>
             {m['site.apiKeys.shownNotice']()}
           </Notice>
         </div>

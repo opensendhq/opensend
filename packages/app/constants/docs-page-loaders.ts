@@ -1,6 +1,7 @@
 import { DOCS_GUIDE_HEADS } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import type { DocsPageLoader } from '@/types/types/docs'
 
 export const DOCS_PAGE_LOADERS: Record<string, DocsPageLoader> = {
@@ -122,6 +123,18 @@ export const DOCS_PAGE_LOADERS: Record<string, DocsPageLoader> = {
     import('@/constants/docs-pages-resend').then((file) => file.DOCS_PAGE_RESEND),
   [DOCS_HEADS.HOSTING.slug]: () =>
     import('@/constants/docs-pages-hosting').then((file) => file.DOCS_PAGE_HOSTING),
+  [DOCS_WAY_HEADS.PLATFORM.slug]: () =>
+    import('@/constants/docs-pages-hosting-platform').then((file) => file.DOCS_PAGE_PLATFORM),
+  [DOCS_WAY_HEADS.ENGINE.slug]: () =>
+    import('@/constants/docs-pages-hosting-engine').then((file) => file.DOCS_PAGE_ENGINE),
+  [DOCS_WAY_HEADS.OPENEMAIL.slug]: () =>
+    import('@/constants/docs-pages-hosting-open-email').then((file) => file.DOCS_PAGE_OPEN_EMAIL),
+  [DOCS_WAY_HEADS.CLOUDFLARE.slug]: () =>
+    import('@/constants/docs-pages-hosting-cloudflare').then((file) => file.DOCS_PAGE_CLOUDFLARE_EMAIL),
+  [DOCS_WAY_HEADS.AMAZON_SES.slug]: () =>
+    import('@/constants/docs-pages-hosting-amazon-ses').then((file) => file.DOCS_PAGE_AMAZON_SES),
+  [DOCS_WAY_HEADS.SMTP.slug]: () =>
+    import('@/constants/docs-pages-hosting-smtp').then((file) => file.DOCS_PAGE_SMTP),
   [DOCS_HEADS.SDK.slug]: () =>
     import('@/constants/docs-pages-sdk').then((file) => file.DOCS_PAGE_SDK),
   [DOCS_HEADS.CLI.slug]: () =>

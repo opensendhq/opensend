@@ -69,6 +69,12 @@ import { DOCS_PAGE_CONNECTIONS } from '@/constants/docs-pages-connections'
 import { DOCS_PAGE_AUTOMATIONS } from '@/constants/docs-pages-automations'
 import { DOCS_PAGE_SANDBOX } from '@/constants/docs-pages-sandbox'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { DOCS_PAGE_PLATFORM } from '@/constants/docs-pages-hosting-platform'
+import { DOCS_PAGE_ENGINE } from '@/constants/docs-pages-hosting-engine'
+import { DOCS_PAGE_OPEN_EMAIL } from '@/constants/docs-pages-hosting-open-email'
+import { DOCS_PAGE_CLOUDFLARE_EMAIL } from '@/constants/docs-pages-hosting-cloudflare'
+import { DOCS_PAGE_AMAZON_SES } from '@/constants/docs-pages-hosting-amazon-ses'
+import { DOCS_PAGE_SMTP } from '@/constants/docs-pages-hosting-smtp'
 import { DOCS_PAGE_QUICKSTARTS } from '@/constants/docs-pages-quickstarts'
 import { DOCS_PAGE_CUSTOMER_IO } from '@/constants/docs-pages-customer-io'
 import { DOCS_PAGE_MAILCHIMP } from '@/constants/docs-pages-mailchimp'
@@ -140,6 +146,12 @@ export const DOCS_PAGES: DocsPage[] = [
   DOCS_PAGE_MAILCHIMP,
   DOCS_PAGE_CUSTOMER_IO,
   DOCS_PAGE_HOSTING,
+  DOCS_PAGE_PLATFORM,
+  DOCS_PAGE_ENGINE,
+  DOCS_PAGE_OPEN_EMAIL,
+  DOCS_PAGE_CLOUDFLARE_EMAIL,
+  DOCS_PAGE_AMAZON_SES,
+  DOCS_PAGE_SMTP,
   DOCS_PAGE_SDK,
   DOCS_PAGE_CLI,
   DOCS_PAGE_CLI_PROFILES,

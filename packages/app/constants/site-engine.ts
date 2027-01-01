@@ -1,13 +1,11 @@
-import { DOCS_BLOCK_KINDS } from '@/constants/docs'
-import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
   DOCS_HOSTING_ENGINE_ANSWERS,
   DOCS_HOSTING_ENGINE_DOMAIN_RECORDS,
   DOCS_HOSTING_ENGINE_NAME_RECORDS,
-  DOCS_HOSTING_ENGINE_SECTION,
 } from '@/constants/docs-hosting'
 import { docsPagePath } from '@/constants/docs-nav'
-import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { DOCS_PAGE_ENGINE } from '@/constants/docs-pages-hosting-engine'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import {
   SITE_HOSTING_CHOICE_DEDICATED_FLOORS,
   SITE_HOSTING_CHOICE_QUIET_DAYS,
@@ -15,7 +13,6 @@ import {
 } from '@/constants/site-hosting-choice'
 import { SITE_SENDING_WAY_IDS, SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import { docsPlain } from '@/lib/docs-plain'
-import { docsSectionBlocks } from '@/lib/docs-sections'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
@@ -56,7 +53,7 @@ import { m } from '@repo/messages/paraglide/messages'
 import type { PixelTallyGroup } from '@repo/ui/types/interfaces/pixel'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_ENGINE_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_ENGINE_SECTION}`
+export const SITE_ENGINE_DOCS: string = docsPagePath(DOCS_WAY_HEADS.ENGINE.slug)
 
 export const SITE_ENGINE_FROM: string = 'mail.example.com'
 
@@ -152,9 +149,9 @@ export const SITE_ENGINE_LAST_LINE: number = SITE_ENGINE_LINES.length - 1
 export const SITE_ENGINE_TURNS: number = SITE_ENGINE_LINES.length + SITE_ENGINE_REST_STEPS
 
 const tableOf = (label: string): DocsBlock[] =>
-  docsSectionBlocks(DOCS_PAGE_HOSTING, DOCS_HOSTING_ENGINE_SECTION, DOCS_BLOCK_KINDS.TABLE).filter(
-    (block) => 'label' in block && block.label === label,
-  )
+  DOCS_PAGE_ENGINE.sections
+    .flatMap((section) => section.blocks)
+    .filter((block) => 'label' in block && block.label === label)
 
 export const SITE_ENGINE_ANSWERS: DocsBlock[] = tableOf(DOCS_HOSTING_ENGINE_ANSWERS)
 
