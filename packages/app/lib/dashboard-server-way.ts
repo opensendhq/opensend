@@ -14,6 +14,11 @@ export const dashboardServerWayOf = (
   return { ...way, receives: amazonSesRegionOf(sending?.amazonSesRegion)?.receives ?? way.receives }
 }
 
+export const dashboardUntrackedBy = (
+  sending: Pick<DashboardApiServerSending, 'running' | 'amazonSesRegion' | 'tracking'> | undefined,
+): string | null =>
+  sending?.tracking === false ? (dashboardServerWayOf(sending)?.name ?? null) : null
+
 export const dashboardServerKeyUnread = (
   sending: DashboardApiServerSending | undefined,
 ): boolean => {

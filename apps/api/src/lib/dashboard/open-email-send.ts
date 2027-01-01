@@ -14,20 +14,18 @@ import {
   OPEN_EMAIL_DELIVERY_ID_SHAPE,
   OPEN_EMAIL_FILE_CODES,
   OPEN_EMAIL_FILES_MAX_BYTES,
+  OPEN_EMAIL_FILES_TIMEOUT_MS,
   OPEN_EMAIL_HELD_CODES,
-  OPEN_EMAIL_IN_REPLY_TO,
   OPEN_EMAIL_KEY_JOIN,
   OPEN_EMAIL_LOG_SCOPE,
   OPEN_EMAIL_METHODS,
   OPEN_EMAIL_MS_PER_SECOND,
   OPEN_EMAIL_RECIPIENT_STATUSES,
-  OPEN_EMAIL_REFERENCES,
   OPEN_EMAIL_RETRY_DEFAULT_SECONDS,
   OPEN_EMAIL_ROOM_RESERVE_SHARE,
   OPEN_EMAIL_SEND_QUERY,
   OPEN_EMAIL_SENT_STATUSES,
   OPEN_EMAIL_SOFT_WAITS_MS,
-  OPEN_EMAIL_SPACES,
   OPEN_EMAIL_TRANSIENT_CODES,
 } from '#api/constants/open-email'
 import { fillPath } from '#api/constants/paths'
@@ -35,10 +33,12 @@ import { OPEN_EMAIL_API_PATHS } from '#api/constants/vendor-paths'
 import { letterAddressOf, letterFilesRead } from '#api/lib/dashboard/letter-files'
 import { openEmailFailureOf, openEmailReasonOf } from '#api/lib/dashboard/open-email-client'
 import { openEmailHooksKept } from '#api/lib/dashboard/open-email-domains'
+import { openEmailHeadersOf } from '#api/lib/dashboard/open-email-headers'
 import { platformSendKeyOf } from '#api/lib/dashboard/platform-send'
 import { senderDomainName } from '#api/lib/dashboard/sender'
 import {
   deferredWith,
+  listedWith,
   refusedWith,
   unreachedWith,
   waitingWith,
@@ -81,26 +81,21 @@ const softly = (detail: string): DashboardTransportResult => {
 
 const plain = (address: string): OpenEmailAddress => ({ email: address })
 
-const attachmentOf = ({ filename, contentType, content }: DashboardLetterFile): OpenEmailAttachment => ({
+const attachmentOf = ({
+  filename,
+  contentType,
+  contentId,
+  content,
+}: DashboardLetterFile): OpenEmailAttachment => ({
   filename,
   ...(contentType ? { contentType } : {}),
+  ...(contentId ? { contentId } : {}),
   content,
 })
 
-const wireOf = (
-  { email, headers }: DashboardOutgoing,
-  files: OpenEmailAttachment[],
-): OpenEmailLetter => {
-  const custom: Record<string, string> = {}
-  let inReplyTo = ''
-  let references: string[] = []
-  for (const [name, value] of Object.entries({ ...email.headers, ...headers })) {
-    const lower = name.toLowerCase()
-    if (lower === OPEN_EMAIL_IN_REPLY_TO) inReplyTo = value.trim()
-    else if (lower === OPEN_EMAIL_REFERENCES) {
-      references = value.trim().split(OPEN_EMAIL_SPACES).filter(Boolean)
-    } else custom[name] = value
-  }
+const wireOf = (letter: DashboardOutgoing, files: OpenEmailAttachment[]): OpenEmailLetter => {
+  const { email } = letter
+  const { custom, inReplyTo, references } = openEmailHeadersOf(letter)
   return {
     from: letterAddressOf(email.from),
     to: email.to.map(plain),
@@ -141,6 +136,8 @@ const resultOf = (
       .map((recipient) => `${recipient.address}: ${openEmailReasonOf(recipient.error ?? '')}`)
       .join(' ')
     const codes = failed.map((recipient) => recipient.error ?? '')
+    if (codes.every((code) => code === OPEN_EMAIL_CODES.RECIPIENT_NOT_PERMITTED))
+      return listedWith(detail)
     if (codes.every((code) => OPEN_EMAIL_HELD_CODES.includes(code))) return waitingWith(detail)
     const passing = codes.every(
       (code) => OPEN_EMAIL_HELD_CODES.includes(code) || OPEN_EMAIL_TRANSIENT_CODES.includes(code),
@@ -180,6 +177,7 @@ const handed = async (
       path: fillPath(OPEN_EMAIL_API_PATHS.MAILBOX_SEND, { mailboxId }),
       query: OPEN_EMAIL_SEND_QUERY,
       ...(deliveryId ? { headers: { [OPEN_EMAIL_DELIVERY_HEADER]: deliveryId } } : {}),
+      ...(body.attachments ? { timeoutMs: OPEN_EMAIL_FILES_TIMEOUT_MS } : {}),
       body,
     })
     const sent = openEmailSent.parse(answer.body)
@@ -187,9 +185,7 @@ const handed = async (
     if (result.accepted && result.providerId) {
       link.legsNoted(
         result.providerId,
-        sent.recipients.flatMap((recipient) =>
-          recipient.status === OPEN_EMAIL_RECIPIENT_STATUSES.FAILED ? [recipient.address] : [],
-        ),
+        sent.recipients.filter(({ status }) => status === OPEN_EMAIL_RECIPIENT_STATUSES.FAILED),
       )
     }
     return result
@@ -211,9 +207,6 @@ const sentOne = async (
 ): Promise<DashboardTransportResult> => {
   const { email } = letter
   if (email.scheduledAt !== null) return refusedWith(openEmailReasonOf(OPEN_EMAIL_CODES.NOT_HELD))
-  if (letter.files.some((file) => file.contentId)) {
-    return refusedWith(openEmailReasonOf(OPEN_EMAIL_CODES.NO_INLINE))
-  }
   const mailboxId = await link.senderOf(email.workspaceId, email.domain)
   if (!mailboxId) return refusedWith(openEmailReasonOf(OPEN_EMAIL_CODES.NO_SENDER))
   const read = await letterFilesRead(letter.files, download, OPEN_EMAIL_FILES_MAX_BYTES)

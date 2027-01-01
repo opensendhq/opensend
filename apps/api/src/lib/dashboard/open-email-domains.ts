@@ -297,6 +297,12 @@ const statusOf = (held: z.output<typeof openEmailDomain>): OpenEmailDomainState 
     }
   }
   if (held.sending) return { status: DASHBOARD_DOMAIN_STATUSES.VERIFIED, detail: '' }
+  if (held.receiveOnly) {
+    return {
+      status: DASHBOARD_DOMAIN_STATUSES.PENDING,
+      detail: OPEN_EMAIL_DOMAIN_DETAILS.onlyReceives,
+    }
+  }
   return {
     status: DASHBOARD_DOMAIN_STATUSES.PENDING,
     detail: held.sendHold ? OPEN_EMAIL_DOMAIN_DETAILS.paused : OPEN_EMAIL_DOMAIN_DETAILS.sending,
@@ -314,7 +320,7 @@ const proofKept = (domain: DashboardDomainRow): DashboardDomainRecordRow[] =>
     .filter((row) => row.id === OPEN_EMAIL_OWNERSHIP_ID)
     .map((row) => ({ ...row, status: DASHBOARD_DOMAIN_STATUSES.VERIFIED }))
 
-const heldOf = async (
+export const openEmailDomainHeld = async (
   link: DashboardOpenEmail,
   name: string,
 ): Promise<z.output<typeof openEmailDomain> | null> => {
@@ -345,7 +351,7 @@ const takenOf = async (
   link: DashboardOpenEmail,
   name: string,
 ): Promise<z.output<typeof openEmailDomain>> => {
-  const known = await heldOf(link, name)
+  const known = await openEmailDomainHeld(link, name)
   if (known?.sendVerified) return { ...known, records: await lookedUp(link, name) }
   const answer = await link.ask({
     method: OPEN_EMAIL_METHODS.POST,
@@ -355,9 +361,18 @@ const takenOf = async (
   return openEmailDomain.parse(answer.body)
 }
 
+const senderKept = (
+  link: DashboardOpenEmail,
+  { platformRouteId }: DashboardDomainRow,
+): OpenEmailSenderSetup | null =>
+  platformRouteId && link.hooksFresh(platformRouteId)
+    ? { mailboxId: platformRouteId, refusal: null }
+    : null
+
 const claimed = async (
   link: DashboardOpenEmail,
   domain: DashboardDomainRow,
+  kept: OpenEmailSenderSetup | null = null,
 ): Promise<DashboardDomainLinked> => {
   const hooks = await link.hooksFor(domain.workspaceId)
   let held: z.output<typeof openEmailDomain>
@@ -382,7 +397,7 @@ const claimed = async (
   ]
   let setup: OpenEmailSenderSetup
   try {
-    setup = await senderSetup(link, domain, hooks)
+    setup = kept ?? (await senderSetup(link, domain, hooks))
   } catch (error) {
     const failure = openEmailFailureOf(error)
     if (failure.status === OPEN_EMAIL_BUSY_STATUS) {
@@ -407,11 +422,14 @@ const claimed = async (
     }
   }
   link.senderNoted(domain.workspaceId, domain.name, setup.mailboxId)
-  link.hooksDue(setup.mailboxId)
-  await link.hooksNoted(
-    domain.workspaceId,
-    setup.refusal ? `${OPEN_EMAIL_HOOK_REFUSAL}${setup.refusal}` : null,
-  )
+  if (!kept) {
+    link.hooksDue(setup.mailboxId)
+    if (!setup.refusal) link.hooksHeard(setup.mailboxId)
+    await link.hooksNoted(
+      domain.workspaceId,
+      setup.refusal ? `${OPEN_EMAIL_HOOK_REFUSAL}${setup.refusal}` : null,
+    )
+  }
   const { status, detail } = statusOf(held)
   const sandbox =
     status === DASHBOARD_DOMAIN_STATUSES.VERIFIED &&
@@ -479,6 +497,7 @@ export const openEmailHooksKept = async (
 ): Promise<void> => {
   const hooks = await link.hooksFor(workspaceId)
   const refusal = await hooksSet(link, mailboxId, hooks)
+  if (!refusal) link.hooksHeard(mailboxId)
   await link.hooksNoted(workspaceId, refusal ? `${OPEN_EMAIL_HOOK_REFUSAL}${refusal}` : null)
 }
 
@@ -488,13 +507,14 @@ export const openEmailDomains = (link: DashboardOpenEmail): DashboardAccountDoma
   knows: async (domain) => domainWayOf(domain) === DASHBOARD_SERVER_SENDINGS.OPENEMAIL,
   held: async (domain) => {
     try {
-      return (await heldOf(link, domain.name)) !== null
+      return (await openEmailDomainHeld(link, domain.name)) !== null
     } catch (error) {
       throw refusalOf(openEmailFailureOf(error))
     }
   },
   add: (domain) => claimed(link, domain),
   check: (domain) => claimed(link, domain),
+  look: (domain) => claimed(link, domain, senderKept(link, domain)),
   remove: async (domain) => {
     if (domainWayOf(domain) !== DASHBOARD_SERVER_SENDINGS.OPENEMAIL) return
     link.senderNoted(domain.workspaceId, domain.name, null)

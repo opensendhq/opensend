@@ -5,8 +5,10 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_SMTP_AGENT } from '#api/constants/dashboard-smtp'
 import { amazonSesHeadersTaken } from '#api/lib/dashboard/amazon-ses-headers'
 import { cloudflareEmailHeadersTaken } from '#api/lib/dashboard/cloudflare-email-headers'
+import { openEmailHeadersTaken } from '#api/lib/dashboard/open-email-headers'
 import { amazonWorld, letter as amazonLetter, SUB as AMAZON_SUB, WORKSPACE } from '#api-test/amazon-ses-world'
 import { cloudflareWorld, letter as cloudflareLetter } from '#api-test/cloudflare-world'
+import { letter as openEmailLetter, openEmailWorld } from '#api-test/open-email-world'
 
 const EMAILS = API_PATHS.DASHBOARD_EMAILS
 const RELAY = { 'user-agent': `${DASHBOARD_SMTP_AGENT}0.6.0` }
@@ -95,8 +97,69 @@ describe('a mail that came over SMTP leaves through Cloudflare', () => {
   })
 })
 
+describe('a mail that came over SMTP leaves through OpenEmail', () => {
+  const SIGNED = {
+    'Content-Language': 'en-US',
+    'Authentication-Results': 'mx.acme.test; spf=pass',
+    'X-Envelope-From': 'hello@acme.test',
+    'X-Order': '42',
+  }
+
+  test.each(Object.keys(PROGRAMS))(
+    'as %s writes it, in the order it was written',
+    async (program) => {
+      const { api, call, domainAdded, store } = openEmailWorld('memory')
+      await domainAdded()
+      const headers = PROGRAMS[program]!
+      const sent = await call('POST', EMAILS, { ...openEmailLetter, headers }, RELAY)
+      expect(sent.status).toBe(200)
+      const { 'In-Reply-To': inReplyTo, ...custom } = headers
+      const [mail] = api.sent()
+      expect(mail!.body.headers ?? {}).toEqual(custom)
+      expect(mail!.body.inReplyTo).toBe(inReplyTo)
+      expect((await store.get('emails', 'ws_demo', sent.body.id))!.headers).toEqual(headers)
+    },
+  )
+
+  test('without the ones OpenEmail writes itself, and a program that calls the API is refused by name', async () => {
+    const { api, call, domainAdded } = openEmailWorld('memory')
+    await domainAdded()
+    expect(
+      (await call('POST', EMAILS, { ...openEmailLetter, headers: SIGNED }, RELAY)).status,
+    ).toBe(200)
+    expect(api.sent()[0]!.body.headers).toEqual({ 'Content-Language': 'en-US', 'X-Order': '42' })
+    const refused = await call(
+      'POST',
+      EMAILS,
+      { ...openEmailLetter, headers: SIGNED },
+      { 'user-agent': 'node' },
+    )
+    expect(refused.status).toBe(422)
+    expect(api.sent()).toHaveLength(1)
+  })
+
+  test('with no name OpenEmail could not read, and the thread before the rest', () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 40 }, (_, index) => [`X-Part-${index}`, String(index)]),
+    )
+    const taken = openEmailHeadersTaken({
+      ...many,
+      'X Odd': 'a',
+      'X-Ü': 'b',
+      'In-Reply-To': '<question@example.net>',
+      'List-Id': 'a.acme.test',
+    })
+    expect(Object.keys(taken)).toHaveLength(23)
+    expect(Object.keys(taken)).toEqual(expect.arrayContaining(['In-Reply-To', 'List-Id', 'X-Part-0']))
+  })
+})
+
 describe('a mail that came over SMTP with no header of its own', () => {
-  test('leaves as it is, through either service', async () => {
+  test('leaves as it is, through each service', async () => {
+    const openEmail = openEmailWorld('memory')
+    await openEmail.domainAdded()
+    expect((await openEmail.call('POST', EMAILS, openEmailLetter, RELAY)).status).toBe(200)
+    expect(openEmail.api.sent()).toHaveLength(1)
     const cloudflare = cloudflareWorld('memory')
     await cloudflare.domainAdded()
     expect((await cloudflare.call('POST', EMAILS, cloudflareLetter, RELAY)).status).toBe(200)

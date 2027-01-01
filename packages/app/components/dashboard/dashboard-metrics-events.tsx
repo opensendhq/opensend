@@ -35,7 +35,6 @@ import { DASHBOARD_METRICS_TABS } from '@/constants/dashboard-tabs'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
-import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { designSystemPercent } from '@/lib/design-system-metrics'
@@ -77,7 +76,6 @@ export function DashboardMetricsEvents() {
       { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
     ),
   )
-  const way = useDashboardServerWay()
   const untracked = useDashboardUntracked()
   const engaged = (metrics.data?.totals.opened ?? 0) + (metrics.data?.totals.clicked ?? 0)
   const uncounted = engaged === 0 ? untracked : null
@@ -101,9 +99,7 @@ export function DashboardMetricsEvents() {
       title={m['dashboard.metricsEvents.metrics']()}
       description={DASHBOARD_METRICS_DESCRIPTION()}
       contentLabel={m['dashboard.metricsEvents.figuresAndCharts']()}
-      tabs={
-        way === null ? <DashboardMetricsTabs value={DASHBOARD_METRICS_TABS.METRICS} /> : undefined
-      }
+      tabs={<DashboardMetricsTabs value={DASHBOARD_METRICS_TABS.METRICS} />}
       actions={
         <>
           <Select value={domain} onValueChange={setDomain}>

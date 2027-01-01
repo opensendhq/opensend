@@ -132,7 +132,7 @@ export const DOCS_MOVE_BY_NAME: string =
 export const DOCS_MOVE_PACE: string = `Each address or person takes a request or two, and a workspace makes ${DASHBOARD_KEY_REQUESTS_LIMIT} requests in any ${DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS} seconds at most, so a script brings up to ${DOCS_MOVE_A_MINUTE} a minute and waits by itself. On a server of your own, the service it sends through can take addresses more slowly, and a script waits for that too. Contacts and requests count toward your plan: <limits>Limits</limits> has the numbers.`
 
 export const DOCS_MOVE_SERVER: string =
-  'On a server of your own, broadcasts, opens and clicks, and received mail depend on the service it sends through. <selfHostingChoose>Choose how it sends</selfHostingChoose> sets the services side by side.'
+  'On a server of your own, broadcasts, DNS records and received mail depend on the service it sends through. <selfHostingChoose>Choose how it sends</selfHostingChoose> sets the services side by side.'
 
 export const DOCS_MOVE_LEFT_OUT: string =
   'An address that is not one, such as `ada@@example.com`, is printed and left out.'

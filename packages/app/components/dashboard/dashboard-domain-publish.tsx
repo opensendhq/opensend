@@ -10,8 +10,11 @@ import {
   DASHBOARD_RECEIVING_STUCK,
   DASHBOARD_RECEIVING_TURN_ON,
   dashboardDnsPublishedDescription,
+  dashboardReceivingElsewhere,
+  dashboardReceivingEveryAddress,
   dashboardReceivingListedDescription,
   dashboardReceivingOnDescription,
+  dashboardReceivingRecordLeft,
   dashboardReceivingSoonDescription,
   dashboardReceivingStuckDescription,
 } from '@/constants/dashboard-domain-copy'
@@ -43,7 +46,9 @@ export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomai
   const [asking, setAsking] = useState<DashboardDnsPublishState>(DASHBOARD_DNS_PUBLISH_IDLE)
   const [connectionId, setConnectionId] = useState('')
   const candidates = reading.data?.candidates ?? []
-  const receiver = useDashboardServerWay()?.writer ?? null
+  const way = useDashboardServerWay()
+  const receiver = way?.receiver ?? null
+  const writer = way?.writer ?? null
   const receives = reading.data?.state === DASHBOARD_DNS_STATES.READY
 
   const publish = useMutation(
@@ -64,18 +69,26 @@ export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomai
           })
         } else if (publishStuck(answer)) {
           toast.warning(DASHBOARD_RECEIVING_STUCK(), {
-            description: dashboardReceivingStuckDescription(receiver),
+            description:
+              writer === null
+                ? dashboardReceivingElsewhere(answer.domain.name)
+                : dashboardReceivingStuckDescription(writer),
           })
         } else if (!domainReceives(answer.domain)) {
           toast.info(DASHBOARD_RECEIVING_SOON(), {
-            description: dashboardReceivingSoonDescription(answer.domain.name),
+            description:
+              writer === null
+                ? dashboardReceivingRecordLeft(answer.domain.name)
+                : dashboardReceivingSoonDescription(answer.domain.name),
           })
         } else {
           toast.success(DASHBOARD_RECEIVING_ON(), {
             description:
-              answer.zoneName === answer.domain.name
-                ? dashboardReceivingOnDescription(answer.domain.name)
-                : dashboardReceivingListedDescription(answer.domain.name),
+              writer === null
+                ? dashboardReceivingEveryAddress(answer.domain.name)
+                : answer.zoneName === answer.domain.name
+                  ? dashboardReceivingOnDescription(answer.domain.name)
+                  : dashboardReceivingListedDescription(answer.domain.name),
           })
         }
         onPublished?.(answer)
@@ -87,7 +100,12 @@ export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomai
   )
 
   const zone = reading.data?.zone ?? null
-  if (zone === null || !DASHBOARD_DNS_WRITABLE_ZONES.includes(zone)) return null
+  const isWritable = zone !== null && DASHBOARD_DNS_WRITABLE_ZONES.includes(zone)
+  const isAskedOnly =
+    receiver !== null &&
+    writer === null &&
+    reading.data?.state === DASHBOARD_DNS_STATES.UNMANAGED
+  if (!isWritable && !isAskedOnly) return null
 
   const run = (replace: boolean) =>
     publish.mutate({ id: domainId, replace, ...(connectionId ? { connectionId } : {}) })

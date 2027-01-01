@@ -7,6 +7,7 @@ import type {
   DashboardStore,
   DashboardSuppression,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardDomainLooksKept } from '#api/types/interfaces/dashboard-domain-looks'
 import type {
   DashboardRecentMap,
   DashboardSendReport,
@@ -381,13 +382,6 @@ export interface CloudflareEmailReceivingSet extends CloudflareEmailRulesKept {
   receiving: CloudflareEmailReceiving
 }
 
-export interface CloudflareEmailLooks {
-  at: Map<string, number>
-  doubted: Set<string>
-  from: number
-  running: Promise<void> | null
-}
-
 export interface CloudflareEmailHeard {
   heard: boolean
   detail: string
@@ -521,7 +515,7 @@ export interface DashboardCloudflareEmail {
   relayDue: (accountId: string) => boolean
   relayNoted: (accountId: string, relay: CloudflareRelay | null) => void
   relayOf: (accountId: string) => CloudflareRelay | null
-  looks: CloudflareEmailLooks
+  looks: DashboardDomainLooksKept
   release: (workspaceId: string) => Promise<void>
 }
 

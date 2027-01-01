@@ -41,7 +41,7 @@ export const inboxesNeverArrive = (
 export const inboxReceivingSetUp = (
   way: DashboardServerWay | null,
   dns: DashboardApiDomainDns | undefined,
-): boolean | null => (way?.writer && dns ? dns.state === DASHBOARD_DNS_STATES.READY : null)
+): boolean | null => (way?.receiver && dns ? dns.state === DASHBOARD_DNS_STATES.READY : null)
 
 export const inboxLocalOf = (typed: string): string => typed.trim().toLowerCase()
 

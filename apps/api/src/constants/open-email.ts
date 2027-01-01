@@ -1,4 +1,7 @@
-import { DASHBOARD_LETTER_FILE_PROBLEMS } from '#api/constants/dashboard-letters'
+import {
+  DASHBOARD_LETTER_FILE_PROBLEMS,
+  DASHBOARD_UNSUBSCRIBE_HEADERS,
+} from '#api/constants/dashboard-letters'
 import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
 import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_PLATFORM_OUTCOMES } from '#api/constants/dashboard-sets'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
@@ -29,10 +32,13 @@ export const OPEN_EMAIL_TIMEOUT_MS: number = 20_000
 
 export const OPEN_EMAIL_PROBE_TIMEOUT_MS: number = 5_000
 
+export const OPEN_EMAIL_FILES_TIMEOUT_MS: number = 60_000
+
 export const OPEN_EMAIL_METHODS: OpenEmailMethods = {
   GET: 'GET',
   POST: 'POST',
   PUT: 'PUT',
+  PATCH: 'PATCH',
   DELETE: 'DELETE',
 }
 
@@ -96,6 +102,17 @@ export const OPEN_EMAIL_DESTINATION_MAILBOX: string = 'mailbox'
 
 export const OPEN_EMAIL_WEBHOOK_FORMAT: string = 'parsed'
 
+export const OPEN_EMAIL_MX_HOST: string = 'smtp.open.email'
+
+export const OPEN_EMAIL_MX_PURPOSE: string = 'mx'
+
+export const OPEN_EMAIL_FOREIGN_MX_KIND: string = 'foreign_mx'
+
+export const OPEN_EMAIL_FOREIGN_MX_DETAIL: string =
+  'The mail of this domain goes to another mail service. Nothing was changed. To receive here, delete the MX records of that service where the DNS of the domain is run. To keep that service, add a subdomain that receives here, such as in.example.com. An inbox can then take the mail you forward to it.'
+
+export const OPEN_EMAIL_RECEIVING_ON_DETAIL: string = `${OPEN_EMAIL_NAME} takes the mail of this domain now. Add the MX record to the DNS of the domain, and mail arrives here.`
+
 export const OPEN_EMAIL_PAGE_LIMIT: string = '100'
 
 export const OPEN_EMAIL_PAGES_MAX: number = 20
@@ -124,11 +141,57 @@ export const OPEN_EMAIL_LEG: RegExp = /^([^#]+)#rcpt:([^@]*@[^#@]+)$/
 
 export const OPEN_EMAIL_SPACES: RegExp = /\s+/
 
+export const OPEN_EMAIL_VERDICT: RegExp = /^[a-z]+/
+
+export const OPEN_EMAIL_LISTED_AT_ONCE: number = 500
+
+export const OPEN_EMAIL_ENTRIES_LIMIT: string = '200'
+
+export const OPEN_EMAIL_ENTRY_PAGES_MAX: number = 50
+
 export const OPEN_EMAIL_IN_REPLY_TO: string = 'in-reply-to'
 
 export const OPEN_EMAIL_REFERENCES: string = 'references'
 
-export const OPEN_EMAIL_FILES_MAX_BYTES: number = 10_485_760
+export const OPEN_EMAIL_FILES_MAX_BYTES: number = 18_000_000
+
+export const OPEN_EMAIL_HEADERS_MAX: number = 25
+
+export const OPEN_EMAIL_HEADERS_RELAYED: number =
+  OPEN_EMAIL_HEADERS_MAX - DASHBOARD_UNSUBSCRIBE_HEADERS.length
+
+export const OPEN_EMAIL_HEADER_NAME: RegExp = /^[\x21-\x39\x3b-\x7e]+$/
+
+export const OPEN_EMAIL_THREAD_ID_MAX: number = 512
+
+export const OPEN_EMAIL_THREAD_IDS_MAX: number = 50
+
+export const OPEN_EMAIL_KEPT_HEADERS: readonly string[] = [
+  'bcc',
+  'cc',
+  'content-disposition',
+  'content-id',
+  'content-transfer-encoding',
+  'content-type',
+  'date',
+  'from',
+  'message-id',
+  'mime-version',
+  'reply-to',
+  'subject',
+  'to',
+  'authentication-results',
+  'x-openemail-authentication-results',
+  'x-openemail-junk',
+  'received',
+  'return-path',
+  'dkim-signature',
+  'arc-seal',
+  'arc-message-signature',
+  'arc-authentication-results',
+  'x-envelope-from',
+  'x-envelope-to',
+]
 
 export const OPEN_EMAIL_ROOM_RESERVE_SHARE: number = 0.2
 
@@ -206,8 +269,12 @@ export const OPEN_EMAIL_CODES: OpenEmailCodes = {
   ADDRESS_UNSAFE: 'address_unsafe',
   FILE_UNREACHED: 'file_unreached',
   FILES_TOO_LARGE: 'files_too_large',
+  NOT_CLAIMED: 'not_claimed',
+  MX_UNSEEN: 'mx_unseen',
+  LIST_FULL: 'list_full',
+  INVALID_PATTERN: 'invalid_pattern',
+  RECIPIENT_NOT_PERMITTED: 'recipient_not_permitted',
   NOT_HELD: 'not_held',
-  NO_INLINE: 'no_inline',
   COMPLAINT_KEPT: 'complaint_kept',
 }
 
@@ -254,8 +321,12 @@ export const OPEN_EMAIL_REASONS: Record<string, string> = {
   [OPEN_EMAIL_CODES.ADDRESS_UNSAFE]: `The address of ${OPEN_EMAIL_NAME} in the settings of this server is not an https address, so the key is not sent to it.`,
   [OPEN_EMAIL_CODES.FILE_UNREACHED]: 'A file given by address could not be fetched.',
   [OPEN_EMAIL_CODES.FILES_TOO_LARGE]: 'The files given by address are larger than an email may carry.',
+  [OPEN_EMAIL_CODES.NOT_CLAIMED]: `${OPEN_EMAIL_NAME} does not have this domain yet. Publish the ownership record and verify the domain first.`,
+  [OPEN_EMAIL_CODES.MX_UNSEEN]:
+    'The MX records of this domain could not be looked up just now. Receiving stays off until they can be, so that no mail is lost. Try again in a minute.',
+  [OPEN_EMAIL_CODES.LIST_FULL]: `The do-not-send list of the ${OPEN_EMAIL_NAME} account is full.`,
+  [OPEN_EMAIL_CODES.INVALID_PATTERN]: `${OPEN_EMAIL_NAME} does not take this address on a do-not-send list.`,
   [OPEN_EMAIL_CODES.NOT_HELD]: `${OPEN_EMAIL_NAME} keeps no schedule for this server, and this email could not be kept here until its time.`,
-  [OPEN_EMAIL_CODES.NO_INLINE]: `${OPEN_EMAIL_NAME} shows no file in place, so an email whose files carry a contentId cannot leave through it. Attach the file without one.`,
   [OPEN_EMAIL_CODES.COMPLAINT_KEPT]: `${OPEN_EMAIL_NAME} keeps an address that complained on its own list, and only ${OPEN_EMAIL_NAME} can lift it.`,
   temporary_failure: OPEN_EMAIL_NOT_NOW,
   internal: OPEN_EMAIL_NOT_NOW,
@@ -279,7 +350,7 @@ export const OPEN_EMAIL_REASONS: Record<string, string> = {
   missing_filename: 'One of the files has no name.',
   invalid_base64: 'The content of one of the files is not Base64.',
   recipient_not_verified: `The ${OPEN_EMAIL_NAME} account is in its sandbox, so it sends only to verified recipients. Verify the address at ${OPEN_EMAIL_NAME}, or ask it for production access.`,
-  recipient_not_permitted: `The address is on the do-not-send list of the ${OPEN_EMAIL_NAME} account.`,
+  [OPEN_EMAIL_CODES.RECIPIENT_NOT_PERMITTED]: `The address is on the do-not-send list of the ${OPEN_EMAIL_NAME} account.`,
   sender_not_owned: `${OPEN_EMAIL_NAME} does not let this server send from that address. It has a mailbox or a rule of its own there, or the domain has to be verified again.`,
   sender_not_local: `${OPEN_EMAIL_NAME} does not let this server send from that address. It has a mailbox or a rule of its own there, or the domain has to be verified again.`,
   sending_disabled: `${OPEN_EMAIL_NAME} has stopped the sending of this mailbox, its domain or its account.`,
@@ -292,7 +363,7 @@ export const OPEN_EMAIL_REASONS: Record<string, string> = {
   domain_blocked: `${OPEN_EMAIL_NAME} does not take this domain.`,
   domain_claimed_elsewhere: `Another ${OPEN_EMAIL_NAME} account holds this domain.`,
   domain_unavailable: `${OPEN_EMAIL_NAME} cannot give this domain to this account.`,
-  list_full: `The do-not-send list of the ${OPEN_EMAIL_NAME} account is full.`,
+  domain_transition_in_progress: `${OPEN_EMAIL_NAME} is still settling a change of this domain. Try again in a minute.`,
 }
 
 export const OPEN_EMAIL_DETAIL_JOIN: string = ' '
@@ -305,6 +376,7 @@ export const OPEN_EMAIL_DOMAIN_DETAILS: OpenEmailDomainDetails = {
   paused: `${OPEN_EMAIL_NAME} holds the sending of this domain for now.`,
   unheard: `${OPEN_EMAIL_NAME} did not take the address of this server for its webhooks, so it reports neither what becomes of an email nor the mail that arrives. Give the server a public https address, then verify again.`,
   crowded: `${OPEN_EMAIL_NAME} lets this account make no more mailboxes for now, and this domain needs one to send from. Verify again later.`,
+  onlyReceives: `This domain only receives at ${OPEN_EMAIL_NAME}. Turn sending on for it there, then verify.`,
 }
 
 export const OPEN_EMAIL_SUBMITTED_STATUSES: Record<string, string> = {

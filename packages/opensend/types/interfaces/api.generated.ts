@@ -2460,7 +2460,7 @@ export interface OpenSendInputs {
       domain?: string
     }
     /**
-     * Retrieve platform statistics. What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself.
+     * Retrieve statistics. How many emails the sending platform accepted in a period and where each recipient stands now, as totals and a series, with the kinds of email, the senders and the suppression list. A server of your own usually counts them itself. The metrics count each event instead, as it reaches the API.
      *
      * Calls `GET /v1/metrics/statistics`.
      * @see https://opensend.sh/docs/sdk/metrics/inspect
@@ -2602,7 +2602,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives.
+     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email or OpenEmail no connection is needed, and `state` is `ready` once receiving is set up.
      *
      * Calls `GET /v1/domains/{id}/dns`.
      * @see https://opensend.sh/docs/sdk/domains/dns
@@ -2613,7 +2613,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says.
+     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email or OpenEmail this turns receiving on and never replaces anything. Cloudflare writes its records itself, and the MX record OpenEmail adds is yours to publish.
      *
      * Calls `POST /v1/domains/{id}/publish`.
      * @see https://opensend.sh/docs/sdk/domains/publish
@@ -5647,7 +5647,7 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
+          /** How many were opened. Always zero where `server.inspect` says that `tracking` is off. */
           opened: number
           /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
@@ -5675,7 +5675,7 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
+          /** How many were opened. Always zero where `server.inspect` says that `tracking` is off. */
           opened: number
           /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
@@ -5692,7 +5692,7 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
+          /** How many were opened. Always zero where `server.inspect` says that `tracking` is off. */
           opened: number
           /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
@@ -5704,10 +5704,10 @@ export interface OpenSendOutputs {
           domain: string
         }>
     }
-    /** Retrieve platform statistics. What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself. */
+    /** Retrieve statistics. How many emails the sending platform accepted in a period and where each recipient stands now, as totals and a series, with the kinds of email, the senders and the suppression list. A server of your own usually counts them itself. The metrics count each event instead, as it reaches the API. */
     inspect: {
       object: 'statistics'
-      /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty. */
+      /** Whether there are statistics for this workspace. It is `false` while sending is not connected, and then every figure is zero and every list is empty. */
       connected: boolean
       /** The start of the period: midnight of its first day, in UTC or in `timezone`. */
       from: string
@@ -5717,7 +5717,7 @@ export interface OpenSendOutputs {
       grain: 'minute' | 'hour' | 'day'
       /** The time zone the days of `series` are cut in, or `null` for UTC. A platform that cannot cut days in a time zone answers in UTC, and this says so. */
       timezone: string | null
-      /** What the platform measured over the whole period. Each recipient is counted once, by where it stands now. */
+      /** What was counted over the whole period. Each recipient is counted once, by where it stands now. */
       totals: {
           /** How many emails the sending platform accepted in the period. Test emails never reach it, so none of them is here. */
           sent: number
@@ -5765,7 +5765,7 @@ export interface OpenSendOutputs {
           /** How many emails were sent from it. */
           sent: number
         }>
-      /** The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those. */
+      /** The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those. A server that counts for itself reads 20,000 addresses at most, and leaves this empty when the list takes too long to read. */
       suppressed: Array<{
           /** Why the addresses are on the list: `bounce`, `complaint` or `manual`. */
           reason: 'bounce' | 'complaint' | 'manual'
@@ -5916,14 +5916,14 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['domains']['create']
     /** Delete domain. Removes a domain from the workspace. Mail can no longer be sent from it, and an API key limited to it can send nothing, even after the same name is added again. */
     remove: BroadcastsRemoveOutput
-    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives. */
+    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email or OpenEmail no connection is needed, and `state` is `ready` once receiving is set up. */
     dns: {
       object: 'domain_dns'
       /** The id of the domain. */
       domainId: string
-      /** Whether the records can be written from here: through a DNS connection, or by Cloudflare itself on a server of your own that sends through Cloudflare Email. Without it nothing below is known. */
+      /** Whether `domains.publish` has something to do here: it writes the records through a DNS connection, and on a server of your own that sends through Cloudflare Email or OpenEmail it turns receiving on. Without it nothing below is known. */
       connected: boolean
-      /** `resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known. */
+      /** `resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known, and with OpenEmail, which writes no records. */
       zone: 'resolved' | 'ambiguous' | 'none' | 'unusable' | null
       /** The zone that holds the domain, or `null`. */
       zoneName: string | null
@@ -5940,7 +5940,7 @@ export interface OpenSendOutputs {
           /** The zone it would write, such as `example.com`. */
           zoneName: string
         }>
-      /** What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. `null` while it is not known. */
+      /** What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. With OpenEmail it is `ready` once receiving is turned on and `unmanaged` until then. `null` while it is not known. */
       state: 'unmanaged' | 'ready' | 'awaiting_sync' | 'awaiting_signing' | 'conflict' | 'blocked' | null
       /** When the records were last published, or `null`. */
       publishedAt: string | null
@@ -5949,7 +5949,7 @@ export interface OpenSendOutputs {
       /** The page at the DNS provider where you approve the records for sending, with Amazon SES, or `null`. */
       setupUrl: string | null
     }
-    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says. */
+    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email or OpenEmail this turns receiving on and never replaces anything. Cloudflare writes its records itself, and the MX record OpenEmail adds is yours to publish. */
     publish: {
       object: 'domain_publish'
       /** The id of the domain. */
@@ -7232,6 +7232,8 @@ export interface OpenSendOutputs {
       amazonSesKey: boolean
       /** The AWS Region the server sends from through Amazon SES, or while it sends another way the Region of the access key that is saved. `null` when there is neither. */
       amazonSesRegion: string | null
+      /** Whether opens and clicks are counted. OpenEmail and Cloudflare Email count neither, so the server counts them itself, which takes an address anybody can open over https. It is `false` without one, and while the server cannot send. */
+      tracking: boolean
       /** Whether the engine is installed on this server, so that it can be chosen. */
       engine: boolean
       /** How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`. */

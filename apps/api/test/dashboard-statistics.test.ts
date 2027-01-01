@@ -215,24 +215,33 @@ describe.each(Object.keys(STORES))('the platform statistics on the %s store', (k
     expect(theirs.suppressed).toEqual([{ reason: 'manual', addresses: 1 }])
   })
 
-  test('answers as if the platform were not connected when every workspace shares one key, and never asks it', async () => {
+  test('are counted here when every workspace shares one key, and the platform is never asked for them', async () => {
     const { statistics, made, send } = world({ ...ENV, PLATFORM_TENANCY: 'shared' })
     await send({})
     const answer = await statistics('range=week')
     expect(answer.status).toBe(200)
-    expect(answer.body).toEqual({
+    expect(answer.body).toMatchObject({
       object: 'statistics',
-      connected: false,
+      connected: true,
       from: new Date(Date.parse(TOMORROW) - 7 * DAY).toISOString(),
       to: TOMORROW,
       grain: 'day',
-      totals: { sent: 0, recipients: 0, delivered: 0, bounced: 0, complained: 0, failed: 0, uncertain: 0, pending: 0 },
-      series: [],
-      kinds: [],
-      senders: [],
-      suppressed: [],
+      totals: {
+        sent: 1,
+        recipients: 1,
+        delivered: 0,
+        bounced: 0,
+        complained: 0,
+        failed: 0,
+        uncertain: 0,
+        pending: 1,
+      },
+      kinds: [{ kind: 'transactional', sent: 1 }],
+      senders: [{ address: 'hello@mail.example.com', sent: 1 }],
       timezone: null,
     })
+    expect(answer.body.series).toHaveLength(7)
+    expect(answer.body.series.at(-1)).toMatchObject({ sent: 1, delivered: 0 })
     expect(made('GET', '/analytics')).toHaveLength(0)
   })
 

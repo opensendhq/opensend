@@ -1,12 +1,19 @@
 import {
   DASHBOARD_PLATFORM_BROADCAST_STREAM,
+  DASHBOARD_PLATFORM_EVENTS,
   DASHBOARD_PLATFORM_STREAM,
 } from '#api/constants/dashboard-platform'
+import { DASHBOARD_EMAIL_STATUSES } from '#api/constants/dashboard-sets'
 import type {
+  DashboardRecipientOutcomes,
   DashboardStatisticsKinds,
   DashboardStatisticsTotals,
 } from '#api/types/interfaces/dashboard-statistics'
-import type { DashboardStatisticsKind } from '#api/types/types/dashboard-statistics'
+import type { DashboardEmailStatus } from '#api/types/types/dashboard-sets'
+import type {
+  DashboardRecipientOutcome,
+  DashboardStatisticsKind,
+} from '#api/types/types/dashboard-statistics'
 
 export const DASHBOARD_STATISTICS_KINDS: DashboardStatisticsKinds = {
   TRANSACTIONAL: 'transactional',
@@ -71,3 +78,65 @@ export const DASHBOARD_STATISTICS_TIMEZONE_MESSAGE: string =
 
 export const DASHBOARD_STATISTICS_TAGS_ONE_AT_A_TIME: string =
   'This sending platform narrows statistics by one tag at a time. Ask for one tag, or update the engine of this server.'
+
+export const DASHBOARD_RECIPIENT_OUTCOMES: DashboardRecipientOutcomes = {
+  DELIVERED: 'delivered',
+  SUPPRESSED: 'suppressed',
+  FAILED: 'failed',
+  BOUNCED: 'bounced',
+  COMPLAINED: 'complained',
+}
+
+export const DASHBOARD_OUTCOME_RANK: Record<DashboardRecipientOutcome, number> = {
+  [DASHBOARD_RECIPIENT_OUTCOMES.DELIVERED]: 1,
+  [DASHBOARD_RECIPIENT_OUTCOMES.SUPPRESSED]: 2,
+  [DASHBOARD_RECIPIENT_OUTCOMES.FAILED]: 3,
+  [DASHBOARD_RECIPIENT_OUTCOMES.BOUNCED]: 4,
+  [DASHBOARD_RECIPIENT_OUTCOMES.COMPLAINED]: 5,
+}
+
+export const DASHBOARD_OUTCOMES_WORST_FIRST: readonly DashboardRecipientOutcome[] = [
+  DASHBOARD_RECIPIENT_OUTCOMES.COMPLAINED,
+  DASHBOARD_RECIPIENT_OUTCOMES.BOUNCED,
+  DASHBOARD_RECIPIENT_OUTCOMES.FAILED,
+  DASHBOARD_RECIPIENT_OUTCOMES.DELIVERED,
+]
+
+export const DASHBOARD_OUTCOME_OF_EVENT: Record<string, DashboardRecipientOutcome> = {
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERED]: DASHBOARD_RECIPIENT_OUTCOMES.DELIVERED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_SUPPRESSED]: DASHBOARD_RECIPIENT_OUTCOMES.SUPPRESSED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_FAILED]: DASHBOARD_RECIPIENT_OUTCOMES.FAILED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_BOUNCED]: DASHBOARD_RECIPIENT_OUTCOMES.BOUNCED,
+  [DASHBOARD_PLATFORM_EVENTS.EMAIL_COMPLAINED]: DASHBOARD_RECIPIENT_OUTCOMES.COMPLAINED,
+}
+
+export const DASHBOARD_OUTCOME_OF_STATUS: Partial<
+  Record<DashboardEmailStatus, DashboardRecipientOutcome>
+> = {
+  [DASHBOARD_EMAIL_STATUSES.DELIVERED]: DASHBOARD_RECIPIENT_OUTCOMES.DELIVERED,
+  [DASHBOARD_EMAIL_STATUSES.OPENED]: DASHBOARD_RECIPIENT_OUTCOMES.DELIVERED,
+  [DASHBOARD_EMAIL_STATUSES.CLICKED]: DASHBOARD_RECIPIENT_OUTCOMES.DELIVERED,
+  [DASHBOARD_EMAIL_STATUSES.FAILED]: DASHBOARD_RECIPIENT_OUTCOMES.FAILED,
+  [DASHBOARD_EMAIL_STATUSES.BOUNCED]: DASHBOARD_RECIPIENT_OUTCOMES.BOUNCED,
+  [DASHBOARD_EMAIL_STATUSES.COMPLAINED]: DASHBOARD_RECIPIENT_OUTCOMES.COMPLAINED,
+}
+
+export const DASHBOARD_STATISTICS_LOG_SCOPE: string = 'statistics'
+
+export const DASHBOARD_STATISTICS_ROWS_AT_ONCE: number = 1000
+
+export const DASHBOARD_STATISTICS_SENDERS_MAX: number = 8
+
+export const DASHBOARD_STATISTICS_REST: number = 20
+
+export const DASHBOARD_STATISTICS_KEPT_MS_MAX: number = 300_000
+
+export const DASHBOARD_STATISTICS_KEPT_MAX: number = 200
+
+export const DASHBOARD_STATISTICS_LISTED_MS: number = 60_000
+
+export const DASHBOARD_STATISTICS_LISTED_MAX: number = 20_000
+
+export const DASHBOARD_STATISTICS_LISTED_PATIENCE_MS: number = 5_000
+
+export const DASHBOARD_STATISTICS_LISTED_KEY: string = 'listed'

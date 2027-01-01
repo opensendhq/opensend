@@ -14,6 +14,7 @@ import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
 import { siteOtherServices, siteServices, siteServicesNoted } from '@/constants/site-services'
@@ -87,7 +88,10 @@ export const SITE_SELF_HOST_SENDING_KEYS: SiteSelfHostSendingKey[] = [
     service: OPEN_EMAIL_NAME,
     since: SITE_SERVER_OPEN_EMAIL_VERSION,
     names: [DOCS_HOSTING_OPEN_EMAIL_KEY],
-    line: () => m['site.selfHost.valueSendingKey']({ name: OPEN_EMAIL_NAME }),
+    line: () =>
+      siteServerHas(SITE_SERVER_EVEN_WAYS_VERSION)
+        ? m['site.selfHost.valueMailKey']({ name: OPEN_EMAIL_NAME })
+        : m['site.selfHost.valueSendingKey']({ name: OPEN_EMAIL_NAME }),
   },
   {
     service: CLOUDFLARE_EMAIL_NAME,

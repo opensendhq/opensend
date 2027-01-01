@@ -19,6 +19,7 @@ import {
   DASHBOARD_STATISTICS_DAYS_MAX,
   DASHBOARD_STATISTICS_HOUR_DAYS_MAX,
   DASHBOARD_STATISTICS_KINDS,
+  DASHBOARD_STATISTICS_LISTED_MAX,
   DASHBOARD_STATISTICS_NO_TOTALS,
   DASHBOARD_STATISTICS_PERIOD_MESSAGE,
   DASHBOARD_STATISTICS_POINTS_MAX,
@@ -117,7 +118,7 @@ export const statisticsView = z.object({
   connected: z
     .boolean()
     .describe(
-      'Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty.',
+      'Whether there are statistics for this workspace. It is `false` while sending is not connected, and then every figure is zero and every list is empty.',
     ),
   from: dashboardTime.describe(
     'The start of the period: midnight of its first day, in UTC or in `timezone`.',
@@ -135,7 +136,7 @@ export const statisticsView = z.object({
       'The time zone the days of `series` are cut in, or `null` for UTC. A platform that cannot cut days in a time zone answers in UTC, and this says so.',
     ),
   totals: statisticsTotalsView.describe(
-    'What the platform measured over the whole period. Each recipient is counted once, by where it stands now.',
+    'What was counted over the whole period. Each recipient is counted once, by where it stands now.',
   ),
   series: z
     .array(statisticsPointView)
@@ -149,7 +150,7 @@ export const statisticsView = z.object({
   suppressed: z
     .array(statisticsSuppressedView)
     .describe(
-      'The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those.',
+      `The addresses on the suppression list now, by reason, whatever the period. Empty while \`sender\`, \`recipient\` or \`tag\` is given, because the list is not kept by those. A server that counts for itself reads ${DASHBOARD_STATISTICS_LISTED_MAX.toLocaleString('en-US')} addresses at most, and leaves this empty when the list takes too long to read.`,
     ),
 })
 
@@ -323,9 +324,9 @@ export const inspectStatistics = async (
 export const metricsInspect = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.METRICS,
   call: DASHBOARD_CALLS.INSPECT,
-  title: 'Retrieve platform statistics',
+  title: 'Retrieve statistics',
   description:
-    'What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself.',
+    'How many emails the sending platform accepted in a period and where each recipient stands now, as totals and a series, with the kinds of email, the senders and the suppression list. A server of your own usually counts them itself. The metrics count each event instead, as it reaches the API.',
   ask: 'How many of our emails did the sending platform deliver this week?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.METRICS_READ,

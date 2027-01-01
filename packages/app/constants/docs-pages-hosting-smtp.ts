@@ -18,6 +18,7 @@ import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import { SITE_SERVER_CONTENT_ID_VERSION } from '@/constants/site-changelog-server'
 import {
   SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
@@ -125,7 +126,7 @@ export const DOCS_PAGE_SMTP: DocsPage = {
           'The `From` header is the sender, so its domain has to be verified, as with the API.',
           'The envelope decides who gets the email. An address of `To` or `Cc` that the program did not give with `RCPT TO` is left out, and one it gave that is in neither header is sent as a bcc.',
           'When nobody is left in `To`, the addresses of `Cc` take its place. When `Cc` is empty too, each recipient gets an email of their own, addressed to them alone, so nobody sees anybody else.',
-          `The subject, the text, the HTML, \`Reply-To\` and the attachments are kept. An image that the HTML shows by its content id stays in place in a server of ${SITE_SERVER_CONTENT_ID_VERSION} or newer, which hands its content id to the API. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such an image as an attachment, so link images by address there.`,
+          `The subject, the text, the HTML, \`Reply-To\` and the attachments are kept. An image that the HTML shows by its content id stays in place in a server of ${SITE_SERVER_CONTENT_ID_VERSION} or newer, which hands its content id to the API. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such an image as an attachment, so link images by address there. Through <openemail>OpenEmail</openemail>, an older server refuses such an email. ${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, the image stays in place there too.`,
           `Other headers go along when the API takes them, ${DASHBOARD_EMAIL_HEADERS_MAX} at most. The ones the platform writes itself and the \`Content-\` headers are left out, and so are the names in \`To\` and \`Cc\` and the headers that the service your server sends through does not take.`,
         ),
         docsTable(

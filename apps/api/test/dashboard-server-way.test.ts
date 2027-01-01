@@ -10,6 +10,7 @@ import {
   dashboardListsDropped,
   dashboardServerKeyUnread,
   dashboardServerWayOf,
+  dashboardUntrackedBy,
 } from '@/lib/dashboard-server-way'
 import { domainEventOf, domainReasonOf } from '@/lib/dashboard-domain-rows'
 import { inboxesNeverArrive, inboxReceivingSetUp } from '@/lib/dashboard-inbox-address'
@@ -21,6 +22,7 @@ const never = (domains, ...way) => inboxesNeverArrive(domains, wayOf(...way))
 const checked = [{ title: 'Checked', detail: 'identity PENDING, DKIM PENDING' }]
 const amazon = (domains) => ({ running: 'ses', amazonSesRegion: 'eu-west-1', domains })
 const unread = (way, running, kept = {}) => dashboardServerKeyUnread({ way, running, key: false, cloudflareToken: false, ...kept })
+const untracked = (running, tracking) => dashboardUntrackedBy({ running, tracking, amazonSesRegion: null })
 const toneOf = (title, status) => domainEventOf({ id: 'evt', title, status, detail: '', at: '2026-12-31T10:00:00.000Z' }).tone
 
 console.log(
@@ -72,6 +74,12 @@ console.log(
       withDomains: dashboardListsAtRisk(amazon(2), 'ses', 'AKIAOTHER'),
       otherWay: dashboardListsAtRisk(amazon(0), 'engine', 'AKIAOTHER'),
       fromElsewhere: dashboardListsAtRisk({ running: 'cloudflare', domains: 0 }, 'ses', 'AKIAOTHER'),
+    },
+    untracked: {
+      notRead: dashboardUntrackedBy(undefined),
+      countsHere: [untracked('openemail', true), untracked('cloudflare', true), untracked('ses', true), untracked('engine', true)],
+      nobodyCan: [untracked('openemail', false), untracked('cloudflare', false)],
+      cannotSend: untracked(null, false),
     },
     unreadKey: {
       none: dashboardServerKeyUnread(undefined),
@@ -134,6 +142,12 @@ describe('what the screens know of the way a server sends', () => {
           withDomains: false,
           otherWay: false,
           fromElsewhere: false,
+        },
+        untracked: {
+          notRead: null,
+          countsHere: [null, null, null, null],
+          nobodyCan: ['OpenEmail', 'Cloudflare Email'],
+          cannotSend: null,
         },
         unreadKey: {
           none: false,

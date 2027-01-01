@@ -4,8 +4,10 @@ import {
   DOCS_HOSTING_PLATFORM_TENANCY,
   DOCS_WAY_SECTIONS,
 } from '@/constants/docs-hosting'
+import { docsServerFrom } from '@/constants/docs-server-release'
 import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import {
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
@@ -86,14 +88,17 @@ export const DOCS_PAGE_PLATFORM: DocsPage = {
               `${APP_NAME} keeps the list and refuses a send to an address on it. The dashboard and the API read and change that one list`,
             ],
             [
-              'Statistics of the service',
-              `The Metrics page shows what ${APP_NAME} measured only when each workspace has a ${APP_NAME} profile of its own. What your server counted itself is always there`,
+              'Statistics',
+              `Your server counts them itself. When each workspace has a ${APP_NAME} profile of its own, they are what ${APP_NAME} measured`,
             ],
             [
               'DNS records',
-              'You publish them at your DNS provider yourself',
+              `You publish them at your DNS provider. In a workspace you own, a DNS connection can write them for you, as <domains>Domains</domains> explains. It belongs to the key, which every workspace shares, so the other workspaces have none, unless each has a ${APP_NAME} profile of its own`,
             ],
           ],
+        ),
+        docsNote(
+          `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, a server whose workspaces share the key has statistics, and DNS connections in the workspaces you own. An older one has both only with a profile for each workspace.`,
         ),
       ],
     },

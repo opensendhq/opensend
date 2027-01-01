@@ -10,6 +10,7 @@ import {
   DASHBOARD_DESIGN_PRELOADS,
   DASHBOARD_DESIGN_TEXT_MAX,
 } from '#api/constants/dashboard-design'
+import { DASHBOARD_TRACKED_ADDED_MAX } from '#api/constants/dashboard-tracking'
 import { TRAILING_BLANKS } from '#api/constants/generals'
 import { documentText } from '#api/lib/dashboard/ask-documents'
 import { textWithoutSecrets } from '#api/lib/dashboard/ask-secrets'
@@ -44,6 +45,9 @@ import { rawLetterOf } from '#api/lib/dashboard/raw-letter'
 import { resendPeopleOf } from '#api/lib/dashboard/resend-inbox-access'
 import { filledSlots } from '#api/lib/dashboard/slots'
 import { plainSearchOf, searchOf } from '#api/lib/dashboard/thread-search'
+import { dashboardPorts } from '#api/lib/dashboard/ports'
+import { letterTextOf } from '#api/lib/dashboard/letter-text'
+import { withOwnTracking } from '#api/lib/dashboard/own-tracking'
 import { objectIn } from '#api/lib/dashboard/writing'
 import { createLog } from '#api/lib/log'
 import { zipFileOf } from '#api/testing/zip-file'
@@ -280,6 +284,101 @@ describe('text the product writes over', () => {
     const shown = await quickly(() => textWithoutSecrets(table, DASHBOARD_ASK_FILE_TYPES.CSV))
     expect(shown.hidden).toBe(true)
     expect(shown.text).not.toContain('1,')
+  })
+})
+
+describe('the links of an email whose clicks are counted here', () => {
+  const counted = async (html: string): Promise<string> => {
+    const ports = {
+      ...dashboardPorts(),
+      apiUrl: 'https://api.example.com',
+      tracksHere: true,
+      sign: async () => 's'.repeat(64),
+    }
+    const letter = {
+      email: { id: 'em_1', workspaceId: 'ws_1', html },
+    } as unknown as DashboardOutgoing
+    const [given] = await quickly(() =>
+      withOwnTracking(ports, [letter], { opens: true, clicks: true }),
+    )
+    return given!.email.html!
+  }
+
+  test('are found in time that grows with the HTML, however its tags are opened', async () => {
+    const size = 5 * DASHBOARD_BODY_MAX
+    const pieces = [
+      '<',
+      '<a',
+      '<a ',
+      '<a href="',
+      "<a href='https://a.example",
+      '<a href=https://a.example ',
+      '<!--',
+      '<!-- <a> -->',
+      '</body',
+      '</body ',
+      '<a>',
+      '</a>',
+      '<a href="https://a.example">',
+      '<a =',
+      '<a "',
+      '&#',
+      '< ',
+    ]
+    for (const piece of pieces) {
+      const html = filled(piece, size)
+      expect(
+        (await counted(html)).replace(
+          /<img src="https:\/\/api\.example\.com\/v1\/opens\/[^>]+>/,
+          '',
+        ),
+      ).toBe(html)
+    }
+    const wide = `<a ${filled('x="1" ', size)}href="https://a.example">There</a>`
+    expect((await counted(wide)).startsWith(wide)).toBe(true)
+    const spaced = `<p>Hi</p></body${filled(' ', size)}>`
+    expect((await counted(spaced)).startsWith(spaced)).toBe(true)
+  })
+
+  test('grow an email made of nothing but links by half a million characters at most', async () => {
+    const html = filled('<a href="https://a.co">x</a>', 28 * 7_000)
+    const shown = await counted(html)
+    expect(shown.length - html.length).toBeLessThan(DASHBOARD_TRACKED_ADDED_MAX + 1_000)
+    expect(shown.match(/\/v1\/links\//g)!.length).toBeGreaterThan(3_000)
+    expect(shown).toContain('<a href="https://a.co">x</a><img src=')
+  })
+})
+
+describe('the text written from the HTML of an email', () => {
+  test('takes time that grows with the HTML, however its links are opened', async () => {
+    const size = 2 * DASHBOARD_BODY_MAX
+    const pieces = [
+      '<',
+      '<a',
+      '<a ',
+      '<a href="',
+      '<a href=https://a.example ',
+      '<!--',
+      '</a>',
+      '<a>',
+      '<a href="https://a.example">',
+      '<a href="https://a.example">x</a>',
+      '&#',
+      '&amp;',
+      '<p>',
+      '</p>',
+      '\n',
+      ' ',
+    ]
+    for (const piece of pieces) {
+      const text = await quickly(() => letterTextOf(filled(piece, size)))
+      expect(text.length).toBeLessThanOrEqual(size)
+    }
+    const shown = await quickly(() =>
+      letterTextOf(`<p>Hi</p>${filled('<a href="https://a.example/x">There</a>', size)}`),
+    )
+    expect(shown.startsWith('Hi')).toBe(true)
+    expect(shown).toContain('There [https://a.example/x]')
   })
 })
 

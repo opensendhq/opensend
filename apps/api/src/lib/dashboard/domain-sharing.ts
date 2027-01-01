@@ -41,25 +41,45 @@ const cameFirst = (other: DashboardDomainRow, domain: DashboardDomainRow): boole
   other.createdAt < domain.createdAt ||
   (other.createdAt === domain.createdAt && other.id < domain.id)
 
-export const serverOwnerAsks = async (
-  store: DashboardStore,
-  domain: Pick<DashboardDomainRow, 'workspaceId'>,
-  askedBy: string | null,
-): Promise<boolean> => {
+const serverOwnerOf = async (store: DashboardStore): Promise<string | null> => {
   const server = await store.get(
     DASHBOARD_COLLECTIONS.SERVER,
     DASHBOARD_GLOBAL_SCOPE,
     DASHBOARD_SERVER_ROW_ID,
   )
-  const userId = server?.ownerUserId
-  if (!userId || askedBy === userId) return true
+  return server?.ownerUserId || null
+}
+
+const isOwnedBy = async (
+  store: DashboardStore,
+  workspaceId: string,
+  userId: string,
+): Promise<boolean> => {
   const owned = await store.rows(DASHBOARD_COLLECTIONS.MEMBERS, {
-    workspaceId: domain.workspaceId,
+    workspaceId,
     filters: { userId, role: DASHBOARD_MEMBER_ROLES.OWNER },
     limit: 1,
     offset: 0,
   })
   return owned.length > 0
+}
+
+export const serverOwnerAsks = async (
+  store: DashboardStore,
+  domain: Pick<DashboardDomainRow, 'workspaceId'>,
+  askedBy: string | null,
+): Promise<boolean> => {
+  const userId = await serverOwnerOf(store)
+  if (!userId || askedBy === userId) return true
+  return isOwnedBy(store, domain.workspaceId, userId)
+}
+
+export const serverOwnerHolds = async (
+  store: DashboardStore,
+  workspaceId: string,
+): Promise<boolean> => {
+  const userId = await serverOwnerOf(store)
+  return userId !== null && isOwnedBy(store, workspaceId, userId)
 }
 
 const askedMarkOf = (account: string, { name }: DashboardDomainRow): string =>

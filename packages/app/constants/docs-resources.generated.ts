@@ -2060,7 +2060,7 @@ export const DOCS_RESOURCES: DashboardDocsResource[] = [
       {
         "name": "metrics.inspect",
         "call": "inspect",
-        "title": "Retrieve platform statistics",
+        "title": "Retrieve statistics",
         "verb": "GET",
         "path": "/v1/metrics/statistics",
         "scope": "metrics:read",

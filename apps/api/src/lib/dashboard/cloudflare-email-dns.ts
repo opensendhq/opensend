@@ -245,6 +245,7 @@ const off = (): Promise<never> => Promise.reject(refused(DASHBOARD_REFUSALS.DNS_
 export const cloudflareEmailDns = (link: DashboardCloudflareEmail): DashboardDnsPort => ({
   writer: CLOUDFLARE_NAME,
   returnsHere: false,
+  turnsReceivingOn: true,
   connections: () => Promise.resolve(null),
   connect: off,
   claim: off,

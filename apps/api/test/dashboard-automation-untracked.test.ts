@@ -2,14 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_AUTOMATION_SETTINGS } from '#api/constants/dashboard-automations'
 import { fillPath } from '#api/constants/paths'
+import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { untrackedProblems } from '#api/lib/dashboard/automation-untracked'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import type { DashboardAutomationDefinition, DashboardAutomationProblem, DashboardAutomationStep } from '#api/types/interfaces/dashboard-automations'
 import { amazonWorld } from '#api-test/amazon-ses-world'
-import { cloudflareWorld, STORES, SUB } from '#api-test/cloudflare-world'
+import { cloudflareWorld, ENV, STORES, SUB } from '#api-test/cloudflare-world'
 
 const NAME = 'Cloudflare Email'
-const TOLD = `${NAME} counts no opens and no clicks, so this server never learns of one.`
+const TOLD = `${NAME} counts no opens and no clicks, and this server needs a public https address to count them itself. Until it has one, it never learns of one.`
 const warning = (step: string | null, field: string): DashboardAutomationProblem => ({ code: 'invalid', step, field, message: TOLD, blocking: false })
 const welcome = (from: string) => ({ id: 'welcome', kind: 'send_email', from, subject: 'Hello', html: '<p>Hello</p>' })
 const flow = (
@@ -66,7 +67,7 @@ describe.each(Object.keys(STORES))('an automation on a server that counts no ope
   })
 
   test('says so at the steps that wait for one, and can still be published', async () => {
-    const { call, domainAdded } = cloudflareWorld(kind)
+    const { call, domainAdded } = cloudflareWorld(kind, { env: { ...ENV, API_URL: 'http://192.168.1.5:3000' } })
     await domainAdded(SUB)
     const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, waiting(`Acme <hello@${SUB}>`))
     const told = [warning('wait', 'event'), warning('asks', 'conditions')]
@@ -77,6 +78,28 @@ describe.each(Object.keys(STORES))('an automation on a server that counts no ope
     expect((await call('GET', fillPath(API_PATHS.DASHBOARD_AUTOMATION, at))).body.problems).toEqual(told)
     const freed = await call('PATCH', fillPath(API_PATHS.DASHBOARD_AUTOMATION, at), { steps: [welcome(`hello@${SUB}`)] })
     expect(freed.body.problems).toEqual([])
+  })
+
+  test('has no such warning where the server counts both itself, and goes on with the open it waited for', async () => {
+    const { api, app, call, clock, domainAdded, ports, store } = cloudflareWorld(kind)
+    await domainAdded(SUB)
+    const steps = [
+      welcome(`hello@${SUB}`),
+      { id: 'wait', kind: 'wait_for_event', event: 'email.opened', amount: 2, unit: 'days', yes: 'thanks' },
+      { id: 'thanks', kind: 'send_email', from: `hello@${SUB}`, subject: 'You opened it', text: 'Thanks' },
+    ]
+    const made = await call('POST', API_PATHS.DASHBOARD_AUTOMATIONS, { ...waiting(`hello@${SUB}`), steps })
+    expect({ status: made.status, problems: made.body.problems }).toEqual({ status: 200, problems: [] })
+    await call('POST', fillPath(API_PATHS.DASHBOARD_AUTOMATION_PUBLISH, { id: made.body.id }))
+    await call('POST', API_PATHS.DASHBOARD_EVENT_SEND, { name: 'person.joined', email: 'ada@example.com' })
+    await advanceAutomations(store, ports)
+    const subjects = () => api.state.sends.map(({ body }) => body.subject)
+    expect(subjects()).toEqual(['Hello'])
+    const [, pixel] = /<img src="([^"]+\/v1\/opens\/[^"]+)"/.exec(String(api.state.sends[0]!.body.html))!
+    clock.now += 60_000
+    expect((await app.fetch(new Request(pixel!), ENV)).status).toBe(200)
+    await advanceAutomations(store, ports)
+    expect(subjects()).toEqual(['Hello', 'You opened it'])
   })
 
   test('has no such warning on Amazon SES, which counts both', async () => {

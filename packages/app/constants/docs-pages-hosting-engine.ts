@@ -24,6 +24,7 @@ import { docsServerFrom } from '@/constants/docs-server-release'
 import {
   SITE_SERVER_ENGINE_JOINS_VERSION,
   SITE_SERVER_ENGINE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
 } from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { APP_NAME } from '@repo/api/constants/app-config'
@@ -213,7 +214,7 @@ export const DOCS_PAGE_ENGINE: DocsPage = {
             ],
             [
               'Statistics',
-              'The Metrics page shows what the engine counted for each workspace',
+              `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, your server counts them itself and keeps them, so they reach back a year. An older one shows what the engine counted, for as long as the engine keeps it`,
             ],
             [
               'What it keeps',

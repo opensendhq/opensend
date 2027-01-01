@@ -25,8 +25,8 @@ export const DOCS_SAMPLE_METRICS_GET: DashboardDocsSample = {
 
 export const DOCS_SAMPLE_METRICS_INSPECT: DashboardDocsSample = {
   "name": "metrics.inspect",
-  "title": "Retrieve platform statistics",
-  "description": "What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself.",
+  "title": "Retrieve statistics",
+  "description": "How many emails the sending platform accepted in a period and where each recipient stands now, as totals and a series, with the kinds of email, the senders and the suppression list. A server of your own usually counts them itself. The metrics count each event instead, as it reaches the API.",
   "verb": "GET",
   "path": "/v1/metrics/statistics",
   "effect": "read",

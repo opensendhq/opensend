@@ -42,7 +42,7 @@ export const DOCS_SAMPLE_SERVER_INSPECT: DashboardDocsSample = {
     "rust": "let result = opensend.server().inspect()?;",
     "cli": "opensend server inspect",
     "mcp": "{\n  \"name\": \"server_inspect\",\n  \"arguments\": {}\n}",
-    "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"cloudflareToken\": false,\n  \"amazonSesKey\": false,\n  \"amazonSesRegion\": null,\n  \"engine\": false,\n  \"domains\": null,\n  \"smtp\": null\n}"
+    "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"cloudflareToken\": false,\n  \"amazonSesKey\": false,\n  \"amazonSesRegion\": null,\n  \"tracking\": true,\n  \"engine\": false,\n  \"domains\": null,\n  \"smtp\": null\n}"
   }
 }
 

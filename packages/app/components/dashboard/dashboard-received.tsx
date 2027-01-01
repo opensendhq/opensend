@@ -85,7 +85,7 @@ export function DashboardReceived() {
   const narrowed =
     Boolean(rows.search) || domain !== DASHBOARD_FILTER_ALL || time.range !== DASHBOARD_EMAIL_RANGE
   const way = useDashboardServerWay()
-  const listed = inboxDomainsOf(domains.data?.data, Boolean(way?.writer))
+  const listed = inboxDomainsOf(domains.data?.data, Boolean(way?.receiver))
 
   return (
     <ShellPage

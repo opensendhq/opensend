@@ -77,6 +77,11 @@ export const serverSendingView = z.object({
     .describe(
       `The AWS Region the server sends from through ${AMAZON_SES_NAME}, or while it sends another way the Region of the access key that is saved. \`null\` when there is neither.`,
     ),
+  tracking: z
+    .boolean()
+    .describe(
+      `Whether opens and clicks are counted. ${OPEN_EMAIL_NAME} and ${CLOUDFLARE_EMAIL_NAME} count neither, so the server counts them itself, which takes an address anybody can open over https. It is \`false\` without one, and while the server cannot send.`,
+    ),
   engine: z
     .boolean()
     .describe('Whether the engine is installed on this server, so that it can be chosen.'),
@@ -150,6 +155,7 @@ export const serverSendingViewOf = async (
     cloudflareToken: ports.selfHosted && Boolean(row.cloudflareToken),
     amazonSesKey,
     amazonSesRegion: (ports.selfHosted && host.amazonSesRegion) || savedRegion,
+    tracking: Boolean(ports.deliver) && ports.untracked === null,
     engine: host.engine,
     domains: ports.selfHosted && owner ? await domainsOf(store, await linksOf(store)) : null,
     smtp: host.smtp ?? (ports.selfHosted ? null : ports.cloudSmtp) ?? null,

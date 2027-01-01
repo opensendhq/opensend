@@ -21,6 +21,8 @@ export interface FakeOpenEmailDomain {
   sendVerified: boolean
   sendHold: string | null
   sendOnly: boolean
+  mxHost?: string | null
+  receiveOnly?: boolean
 }
 
 export interface FakeOpenEmailHook {
@@ -102,6 +104,8 @@ export interface FakeOpenEmailState {
   refuseHooks: boolean
   maxMailboxes: number | null
   creationsLeft: number | null
+  maxEntries: number | null
+  settling: string[]
   retryAfter: number
   published: string[]
   taken: string[]

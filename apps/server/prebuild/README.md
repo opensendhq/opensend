@@ -130,22 +130,27 @@ dashboard before you remove the domains, and add its addresses again afterwards.
 
 Before you go back to an older version of the server, make sure it has the way this one sends. A
 version before 0.6.0 does not know Cloudflare Email or Amazon SES, and sends nothing for your
-domains: remove them and choose another way first.
+domains: remove them and choose another way first. A version before 0.7.0 counts no opens and no
+clicks with OpenEmail and Cloudflare Email, and the links of the emails that left while they were
+counted lead nowhere there, since this server is what leads them on.
 
 The hosted platform, OpenEmail and Cloudflare Email report what became of an email, and hand over
 the mail that arrives, at `SERVER_URL`, so with them that address has to be a public `https` one.
 With Amazon SES the server asks for both itself, and nothing has to reach it. It looks for the DNS
 records of your domains at `dns.google`, so a firewall has to let it out to that address as well.
 
+With a key of the hosted platform, OpenEmail, Cloudflare Email or Amazon SES the server counts the
+statistics itself, from the emails it keeps, and so it does with the engine.
+
 | | The hosted platform | OpenEmail | Cloudflare Email | Amazon SES |
 | --- | --- | --- | --- | --- |
 | The key | An API key of your account | An account API key with no limits (`oek_...`) | An API token with the five permissions below | A Region and an access key of a user in AWS IAM |
 | How much it sends | What your plan there allows | What one mailbox may send, for each domain. It suits a server that sends little | What your Cloudflare plan allows. On Workers Free, only to addresses you verified there | The daily quota and the rate of your account in that Region. In the sandbox, only to addresses and domains you verified there |
 | Broadcasts | Sent | Sent, within what one mailbox may send | Refused, since Cloudflare takes transactional email only | Sent, at about half the rate of your account |
-| Opens and clicks | Counted | Not counted | Not counted | Counted |
+| Opens and clicks | Counted by the platform | Counted by this server, at `SERVER_URL` | Counted by this server, at `SERVER_URL` | Counted by Amazon |
 | Scheduled emails | Kept at the platform | Kept on this server | Kept on this server | Kept on this server |
-| DNS records | You publish them | You publish them | Cloudflare writes them itself | You publish them, or approve them at GoDaddy or Cloudflare |
-| Mail that arrives | Comes to this server once the records of the domain are published | A domain this server adds only sends until you turn receiving on for it at OpenEmail | Comes to this server once you turn receiving on for the domain. On a subdomain, only for the addresses of your inboxes | Comes to this server once the MX record is published, in a Region that receives mail |
+| DNS records | You publish them, or the platform writes them at Cloudflare, in the workspaces the owner has | You publish them | Cloudflare writes them itself | You publish them, or approve them at GoDaddy or Cloudflare |
+| Mail that arrives | Comes to this server once the records of the domain are published | A domain only sends until you turn receiving on for it and publish its MX record | Comes to this server once you turn receiving on for the domain. On a subdomain, only for the addresses of your inboxes | Comes to this server once the MX record is published, in a Region that receives mail |
 | Suppression list | The platform's | The do-not-send list of the account, and the addresses that complained | The suppression list of the account | One for each workspace, kept by Amazon |
 
 The docs have the steps and every difference of each way, with what the service charges:

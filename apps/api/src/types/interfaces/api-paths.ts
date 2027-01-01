@@ -334,6 +334,8 @@ export interface ApiPaths {
   DASHBOARD_CONTACT_PROPERTIES: '/v1/contact-properties'
   DASHBOARD_CONTACT_PROPERTY: '/v1/contact-properties/:id'
   DASHBOARD_UNSUBSCRIBE: '/v1/unsubscribe/:token'
+  DASHBOARD_TRACKED_OPEN: '/v1/opens/:token'
+  DASHBOARD_TRACKED_LINK: '/v1/links/:token'
   DASHBOARD_SUPPRESSIONS: '/v1/suppressions'
   DASHBOARD_SUPPRESSION: '/v1/suppressions/:id'
   DASHBOARD_WEBHOOK_TEST: '/v1/webhooks/:id/test'

@@ -18,6 +18,7 @@ import {
   DASHBOARD_STATISTICS_KINDS_TITLE,
   DASHBOARD_STATISTICS_NO_MATCH,
   DASHBOARD_STATISTICS_NONE,
+  DASHBOARD_STATISTICS_NONE_LISTED,
   DASHBOARD_STATISTICS_NOT_KEPT,
   DASHBOARD_STATISTICS_NOTE,
   DASHBOARD_STATISTICS_OFF,
@@ -264,6 +265,11 @@ export function DashboardStatistics() {
                     <EmptySlot
                       size={EMPTY_SLOT_SIZES.COMPACT}
                       {...DASHBOARD_STATISTICS_NOT_KEPT()}
+                    />
+                  ) : view.suppressed.length === 0 ? (
+                    <EmptySlot
+                      size={EMPTY_SLOT_SIZES.COMPACT}
+                      {...DASHBOARD_STATISTICS_NONE_LISTED()}
                     />
                   ) : (
                     <RankedBars rows={view.suppressed} />

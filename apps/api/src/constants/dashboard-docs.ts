@@ -213,7 +213,7 @@ export const DASHBOARD_DOCS_SCOPE_DETAILS: Record<DashboardScope, string> = {
   [DASHBOARD_SCOPES.AUTOMATIONS_READ]: 'Read automations and their runs.',
   [DASHBOARD_SCOPES.AUTOMATIONS_WRITE]:
     'Write, publish, test, pause, resume and delete automations, enrol people and cancel runs.',
-  [DASHBOARD_SCOPES.METRICS_READ]: 'Read the metrics and the platform statistics.',
+  [DASHBOARD_SCOPES.METRICS_READ]: 'Read the metrics and the statistics.',
   [DASHBOARD_SCOPES.DOMAINS_READ]: 'Read domains and their DNS records.',
   [DASHBOARD_SCOPES.DOMAINS_WRITE]:
     'Add, verify, change and delete domains, connect a DNS provider, remove a DNS connection and publish the records of a domain.',

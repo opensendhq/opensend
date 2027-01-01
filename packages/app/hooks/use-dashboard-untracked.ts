@@ -1,6 +1,6 @@
-import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
+import { useDashboardServerInspect } from '@/hooks/use-dashboard-server-inspect'
+import { dashboardUntrackedBy } from '@/lib/dashboard-server-way'
 
 export function useDashboardUntracked(): string | null {
-  const way = useDashboardServerWay()
-  return way && !way.tracks ? way.name : null
+  return dashboardUntrackedBy(useDashboardServerInspect().data)
 }

@@ -11,6 +11,7 @@ import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_ENGINE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
@@ -77,7 +78,10 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
     id: SITE_SENDING_WAY_IDS.OPENEMAIL,
     name: () => OPEN_EMAIL_NAME,
     title: () => m['homepage.selfHost.withPlatformTitle']({ platform: OPEN_EMAIL_NAME }),
-    line: () => m['homepage.selfHost.openEmailLine']({ name: OPEN_EMAIL_NAME }),
+    line: () =>
+      siteServerHas(SITE_SERVER_EVEN_WAYS_VERSION)
+        ? m['homepage.selfHost.openEmailBothLine']({ name: OPEN_EMAIL_NAME })
+        : m['homepage.selfHost.openEmailLine']({ name: OPEN_EMAIL_NAME }),
     lede: () => m['homepage.pages.openEmailLede'](),
     menuLine: () => m['homepage.menu.openEmailLine'](),
     icon: HomepageMarkOpenEmail,

@@ -1,10 +1,26 @@
 import type { DashboardSuppressionReason } from '#api/types/types/dashboard-sets'
-import type { DashboardStatisticsKind } from '#api/types/types/dashboard-statistics'
+import type {
+  DashboardRecipientOutcome,
+  DashboardStatisticsKind,
+} from '#api/types/types/dashboard-statistics'
 import type { BucketGrainValue } from '#api/types/types/ranges'
 
 export interface DashboardStatisticsKinds {
   TRANSACTIONAL: 'transactional'
   MARKETING: 'marketing'
+}
+
+export interface DashboardRecipientOutcomes {
+  DELIVERED: 'delivered'
+  SUPPRESSED: 'suppressed'
+  FAILED: 'failed'
+  BOUNCED: 'bounced'
+  COMPLAINED: 'complained'
+}
+
+export interface DashboardRecipientStanding {
+  address: string | null
+  outcome: DashboardRecipientOutcome | null
 }
 
 export interface DashboardStatisticsPeriod {
@@ -73,6 +89,26 @@ export interface DashboardStatisticsReading {
   suppressed: DashboardStatisticsSuppressed[]
 }
 
+export interface DashboardStatisticsTools {
+  now: () => number
+  wait: (ms: number) => Promise<void>
+}
+
+export interface DashboardStatisticsKept<Answer> {
+  until: number
+  answer: Promise<Answer>
+}
+
+export interface DashboardStatisticsTally {
+  starts: DashboardBucketStart[]
+  at: number
+  totals: DashboardStatisticsTotals
+  buckets: Map<string, DashboardStatisticsBucket>
+  kinds: Map<DashboardStatisticsKind, number>
+  senders: Map<string, number>
+}
+
 export interface DashboardStatisticsPort {
+  countsHere: boolean
   read: (workspaceId: string, query: DashboardStatisticsQuery) => Promise<DashboardStatisticsReading>
 }

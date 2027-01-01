@@ -17,3 +17,5 @@ export const SITE_SERVER_AMAZON_SES_VERSION: string = '0.6.0'
 export const SITE_SERVER_WAITS_VERSION: string = '0.6.0'
 
 export const SITE_SERVER_ENGINE_JOINS_VERSION: string = '0.6.0'
+
+export const SITE_SERVER_EVEN_WAYS_VERSION: string = '0.7.0'

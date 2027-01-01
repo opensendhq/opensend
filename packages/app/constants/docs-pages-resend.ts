@@ -12,7 +12,7 @@ import {
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
-import { docsServerNext } from '@/constants/docs-server-release'
+import { docsServerHolds, docsServerNext } from '@/constants/docs-server-release'
 import { DOCS_RESEND_ENV, DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
 import { DOCS_SAMPLE_API_KEYS_ENROLL } from '@/constants/docs-samples/api-keys.generated'
 import {
@@ -23,6 +23,7 @@ import {
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
 } from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
@@ -176,6 +177,9 @@ export const DOCS_PAGE_RESEND: DocsPage = {
         ),
         docsNote(
           `On a server of your own that sends through <amazonSes>Amazon SES</amazonSes>, a domain your AWS account holds already comes over only when the import runs in a workspace you own as the owner of the server. The suppression list needs an account that is out of the sandbox. It comes over at about 20 addresses a minute, or 40 while the Import page is open, because Amazon takes one a second. Where Amazon receives no mail in your Region, the inboxes come over and stay empty.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
+        ),
+        docsNote(
+          `On a server of your own that sends through <openemail>OpenEmail</openemail>, a domain that comes over only sends at first, and its inboxes stay empty until you turn receiving on for it and publish its \`MX\` record. ${docsServerHolds(SITE_SERVER_EVEN_WAYS_VERSION)}`,
         ),
         docsText(
           'The steps of an automation keep their connections, and each becomes the same step here:',

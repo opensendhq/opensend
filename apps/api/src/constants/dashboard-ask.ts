@@ -110,7 +110,7 @@ export const DASHBOARD_ASK_LAST_MESSAGE: string =
 export const dashboardAskDone = (title: string): string => `Done. ${title}.`
 
 export const dashboardAskUntracked = (service: string): string =>
-  `- This server sends through ${service}, which counts no opens and no clicks. A zero for them in a result means that nobody counted, never that nobody opened or clicked. Say so when it matters.`
+  `- This server sends through ${service}, which counts no opens and no clicks, and it has no public https address to count them itself. A zero for them in a result means that nobody counted, never that nobody opened or clicked. Say so when it matters.`
 
 export const dashboardAskSystem = (facts: DashboardAskFacts): string =>
   [

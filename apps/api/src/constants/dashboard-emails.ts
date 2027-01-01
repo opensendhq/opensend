@@ -139,6 +139,8 @@ export const DASHBOARD_EMAIL_ROW_MAX_BYTES: number = 1_850_000
 
 export const DASHBOARD_EMAIL_EVENTS_MAX: number = 100
 
+export const DASHBOARD_RECIPIENT_FIELDS: readonly string[] = ['to', 'cc', 'bcc']
+
 export const DASHBOARD_LETTER_REFUSED: DashboardTransportResult = {
   accepted: false,
   detail: DASHBOARD_LETTER_TOO_LARGE,

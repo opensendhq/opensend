@@ -9,6 +9,7 @@ import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { cloudflareEmailLooksBegun } from '#api/lib/dashboard/cloudflare-email-looks'
+import { openEmailLooksBegun } from '#api/lib/dashboard/open-email-looks'
 import { tellOfFullDatabase } from '#api/lib/dashboard/database-watch'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -97,11 +98,11 @@ export const handleDashboardSchedule = async (
     advanceDueBroadcasts,
     tellOfFullDatabase,
     askInboxAgents,
-    lookAtDomains: () =>
-      cloudflareEmailLooksBegun(
-        { store, ports: { ...scheduled, webhooksAfter: defer }, platform: null },
-        dashboardCloudflareEmailFor(env, store),
-      ),
+    lookAtDomains: () => {
+      const deps = { store, ports: { ...scheduled, webhooksAfter: defer }, platform: null }
+      cloudflareEmailLooksBegun(deps, dashboardCloudflareEmailFor(env, store))
+      openEmailLooksBegun(deps, dashboardOpenEmailFor(env, store))
+    },
   }
   const failures: unknown[] = []
   for (const [name, job] of Object.entries(jobs)) {

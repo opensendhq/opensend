@@ -93,6 +93,8 @@ export interface DashboardPlatformPorts {
   messageIdOf: DashboardPorts['messageIdOf']
   headersTaken: DashboardPorts['headersTaken']
   untracked: DashboardPorts['untracked']
+  tracksHere: DashboardPorts['tracksHere']
+  writesText: DashboardPorts['writesText']
   sendsOnly: DashboardPorts['sendsOnly']
   release: DashboardPorts['release']
   room: DashboardPorts['room']

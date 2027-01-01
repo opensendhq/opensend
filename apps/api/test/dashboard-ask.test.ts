@@ -95,7 +95,9 @@ describe('ask on the dashboard group', () => {
     const { ask, seen } = asking([{ text: 'They are not counted here.' }], { untracked: 'Cloudflare Email' })
     expect((await ask('How many people opened our emails?')).status).toBe(200)
     const system = JSON.stringify(seen[0].prompt[0])
-    expect(system).toContain('This server sends through Cloudflare Email, which counts no opens and no clicks.')
+    expect(system).toContain(
+      'This server sends through Cloudflare Email, which counts no opens and no clicks, and it has no public https address to count them itself.',
+    )
     expect(system).toContain('never that nobody opened or clicked')
   })
 

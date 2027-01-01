@@ -13,7 +13,10 @@ import { CLOUDFLARE_EMAIL_PRICES, SENDING_PRICES_MONTH } from '@/constants/sendi
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
-import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
+} from '@/constants/site-server-versions'
 import { siteImageNoted, siteServerWhen } from '@/constants/site-services'
 import { docsSectionBlocks } from '@/lib/docs-sections'
 import { homepageCount } from '@/lib/homepage-pricing'
@@ -24,7 +27,7 @@ import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
 import {
   ClockCounterClockwise,
   CreditCard,
-  EyeSlash,
+  Eye,
   Flask,
   Globe,
   HardDrives,
@@ -177,9 +180,9 @@ export const SITE_CLOUDFLARE_RULES: HomepageFact[] = [
   },
   {
     id: 'events',
-    icon: EyeSlash,
+    icon: Eye,
     title: () => m['site.cloudflare.ruleEventsTitle'](),
-    line: () => m['site.cloudflare.ruleEventsLine'](),
+    line: () => m['site.cloudflare.ruleEventsLine']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
   },
   {
     id: 'receiving',

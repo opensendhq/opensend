@@ -257,6 +257,12 @@ export const DASHBOARD_STATISTICS_NO_MATCH = (): DataTableSlot => ({
   description: m['dashboard.statistics.noMatch.description'](),
 })
 
+export const DASHBOARD_STATISTICS_NONE_LISTED = (): DataTableSlot => ({
+  icon: Gauge,
+  title: m['dashboard.statistics.noneListed.title'](),
+  description: m['dashboard.statistics.noneListed.description'](),
+})
+
 export const DASHBOARD_STATISTICS_NOT_KEPT = (): DataTableSlot => ({
   icon: Funnel,
   title: m['dashboard.statistics.notKept.title'](),

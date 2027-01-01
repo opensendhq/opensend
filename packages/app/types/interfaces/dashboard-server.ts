@@ -25,9 +25,9 @@ export interface DashboardServerSendingChoice {
 
 export interface DashboardServerWay {
   name: string
-  tracks: boolean
   broadcasts: boolean
   receives: boolean
+  receiver: string | null
   writer: string | null
 }
 

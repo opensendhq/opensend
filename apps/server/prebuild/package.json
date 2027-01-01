@@ -1,6 +1,6 @@
 {
   "name": "@open-send/server",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "description": "A self-hosted email platform: an email API, a dashboard, shared inboxes, broadcasts and SMTP in one process. It sends through Amazon SES, Cloudflare Email or another service with your own key, or with its own engine.",
   "homepage": "https://opensend.sh/self-host",

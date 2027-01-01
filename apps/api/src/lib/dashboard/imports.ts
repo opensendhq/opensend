@@ -7,6 +7,7 @@ import {
   DASHBOARD_IMPORT_INSPECT_CALLS,
   DASHBOARD_IMPORT_NO_PROVIDER_YET,
   DASHBOARD_IMPORT_NOTE_JOIN,
+  DASHBOARD_IMPORT_RECEIVING_OFF,
   DASHBOARD_IMPORT_LEASE_MS,
   DASHBOARD_IMPORT_ORDER,
   DASHBOARD_IMPORT_START,
@@ -140,6 +141,9 @@ const importNote = async (
     return (await serverOwnerAsks(store, actor, null))
       ? dashboardImportWrittenDomains(dns.writer)
       : DASHBOARD_IMPORT_DOMAINS_OWNER
+  }
+  if (resource === DOMAINS && dns?.turnsReceivingOn) {
+    return [how, DASHBOARD_IMPORT_RECEIVING_OFF].join(DASHBOARD_IMPORT_NOTE_JOIN)
   }
   if (resource === INBOXES && sendsOnly) return dashboardImportInboxesNever(how, sendsOnly)
   if (!bulkRefusal || (resource !== BROADCASTS && resource !== AUTOMATIONS)) return how

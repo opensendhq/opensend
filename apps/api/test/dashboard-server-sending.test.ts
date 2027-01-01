@@ -147,6 +147,7 @@ describe('how a server of one\'s own sends', () => {
       cloudflareToken: false,
       amazonSesKey: false,
       amazonSesRegion: null,
+      tracking: false,
       engine: false,
       domains: 0,
       smtp: null,
@@ -656,6 +657,7 @@ describe('how a server of one\'s own sends', () => {
       amazonSesRegion: null,
       engine: false,
       domains: null,
+      tracking: false,
       smtp: null,
     })
     const refused = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {

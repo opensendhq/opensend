@@ -554,7 +554,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `The operators are ${DOCS_CONDITION_OPERATORS}.`,
           'Text is compared without regard to capitals, and numbers and dates by their value.',
           'A value that is not there never matches, apart from `is_empty`.',
-          `On a server of your own that sends through a service that counts no opens and clicks, such as <openemail>OpenEmail</openemail>, a condition on one is never met and a wait for one always runs out. The same holds for <cloudflareEmail>Cloudflare Email</cloudflareEmail>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          'On a server of your own that sends through <openemail>OpenEmail</openemail> or <cloudflareEmail>Cloudflare Email</cloudflareEmail>, opens and clicks are counted only while that server has a public `https` address. Without one, a condition on them is never met and a wait for one always runs out.',
           'A condition tests what the contact really holds. The fallback of a property is never taken for its value.',
           '`not: true` turns a test around.',
           'A `value` can hold `{{name}}` slots. In a wait for an event that is how the event is tied to the run: `{ "kind": "data", "field": "order_id", "operator": "equals", "value": "{{order_id}}" }`.',

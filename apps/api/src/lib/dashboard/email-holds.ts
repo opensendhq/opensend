@@ -40,6 +40,7 @@ import { handOver } from '#api/lib/dashboard/hand-over'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { lateCounted, uncountEmail } from '#api/lib/dashboard/plan-usage'
+import { listedOutcomes } from '#api/lib/dashboard/recipient-outcomes'
 import { movedOnAt } from '#api/lib/dashboard/row-text'
 import { sandboxDrawn, settleSandboxEmails } from '#api/lib/dashboard/sandbox'
 import { senderAwaited, senderVerified } from '#api/lib/dashboard/sender'
@@ -229,12 +230,14 @@ const heldFailed = async (
   row: DashboardEmailRow,
   hold: DashboardHeldEmailRow,
   detail: string,
+  listed: Pick<DashboardEmailRow, 'outcomes'> = {},
 ): Promise<DashboardHeldHandOver | null> => {
   const now = ports.now()
   const email = await store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, {
     at: now,
     when: { status: row.status, scheduledAt: row.scheduledAt },
     set: {
+      ...listed,
       status: DASHBOARD_EMAIL_STATUSES.FAILED,
       events: [...row.events, { type: DASHBOARD_EMAIL_STATUSES.FAILED, at: now, detail }],
     },
@@ -427,7 +430,8 @@ const heldSent = async (
   }
   if (handed && !handed.accepted) {
     const refusal = DASHBOARD_REFUSAL_DETAILS[DASHBOARD_REFUSALS.SEND_REFUSED].message
-    return heldFailed(store, ports, row, hold, handed.detail || refusal)
+    const listed = handed.listed ? listedOutcomes(ports, row) : {}
+    return heldFailed(store, ports, row, hold, handed.detail || refusal, listed)
   }
   const email = await heldKept(store, row, sent.email.html, handed, now)
   if (!email) {

@@ -15,7 +15,7 @@ export function DashboardInboxReceiving({ inbox }: DashboardInboxReceivingRowPro
   const arrives = inbox?.receiving ?? true
   const way = useDashboardServerWay()
   const domainId = inbox?.domainId ?? ''
-  const asks = Boolean(way?.writer) && !arrives && !forwards && domainId !== ''
+  const asks = Boolean(way?.receiver) && !arrives && !forwards && domainId !== ''
   const isSetUp = inboxReceivingSetUp(way, useDashboardDomainDns(domainId, asks).data)
   const isWaiting = forwards || isSetUp === true
   const hint = arrives

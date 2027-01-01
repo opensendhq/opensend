@@ -275,6 +275,7 @@ export const cloudflareEmailSuppressions = (
 
   return {
     tellsAdded: false,
+    pageMost: Number(CLOUDFLARE_EMAIL_LISTED_READ),
     list: (workspaceId, query) =>
       asked(async () => paged(await listedOf(workspaceId), query)),
     add: (workspaceId, email) =>

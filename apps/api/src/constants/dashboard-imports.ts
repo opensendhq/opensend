@@ -393,6 +393,9 @@ export const DASHBOARD_IMPORT_HOW: Partial<Record<DashboardImportResource, strin
 export const dashboardImportWrittenDomains = (writer: string): string =>
   `${writer} writes their DNS records, so there are none to publish. Each one only sends until you turn on receiving. One whose zone the ${writer} account does not hold is left out and named.`
 
+export const DASHBOARD_IMPORT_RECEIVING_OFF: string =
+  'Each one only sends until you turn on receiving.'
+
 export const DASHBOARD_IMPORT_DOMAINS_OWNER: string =
   'They do not come over into this workspace: only the owner of this server can add a domain, because the service it sends through asks for no proof that it is yours.'
 
@@ -563,7 +566,7 @@ export const dashboardImportRegionNote = (asked: string, used: string): string =
   `${asked} is not a region here, so it was added in ${used}.`
 
 export const dashboardImportUntrackedNote = (service: string): string =>
-  `Its opens and clicks are not counted here: ${service} counts neither.`
+  `Its opens and clicks are not counted here: ${service} counts neither, and this server needs a public https address to count them itself.`
 
 export const dashboardImportAliasNote = (wanted: string, used: string): string =>
   `The alias ${wanted} was taken, so it got ${used}. Sends that name the old alias reach the other template.`

@@ -164,7 +164,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           'The domain has to be a verified one of this workspace, or the request is refused with `inbox_domain`. Its MX record is what brings the mail here. Until that record is found, the inbox is there with `receiving` set to `false`. <domains>Domains</domains> says how to publish it.',
         ),
         docsList(
-          'On a server of your own that sends through OpenEmail, a domain you add only sends until you turn receiving on for it at OpenEmail. <openemail>Send through OpenEmail</openemail> says how.',
+          'On a server of your own that sends through OpenEmail, press Turn on receiving on the page of the domain, then publish the `MX` record it lists. <openemail>Send through OpenEmail</openemail> says more.',
           `On a server of your own that sends through Cloudflare Email, there is no record to publish: press Turn on receiving on the page of the domain. <cloudflareEmail>Send through Cloudflare Email</cloudflareEmail> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
           `On a server of your own that sends through Amazon SES, mail arrives only where Amazon receives it in the Region you chose, and in another Region an inbox is refused with \`inbox_domain\`. <amazonSes>Send through Amazon SES</amazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),

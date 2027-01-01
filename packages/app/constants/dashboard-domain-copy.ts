@@ -79,6 +79,9 @@ export const DASHBOARD_DOMAIN_RECORDS_TITLE = (): string =>
 export const DASHBOARD_DOMAIN_RECORDS_DESCRIPTION = (): string =>
   m['dashboard.domainCopy.domainRecordsDescription']()
 
+export const DASHBOARD_DOMAIN_RECORDS_RECEIVING = (): string =>
+  m['dashboard.domainCopy.domainRecordsReceiving']()
+
 export const dashboardOwnRecords = (name: string, receives: boolean): string =>
   receives
     ? m['dashboard.domainCopy.domainRecordsOwn']({ name })
@@ -105,6 +108,15 @@ export const DASHBOARD_RECEIVING_SOON = (): string => m['dashboard.domainCopy.re
 
 export const dashboardReceivingSoonDescription = (domain: string): string =>
   m['dashboard.domainCopy.receivingSoonDescription']({ domain })
+
+export const dashboardReceivingRecordLeft = (domain: string): string =>
+  m['dashboard.domainCopy.receivingRecordLeft']({ domain })
+
+export const dashboardReceivingEveryAddress = (domain: string): string =>
+  m['dashboard.domainCopy.receivingEveryAddress']({ domain })
+
+export const dashboardReceivingElsewhere = (domain: string): string =>
+  m['dashboard.domainCopy.receivingElsewhere']({ domain })
 
 export const DASHBOARD_RECEIVING_STUCK = (): string => m['dashboard.domainCopy.receivingStuck']()
 

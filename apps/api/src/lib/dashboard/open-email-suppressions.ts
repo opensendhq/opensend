@@ -3,11 +3,14 @@ import { EMAIL_ADDRESS_SHAPE } from '#api/constants/email-address'
 import {
   OPEN_EMAIL_CODES,
   OPEN_EMAIL_DO_NOT_SEND,
+  OPEN_EMAIL_ENTRIES_LIMIT,
+  OPEN_EMAIL_ENTRY_PAGES_MAX,
   OPEN_EMAIL_HARD_BOUNCE,
   OPEN_EMAIL_ID_JOIN,
   OPEN_EMAIL_LIST_DIRECTION,
   OPEN_EMAIL_LIST_SCOPE,
   OPEN_EMAIL_LIST_VERDICT,
+  OPEN_EMAIL_LISTED_AT_ONCE,
   OPEN_EMAIL_METHODS,
   OPEN_EMAIL_MISSING_STATUS,
   OPEN_EMAIL_MS_PER_SECOND,
@@ -21,6 +24,7 @@ import { OPEN_EMAIL_API_PATHS } from '#api/constants/vendor-paths'
 import { DashboardError, refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { openEmailFailureOf, openEmailReasonOf } from '#api/lib/dashboard/open-email-client'
 import {
+  openEmailAdded,
   openEmailEntries,
   openEmailEntry,
   openEmailList,
@@ -33,6 +37,7 @@ import type {
   DashboardSuppressionPage,
   DashboardSuppressionPort,
   DashboardSuppressionQuery,
+  DashboardSuppressionsAdded,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardOpenEmail, OpenEmailSuppressionRef } from '#api/types/interfaces/open-email'
 import type { OpenEmailSuppressionKind } from '#api/types/types/open-email'
@@ -175,18 +180,75 @@ export const openEmailSuppressions = (link: DashboardOpenEmail): DashboardSuppre
       ).body,
     )
 
-  const manualFound = async (accountId: string, address: string): Promise<DashboardSuppression | null> => {
+  const entriesAmong = async (
+    accountId: string,
+    listId: string,
+    wanted: ReadonlySet<string>,
+  ): Promise<DashboardSuppression[]> => {
+    const found: DashboardSuppression[] = []
+    let cursor: string | null = null
+    for (let page = 0; page < OPEN_EMAIL_ENTRY_PAGES_MAX; page += 1) {
+      const read = await entriesOf(accountId, listId, cursor, OPEN_EMAIL_ENTRIES_LIMIT)
+      found.push(...read.entries.map(manualOf).filter(({ email }) => wanted.has(email)))
+      cursor = read.nextCursor ?? null
+      if (!cursor || found.length >= wanted.size) break
+    }
+    return found
+  }
+
+  const manualFound = async (
+    accountId: string,
+    address: string,
+  ): Promise<DashboardSuppression | null> => {
     const listId = await listOf(accountId, false)
     if (!listId) return null
-    let cursor: string | null = null
-    for (let page = 0; page < OPEN_EMAIL_PAGES_MAX; page += 1) {
-      const read = await entriesOf(accountId, listId, cursor, OPEN_EMAIL_PAGE_LIMIT)
-      const found = read.entries.find((entry) => entry.pattern.toLowerCase() === address)
-      if (found) return manualOf(found)
-      cursor = read.nextCursor ?? null
-      if (!cursor) break
+    const [found = null] = await entriesAmong(accountId, listId, new Set([address]))
+    return found
+  }
+
+  const listedTogether = async (
+    workspaceId: string,
+    given: string[],
+  ): Promise<DashboardSuppressionsAdded> => {
+    const accountId = await link.accountId(workspaceId)
+    const listId = (await listOf(accountId, true)) ?? ''
+    const emails = [...new Set(given.map((email) => email.trim().toLowerCase()))]
+    const createdAt = Math.floor(link.tools.now() / OPEN_EMAIL_MS_PER_SECOND)
+    try {
+      const answer = await link.ask({
+        method: OPEN_EMAIL_METHODS.POST,
+        path: fillPath(OPEN_EMAIL_API_PATHS.ACCOUNT_LIST_ENTRIES_BATCH, { accountId, listId }),
+        body: { entries: emails.map((pattern) => ({ pattern })) },
+      })
+      const read = openEmailAdded.parse(answer.body)
+      const invalid = new Set(read.invalid.map((email) => email.toLowerCase()))
+      const taken = emails.filter((email) => !invalid.has(email))
+      const areAllNew = read.added >= taken.length
+      const held =
+        areAllNew || read.added === 0
+          ? []
+          : await entriesAmong(accountId, listId, new Set(taken))
+      return {
+        added: areAllNew
+          ? taken.map((pattern) => manualOf({ pattern, note: null, createdAt }))
+          : held,
+        notAdded: [...invalid].map((email) => ({
+          email,
+          reason: openEmailReasonOf(OPEN_EMAIL_CODES.INVALID_PATTERN),
+        })),
+      }
+    } catch (error) {
+      const { code, message } = openEmailFailureOf(error)
+      if (code !== OPEN_EMAIL_CODES.LIST_FULL) throw error
+      const held = await entriesAmong(accountId, listId, new Set(emails))
+      const known = new Set(held.map(({ email }) => email))
+      return {
+        added: [],
+        notAdded: emails
+          .filter((email) => !known.has(email))
+          .map((email) => ({ email, reason: message })),
+      }
     }
-    return null
   }
 
   const recordedFound = async (
@@ -230,8 +292,12 @@ export const openEmailSuppressions = (link: DashboardOpenEmail): DashboardSuppre
         ? null
         : await listOf(accountId, false)
     let cursor: string | null = null
-    for (let page = 0; listId && page < OPEN_EMAIL_PAGES_MAX && kept.length < query.limit; page += 1) {
-      const read = await entriesOf(accountId, listId, cursor, OPEN_EMAIL_PAGE_LIMIT)
+    for (
+      let page = 0;
+      listId && page < OPEN_EMAIL_ENTRY_PAGES_MAX && kept.length < query.limit;
+      page += 1
+    ) {
+      const read = await entriesOf(accountId, listId, cursor, OPEN_EMAIL_ENTRIES_LIMIT)
       kept.push(...read.entries.map(manualOf).filter(fits))
       cursor = read.nextCursor ?? null
       if (!cursor) break
@@ -283,6 +349,7 @@ export const openEmailSuppressions = (link: DashboardOpenEmail): DashboardSuppre
 
   return {
     tellsAdded: false,
+    pageMost: Number(OPEN_EMAIL_ENTRIES_LIMIT),
     list: (workspaceId, query) =>
       asked(async () => {
         const accountId = await link.accountId(workspaceId)
@@ -306,6 +373,10 @@ export const openEmailSuppressions = (link: DashboardOpenEmail): DashboardSuppre
         })
         return manualOf(openEmailEntry.parse(answer.body))
       }),
+    together: {
+      most: OPEN_EMAIL_LISTED_AT_ONCE,
+      add: (workspaceId, emails) => asked(() => listedTogether(workspaceId, emails)),
+    },
     get: (workspaceId, id) =>
       asked(async () => {
         const accountId = await link.accountId(workspaceId)

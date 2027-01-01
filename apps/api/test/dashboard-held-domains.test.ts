@@ -146,6 +146,7 @@ const throughOpenEmail = (store: DashboardStore) => {
       now: Date.now,
       secret: (prefix) => `${prefix}${'s'.repeat(32)}`,
       hash: dashboardHash,
+      lookup: async () => [],
       wait: async () => undefined,
     },
     { fetcher: line.fetcher },

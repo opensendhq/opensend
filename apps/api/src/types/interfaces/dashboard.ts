@@ -71,6 +71,7 @@ import type { AwsKey } from '#api/types/interfaces/aws'
 import type { DashboardCloudflareEmail } from '#api/types/interfaces/cloudflare-email'
 import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
 import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
+import type { DashboardRecipientOutcome } from '#api/types/types/dashboard-statistics'
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-system-mail'
 import type {
@@ -176,6 +177,8 @@ export interface DashboardEmailRow extends DashboardRow, DashboardEmailExtras {
   countsLater?: boolean
   counted?: DashboardEmailCount
   bodyKey?: string | null
+  marketing?: boolean
+  outcomes?: Record<string, DashboardRecipientOutcome>
 }
 
 export interface DashboardEmailFile {
@@ -276,6 +279,7 @@ export interface DashboardEmailMove {
   at: number
   detail: string
   recipients: number
+  people?: readonly string[]
   first?: boolean
 }
 
@@ -351,6 +355,7 @@ export interface DashboardSuppressionsTogether {
 
 export interface DashboardSuppressionPort {
   tellsAdded: boolean
+  pageMost: number
   closed?: () => Promise<string | null>
   list: (workspaceId: string, query: DashboardSuppressionQuery) => Promise<DashboardSuppressionPage>
   add: (workspaceId: string, email: string) => Promise<DashboardSuppression>
@@ -1281,6 +1286,8 @@ export interface DashboardPorts {
     | ((headers: Record<string, string>, from: string) => Record<string, string>)
     | null
   untracked: string | null
+  tracksHere: boolean
+  writesText: boolean
   sendsOnly: string | null
   release: ((workspaceId: string) => Promise<void>) | null
   room: ((workspaceId: string, domain: string) => Promise<DashboardServiceRoom>) | null

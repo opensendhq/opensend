@@ -496,10 +496,9 @@ settings hold them (`docs/dashboard.md`, Hosting).
   2026-12-13 (rule 14). So the code ships with the API, where it stays off: only a server of
   one's own turns it on, from version 0.2.0 of the server, which is out since 2026-12-15. How it was
   built was not his words:
-  OpenEmail is a mail host, so each domain gets one sender mailbox there and is taken as a
-  domain that only sends, and its limits (100 emails a day for a domain on its Starter plan,
-  500 on Pro), its sandbox and what it does not offer (opens, clicks, statistics) are passed on
-  as they are
+  OpenEmail is a mail host, so each domain gets one sender mailbox there and only sends until
+  somebody turns receiving on, and its limits (100 emails a day for a domain on its Starter plan,
+  500 on Pro) and its sandbox are passed on as they are
   (`docs/dashboard.md`, OpenEmail). The second: on 2026-12-30 he decided that it can also send and
   receive through Cloudflare's email service, with an API token of its owner's own Cloudflare
   account ("let's make sure we implement them all", then "same as we did with nextmail ...
@@ -677,6 +676,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   for that on 2026-12-05 ("our platform templates ... match our platform"). New mail the product
   sends for itself is a new letter, never markup of its own (`docs/dashboard.md`, The product's
   own mail).
+- On a server of one's own, a feature works with every way of sending, each in its own way. The owner asked
+  for it on 2027-01-01 ("all those providers, we support everything that we do on platform across them in
+  their way"). So a change that rests on the sending service is built for all five in the same change: where
+  a service has no call for something, the server does it by itself, as it counts opens and clicks, makes
+  the statistics, writes the plain text and holds a scheduled email. Only what a service forbids, or what
+  nobody but the service could do, stays off, and then the product says so. `ports` is where the
+  five differ: a screen or a method asks the port, and only the settings in which a server's way is chosen
+  go by the name of a service (`docs/dashboard.md`, Ports).
 - A test email is the one delivery that is simulated, and it always says so. An email sent with
   a test key, or only to test addresses, never reaches the platform, carries `mode: test`
   wherever it is shown or reported, and counts in no metric and on no bill. The owner chose to
@@ -1798,7 +1805,9 @@ events the platform and the payment provider post to us (other systems call them
 page (a recipient opens it), the copies of images under `/v1/files/` (a recipient's mail app opens
 them), the downloads of received files under `/v1/downloads/` and their pictures under
 `/v1/inline/` (whoever was handed the signed link that `inbound.attachments`, a thread or a draft
-answers opens it, with no key, until it runs out after an hour or a little more), the
+answers opens it, with no key, until it runs out after an hour or a little more), the picture and the
+links under `/v1/opens/` and `/v1/links/` by which a server of one's own counts opens and clicks where the
+service it sends through does not (a recipient's mail program and browser ask for them), the
 contact form of the public site at `/v1/support` (a visitor with no account and no key
 writes it, and it mails the team), the visit a browser sends at `/v1/visits` for each page it opens, the activity a signed-in person's browser sends at `/v1/activity` (what they clicked, sent and filtered), and the assistant's own chat methods, which are on REST and tRPC but
 are not tools, because the assistant is not one of its own tools. `drafts.write`, which has a model

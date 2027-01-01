@@ -12,7 +12,10 @@ import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import { docsServerFrom } from '@/constants/docs-server-release'
-import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { AMAZON_SES_HEADERS_MAX, AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
@@ -94,7 +97,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
       title: 'Send one email',
       blocks: [
         docsText(
-          'An email needs a sender, at least one recipient, a subject and a body. The sender is an address on a domain the workspace has verified. The body is `html`, `text` or both.',
+          'An email needs a sender, at least one recipient, a subject and a body. The sender is an address on a domain the workspace has verified. The body is `html`, `text` or both. With `html` alone, the email also gets a plain text written from it, for mail programs that show no HTML.',
         ),
         docsExample(DOCS_SAMPLE_EMAILS_SEND),
         docsList(
@@ -292,10 +295,10 @@ export const DOCS_PAGE_SENDING: DocsPage = {
     },
     {
       id: 'statistics',
-      title: 'What the sending platform measured',
+      title: 'Where each recipient stands',
       blocks: [
         docsText(
-          'The metrics count the events of your emails as they reach the API, and the platform statistics are what the sending platform measured itself. A second request reads those: how many emails it accepted and where each of their recipients stands, as totals and minute by minute, hour by hour or day by day, with the kinds of email, the senders and the suppression list. The Metrics page of the dashboard shows them under Platform statistics.',
+          'The metrics count emails, and the statistics count people. A second request reads them: how many emails were accepted and where each of their recipients stands, as totals and minute by minute, hour by hour or day by day, with the kinds of email, the senders and the suppression list. The Metrics page of the dashboard shows them under Statistics.',
         ),
         docsExample(DOCS_SAMPLE_METRICS_INSPECT),
         docsAnswer(DOCS_SAMPLE_METRICS_INSPECT),
@@ -305,9 +308,10 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           `\`grain\` is \`minute\`, \`hour\` or \`day\`, and \`day\` when you give none. A series holds ${DASHBOARD_STATISTICS_POINTS_MAX} points at most, so \`minute\` takes a period of one day and \`hour\` one of ${DASHBOARD_STATISTICS_HOUR_DAYS_MAX} days at most.`,
           '`sender`, `recipient` and `tag` narrow every figure. A tag is its name, such as `campaign`, or its name and value, such as `campaign:welcome`, and several tags separated by commas, up to 10, keep the emails that carry every one. The suppression list is not kept by them, so it is empty while one is given.',
           'Each recipient is counted once, by where it stands now. A point of the series counts the emails accepted in it and what has become of their recipients since.',
-          'Test emails never reach the platform, so none of them is in these figures.',
-          '`connected` is `false` while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through another service. Every figure is zero then.',
-          'When the platform cannot be reached the answer is `platform_unreachable`, and when it refuses, `statistics_refused` with its reason.',
+          'Test emails are left out here too.',
+          '`connected` is `false` while sending is not connected, and every figure is zero then.',
+          'Our cloud has the figures from the sending platform. When that cannot be reached the answer is `platform_unreachable`, and when it refuses, `statistics_refused` with its reason.',
+          `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, that server counts them itself, whichever way it sends. An older one answers \`connected: false\` when it sends through another service or its workspaces share one key.`,
         ),
       ],
     },

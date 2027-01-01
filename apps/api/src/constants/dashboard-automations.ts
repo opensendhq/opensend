@@ -1019,7 +1019,7 @@ export const DASHBOARD_UNTRACKED_STATUSES: readonly string[] = [
 ]
 
 export const dashboardProblemUntracked = (service: string): string =>
-  `${service} counts no opens and no clicks, so this server never learns of one.`
+  `${service} counts no opens and no clicks, and this server needs a public https address to count them itself. Until it has one, it never learns of one.`
 
 export const DASHBOARD_BRANCH_TO_FIELD: string = 'to'
 

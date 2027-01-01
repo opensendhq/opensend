@@ -6,6 +6,7 @@ import {
   DASHBOARD_DOMAIN_RECORDS_DESCRIPTION,
   DASHBOARD_DOMAIN_RECORDS_EMPTY,
   DASHBOARD_DOMAIN_RECORDS_MISSING,
+  DASHBOARD_DOMAIN_RECORDS_RECEIVING,
   DASHBOARD_DOMAIN_RECORDS_TITLE,
   DASHBOARD_DOMAIN_CLICK_TRACKING,
   DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
@@ -82,6 +83,7 @@ export function DashboardDomain() {
   const navigate = useNavigate()
   const untracked = useDashboardUntracked()
   const way = useDashboardServerWay()
+  const receiver = way?.receiver ?? null
   const writer = way?.writer ?? null
   const dns = useDashboardDomainDns(id)
   const domainTabItems = useMemo(() => dashboardDomainTabItems(id), [id])
@@ -189,7 +191,7 @@ export function DashboardDomain() {
               <Notice icon={Info}>{reason}</Notice>
             ) : null}
             {data ? <DashboardDomainDns domainId={id} settled={settled} /> : null}
-            {writer !== null && dns.isError && !dns.data ? (
+            {receiver !== null && dns.isError && !dns.data ? (
               <Notice tone="warn" icon={Warning}>
                 <span className="min-w-0 flex-1 basis-56">
                   {m['dashboard.domain.receivingNotRead']({
@@ -211,12 +213,14 @@ export function DashboardDomain() {
               <SectionHeading
                 title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
                 description={
-                  writer === null
-                    ? DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()
-                    : dashboardOwnRecords(
+                  writer !== null
+                    ? dashboardOwnRecords(
                         writer,
                         receives || dns.data?.state === DASHBOARD_DNS_STATES.READY,
                       )
+                    : receiver !== null && dns.data?.state === DASHBOARD_DNS_STATES.UNMANAGED
+                      ? DASHBOARD_DOMAIN_RECORDS_RECEIVING()
+                      : DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()
                 }
                 action={<DashboardDomainPublish domainId={id} onPublished={setPublished} />}
               />
@@ -228,11 +232,13 @@ export function DashboardDomain() {
                 empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
               />
             </div>
-            {published && (writer === null || publishStuck(published)) ? (
+            {published && (receiver === null || publishStuck(published)) ? (
               <DashboardDomainPublished
                 answer={published}
                 title={
-                  writer === null ? DASHBOARD_DNS_RESULT_TITLE() : DASHBOARD_RECEIVING_RESULT_TITLE()
+                  receiver === null
+                    ? DASHBOARD_DNS_RESULT_TITLE()
+                    : DASHBOARD_RECEIVING_RESULT_TITLE()
                 }
               />
             ) : null}

@@ -5,6 +5,11 @@ export interface DashboardDomainLooks {
   doubted: Set<string>
 }
 
+export interface DashboardDomainLooksKept extends DashboardDomainLooks {
+  from: number
+  running: Promise<void> | null
+}
+
 export interface DashboardDomainLooksAsk {
   now: () => number
   from: number

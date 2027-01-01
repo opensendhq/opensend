@@ -57,7 +57,7 @@ export function DashboardInboxCreateDialog({
     ),
   )
   const way = useDashboardServerWay()
-  const turnsOn = Boolean(way?.writer)
+  const turnsOn = Boolean(way?.receiver)
   const choices = inboxDomainsOf(domains.data?.data, turnsOn)
   const domain = inboxDomainOf(values, choices)
   const neverArrives = inboxesNeverArrive(choices, way)

@@ -6,6 +6,7 @@ import {
   AMAZON_SES_LISTED_CHANGE_MS,
   AMAZON_SES_LISTED_CHANGES_MAX,
   AMAZON_SES_LISTED_FOR,
+  AMAZON_SES_LISTED_MOST,
   AMAZON_SES_LISTED_MS,
   AMAZON_SES_LISTED_PAGE,
   AMAZON_SES_LISTED_PAGE_SMALL,
@@ -367,6 +368,7 @@ export const amazonSesSuppressions = (link: DashboardAmazonSes): DashboardSuppre
 
   return {
     tellsAdded: false,
+    pageMost: AMAZON_SES_LISTED_MOST,
     closed: async () => ((await isBoxed(true)) ? AMAZON_SES_LISTED_BOXED : null),
     list: (workspaceId, query) => asked(() => listOf(workspaceId, query)),
     add: (workspaceId, email) =>

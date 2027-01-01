@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SECONDS_PER_MINUTE,
 } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_EVEN_WAYS_CHANGES } from '@/constants/site-changelog-even-ways'
 import { SITE_CHANGELOG_EXTRA_EMAILS_CHANGES } from '@/constants/site-changelog-extra-emails'
 import { SITE_CHANGELOG_INBOX_CHANGES } from '@/constants/site-changelog-inboxes'
 import { SITE_CHANGELOG_SERVER_WAYS_CHANGES } from '@/constants/site-changelog-server-ways'
@@ -16,6 +17,13 @@ import { fillPath } from '@repo/api/constants/paths'
 const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic })
 
 export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
+  {
+    date: '2027-01-01',
+    version: '1.10.0',
+    title: () => m['site.changelog.releases.evenWaysTitle'](),
+    summary: () => m['site.changelog.releases.evenWaysSummary'](),
+    changes: [...SITE_CHANGELOG_EVEN_WAYS_CHANGES],
+  },
   {
     date: '2026-12-31',
     version: '1.9.0',

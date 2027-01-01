@@ -117,7 +117,8 @@ export const dashboardOpenEmail = (
   const senders = new Map<string, string>()
   const holds = new Map<string, number>()
   const hooked = new Map<string, number>()
-  const legs = recentMap<Set<string>>(OPEN_EMAIL_LEGS_KEPT)
+  const heard = new Map<string, number>()
+  const legs = recentMap<Map<string, string>>(OPEN_EMAIL_LEGS_KEPT)
   let known: Promise<string> | null = null
   let facts: OpenEmailAccountMemo | null = null
 
@@ -236,11 +237,22 @@ export const dashboardOpenEmail = (
       hooked.set(mailboxId, now)
       return true
     },
-    legsNoted: (deliveryId, failed) => {
-      legs.set(deliveryId, new Set(failed.map((address) => address.toLowerCase())))
+    hooksFresh: (mailboxId) => {
+      const last = heard.get(mailboxId)
+      return last !== undefined && tools.now() - last < OPEN_EMAIL_HOOKS_FRESH_MS
     },
-    legFailed: (deliveryId, recipient) =>
-      legs.get(deliveryId)?.has(recipient.toLowerCase()) ?? false,
+    hooksHeard: (mailboxId) => {
+      heard.set(mailboxId, tools.now())
+    },
+    legsNoted: (deliveryId, failed) => {
+      legs.set(
+        deliveryId,
+        new Map(failed.map(({ address, error = '' }) => [address.toLowerCase(), error])),
+      )
+    },
+    legRefusal: (deliveryId, recipient) =>
+      legs.get(deliveryId)?.get(recipient.toLowerCase()) ?? null,
+    looks: { at: new Map(), doubted: new Set(), from: tools.now(), running: null },
     release,
   }
 }

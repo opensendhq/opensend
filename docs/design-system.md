@@ -1263,9 +1263,9 @@ the other, the newest and the unread ones open, with the labels, the member and 
 written at the foot of it (`docs/dashboard.md`, Inboxes, The screens). Received and Suppressed open
 from the kind filter of Emails, Events is a tab of Automations, and Contacts, Topics and Properties are tabs of Audiences.
 Then metrics (a domain filter, an event filter and the shared time filter, with every figure, line and
-table following them), with a second view under `PageTabs`, Platform statistics (`?tab=statistics`:
-what the sending platform measured, as tiles, one chart and three `RankedBars`, with a sender, a
-recipient, a tag and the points as filters, `docs/dashboard.md`, Platform statistics), and settings
+table following them), with a second view under `PageTabs`, Statistics (`?tab=statistics`:
+each recipient once, by where it stands now, as tiles, one chart and three `RankedBars`, with a sender, a
+recipient, a tag and the points as filters, `docs/dashboard.md`, Statistics), and settings
 as tabs chosen by `?tab=` (usage, billing, team, security, integrations, unsubscribe page,
 import, documents and general, one file per tab, registered in
 `constants/dashboard-settings-tabs.ts`). On a server of one's own, billing and documents give way

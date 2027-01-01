@@ -177,6 +177,7 @@ const emailEvent = async (
     at: momentOf(payload, now),
     detail: detailOf(payload.data),
     recipients: payload.data.recipients?.length ?? 1,
+    people: payload.data.recipients ?? [],
     first: payload.data.first,
   })
   return moved ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED : DASHBOARD_PLATFORM_OUTCOMES.IGNORED

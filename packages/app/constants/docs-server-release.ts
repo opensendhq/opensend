@@ -31,6 +31,11 @@ export const docsServerNext = (version: string): string =>
     ? ''
     : ` This way comes with version ${version} of the server, which is not out yet.`
 
+export const docsServerHolds = (version: string): string =>
+  siteServerHas(version)
+    ? `This holds since version ${version} of the server.`
+    : `This holds from version ${version} of the server, which is not out yet.`
+
 export const docsServicesSoon = (): string => {
   const names = siteServicesNext()
   return names ? ` The next version of the server adds ${names}.` : ''

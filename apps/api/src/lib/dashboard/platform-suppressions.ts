@@ -1,3 +1,4 @@
+import { DASHBOARD_PAGE_SIZE_MAX } from '#api/constants/dashboard'
 import { DASHBOARD_PLATFORM_MISSING_STATUS } from '#api/constants/dashboard-platform'
 import { DASHBOARD_REFUSALS, DASHBOARD_SUPPRESSION_REASONS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
@@ -43,6 +44,7 @@ export const platformSuppressions = (platform: DashboardPlatform): DashboardSupp
 
   return {
     tellsAdded: true,
+    pageMost: DASHBOARD_PAGE_SIZE_MAX,
     list: (workspaceId, query) =>
       asked(workspaceId, async (api, apiKey) => {
         const page = await api.suppressions.list({

@@ -7,12 +7,17 @@ import { serverOwnerNamed } from '#api/lib/dashboard/server'
 import { deliverDueWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import { fakeCloudflareEmail } from '#api/testing/fake-cloudflare-email'
 import { fakeResend } from '#api/testing/fake-resend'
-import { cloudflareWorld, MINUTE, STORES, TOKEN, WORKSPACE } from '#api-test/cloudflare-world'
+import { cloudflareWorld, ENV, MINUTE, STORES, TOKEN, WORKSPACE } from '#api-test/cloudflare-world'
+import type { DashboardEnv } from '#api/types/interfaces/dashboard'
 
 const SECOND = 1_000
 const BULK = '/suppressions/bulk'
 
-const importing = (kind: string, zones: string[] = ['acme.dev', 'example.com.br']) => {
+const importing = (
+  kind: string,
+  zones: string[] = ['acme.dev', 'example.com.br'],
+  env: DashboardEnv = ENV,
+) => {
   const clock = { now: Date.now() }
   const lost = { name: '' }
   const source = fakeResend()
@@ -21,6 +26,7 @@ const importing = (kind: string, zones: string[] = ['acme.dev', 'example.com.br'
     clock.now += ms
   }
   const world = cloudflareWorld(kind, {
+    env,
     api: {
       ...cloudflare,
       fetcher: (async (input, init) => {
@@ -95,11 +101,6 @@ describe.each(Object.keys(STORES))('an import on a server that sends through Clo
     expect(domains).toMatchObject({ found: 3, created: 1, reused: 1, skipped: 1 })
     expect(domains.notes).toEqual([
       {
-        name: 'acme.dev',
-        reason: 'Its opens and clicks are not counted here: Cloudflare Email counts neither.',
-        domainId: null,
-      },
-      {
         name: 'loja.example.com.br',
         reason: expect.stringContaining('No zone of the Cloudflare account holds this domain'),
         domainId: null,
@@ -114,20 +115,30 @@ describe.each(Object.keys(STORES))('an import on a server that sends through Clo
     expect(drafts('automations')).toContain('turn off the setting that respects unsubscribes')
   })
 
-  test.each([[true, false], [false, true], [false, false]])('says what is not counted for a domain that counted opens (%p) or clicks (%p)', async (opens, clicks) => {
-    const { finished, source, started } = importing(kind, ['acme.dev'])
-    const domain = source.state.account.domains.find(({ name }) => name === 'acme.dev')!
-    Object.assign(domain, { open_tracking: opens, click_tracking: clicks })
-    const { notes } = reportOf(await finished(await started(['domains'])), 'domains')
-    const said = notes.some(({ name, reason }: any) => name === 'acme.dev' && reason.includes('counts neither'))
-    expect(said).toBe(opens || clicks)
-  })
+    test('copies a long suppression list in a few requests, never more than ten lists a minute', async () => {
+      const { api, bulks, finished, listed, started, waits } = importing(kind)
+      await finished(await started(['domains']))
+      const before = api.state.calls.length
+      listed(many(6_200))
+      const done = await finished(await started(['suppressions']))
+      expect(done).toMatchObject({ status: 'completed', error: null })
+      expect(reportOf(done, 'suppressions')).toMatchObject({
+        found: 6_200,
+        created: 6_200,
+        skipped: 0,
+        notes: [],
+      })
+      expect(new Set(api.state.suppressions.map(({ email }) => email)).size).toBe(6_200)
+      expect(bulks()).toHaveLength(13)
+      expect(api.state.calls.length - before).toBe(26)
+      expect(waits.filter((ms) => ms > 0 && ms <= 6_500).length).toBeGreaterThan(5)
+    })
 
   test('names no region, since a server that sends through Cloudflare has none', async () => {
     const { finished, started } = importing(kind)
     const domains = reportOf(await finished(await started(['domains'])), 'domains')
     expect(domains).toMatchObject({ found: 3, created: 2, reused: 1, skipped: 0 })
-    expect(domains.notes.map(({ name }: any) => name)).toEqual(['acme.dev'])
+    expect(domains.notes).toEqual([])
   })
 
   test('offers no records to publish for a domain that Cloudflare has not verified yet', async () => {

@@ -9,6 +9,7 @@ import { docsPagePath } from '@/constants/docs-nav'
 import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
 import { DOCS_PAGE_OPEN_EMAIL } from '@/constants/docs-pages-hosting-open-email'
 import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
+import { SITE_SERVER_EVEN_WAYS_VERSION } from '@/constants/site-server-versions'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { docsSectionBlocks } from '@/lib/docs-sections'
@@ -18,7 +19,7 @@ import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
 import {
   Clock,
   EnvelopeSimple,
-  EyeSlash,
+  Eye,
   Flask,
   Gauge,
   Globe,
@@ -138,15 +139,15 @@ export const SITE_OPEN_EMAIL_DIFFERENCES: HomepageFact[] = [
   },
   {
     id: 'tracking',
-    icon: EyeSlash,
+    icon: Eye,
     title: () => m['site.openEmail.differTrackingTitle'](),
-    line: () => m['site.openEmail.differTrackingLine']({ name: OPEN_EMAIL_NAME }),
+    line: () => m['site.openEmail.differTrackingLine']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
   },
   {
     id: 'receiving',
     icon: TrayArrowDown,
     title: () => m['site.openEmail.differReceivingTitle'](),
-    line: () => m['site.openEmail.differReceivingLine'](),
+    line: () => m['site.openEmail.differReceivingLine']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
   },
   {
     id: 'scheduled',

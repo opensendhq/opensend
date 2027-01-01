@@ -1,8 +1,11 @@
 import { docsNote, docsSteps, docsTable, docsText } from '@/constants/docs'
 import { DOCS_HOSTING_PERCENT, DOCS_WAY_SECTIONS } from '@/constants/docs-hosting'
 import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
-import { SITE_SERVER_CONTENT_ID_VERSION } from '@/constants/site-changelog-server'
-import { SITE_SERVER_OPEN_EMAIL_VERSION } from '@/constants/site-server-versions'
+import { docsServerFrom } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_EVEN_WAYS_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
@@ -37,7 +40,8 @@ export const DOCS_PAGE_OPEN_EMAIL: DocsPage = {
           `Make an API key for your account at ${OPEN_EMAIL_NAME}. It starts with \`${OPEN_EMAIL_KEY_PREFIX}\`, and it has to be limited to no domain and to no right: a key of one mailbox, or a key with limits, is refused.`,
           `Choose ${OPEN_EMAIL_NAME} on the setup page or under Settings, Server, enter the key and save.`,
           `Add your domain in the dashboard. It shows one TXT record first, which proves to ${OPEN_EMAIL_NAME} that the domain is yours. Publish it and check the domain again.`,
-          `The page then lists the other records: the return path and the two signing records. Publish them, keep the first record until the domain is verified, and check again. The domain is verified once ${OPEN_EMAIL_NAME} sees them, and sending is on.`,
+          `The page then lists the other records: the return path and the two signing records. Publish them, keep the first record until the domain is verified, and check again, or wait: the server looks again by itself. The domain is verified once ${OPEN_EMAIL_NAME} sees them, and sending is on.`,
+          'To receive mail on the domain too, open it, press Turn on receiving and publish the `MX` record it lists then.',
         ),
       ],
     },
@@ -64,7 +68,7 @@ export const DOCS_PAGE_OPEN_EMAIL: DocsPage = {
             ],
             [
               '`MX`',
-              `Listed only for a domain that receives at ${OPEN_EMAIL_NAME}`,
+              'Brings the mail of the domain. Listed once you turn receiving on',
             ],
           ],
         ),
@@ -99,7 +103,10 @@ export const DOCS_PAGE_OPEN_EMAIL: DocsPage = {
       title: 'Receiving mail',
       blocks: [
         docsText(
-          `A domain your server adds only sends through ${OPEN_EMAIL_NAME}: its mail keeps arriving where its \`MX\` record points, and no \`MX\` record is listed. A domain you already receive mail for at ${OPEN_EMAIL_NAME} keeps receiving there, and mail for an address with no mailbox of its own comes to your server, under Received. To receive that way for a domain your server added, turn receiving on for it at ${OPEN_EMAIL_NAME}, publish the \`MX\` record the domain page lists then, and check the domain. An <inboxes>inbox</inboxes> on that domain can be made from then on.`,
+          'A domain your server adds only sends at first, and its mail keeps arriving where its `MX` record points. To receive it here, open the domain and press Turn on receiving, or call `domains.publish`. The page then lists one `MX` record. Once you have published it, mail to every address of the domain comes to your server, under Received, and an <inboxes>inbox</inboxes> can be made on it.',
+        ),
+        docsText(
+          `No mail you receive today is taken away. While the \`MX\` records of a domain lead to another mail service, turning receiving on changes nothing, and the answer names them. Delete them first, or use a subdomain. A domain you already receive mail for at ${OPEN_EMAIL_NAME} keeps receiving there, and mail for an address with no mailbox of its own comes to your server.`,
         ),
       ],
     },
@@ -108,10 +115,10 @@ export const DOCS_PAGE_OPEN_EMAIL: DocsPage = {
       title: 'Bounces, complaints and suppressions',
       blocks: [
         docsText(
-          `The list is the do-not-send list of your ${OPEN_EMAIL_NAME} account, shared by every workspace of the server, with the addresses that complained. An address that bounced for good is found by searching for it and can be lifted here. A complaint is lifted by ${OPEN_EMAIL_NAME} alone.`,
+          `The list is the do-not-send list of your ${OPEN_EMAIL_NAME} account, shared by every workspace of the server, with the addresses that complained. An address that bounced for good is found by searching for it and can be lifted here. A complaint is lifted by ${OPEN_EMAIL_NAME} alone. An email leaves without the people on the list, and one with nobody left is kept as \`failed\`, with that reason.`,
         ),
         docsText(
-          'A bounce or a complaint that arrives later, as mail, names the address and not the email, so it is put on the newest email to that address.',
+          'A bounce or a complaint that arrives later, as mail, names the address and not the email, so it is put on the newest email that went to it, in `to`, `cc` or `bcc`.',
         ),
       ],
     },
@@ -125,26 +132,29 @@ export const DOCS_PAGE_OPEN_EMAIL: DocsPage = {
           [
             [
               'Opens and clicks',
-              `${OPEN_EMAIL_NAME} counts neither. An email ends as delivered, bounced, complained or failed, and the tracking switches of a domain do nothing`,
+              'Your server counts them itself, with a small picture and with links that lead through its address. So a link in an email you sent works for as long as your server answers there. The switches of a domain and of a broadcast hold as they do everywhere. An email to several people leaves as one copy, so an open or a click belongs to the email, and not to one of them',
             ],
             ['Scheduled emails', 'Your server keeps them and hands each one over at its time'],
             [
               'Events your webhooks never get',
-              `\`${DASHBOARD_WEBHOOK_EVENTS.EMAIL_OPENED}\`, \`${DASHBOARD_WEBHOOK_EVENTS.EMAIL_CLICKED}\` and \`${DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELAYED}\`. The others arrive as they do with any way of sending`,
+              `\`${DASHBOARD_WEBHOOK_EVENTS.EMAIL_DELAYED}\`. The others arrive as they do with any way of sending`,
             ],
             [
               'Headers and files',
-              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. From ${SITE_SERVER_CONTENT_ID_VERSION}, the server refuses an email whose files carry a \`contentId\` too, since ${OPEN_EMAIL_NAME} shows no file in place. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such a file as an ordinary attachment. The type of a file goes without its parameters`,
+              `${OPEN_EMAIL_NAME} writes a few headers itself and takes them from no sender, such as \`Content-ID\` and \`Authentication-Results\`: an email that carries one is refused, and the answer names it. A mail that comes in over SMTP leaves without it instead. An email takes 25 headers of your own, and files of 18 MB together. The type of a file goes without its parameters`,
             ],
             [
               'Files given by address',
               'Your server fetches them itself before it hands the email over',
             ],
             [
-              'Statistics and DNS connections',
-              `The statistics of ${APP_NAME} and the writing of DNS records for you are not offered`,
+              'DNS connections',
+              `There is none to make. ${OPEN_EMAIL_NAME} writes no records for you, so you publish them at your DNS provider`,
             ],
           ],
+        ),
+        docsNote(
+          `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, statistics, opens and clicks are counted here, receiving is turned on from the page of a domain, and a file with a \`contentId\` is shown in place. An older server has none of these with ${OPEN_EMAIL_NAME}.`,
         ),
       ],
     },
@@ -153,7 +163,7 @@ export const DOCS_PAGE_OPEN_EMAIL: DocsPage = {
       title: 'What has to be reachable',
       blocks: [
         docsNote(
-          `${OPEN_EMAIL_NAME} tells your server what became of each email, and hands it the mail that arrives, at the address people open your dashboard at. So that address has to be a public \`https\` one, as the installers set it up. On a server without one an email is still sent, and it stays queued in your dashboard, since nothing reports what became of it.`,
+          `${OPEN_EMAIL_NAME} tells your server what became of each email, and hands it the mail that arrives, at the address people open your dashboard at. So that address has to be a public \`https\` one, as the installers set it up. On a server without one an email is still sent, and it stays queued in your dashboard, since nothing reports what became of it and no open or click is counted.`,
         ),
       ],
     },

@@ -3,7 +3,7 @@ import type { DashboardDocsFacts } from '@repo/api/types/interfaces/dashboard-do
 export const DOCS_FACTS: DashboardDocsFacts = {
   "sdk": {
     "package": "@open-send/sdk",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "node": "20.3.0",
     "keyEnv": "OPENSEND_API_KEY",
     "urlEnv": "OPENSEND_API_URL",
@@ -62,7 +62,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
     "python": {
       "package": "opensend-sdk",
       "module": "opensend",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "floor": "3.11",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",
@@ -152,7 +152,7 @@ export const DOCS_FACTS: DashboardDocsFacts = {
     "go": {
       "package": "github.com/opensendhq/opensend-go",
       "module": "opensend",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "floor": "1.26",
       "keyEnv": "OPENSEND_API_KEY",
       "urlEnv": "OPENSEND_API_URL",

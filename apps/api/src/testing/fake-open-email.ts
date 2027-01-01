@@ -2,8 +2,11 @@ import {
   FAKE_OPEN_EMAIL_ACCOUNT,
   FAKE_OPEN_EMAIL_ACCOUNT_COUNT,
   FAKE_OPEN_EMAIL_BAD_CONTENT_TYPE,
+  FAKE_OPEN_EMAIL_BATCH_MAX,
+  FAKE_OPEN_EMAIL_CONTENT_ID_MAX,
   FAKE_OPEN_EMAIL_DELIVERY_RESERVED,
   FAKE_OPEN_EMAIL_DOMAIN_FIELDS,
+  FAKE_OPEN_EMAIL_HEADER_NAME,
   FAKE_OPEN_EMAIL_HEADERS_MAX,
   FAKE_OPEN_EMAIL_HEX_PAD,
   FAKE_OPEN_EMAIL_HEX_RADIX,
@@ -14,6 +17,8 @@ import {
   FAKE_OPEN_EMAIL_OK,
   FAKE_OPEN_EMAIL_OWNERSHIP,
   FAKE_OPEN_EMAIL_PAGE,
+  FAKE_OPEN_EMAIL_PAGE_MAX,
+  FAKE_OPEN_EMAIL_PATTERN,
   FAKE_OPEN_EMAIL_PRIVATE_HOST,
   FAKE_OPEN_EMAIL_PUBLIC_URL,
   FAKE_OPEN_EMAIL_PUBLISHED_JOIN,
@@ -22,6 +27,8 @@ import {
   FAKE_OPEN_EMAIL_RESERVED_HEADERS,
   FAKE_OPEN_EMAIL_SENDING,
   FAKE_OPEN_EMAIL_SIGN_USES,
+  FAKE_OPEN_EMAIL_THREAD_ID_MAX,
+  FAKE_OPEN_EMAIL_THREAD_IDS_MAX,
   FAKE_OPEN_EMAIL_TOKEN,
   FAKE_OPEN_EMAIL_TRACE_HEADERS,
 } from '#api/constants/fake-open-email'
@@ -94,6 +101,8 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
     refuseHooks: false,
     maxMailboxes: null,
     creationsLeft: null,
+    maxEntries: null,
+    settling: [],
     retryAfter: 120,
     published: [],
     taken: [],
@@ -141,7 +150,7 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
             kind: 'mx',
             type: 'MX',
             name: domain,
-            value: 'smtp.open.email',
+            value: held.mxHost ?? 'smtp.open.email',
             priority: 10,
             purpose: 'Receives mail.',
             required: true,
@@ -198,7 +207,8 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
     domain: held.domain,
     enabled: true,
     sendOnly: held.sendOnly,
-    receiveOnly: false,
+    receiveOnly: held.receiveOnly === true,
+    mxHost: held.mxHost ?? null,
     sendVerified: held.sendVerified,
     sendHold: held.sendHold,
     receiving: !held.sendOnly,
@@ -306,7 +316,19 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
     }
     const trace = names.find((name) => FAKE_OPEN_EMAIL_TRACE_HEADERS.includes(name))
     if (trace) return refusal({ status: 400, error: 'trace_header', extra: { field: trace } })
+    if (names.some((name) => !FAKE_OPEN_EMAIL_HEADER_NAME.test(name))) {
+      return refusal({ status: 400, error: 'invalid_header_name', extra: { field: 'headers' } })
+    }
     const files = Array.isArray(call.body.attachments) ? call.body.attachments : []
+    const references = Array.isArray(call.body.references) ? call.body.references.map(textOf) : []
+    const isTooLong =
+      textOf(call.body.inReplyTo).length > FAKE_OPEN_EMAIL_THREAD_ID_MAX ||
+      references.length > FAKE_OPEN_EMAIL_THREAD_IDS_MAX ||
+      references.some((id) => id.length > FAKE_OPEN_EMAIL_THREAD_ID_MAX) ||
+      files.some(
+        (file) => textOf(recordOf(file).contentId).length > FAKE_OPEN_EMAIL_CONTENT_ID_MAX,
+      )
+    if (isTooLong) return refusal({ status: 400, error: 'validation_failed' })
     const badFile = files.findIndex((file) =>
       FAKE_OPEN_EMAIL_BAD_CONTENT_TYPE.test(textOf(recordOf(file).contentType)),
     )
@@ -427,7 +449,9 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
       sendOnly: call.body.sendOnly === true,
     }
     if (!held) state.domains.push(claimed)
-    if (isPublished(domain, FAKE_OPEN_EMAIL_SENDING)) claimed.sendVerified = true
+    if (isPublished(domain, FAKE_OPEN_EMAIL_SENDING) && !claimed.receiveOnly) {
+      claimed.sendVerified = true
+    }
     return answer({ ...domainShown(claimed), records: recordsOf(claimed) })
   }
 
@@ -445,6 +469,9 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
         status: {},
         records: recordsOf(held),
       })
+    }
+    if (call.method === 'PATCH' && state.settling.includes(name)) {
+      return refusal({ status: 409, error: 'domain_transition_in_progress' })
     }
     if (call.method === 'PATCH' && typeof call.body.sendOnly === 'boolean') {
       held.sendOnly = call.body.sendOnly
@@ -495,18 +522,48 @@ export const fakeOpenEmail = (key: string, now: () => number = Date.now): FakeOp
     }
     const list = state.lists.find((each) => each.id === listId)
     if (!list || leaf !== 'entries') return missing()
+    const isListed = (given: string): boolean =>
+      list.entries.some((entry) => entry.pattern === given)
+    const isFull = (added: number): boolean =>
+      state.maxEntries !== null && added > 0 && list.entries.length + added > state.maxEntries
     if (call.method === 'GET') {
       const from = Number(call.query.cursor ?? 0)
       const size = Number(call.query.limit ?? FAKE_OPEN_EMAIL_PAGE)
-      const page = list.entries.slice(from, from + size)
+      if (size > FAKE_OPEN_EMAIL_PAGE_MAX) {
+        return refusal({ status: 400, error: 'validation_failed' })
+      }
+      const sorted = list.entries.toSorted((one, other) => (one.pattern < other.pattern ? -1 : 1))
+      const page = sorted.slice(from, from + size)
       const more = from + size < list.entries.length
       return answer({
         entries: page.map((entry) => ({ ...entry, expiresAt: null, hitCount: 0, lastHitAt: null })),
         ...(more ? { nextCursor: String(from + size) } : {}),
       })
     }
+    if (call.method === 'POST' && pattern === 'batch') {
+      const given = (Array.isArray(call.body.entries) ? call.body.entries : []).map((entry) =>
+        textOf(recordOf(entry).pattern),
+      )
+      if (given.length === 0 || given.length > FAKE_OPEN_EMAIL_BATCH_MAX) {
+        return refusal({ status: 400, error: 'validation_failed' })
+      }
+      const invalid = given.filter((each) => !FAKE_OPEN_EMAIL_PATTERN.test(each))
+      const taken = given.filter((each) => !invalid.includes(each))
+      const fresh = [...new Set(taken.map((each) => each.toLowerCase()))].filter(
+        (each) => !isListed(each),
+      )
+      if (isFull(fresh.length)) return refusal({ status: 409, error: 'list_full' })
+      for (const each of fresh) {
+        list.entries.push({ pattern: each, note: null, createdAt: seconds() })
+      }
+      return answer({ added: fresh.length, invalid })
+    }
     if (call.method === 'POST') {
       const given = textOf(call.body.pattern).toLowerCase()
+      if (!FAKE_OPEN_EMAIL_PATTERN.test(given)) {
+        return refusal({ status: 400, error: 'invalid_pattern' })
+      }
+      if (isFull(isListed(given) ? 0 : 1)) return refusal({ status: 409, error: 'list_full' })
       const earlier = list.entries.find((entry) => entry.pattern === given)
       const entry = earlier ?? { pattern: given, note: null, createdAt: seconds() }
       if (!earlier) list.entries.push(entry)

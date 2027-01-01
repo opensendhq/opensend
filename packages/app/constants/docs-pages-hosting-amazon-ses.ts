@@ -11,7 +11,7 @@ import {
   DOCS_HOSTING_AMAZON_SES_PRODUCTION,
   DOCS_WAY_SECTIONS,
 } from '@/constants/docs-hosting'
-import { docsServerSinceNote } from '@/constants/docs-server-release'
+import { docsServerFrom, docsServerSinceNote } from '@/constants/docs-server-release'
 import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import {
   AMAZON_SES_PLAN_PRICES,
@@ -20,7 +20,10 @@ import {
   AMAZON_SES_PRICING_URL,
   SENDING_PRICES_MONTH,
 } from '@/constants/sending-prices'
-import { SITE_SERVER_AMAZON_SES_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
+} from '@/constants/site-server-versions'
 import { sendingPrice } from '@/lib/sending-prices'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
@@ -30,7 +33,6 @@ import {
   AMAZON_SES_STEM,
   AMAZON_SES_USERS_URL,
 } from '@repo/api/constants/amazon-ses-names'
-import { APP_NAME } from '@repo/api/constants/app-config'
 
 export const DOCS_PAGE_AMAZON_SES: DocsPage = {
   ...DOCS_WAY_HEADS.AMAZON_SES,
@@ -268,8 +270,12 @@ export const DOCS_PAGE_AMAZON_SES: DocsPage = {
               'An import brings the domains with new records to publish. One your AWS account holds already comes over only into a workspace you own. While the account is in the sandbox the suppression list stays behind, and the import says so before it starts. <resend>Coming from Resend</resend> says what else is different',
             ],
             [
-              'Statistics and DNS connections',
-              `The statistics of ${APP_NAME} and the writing of DNS records for you are not offered`,
+              'Statistics',
+              `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, your server counts them from what Amazon reports. An older one has none with ${AMAZON_SES_NAME}`,
+            ],
+            [
+              'DNS connections',
+              'There is none to make. You publish the records, or approve them at GoDaddy or Cloudflare',
             ],
           ],
         ),

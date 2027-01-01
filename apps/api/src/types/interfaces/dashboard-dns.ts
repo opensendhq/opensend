@@ -75,7 +75,7 @@ export interface DashboardDnsCandidate {
 }
 
 export interface DashboardDnsZoneReading {
-  zone: DashboardDnsZoneKind
+  zone: DashboardDnsZoneKind | null
   zoneName: string | null
   connectionId: string | null
   account: string | null
@@ -116,6 +116,11 @@ export interface DashboardDnsLeft {
   detail: string
 }
 
+export interface DashboardDnsPublishedEvent {
+  title: string
+  detail: string
+}
+
 export interface DashboardDnsPublishing {
   outcome: DashboardDnsPublishOutcome
   zoneName: string | null
@@ -125,6 +130,7 @@ export interface DashboardDnsPublishing {
   conflicts: DashboardDnsConflict[]
   failures: DashboardDnsFailure[]
   left: DashboardDnsLeft[]
+  event?: DashboardDnsPublishedEvent | null
 }
 
 export interface DashboardDnsChoice {
@@ -141,6 +147,7 @@ export interface DashboardDnsDisconnected {
 export interface DashboardDnsPort {
   writer: string | null
   returnsHere: boolean
+  turnsReceivingOn: boolean
   connections: (workspaceId: string) => Promise<DashboardDnsConnection[] | null>
   connect: (workspaceId: string, returnUrl: string) => Promise<string>
   claim: (workspaceId: string, code: string) => Promise<DashboardDnsConnection>

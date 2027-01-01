@@ -2,6 +2,7 @@ import {
   SITE_CHANGELOG_INBOX_DOCS,
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
 } from '@/constants/site-changelog-inboxes'
+import { SITE_CHANGELOG_SERVER_EVEN_WAYS } from '@/constants/site-changelog-even-ways'
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
 import {
   SITE_CHANGELOG_BROADCAST_REASONS,
@@ -17,6 +18,7 @@ import {
 } from '@/constants/site-sending'
 import {
   SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
@@ -66,6 +68,13 @@ export const SITE_SENDING_HOLDS_LINE = (): string =>
   })
 
 export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
+  {
+    date: '2027-01-01',
+    version: SITE_SERVER_EVEN_WAYS_VERSION,
+    title: () => m['site.changelog.releases.server070Title'](),
+    summary: () => m['site.changelog.releases.server070Summary'](),
+    changes: [...SITE_CHANGELOG_SERVER_EVEN_WAYS],
+  },
   {
     date: '2026-12-31',
     version: SITE_SERVER_CLOUDFLARE_VERSION,

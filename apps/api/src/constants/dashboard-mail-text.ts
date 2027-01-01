@@ -160,3 +160,5 @@ export const DASHBOARD_HEADER_FOLD: RegExp = /^[ \t]/
 export const DASHBOARD_HEADER_LINES: RegExp = /\r?\n/
 
 export const DASHBOARD_TEXT_BLANKS: RegExp = /\s+/g
+
+export const DASHBOARD_TEXT_LINK_DRESS: RegExp = /^https?:\/\/(?:www\.)?|\/$/gi

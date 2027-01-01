@@ -1525,14 +1525,14 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether the records can be written from here: through a DNS connection, or by Cloudflare itself on a server of your own that sends through Cloudflare Email. Without it nothing below is known."
+        "description": "Whether `domains.publish` has something to do here: it writes the records through a DNS connection, and on a server of your own that sends through Cloudflare Email or OpenEmail it turns receiving on. Without it nothing below is known."
       },
       {
         "path": "zone",
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "`resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known.",
+        "description": "`resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known, and with OpenEmail, which writes no records.",
         "values": [
           "resolved",
           "ambiguous",
@@ -1594,7 +1594,7 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. `null` while it is not known.",
+        "description": "What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. With OpenEmail it is `ready` once receiving is turned on and `unmanaged` until then. `null` while it is not known.",
         "values": [
           "unmanaged",
           "ready",

@@ -10,6 +10,7 @@ import {
   DASHBOARD_UUID_DASH,
 } from '#api/constants/dashboard'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
+import { DASHBOARD_SERVER_SENDINGS } from '#api/constants/dashboard-host'
 import { dashboardSelfHostedPlan } from '#api/constants/dashboard-plans'
 import { DASHBOARD_SEAL_MIN_SECRET } from '#api/constants/dashboard-platform'
 import {
@@ -31,12 +32,15 @@ import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
 import { cloudflareTokenProblem, dashboardCloudflareEmail } from '#api/lib/dashboard/cloudflare-email'
 import { cloudflareEmailPortsOf } from '#api/lib/dashboard/cloudflare-email-ports'
 import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
+import { serverOwnersDns } from '#api/lib/dashboard/dns-sharing'
 import { fileDownload } from '#api/lib/dashboard/file-download'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
+import { dashboardHostOf } from '#api/lib/dashboard/host'
 import { imageDownload } from '#api/lib/dashboard/image-download'
 import { dashboardOpenEmail, openEmailKeyProblem } from '#api/lib/dashboard/open-email'
 import { openEmailPortsOf } from '#api/lib/dashboard/open-email-ports'
 import { outboundFetch, plainFetch } from '#api/lib/dashboard/outbound'
+import { ownStatistics } from '#api/lib/dashboard/own-statistics'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { platformDns } from '#api/lib/dashboard/platform-dns'
 import { oneWorkspaceDomains } from '#api/lib/dashboard/domain-sharing'
@@ -63,11 +67,13 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardAmazonSes } from '#api/types/interfaces/amazon-ses'
 import type { DashboardCloudflareEmail } from '#api/types/interfaces/cloudflare-email'
+import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
 import type {
   DashboardPlatform,
   DashboardPlatformPorts,
 } from '#api/types/interfaces/dashboard-platform'
+import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
 import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
 import type { DashboardImageFetch } from '#api/types/types/dashboard-images'
 import type { DashboardIdPrefix, DashboardSignUp } from '#api/types/types/dashboard-sets'
@@ -135,6 +141,8 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   messageIdOf: null,
   headersTaken: null,
   untracked: null,
+  tracksHere: false,
+  writesText: true,
   sendsOnly: null,
   release: null,
   room: null,
@@ -219,6 +227,7 @@ export const dashboardOpenEmailFor = (
         now: Date.now,
         secret: (prefix) => `${prefix}${randomHex(DASHBOARD_SECRET_LENGTH)}`,
         hash: dashboardHash,
+        lookup: dashboardDnsLookup,
         wait: slept,
       }),
     )
@@ -295,11 +304,35 @@ const otherPortsOf = (env: DashboardEnv, store?: DashboardStore): DashboardPlatf
     messageIdOf: null,
     headersTaken: null,
     untracked: null,
+    tracksHere: false,
+    writesText: true,
     sendsOnly: null,
     release: null,
     room: null,
     heldSchedule: false,
   }
+}
+
+const statisticsOf = (
+  platform: DashboardPlatform,
+  env: DashboardEnv,
+  store?: DashboardStore,
+): DashboardStatisticsPort | null => {
+  const isShared = env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
+  if (!store) return isShared ? null : platformStatistics(platform)
+  const isEngine = dashboardHostOf(store).running === DASHBOARD_SERVER_SENDINGS.ENGINE
+  return isShared || isEngine
+    ? ownStatistics(store, platformSuppressions(platform), { now: Date.now, wait: slept })
+    : platformStatistics(platform)
+}
+
+const dnsOf = (
+  platform: DashboardPlatform,
+  env: DashboardEnv,
+  store?: DashboardStore,
+): DashboardDnsPort | null => {
+  if (env.PLATFORM_TENANCY !== DASHBOARD_PLATFORM_TENANCIES.SHARED) return platformDns(platform)
+  return store && dashboardIsSelfHosted(env) ? serverOwnersDns(store, platformDns(platform)) : null
 }
 
 export const platformPortsOf = (
@@ -313,26 +346,22 @@ export const platformPortsOf = (
         deliver: platformDeliver(platform),
         scheduling: platformScheduling(platform),
         suppressions: platformSuppressions(platform),
-        statistics:
-          env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
-            ? null
-            : platformStatistics(platform),
+        statistics: statisticsOf(platform, env, store),
         deliverMany: platformDeliverMany(platform),
         mail: env.MAIL_FROM ? platformMail(platform, env, store) : null,
         domains:
           store && env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
             ? oneWorkspaceDomains(store, platformDomains(platform))
             : platformDomains(platform),
-        dns:
-          env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
-            ? null
-            : platformDns(platform),
+        dns: dnsOf(platform, env, store),
         domainRegions: true,
         addresses: null,
         bulkRefusal: null,
         messageIdOf: null,
         headersTaken: null,
         untracked: null,
+        tracksHere: false,
+        writesText: true,
         sendsOnly: null,
         release: (workspaceId) => platform.release(workspaceId),
         room: null,

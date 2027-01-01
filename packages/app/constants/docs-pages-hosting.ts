@@ -58,6 +58,7 @@ import {
 } from '@/constants/docs-hosting'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
 import {
+  docsServerFrom,
   docsServerNext,
   docsServerSince,
   docsServicesSoon,
@@ -76,6 +77,7 @@ import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_ENGINE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
@@ -643,17 +645,17 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'DNS records',
-              'You publish them',
+              'You publish them, or a DNS connection writes them in the workspaces you own',
               'You publish them',
               'Cloudflare writes them',
               'You publish them, or approve them at GoDaddy or Cloudflare',
             ],
             [
               'Opens and clicks',
-              'Counted. A new domain starts with opens on and clicks off',
-              'Not counted',
-              'Not counted',
-              'Counted. A new domain starts with opens on and clicks off',
+              `Counted by ${APP_NAME}`,
+              'Counted by your server',
+              'Counted by your server',
+              'Counted by Amazon',
             ],
             [
               'Scheduled emails',
@@ -665,7 +667,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             [
               'Mail that arrives',
               'Comes to your server once the records are published',
-              `Comes only for a domain that already receives at ${OPEN_EMAIL_NAME}`,
+              'Comes to your server once you turn receiving on and publish the MX record',
               'Comes to your server once you turn receiving on',
               'Comes to your server once the MX record is published, in a Region that receives',
             ],
@@ -677,11 +679,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               'One for each workspace, kept by Amazon',
             ],
             [
-              'Statistics of the service',
-              'On the Metrics page, with a profile for each workspace',
-              'Not offered',
-              'Not offered',
-              'Not offered',
+              'Statistics',
+              `Counted by your server, or by ${APP_NAME} with a profile for each workspace`,
+              'Counted by your server',
+              'Counted by your server',
+              'Counted by your server',
             ],
             [
               'Several workspaces',
@@ -694,6 +696,9 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsText(
           `Whichever you choose, a domain belongs to one workspace of the server. ${APP_NAME}, ${OPEN_EMAIL_NAME} and ${CLOUDFLARE_EMAIL_NAME} report back to your server, so it needs a public \`https\` address with them. With ${AMAZON_SES_NAME} the server asks for the news itself.`,
+        ),
+        docsNote(
+          `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, your server counts the statistics itself, counts opens and clicks with ${OPEN_EMAIL_NAME} and ${CLOUDFLARE_EMAIL_NAME}, turns receiving on for a domain at ${OPEN_EMAIL_NAME}, and has DNS connections with a shared ${APP_NAME} key. An older one does not.`,
         ),
         docsText(
           `${APP_NAME} takes whatever volume your plan there allows. ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. ${CLOUDFLARE_EMAIL_NAME} suits an app whose domain is at Cloudflare already and that sends receipts, codes and answers, and no newsletters. ${AMAZON_SES_NAME} suits a team that is on AWS already, or one that sends a lot and wants to pay by the email. The engine costs nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn. <engine>Sending with the engine</engine> says what it does and what it needs.`,
@@ -780,7 +785,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `The examples in these docs name our cloud. On your server the address is your own \`SERVER_URL\`: set \`${DOCS_URL_ENV}\` to it, or give the client \`baseUrl\`.`,
           'An account made at setup, or through an invitation link, signs in with a password. The hosted product has no passwords.',
           'With the engine, delivery is yours to earn: a new address has no reputation with the large mail providers, so start with small volumes.',
-          `What these docs say of sending holds for ${APP_NAME}, which our cloud sends through. With another way of sending a few things differ, such as broadcasts, opens and clicks, mail that arrives and the suppression list: <selfHostingChoose>Choose how it sends</selfHostingChoose> lists them.`,
+          `What these docs say of sending holds for ${APP_NAME}, which our cloud sends through. With another way of sending a few things differ, such as broadcasts, DNS records, mail that arrives and the suppression list: <selfHostingChoose>Choose how it sends</selfHostingChoose> lists them.`,
           'SMTP runs on your server only. Our cloud does not offer it yet.',
         ),
       ],

@@ -98,6 +98,7 @@ export const OPEN_EMAIL_API_PATHS: OpenEmailApiPaths = {
   ACCOUNT_SEND_USAGE: '/api/v1/accounts/:accountId/send-usage',
   ACCOUNT_LISTS: '/api/v1/accounts/:accountId/lists',
   ACCOUNT_LIST_ENTRIES: '/api/v1/accounts/:accountId/lists/:listId/entries',
+  ACCOUNT_LIST_ENTRIES_BATCH: '/api/v1/accounts/:accountId/lists/:listId/entries/batch',
   ACCOUNT_LIST_ENTRY: '/api/v1/accounts/:accountId/lists/:listId/entries/:pattern',
   DOMAINS: '/api/v1/domains',
   DOMAIN: '/api/v1/domains/:domain',

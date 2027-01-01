@@ -1457,13 +1457,12 @@ class Metrics(Resource):
         input: MetricsInspectInput | None = None,
         /,
     ) -> MetricsInspectOutput:
-        """Retrieve platform statistics.
+        """Retrieve statistics.
 
-        What the sending platform measured for a period: how many emails it accepted
-        and where each of their recipients stands, as totals and as a series, with
-        the kinds of email, the senders and the suppression list. The metrics count
-        the events of your emails as they reach the API, and these statistics are
-        what the sending platform measured itself.
+        How many emails the sending platform accepted in a period and where each
+        recipient stands now, as totals and a series, with the kinds of email, the
+        senders and the suppression list. A server of your own usually counts them
+        itself. The metrics count each event instead, as it reaches the API.
 
         Calls `GET /v1/metrics/statistics`.
 
@@ -1625,8 +1624,8 @@ class Domains(Resource):
         Whether a DNS connection can write the zone of a domain, which one, and what
         the last publish left. When `zone` is `resolved`, `domains.publish` can put
         its records in place. On a server of your own that sends through Cloudflare
-        Email no connection is needed, and `state` is `ready` once the domain
-        receives.
+        Email or OpenEmail no connection is needed, and `state` is `ready` once
+        receiving is set up.
 
         Calls `GET /v1/domains/{id}/dns`.
 
@@ -1646,9 +1645,9 @@ class Domains(Resource):
         then checks the domain again. A record that stands where one of ours goes is
         never replaced unless `replace` is `true`: without it the answer lists it and
         nothing is written. On a server of your own that sends through Cloudflare
-        Email, Cloudflare writes the records for sending as soon as the domain is
-        added, and this turns receiving on. It replaces nothing there, whatever
-        `replace` says.
+        Email or OpenEmail this turns receiving on and never replaces anything.
+        Cloudflare writes its records itself, and the MX record OpenEmail adds is
+        yours to publish.
 
         Calls `POST /v1/domains/{id}/publish`.
 

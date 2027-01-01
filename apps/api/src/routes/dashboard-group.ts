@@ -112,6 +112,7 @@ import { receiveCloudflareMail } from '#api/lib/dashboard/cloudflare-email-mail'
 import { receivePlatformEvent } from '#api/lib/dashboard/platform-events'
 import { receiveSystemMailEvent } from '#api/lib/dashboard/system-mail-log'
 import { tellerFrom } from '#api/lib/dashboard/teller'
+import { clickedResponse, openedResponse } from '#api/lib/dashboard/tracked-hits'
 import {
   unsubscribeAnswered,
   unsubscribeGonePage,
@@ -140,6 +141,7 @@ import type {
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardTrackedDeps } from '#api/types/interfaces/dashboard-tracking'
 import type { DashboardHonoEnv } from '#api/types/types/dashboard'
 import { securityHeaders } from '#api/lib/dashboard/security-headers'
 import type {
@@ -330,6 +332,15 @@ const deferOf = (c: Context<DashboardHonoEnv>): DashboardContext['defer'] => {
   } catch {
     return undefined
   }
+}
+
+const trackedDepsOf = (
+  slots: DashboardGroupSlots,
+  c: Context<DashboardHonoEnv>,
+): DashboardTrackedDeps => {
+  const store = slots.store(c.env)
+  const defer = deferOf(c)
+  return { store, ports: { ...slots.ports(c.env, store), webhooksAfter: defer }, defer }
 }
 
 const methodOf = (value: string): DashboardHttpMethod | null =>
@@ -728,6 +739,12 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const teller = tellerFrom(store, ports, deferOf(c))
       return c.html(await unsubscribeAnswered(teller, target, form))
     })
+    .get(API_PATHS.DASHBOARD_TRACKED_OPEN, (c) =>
+      openedResponse(trackedDepsOf(slots, c), c.req.raw, c.req.param('token')),
+    )
+    .get(API_PATHS.DASHBOARD_TRACKED_LINK, (c) =>
+      clickedResponse(trackedDepsOf(slots, c), c.req.raw, c.req.param('token')),
+    )
     .get(API_PATHS.DASHBOARD_FILE, (c) => {
       const store = slots.store(c.env)
       return fileResponse(slots.ports(c.env, store), c.req.param('key'), deferOf(c))

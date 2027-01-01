@@ -15,6 +15,7 @@ import type { DashboardDomainRow, DashboardStore } from '#api/types/interfaces/d
 import type {
   DashboardDomainLooks,
   DashboardDomainLooksAsk,
+  DashboardDomainLooksKept,
 } from '#api/types/interfaces/dashboard-domain-looks'
 import type { DashboardPlatformDeps } from '#api/types/interfaces/dashboard-platform'
 
@@ -93,4 +94,23 @@ export const domainsLooked = async (
       if (refusal) await domainRefused(deps, row, refusal)
     }
   }
+}
+
+export const domainLooksBegun = (
+  deps: DashboardPlatformDeps,
+  looks: DashboardDomainLooksKept,
+  ask: DashboardDomainLooksAsk,
+): void => {
+  if (looks.running) return
+  const running = domainsLooked(deps, looks, ask)
+    .catch((error: unknown) => {
+      log.warn('domain_looks_failed', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    })
+    .finally(() => {
+      looks.running = null
+    })
+  looks.running = running
+  deps.ports.webhooksAfter?.(running)
 }

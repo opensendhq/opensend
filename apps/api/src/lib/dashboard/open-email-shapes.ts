@@ -1,3 +1,4 @@
+import { OPEN_EMAIL_VERDICT } from '#api/constants/open-email'
 import { z } from 'zod'
 
 const text = z.string().catch('')
@@ -38,6 +39,8 @@ export const openEmailDomain = z.object({
   sending: flag,
   sendVerified: flag,
   sendOnly: flag,
+  receiveOnly: flag,
+  mxHost: textOrNull,
   sendHold: textOrNull,
   records: z.array(openEmailRecord).catch([]),
 })
@@ -155,10 +158,21 @@ export const openEmailBatch = z.object({
     .catch([]),
 })
 
+export const openEmailAdded = z.object({
+  added: count,
+  invalid: z.array(z.string()).catch([]),
+})
+
 const person = z.object({
   email: text,
   name: textOrNull,
 })
+
+const verdict = z
+  .string()
+  .transform((said) => OPEN_EMAIL_VERDICT.exec(said.trim().toLowerCase())?.[0] ?? null)
+  .nullable()
+  .catch(null)
 
 export const openEmailArrival = z.object({
   deliveryId: z.string().min(1),
@@ -177,7 +191,13 @@ export const openEmailArrival = z.object({
     htmlTruncated: z.boolean().optional().catch(undefined),
     bodiesOmitted: z.string().optional().catch(undefined),
     auth: z
-      .object({ junk: z.boolean().nullable().catch(null) })
+      .object({
+        spf: verdict,
+        dkim: verdict,
+        dmarc: verdict,
+        arc: verdict,
+        junk: z.boolean().nullable().catch(null),
+      })
       .nullable()
       .catch(null),
     attachments: z

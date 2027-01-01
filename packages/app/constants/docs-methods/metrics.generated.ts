@@ -102,7 +102,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do."
+        "description": "How many were opened. Always zero where `server.inspect` says that `tracking` is off."
       },
       {
         "path": "totals.clicked",
@@ -193,7 +193,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do."
+        "description": "How many were opened. Always zero where `server.inspect` says that `tracking` is off."
       },
       {
         "path": "days[].clicked",
@@ -249,7 +249,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do."
+        "description": "How many were opened. Always zero where `server.inspect` says that `tracking` is off."
       },
       {
         "path": "domains[].clicked",
@@ -379,7 +379,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty."
+        "description": "Whether there are statistics for this workspace. It is `false` while sending is not connected, and then every figure is zero and every list is empty."
       },
       {
         "path": "from",
@@ -419,7 +419,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "object",
         "required": true,
-        "description": "What the platform measured over the whole period. Each recipient is counted once, by where it stands now."
+        "description": "What was counted over the whole period. Each recipient is counted once, by where it stands now."
       },
       {
         "path": "totals.sent",
@@ -577,7 +577,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "object[]",
         "required": true,
-        "description": "The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those."
+        "description": "The addresses on the suppression list now, by reason, whatever the period. Empty while `sender`, `recipient` or `tag` is given, because the list is not kept by those. A server that counts for itself reads 20,000 addresses at most, and leaves this empty when the list takes too long to read."
       },
       {
         "path": "suppressed[].reason",

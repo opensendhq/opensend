@@ -1,137 +1,47 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_PLATFORM_SEND_KEY } from '#api/constants/dashboard-platform'
-import { OPEN_EMAIL_SENDER_LOCAL } from '#api/constants/open-email'
 import { fillPath } from '#api/constants/paths'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
-import { memoryFiles } from '#api/lib/dashboard/files'
 import { dashboardOpenEmail, openEmailKeyProblem } from '#api/lib/dashboard/open-email'
 import { openEmailPortsOf } from '#api/lib/dashboard/open-email-ports'
-import { dashboardHash, dashboardPorts, vaultOf } from '#api/lib/dashboard/ports'
-import { signedWith } from '#api/lib/dashboard/seal'
-import { demoSeed } from '#api/lib/dashboard/seed'
-import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
-import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
-import { dashboardGroupApp } from '#api/routes/dashboard-group'
-import { fakeInboundBytes, fakeInboundFiles } from '#api/testing/fake-inbound-files'
-import { fakeOpenEmail } from '#api/testing/fake-open-email'
-import { sqliteD1 } from '#api/testing/sqlite-d1'
-import type { DashboardEnv, DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
+import { dashboardHash } from '#api/lib/dashboard/ports'
+import { fakeInboundBytes } from '#api/testing/fake-inbound-files'
+import type { DashboardEnv } from '#api/types/interfaces/dashboard'
+import {
+  API,
+  DOMAIN,
+  ENV,
+  EVENTS,
+  HOOK_SECRET,
+  INBOUND,
+  KEY,
+  letter,
+  openEmailWorld,
+  SENDER,
+  STORES,
+  WORKSPACE,
+} from '#api-test/open-email-world'
 
-const ORIGIN = 'http://localhost'
-const API = 'https://api.opensend.test'
-const KEY = 'oek_account_key'
-const WORKSPACE = 'ws_demo'
-const SECRET = 'a secret that is long enough to seal with'
-const DOMAIN = 'send.acme.test'
-const SENDER = `${OPEN_EMAIL_SENDER_LOCAL}@${DOMAIN}`
-const HOOK_SECRET = `oehook_${'s'.repeat(32)}`
-const ENV: DashboardEnv = {
-  DASHBOARD_DEMO: 'on',
-  COOKIE_DOMAIN: 'localhost',
-  SELF_HOSTED: 'on',
-  OPENEMAIL_API_KEY: KEY,
-  OPENEMAIL_API_URL: 'https://openemail.test',
-  API_URL: API,
-  AUTH_SECRET: SECRET,
-}
-const EVENTS = fillPath(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_WORKSPACE, { workspaceId: WORKSPACE })
-const INBOUND = fillPath(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_MAIL, { workspaceId: WORKSPACE })
+let storeKind = 'memory'
 
-const STORES: Record<string, () => DashboardStore> = {
-  memory: () => memoryDashboardStore(demoSeed(Date.now())),
-  d1: () => d1DashboardStore(sqliteD1(), () => demoSeed(Date.now())),
-}
-
-let makeStore = STORES.memory!
-
-const linked = (env: DashboardEnv = ENV) => {
-  const store = makeStore()
-  const clock = { now: Date.now() }
-  const api = fakeOpenEmail(KEY, () => clock.now)
-  const files = memoryFiles()
-  const links = fakeInboundFiles()
-  const outbox = { posts: [] as { url: string; body: string; headers: Record<string, string> }[] }
-  const waits: number[] = []
-  const base: DashboardPorts = {
-    ...dashboardPorts(),
-    now: () => clock.now,
-    post: async (url, body, headers) => {
-      outbox.posts.push({ url, body, headers })
-      return { status: 200 }
-    },
-    files,
-    downloadFile: links.downloadFile,
-    vault: vaultOf(SECRET),
-  }
-  const openEmail = dashboardOpenEmail(
-    env,
-    store,
-    { now: () => clock.now, secret: (prefix) => `${prefix}${'s'.repeat(32)}`, hash: dashboardHash, wait: async (ms) => { waits.push(ms) } },
-    { fetcher: api.fetcher },
-  )
-  const ports: DashboardPorts = {
-    ...base,
-    ...(openEmail ? openEmailPortsOf(openEmail, env, store, links.downloadFile) : {}),
-    apiUrl: API,
-    sign: (value) => signedWith(SECRET, value),
-  }
-  const app = dashboardGroupApp({
-    store: () => store,
-    ports: () => ports,
-    auth: () => null,
-    platform: () => null,
-    openEmail: () => openEmail,
-  })
-  const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
-    const answer = await app.fetch(
-      new Request(`${ORIGIN}${path}`, {
-        method,
-        headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
-      env,
-    )
-    return { status: answer.status, body: (await answer.json()) as any }
-  }
-  const hook = async (path: string, payload: unknown, secret: string = HOOK_SECRET) => {
-    const text = JSON.stringify(payload)
-    const answer = await app.fetch(
-      new Request(`${ORIGIN}${path}`, { method: 'POST', headers: await api.signed(secret, text), body: text }),
-      env,
-    )
-    return { status: answer.status, body: (await answer.json()) as any }
-  }
-  let batches = 0
-  const events = (list: { type: string; data: Record<string, unknown>; ts?: number }[], id?: string) => {
-    batches += 1
-    return hook(EVENTS, {
-      id: id ?? `batch_${batches}`,
-      scope: 'mailbox',
-      sentAt: Math.floor(clock.now / 1000),
-      events: list.map((event) => ({ actor: null, ts: Math.floor(clock.now / 1000), ...event })),
-    })
-  }
-  const domainAdded = async (name: string = DOMAIN) => {
-    api.publish(name, 'ownership')
-    api.publish(name, 'send')
-    const made = await call('POST', API_PATHS.DASHBOARD_DOMAINS, { name })
-    return made.body
-  }
-  return { store, api, call, hook, events, domainAdded, openEmail, ports, clock, outbox, files, links, waits }
-}
-
-const letter = { from: `Acme <hello@${DOMAIN}>`, to: 'ada@example.com', subject: 'Hi', text: 'Hello' }
+const linked = (env: DashboardEnv = ENV) => openEmailWorld(storeKind, env)
 
 describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', (kind) => {
   beforeEach(() => {
-    makeStore = STORES[kind]!
+    storeKind = kind
   })
 
   test('is offered only on a server of one\'s own, and never with the platform\'s key missing its own', () => {
-    const store = makeStore()
-    const tools = { now: Date.now, secret: (prefix: string) => prefix, hash: dashboardHash, wait: async () => undefined }
+    const store = STORES[storeKind]!()
+    const tools = {
+      now: Date.now,
+      secret: (prefix: string) => prefix,
+      hash: dashboardHash,
+      lookup: async () => [],
+      wait: async () => undefined,
+    }
     expect(dashboardOpenEmail({ ...ENV, SELF_HOSTED: '' }, store, tools)).toBeNull()
     expect(dashboardOpenEmail({ ...ENV, OPENEMAIL_API_KEY: ' ' }, store, tools)).toBeNull()
     expect(dashboardOpenEmail(ENV, store, tools)).not.toBeNull()
@@ -389,7 +299,9 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
       replyTo: [{ email: 'support@acme.test' }],
       subject: 'Hi',
       text: 'Hello',
-      html: '<p>Hello</p>',
+      html: expect.stringMatching(
+        /^<p>Hello<\/p><img src="https:\/\/api\.opensend\.test\/v1\/opens\/[^"]+"[^>]*>$/,
+      ),
       headers: { 'X-Order': '42' },
       inReplyTo: '<first@acme.test>',
       references: ['<zero@acme.test>', '<first@acme.test>'],
@@ -399,18 +311,26 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(row!.providerId).toBe(mail!.deliveryId)
   })
 
-  test('refuses an email whose files carry a content id, since OpenEmail shows no file in place', async () => {
+  test('sends a picture that stands in the text with the content id the text names', async () => {
     const { call, api, domainAdded } = linked()
     await domainAdded()
-    const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, {
+    const html = '<p><img src="cid:logo"></p>'
+    const file = {
+      filename: 'logo.png',
+      content: btoa('png'),
+      contentType: 'image/png',
+      contentId: 'logo',
+    }
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, {
       ...letter,
-      html: '<p><img src="cid:logo"></p>',
-      attachments: [{ filename: 'logo.png', content: btoa('png'), contentType: 'image/png', contentId: 'logo' }],
+      html,
+      attachments: [file],
     })
-    expect(refused.status).toBe(422)
-    expect(refused.body.error.code).toBe('send_refused')
-    expect(refused.body.error.message).toContain('contentId')
-    expect(api.sent()).toHaveLength(0)
+    expect(sent.status).toBe(200)
+    expect(api.sent()[0]!.body).toMatchObject({
+      html: expect.stringContaining(html),
+      attachments: [file],
+    })
   })
 
   test('calls an email delivered at once when everyone it is for has a mailbox at OpenEmail', async () => {
@@ -509,7 +429,7 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(sent.body).toMatchObject({ object: 'list', sent: 1, failed: 3 })
     expect(sent.body.data.map((item: any) => [item.index, item.status, item.error?.code ?? null])).toEqual([
       [0, 'queued', null],
-      [1, null, 'send_refused'],
+      [1, 'failed', 'send_refused'],
       [2, null, 'platform_unreachable'],
       [3, null, 'platform_unreachable'],
     ])
@@ -673,7 +593,11 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     const stopped = `${DASHBOARD_PLATFORM_SEND_KEY}${partly.body.id}#rcpt:stop@example.com`
     await events([{ type: 'email.submitted', data: { deliveryId: stopped, recipient: 'stop@example.com', status: 'failed' } }])
     const mixed = await store.get('emails', WORKSPACE, partly.body.id)
-    expect(mixed!.events.map((event) => event.type)).toContain('failed')
+    expect(mixed!.events.at(-1)).toMatchObject({
+      type: 'failed',
+      detail: 'OpenEmail did not send it: the address is on a do-not-send list.',
+    })
+    expect(mixed!.outcomes).toEqual({ 'stop@example.com': 'suppressed' })
   })
 
   test('reads a refusal at the door of the receiving server as a bounce, with its answer', async () => {
@@ -714,6 +638,38 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(stranger.body.outcome).toBe('ignored')
   })
 
+  test('finds the email of a late report by everyone it went to, and not by who sent it', async () => {
+    const { call, events, store, clock, domainAdded } = linked()
+    await domainAdded()
+    const sent = async (more: Record<string, unknown>) => {
+      clock.now += 1_000
+      return (await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, ...more })).body
+        .id as string
+    }
+    const copied = await sent({ cc: 'Bob@Example.com', bcc: 'cy@example.com' })
+    const toMyself = await sent({ to: `hello@${DOMAIN}` })
+    const nearby = await sent({ to: 'yes-cy@example.com', subject: 'About cy@example.com' })
+    for (let more = 0; more < 12; more += 1) await sent({ to: 'zoe@example.com' })
+    const statusOf = async (id: string) => (await store.get('emails', WORKSPACE, id))!.status
+    for (const [type, recipient, id, status] of [
+      ['email.bounced', 'Bob@Example.com', copied, 'bounced'],
+      ['email.complained', 'cy@example.com', copied, 'complained'],
+      ['email.bounced', `hello@${DOMAIN}`, toMyself, 'bounced'],
+    ] as const) {
+      expect((await events([{ type, data: { recipient, suppressed: false } }])).body.outcome).toBe(
+        'accepted',
+      )
+      expect(await statusOf(id)).toBe(status)
+    }
+    expect(await statusOf(nearby)).toBe('queued')
+
+    const loud = await sent({ to: 'Dee@Example.com' })
+    await events([
+      { type: 'email.bounced', data: { recipient: 'dee@example.com', suppressed: false } },
+    ])
+    expect(await statusOf(loud)).toBe('bounced')
+  })
+
   test('answers no to a batch it cannot trust, and asks again for one that came before its email was written', async () => {
     const { call, hook, events, store, clock, domainAdded } = linked()
     await domainAdded()
@@ -744,7 +700,7 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
   test('drops what OpenEmail says of an email this server refused, and waits half a minute for one it may still be writing', async () => {
     const { call, events, api, clock, domainAdded } = linked()
     await domainAdded()
-    api.state.lists.push({ id: 'lst_1', name: 'Do not send', scopeKind: 'account', scopeId: 'acc_01', direction: 'outbound', verdict: 'block', entries: [{ pattern: 'ada@example.com', note: null, createdAt: 0 }] })
+    api.state.sandbox = true
     const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
     expect(refused.status).toBe(422)
     const [handed] = api.sent()
@@ -816,7 +772,12 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect(taken.body.outcome).toBe('accepted')
     const list = await call('GET', API_PATHS.DASHBOARD_INBOUND)
     const [mail] = list.body.data
-    expect(mail).toMatchObject({ from: 'grace@example.net', to: `support@${DOMAIN}`, subject: 'A question' })
+    expect(mail).toMatchObject({
+      from: 'grace@example.net',
+      to: `support@${DOMAIN}`,
+      subject: 'A question',
+      senderCheck: 'verified',
+    })
     const shown = await call('GET', fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id: mail.id }))
     expect(shown.body.text).toBe('See the picture.')
     expect(shown.body.files).toEqual([
@@ -1011,13 +972,18 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     expect((await call('DELETE', fillPath(API_PATHS.DASHBOARD_SUPPRESSION, { id: 'manual:stop@example.com' }))).status).toBe(404)
   })
 
-  test('refuses an address on the do-not-send list when an email names nobody else', async () => {
-    const { call, domainAdded } = linked()
+  test('keeps an email as failed when everybody it names is on the do-not-send list, as every other way does', async () => {
+    const { call, store, domainAdded } = linked()
     await domainAdded()
     await call('POST', API_PATHS.DASHBOARD_SUPPRESSIONS, { email: 'ada@example.com' })
-    const refused = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
-    expect(refused.status).toBe(422)
-    expect(refused.body.error.message).toContain('do-not-send list')
+    const listed = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    expect({ status: listed.status, state: listed.body.status }).toEqual({
+      status: 200,
+      state: 'failed',
+    })
+    const row = (await store.get('emails', WORKSPACE, listed.body.id))!
+    expect(row.events.at(-1)!.detail).toContain('do-not-send list')
+    expect(row.outcomes).toEqual({ 'ada@example.com': 'suppressed' })
   })
 
   test('sends the mail of the server itself from the mailbox of its own domain, marked as written by a program', async () => {
@@ -1041,7 +1007,7 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
 
 describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s store', (kind) => {
   beforeEach(() => {
-    makeStore = STORES[kind]!
+    storeKind = kind
   })
 
   const audienceWith = async (call: (method: string, path: string, body?: unknown) => Promise<any>, people: string[]) => {
@@ -1110,6 +1076,31 @@ describe.each(Object.keys(STORES))('a broadcast through OpenEmail on the %s stor
     const done = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
     expect(done.body).toMatchObject({ status: 'sent', recipients: 2, failed: 1 })
     expect(waits).toEqual([500, 1_500])
+  })
+
+  test('keeps the email of a reader on the do-not-send list as failed, and tells the webhooks', async () => {
+    const { call, store, outbox, domainAdded } = linked()
+    await domainAdded()
+    await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, {
+      url: 'https://hooks.acme.test/in',
+      events: ['email.failed'],
+    })
+    const audience = await audienceWith(call, ['reader0@example.com', 'stop@example.com'])
+    await call('POST', API_PATHS.DASHBOARD_SUPPRESSIONS, { email: 'stop@example.com' })
+    const draft = await call('POST', API_PATHS.DASHBOARD_BROADCASTS, { name: 'News', subject: 'News', audienceId: audience.id, from: `news@${DOMAIN}`, text: 'Hi' })
+    const done = await call('POST', fillPath(API_PATHS.DASHBOARD_BROADCAST_SEND, { id: draft.body.id }))
+    expect(done.body).toMatchObject({ status: 'sent', recipients: 1, failed: 1 })
+    const rows = (
+      await store.rows('emails', { workspaceId: WORKSPACE, limit: 50, offset: 0 })
+    ).filter((row) => row.broadcastId === draft.body.id)
+    const states = Object.fromEntries(rows.map((row) => [row.to[0], row.status]))
+    expect(states).toEqual({ 'reader0@example.com': 'queued', 'stop@example.com': 'failed' })
+    expect(rows.find((row) => row.to[0] === 'stop@example.com')!.events.at(-1)!.detail).toContain(
+      'do-not-send list',
+    )
+    const told = outbox.posts.filter((post) => post.body.includes('email.failed'))
+    expect(told).toHaveLength(1)
+    expect(told[0]!.body).toContain('stop@example.com')
   })
 
   test('keeps its counts right when a test address sits beside a reader OpenEmail makes wait', async () => {

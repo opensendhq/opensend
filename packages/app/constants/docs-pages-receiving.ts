@@ -85,7 +85,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
           'Once the DNS records of a domain are published, mail to any address on it is taken by the sending platform and handed to the API. The API keeps it as a received email of the workspace that has the domain.',
         ),
         docsList(
-          'On a server of your own that sends through OpenEmail, a domain you add only sends until you turn receiving on for it at OpenEmail. <openemail>Send through OpenEmail</openemail> says how.',
+          'On a server of your own that sends through OpenEmail, press Turn on receiving on the page of the domain, then publish the `MX` record it lists. <openemail>Send through OpenEmail</openemail> says more.',
           `On a server of your own that sends through Cloudflare Email, mail arrives once you press Turn on receiving on the page of the domain. On a subdomain it arrives for the addresses of your <inboxes>inboxes</inboxes> alone. Cloudflare marks no email as spam, so \`spam\` is always \`false\`, and it does not search files for viruses. <cloudflareEmail>Send through Cloudflare Email</cloudflareEmail> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
           `On a server of your own that sends through Amazon SES, mail arrives in the Regions of AWS that receive it, and in the others a domain only sends. <amazonSes>Send through Amazon SES</amazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),

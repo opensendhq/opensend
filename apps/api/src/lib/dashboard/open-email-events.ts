@@ -1,19 +1,23 @@
 import { DASHBOARD_BODY_FIELDS } from '#api/constants/dashboard'
+import { DASHBOARD_MAIL_AUTHOR_FIELD } from '#api/constants/dashboard-mail-results'
 import {
   DASHBOARD_PLATFORM_EVENTS,
   DASHBOARD_PLATFORM_SEND_KEY,
   DASHBOARD_PLATFORM_TAG_EMAIL,
   DASHBOARD_PLATFORM_TAG_WORKSPACE,
 } from '#api/constants/dashboard-platform'
+import { DASHBOARD_RECIPIENT_FIELDS } from '#api/constants/dashboard-emails'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_PLATFORM_OUTCOMES } from '#api/constants/dashboard-sets'
 import {
   OPEN_EMAIL_ARRIVAL_MAX_AGE_MS,
+  OPEN_EMAIL_CODES,
   OPEN_EMAIL_CORRELATION_MS,
   OPEN_EMAIL_CORRELATION_ROWS,
-  OPEN_EMAIL_EVENT_ID_PREFIX,
   OPEN_EMAIL_EVENTS,
+  OPEN_EMAIL_EVENT_ID_PREFIX,
   OPEN_EMAIL_FAILED_DETAILS,
   OPEN_EMAIL_FAILED_TYPES,
+  OPEN_EMAIL_FAIL_REASONS,
   OPEN_EMAIL_FRESH_SECONDS,
   OPEN_EMAIL_ID_JOIN,
   OPEN_EMAIL_INBOUND_ID_PREFIX,
@@ -32,15 +36,18 @@ import {
 import { headersFrom } from '#api/lib/dashboard/mail-headers'
 import { openEmailArrival, openEmailBatch } from '#api/lib/dashboard/open-email-shapes'
 import { platformEventHandled } from '#api/lib/dashboard/platform-events'
+import { recipientAddressesOf } from '#api/lib/dashboard/recipient-outcomes'
 import { sameText, signedWith } from '#api/lib/dashboard/seal'
 import { serviceText } from '#api/lib/dashboard/service-address'
 import { createLog } from '#api/lib/log'
+import type { DashboardRowMatch } from '#api/types/interfaces/dashboard'
 import type {
   DashboardPlatformDelivery,
   DashboardPlatformDeps,
   DashboardPlatformEmailData,
   DashboardPlatformRoutedData,
   DashboardPlatformSuppressionData,
+  DashboardPlatformVerdicts,
 } from '#api/types/interfaces/dashboard-platform'
 import type { DashboardOpenEmailDeps, OpenEmailLeg } from '#api/types/interfaces/open-email'
 import type { DashboardPlatformOutcome } from '#api/types/types/dashboard-sets'
@@ -105,20 +112,30 @@ const newestTo = async (
   recipient: string,
 ): Promise<string | null> => {
   const address = recipient.toLowerCase()
-  const page = await deps.store.rows(DASHBOARD_COLLECTIONS.EMAILS, {
+  const foundBy = async (match: Partial<DashboardRowMatch>): Promise<string | null> => {
+    const page = await deps.store.rows(DASHBOARD_COLLECTIONS.EMAILS, {
+      workspaceId,
+      ...match,
+      since: deps.ports.now() - OPEN_EMAIL_CORRELATION_MS,
+      without: DASHBOARD_BODY_FIELDS,
+      limit: OPEN_EMAIL_CORRELATION_ROWS,
+      offset: 0,
+    })
+    const found = page.find(
+      (email) =>
+        email.providerId?.startsWith(DASHBOARD_PLATFORM_SEND_KEY) &&
+        recipientAddressesOf(email).includes(address),
+    )
+    return found?.providerId ?? null
+  }
+  const isHeldIn = (field: string): DashboardRowMatch => ({
     workspaceId,
-    search: address,
-    since: deps.ports.now() - OPEN_EMAIL_CORRELATION_MS,
-    without: DASHBOARD_BODY_FIELDS,
-    limit: OPEN_EMAIL_CORRELATION_ROWS,
-    offset: 0,
+    holding: { [field]: [recipient, address] },
   })
-  const found = page.find(
-    (email) =>
-      email.providerId?.startsWith(DASHBOARD_PLATFORM_SEND_KEY) &&
-      [...email.to, ...email.cc, ...email.bcc].some((given) => given.toLowerCase() === address),
+  return (
+    (await foundBy({ either: DASHBOARD_RECIPIENT_FIELDS.map(isHeldIn) })) ??
+    (await foundBy({ search: address }))
   )
-  return found?.providerId ?? null
 }
 
 const translated = async (
@@ -170,9 +187,10 @@ const translated = async (
     event.type === OPEN_EMAIL_EVENTS.EMAIL_BOUNCED ||
     event.type === OPEN_EMAIL_EVENTS.EMAIL_COMPLAINED
   if (!reported) return []
-  const recipient = serviceText(data.recipient).trim().toLowerCase()
+  const reportedOf = serviceText(data.recipient).trim()
+  const recipient = reportedOf.toLowerCase()
   if (!recipient) return []
-  const providerId = await newestTo(deps, workspaceId, recipient)
+  const providerId = await newestTo(deps, workspaceId, reportedOf)
   if (!providerId) {
     log.warn('open_email_report_uncorrelated', { workspaceId, type: event.type })
     return []
@@ -206,6 +224,14 @@ const failedAtTheDoor = (
     serviceText(event.data.status) === OPEN_EMAIL_RECIPIENT_STATUSES.FAILED
   return failed ? legOf(serviceText(event.data.deliveryId)) : null
 }
+
+const listedAtTheDoor = (
+  event: z.output<typeof openEmailBatch>['events'][number],
+): z.output<typeof openEmailBatch>['events'][number] => ({
+  ...event,
+  type: OPEN_EMAIL_EVENTS.EMAIL_FAILED,
+  data: { ...event.data, reason: OPEN_EMAIL_FAIL_REASONS.SUPPRESSED },
+})
 
 const stored = async (
   deps: DashboardPlatformDeps,
@@ -249,15 +275,28 @@ export const receiveOpenEmailEvents = async (
       if (early) outcome = worse(outcome, DASHBOARD_PLATFORM_OUTCOMES.UNAVAILABLE)
       continue
     }
-    if (door && !deps.openEmail?.legFailed(door.deliveryId, door.recipient)) continue
+    const refusal = door && (deps.openEmail?.legRefusal(door.deliveryId, door.recipient) ?? null)
+    if (door && refusal === null) continue
+    const told =
+      refusal === OPEN_EMAIL_CODES.RECIPIENT_NOT_PERMITTED ? listedAtTheDoor(event) : event
     const id = [`${OPEN_EMAIL_EVENT_ID_PREFIX}${batch.data.id}`, String(index)].join(
       OPEN_EMAIL_ID_JOIN,
     )
-    for (const payload of await translated(handling, delivery.workspaceId, id, event)) {
+    for (const payload of await translated(handling, delivery.workspaceId, id, told)) {
       outcome = worse(outcome, await platformEventHandled(delivery.workspaceId, payload, handling))
     }
   }
   return outcome
+}
+
+const verdictsOf = (
+  message: z.output<typeof openEmailArrival>['message'],
+): DashboardPlatformVerdicts | null => {
+  const authors = message.headers[DASHBOARD_MAIL_AUTHOR_FIELD]
+  const hasOneAuthor = message.from.length === 1 && (authors === undefined || authors.length === 1)
+  if (!message.auth || !hasOneAuthor) return null
+  const { spf, dkim, dmarc, arc } = message.auth
+  return { spf, dkim, dmarc, arc }
 }
 
 export const receiveOpenEmailMail = async (
@@ -283,11 +322,13 @@ export const receiveOpenEmailMail = async (
       messageId: message.messageId ?? '',
       from: author?.email || arrival.data.from,
       fromName: author?.name ?? null,
+      envelopeFrom: arrival.data.from || null,
       subject: message.subject ?? '',
       to: arrival.data.to,
       recipient: arrival.data.to,
       size: arrival.data.size,
       spam: message.auth?.junk === true,
+      verdicts: verdictsOf(message),
       headers: headersFrom((name) => message.headers[name]?.[0]),
       content: {
         text: message.text,

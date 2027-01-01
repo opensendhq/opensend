@@ -56,7 +56,6 @@ import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_MODES,
-  DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import {
   fallbacksOf,
@@ -79,13 +78,14 @@ import {
 } from '#api/lib/dashboard/broadcast-send'
 import { contactByEmail } from '#api/lib/dashboard/contact-rows'
 import { publishedTemplateOf } from '#api/lib/dashboard/template-named'
-import { countedOf, emailEventOf, emailPlain } from '#api/lib/dashboard/email-shape'
+import { countedOf, emailPlain } from '#api/lib/dashboard/email-shape'
 import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
 import { handOver, linkAsked } from '#api/lib/dashboard/hand-over'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { answeredEnough, echoExpected } from '#api/lib/dashboard/mail-loops'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { dashboardKeyedId } from '#api/lib/dashboard/ports'
+import { listedRow, listedTold } from '#api/lib/dashboard/recipient-outcomes'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { bareAddressOf, holdsOneAddress } from '#api/lib/dashboard/mail-address'
 import { letterThatFits } from '#api/lib/dashboard/letter-size'
@@ -96,7 +96,7 @@ import {
   slotsWithoutValue,
 } from '#api/lib/dashboard/slots'
 import { waitReasonOf } from '#api/lib/dashboard/transport-result'
-import { tellerFrom, told } from '#api/lib/dashboard/teller'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
   DashboardAutomationRunRow,
@@ -262,15 +262,11 @@ const listedStep = async (
   email: DashboardEmailRow,
   detail: string,
 ): Promise<DashboardStepResult> => {
-  const { FAILED } = DASHBOARD_EMAIL_STATUSES
-  const kept = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
-    ...email,
-    status: FAILED,
-    events: [...email.events, { type: FAILED, at: now, detail }],
-  })
-  await told(tellerFrom(store, ports), run.workspaceId, [
-    { type: DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED, data: emailEventOf(kept, detail) },
-  ])
+  const kept = await store.put(
+    DASHBOARD_COLLECTIONS.EMAILS,
+    listedRow(ports, email, detail, now),
+  )
+  await listedTold(tellerFrom(store, ports), run.workspaceId, [kept])
   return {
     move: DASHBOARD_STEP_MOVES.NEXT,
     outcome: DASHBOARD_STEP_OUTCOMES.SKIPPED,
@@ -451,6 +447,7 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     automation: run.test
       ? null
       : { id: automation.id, runId: run.id, stepId: step.id, depth: run.depth },
+    ...(marketing ? { marketing } : {}),
     events: [
       { type: DASHBOARD_EMAIL_STATUSES.QUEUED, at: now, detail: DASHBOARD_EMAIL_QUEUED_DETAIL },
     ],

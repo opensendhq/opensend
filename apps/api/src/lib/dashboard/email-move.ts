@@ -19,6 +19,7 @@ import { emailEventOf, neverLeft, recipientsOf } from '#api/lib/dashboard/email-
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
 import { lateCounted, uncountEmail } from '#api/lib/dashboard/plan-usage'
+import { outcomesAfter } from '#api/lib/dashboard/recipient-outcomes'
 import { tellerFrom } from '#api/lib/dashboard/teller'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import type {
@@ -41,6 +42,7 @@ const movedRow = (
   row: DashboardEmailRow,
   move: DashboardEmailMove,
   now: number,
+  keepsOutcomes: boolean,
 ): DashboardEmailRow => {
   const higher =
     !stillWaits(row, move) &&
@@ -49,8 +51,10 @@ const movedRow = (
     move.status === DASHBOARD_EMAIL_STATUSES.SENT &&
     row.events.some((event) => event.type === DASHBOARD_EMAIL_STATUSES.SENT)
   const full = !higher && row.events.length >= DASHBOARD_EMAIL_EVENTS_MAX
+  const outcomes = keepsOutcomes ? outcomesAfter(row, move) : row.outcomes
   return {
     ...row,
+    ...(outcomes ? { outcomes } : {}),
     updatedAt: now,
     status: higher ? move.status : row.status,
     events:
@@ -77,7 +81,7 @@ export const emailMoved = async (
   const moved = await changedRow(store, DASHBOARD_COLLECTIONS.EMAILS, {
     known: given,
     read: () => store.get(DASHBOARD_COLLECTIONS.EMAILS, workspaceId, given.id),
-    change: (held) => movedRow(held, move, now),
+    change: (held) => movedRow(held, move, now, Boolean(ports.statistics?.countsHere)),
     held: ({ status }) => ({ status }),
   })
   if (!moved) return null

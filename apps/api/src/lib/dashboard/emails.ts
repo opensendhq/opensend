@@ -90,6 +90,7 @@ import {
 import { idempotent } from '#api/lib/dashboard/idempotency'
 import { sentJoined, sentJoinedMany } from '#api/lib/dashboard/inbox-join'
 import { joiningBy, threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
+import { listedRow, listedTold } from '#api/lib/dashboard/recipient-outcomes'
 import { retried } from '#api/lib/dashboard/retried'
 import { countsWhenItLeaves } from '#api/lib/dashboard/extra-emails'
 import { refuseOtherDomain } from '#api/lib/dashboard/sender'
@@ -348,15 +349,6 @@ const acceptedRow = (
   }
 }
 
-const listedRow = (email: DashboardEmailRow, detail: string, now: number): DashboardEmailRow => {
-  const { FAILED } = DASHBOARD_EMAIL_STATUSES
-  return {
-    ...email,
-    status: FAILED,
-    events: [...email.events, { type: FAILED, at: now, detail }],
-  }
-}
-
 const takenFor = async (
   context: DashboardContext,
   count: number,
@@ -447,7 +439,7 @@ const handedOver = async (
     heldOrHandedOver(context, draft, ahead),
   )
   if (handed?.listed) {
-    const unsent = listedRow(sent.email, handed.detail, ports.now())
+    const unsent = listedRow(ports, sent.email, handed.detail, ports.now())
     await unsentKept(context, [unsent])
     if (taking) await settleEmails(store, ports, taking, 0)
     return unsent
@@ -468,12 +460,7 @@ const handedOver = async (
 const unsentKept = async (context: DashboardContext, rows: DashboardEmailRow[]): Promise<void> => {
   if (rows.length === 0) return
   await context.store.putMany(DASHBOARD_COLLECTIONS.EMAILS, rows)
-  await emailTold(
-    context,
-    DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED,
-    rows,
-    (row) => row.events.at(-1)?.detail ?? '',
-  )
+  await listedTold(tellerOf(context), context.actor.workspaceId, rows)
 }
 
 const emailDrafted = async (
@@ -664,7 +651,7 @@ const groupSent = async (
     const result = results?.[position]
     if (result?.listed) {
       const email = batch[position]?.email ?? draft.letter.email
-      const unsent = listedRow(email, result.detail, now)
+      const unsent = listedRow(ports, email, result.detail, now)
       listed.push(unsent)
       items.push(listedItem(index, unsent, result.detail))
       return

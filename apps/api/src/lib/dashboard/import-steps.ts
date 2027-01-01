@@ -279,7 +279,7 @@ const publishOffered = async (
   if (!row?.platformDomainId || row.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED) return
   run.budget.calls += 1
   const reading = await port.zone(row).catch(() => null)
-  if (!reading || !DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) return
+  if (!reading?.zone || !DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) return
   const count = countOf(run, DASHBOARD_IMPORT_RESOURCES.DOMAINS)
   if (count.notes.length < DASHBOARD_IMPORT_NOTES_MAX) {
     count.notes.push({ name, reason: DASHBOARD_IMPORT_PUBLISH_NOTE, domainId })

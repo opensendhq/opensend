@@ -68,7 +68,9 @@ import { countMetric } from '#api/lib/dashboard/metrics'
 import { sandboxOutcomeOf } from '#api/lib/dashboard/sandbox'
 import { senderAwaited, senderDomainName, senderVerified } from '#api/lib/dashboard/sender'
 import { countedOf, neverLeft } from '#api/lib/dashboard/email-shape'
+import { listedRow, listedTold } from '#api/lib/dashboard/recipient-outcomes'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
+import { tellerFrom } from '#api/lib/dashboard/teller'
 import { isInvalidInput } from '#api/lib/dashboard/errors'
 import { charactersOf, letterThatFits } from '#api/lib/dashboard/letter-size'
 import { filledSlots, filledSubject, slotsIn } from '#api/lib/dashboard/slots'
@@ -504,8 +506,10 @@ const groupHandedOver = async (
       letters.map((letter) => letter.outgoing),
       { opens: broadcast.openTracking, clicks: broadcast.clickTracking },
     )
-    const accepted = batch.flatMap(({ email }, index) => {
+    const now = ports.now()
+    const taken = batch.flatMap(({ email }, index) => {
       const result = results[index]
+      if (result?.listed) return [listedRow(ports, email, result.detail, now)]
       return result?.accepted
         ? [
             {
@@ -516,9 +520,17 @@ const groupHandedOver = async (
           ]
         : []
     })
-    const { added, lost: unkept } = await sentRowsKept(store, accepted)
+    const { added, lost: unkept } = await sentRowsKept(store, taken)
     const gone = new Map(unkept.map((email) => [email.id, email]))
     const blocked = added.filter(neverLeft).length
+    const listed = new Set(
+      batch.flatMap(({ email }, index) => (results[index]?.listed ? [email.id] : [])),
+    )
+    await listedTold(
+      tellerFrom(store, ports),
+      broadcast.workspaceId,
+      added.filter(({ id }) => listed.has(id)),
+    )
     const waiting = letters.flatMap(({ contactId }, index) =>
       results[index]?.deferred ? [contactId] : [],
     )
@@ -539,8 +551,8 @@ const groupHandedOver = async (
       stands: waits?.stands ?? false,
       refusal: refused?.detail || refusal,
       lost: [...unreached, ...unstored.keys()],
-      reached: group.stored + accepted.length - unkept.length - blocked,
-      failed: letters.length - accepted.length - waiting.length - unreached.length + blocked,
+      reached: group.stored + taken.length - unkept.length - blocked,
+      failed: letters.length - taken.length - waiting.length - unreached.length + blocked,
       unfit,
       kept: added.length,
       rows: added,

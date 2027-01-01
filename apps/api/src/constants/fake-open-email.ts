@@ -85,6 +85,20 @@ export const FAKE_OPEN_EMAIL_ID_PAD: number = 4
 
 export const FAKE_OPEN_EMAIL_PAGE: number = 100
 
+export const FAKE_OPEN_EMAIL_PAGE_MAX: number = 200
+
+export const FAKE_OPEN_EMAIL_BATCH_MAX: number = 500
+
+export const FAKE_OPEN_EMAIL_THREAD_ID_MAX: number = 512
+
+export const FAKE_OPEN_EMAIL_THREAD_IDS_MAX: number = 50
+
+export const FAKE_OPEN_EMAIL_CONTENT_ID_MAX: number = 255
+
+export const FAKE_OPEN_EMAIL_HEADER_NAME: RegExp = /^[\x21-\x39\x3b-\x7e]+$/
+
+export const FAKE_OPEN_EMAIL_PATTERN: RegExp = /^[^\s@"]+@[^\s@]+\.[^\s@]+$/
+
 export const FAKE_OPEN_EMAIL_KEY_MAX: number = 128
 
 export const FAKE_OPEN_EMAIL_DELIVERY_RESERVED: string = '#'

@@ -9,6 +9,7 @@ import {
 } from '#api/lib/dashboard/amazon-ses-send'
 import { amazonSesSuppressions } from '#api/lib/dashboard/amazon-ses-suppressions'
 import { oneWorkspaceDomains } from '#api/lib/dashboard/domain-sharing'
+import { ownStatistics } from '#api/lib/dashboard/own-statistics'
 import type { DashboardAmazonSes } from '#api/types/interfaces/amazon-ses'
 import type { DashboardEnv, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardPlatformPorts } from '#api/types/interfaces/dashboard-platform'
@@ -24,7 +25,7 @@ export const amazonSesPortsOf = (
   deliver: amazonSesDeliver(link, download),
   scheduling: null,
   suppressions: amazonSesSuppressions(link),
-  statistics: null,
+  statistics: ownStatistics(store, amazonSesSuppressions(link), link.tools),
   deliverMany: amazonSesDeliverMany(link, download),
   mail: env.MAIL_FROM ? amazonSesMail(link, env, store) : null,
   domains: oneWorkspaceDomains(store, amazonSesDomains(link)),
@@ -35,6 +36,8 @@ export const amazonSesPortsOf = (
   messageIdOf: (providerId) => amazonSesMessageIdOf(providerId, link.region),
   headersTaken: amazonSesHeadersTaken,
   untracked: null,
+  tracksHere: false,
+  writesText: false,
   sendsOnly: link.receives ? null : amazonSesReceivesNothing(link.region),
   release: (workspaceId) => link.release(workspaceId),
   room: async (_workspaceId, domain) => {

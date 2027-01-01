@@ -25,6 +25,7 @@ import {
   DASHBOARD_REFUSALS,
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
+import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import {
   domainChecked,
   domainLinkedTo,
@@ -39,6 +40,7 @@ import { createLog } from '#api/lib/log'
 import type { DashboardContext, DashboardDomainRow } from '#api/types/interfaces/dashboard'
 import type {
   DashboardDnsConnection,
+  DashboardDnsPublishedEvent,
   DashboardDnsPublishing,
 } from '#api/types/interfaces/dashboard-dns'
 import { z } from 'zod'
@@ -140,13 +142,13 @@ export const domainDnsView = z.object({
   connected: z
     .boolean()
     .describe(
-      `Whether the records can be written from here: through a DNS connection, or by ${CLOUDFLARE_NAME} itself on a server of your own that sends through ${CLOUDFLARE_EMAIL_NAME}. Without it nothing below is known.`,
+      `Whether \`domains.publish\` has something to do here: it writes the records through a DNS connection, and on a server of your own that sends through ${CLOUDFLARE_EMAIL_NAME} or ${OPEN_EMAIL_NAME} it turns receiving on. Without it nothing below is known.`,
     ),
   zone: z
     .nativeEnum({ ...DASHBOARD_DNS_ZONE_KINDS })
     .nullable()
     .describe(
-      '`resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known.',
+      `\`resolved\` when one connection can write the zone of the domain, \`ambiguous\` when several can and one has to be chosen, \`none\` when none can, \`unusable\` when the one that could must be allowed again. \`null\` while it is not known, and with ${OPEN_EMAIL_NAME}, which writes no records.`,
     ),
   zoneName: z.string().nullable().describe('The zone that holds the domain, or `null`.'),
   connectionId: z
@@ -161,7 +163,7 @@ export const domainDnsView = z.object({
     .nativeEnum({ ...DASHBOARD_DNS_STATES })
     .nullable()
     .describe(
-      'What the last publish left: `ready` when every record is in place, `awaiting_sync` when it should run again, `awaiting_signing` while the signing keys are made, `conflict` when a record stood in the way, `blocked` when the zone cannot be written, `unmanaged` before the first one. `null` while it is not known.',
+      `What the last publish left: \`ready\` when every record is in place, \`awaiting_sync\` when it should run again, \`awaiting_signing\` while the signing keys are made, \`conflict\` when a record stood in the way, \`blocked\` when the zone cannot be written, \`unmanaged\` before the first one. With ${OPEN_EMAIL_NAME} it is \`ready\` once receiving is turned on and \`unmanaged\` until then. \`null\` while it is not known.`,
     ),
   publishedAt: dashboardTime.nullable().describe('When the records were last published, or `null`.'),
   error: z.string().nullable().describe('What went wrong the last time, or `null`.'),
@@ -294,7 +296,7 @@ export const listConnections = async (context: DashboardContext) => {
     object: DASHBOARD_OBJECTS.LIST,
     data: (found ?? []).map(connectionViewOf),
     connected: found !== null,
-    connectable: found !== null && Boolean(port?.returnsHere),
+    connectable: found !== null && Boolean(port?.returnsHere && context.ports.appUrl),
   }
 }
 
@@ -383,6 +385,26 @@ const linkedRow = async (
   return domainChecked(context, row, domains)
 }
 
+const publishedEventOf = ({
+  event,
+  zoneName,
+  written,
+  conflicts,
+  failures,
+  connectionId,
+}: DashboardDnsPublishing): DashboardDnsPublishedEvent | null =>
+  event === undefined
+    ? {
+        title: DASHBOARD_DNS_PUBLISHED_TITLE,
+        detail: dashboardDnsPublishedDetail(
+          zoneName,
+          written.length,
+          conflicts.length + failures.length,
+          connectionId !== null,
+        ),
+      }
+    : event
+
 const publishedRow = (
   context: DashboardContext,
   known: DashboardDomainRow,
@@ -390,23 +412,22 @@ const publishedRow = (
 ): Promise<DashboardDomainRow> =>
   domainRevised(context, known, async (row) => {
     const now = context.ports.now()
+    const event = publishedEventOf(published)
     const noted: DashboardDomainRow = {
       ...row,
       updatedAt: now,
       events: [
         ...row.events,
-        {
-          id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}${DASHBOARD_DNS_EVENT_SUFFIX}`,
-          title: DASHBOARD_DNS_PUBLISHED_TITLE,
-          at: now,
-          status: row.status,
-          detail: dashboardDnsPublishedDetail(
-            published.zoneName,
-            published.written.length,
-            published.conflicts.length + published.failures.length,
-            published.connectionId !== null,
-          ),
-        },
+        ...(event
+          ? [
+              {
+                ...event,
+                id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}${DASHBOARD_DNS_EVENT_SUFFIX}`,
+                at: now,
+                status: row.status,
+              },
+            ]
+          : []),
       ],
     }
     try {
@@ -436,10 +457,11 @@ export const publishDomain = async (
     published.outcome === DASHBOARD_DNS_PUBLISH_OUTCOMES.PUBLISHED
       ? await publishedRow(context, row, published)
       : row
+  const { event: _event, ...answer } = published
   return {
     object: DASHBOARD_OBJECTS.DOMAIN_PUBLISH,
     domainId: row.id,
-    ...published,
+    ...answer,
     domain: domainViewOf(settled),
   }
 }
@@ -516,8 +538,7 @@ export const domainsDns = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.DOMAINS,
   call: DASHBOARD_CALLS.DNS,
   title: 'Retrieve the DNS of a domain',
-  description:
-    `Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When \`zone\` is \`resolved\`, \`domains.publish\` can put its records in place. On a server of your own that sends through ${CLOUDFLARE_EMAIL_NAME} no connection is needed, and \`state\` is \`ready\` once the domain receives.`,
+  description: `Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When \`zone\` is \`resolved\`, \`domains.publish\` can put its records in place. On a server of your own that sends through ${CLOUDFLARE_EMAIL_NAME} or ${OPEN_EMAIL_NAME} no connection is needed, and \`state\` is \`ready\` once receiving is set up.`,
   ask: 'Can the records of dom_02 be published through our DNS connection?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.DOMAINS_READ,
@@ -532,8 +553,7 @@ export const domainsPublish = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.DOMAINS,
   call: DASHBOARD_CALLS.PUBLISH,
   title: 'Publish the records of a domain',
-  description:
-    `Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless \`replace\` is \`true\`: without it the answer lists it and nothing is written. On a server of your own that sends through ${CLOUDFLARE_EMAIL_NAME}, ${CLOUDFLARE_NAME} writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever \`replace\` says.`,
+  description: `Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless \`replace\` is \`true\`: without it the answer lists it and nothing is written. On a server of your own that sends through ${CLOUDFLARE_EMAIL_NAME} or ${OPEN_EMAIL_NAME} this turns receiving on and never replaces anything. ${CLOUDFLARE_NAME} writes its records itself, and the MX record ${OPEN_EMAIL_NAME} adds is yours to publish.`,
   ask: 'Publish the DNS records of dom_02 through our DNS connection.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,

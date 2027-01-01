@@ -114,6 +114,13 @@ export const DASHBOARD_DNS_DMARC_VALUE: RegExp = /^"?v=dmarc1(;|\s|$)/i
 
 export const DASHBOARD_DNS_PUBLISHED_TITLE: string = 'Records published'
 
+export const DASHBOARD_DNS_RECEIVING_TITLE: string = 'Receiving turned on'
+
+export const DASHBOARD_DNS_EVENT_TITLES: readonly string[] = [
+  DASHBOARD_DNS_PUBLISHED_TITLE,
+  DASHBOARD_DNS_RECEIVING_TITLE,
+]
+
 export const DASHBOARD_DNS_EVENT_SUFFIX: string = '_dns'
 
 export const DASHBOARD_DNS_LOG_SCOPE: string = 'dashboard-dns'

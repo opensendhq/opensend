@@ -505,6 +505,9 @@ export const AMAZON_SES_LISTED_PAGE_SMALL: string = '100'
 
 export const AMAZON_SES_LISTED_PAGES_MAX: number = 50
 
+export const AMAZON_SES_LISTED_MOST: number =
+  Number(AMAZON_SES_LISTED_PAGE) * AMAZON_SES_LISTED_PAGES_MAX
+
 export const AMAZON_SES_LISTED_MS: number = 60_000
 
 export const AMAZON_SES_LISTED_REST: number = 10

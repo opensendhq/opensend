@@ -8,7 +8,9 @@ export function DashboardInboxForwardField({
   onChange,
 }: DashboardInboxForwardFieldProps) {
   const hint = domain.sendsOnly
-    ? m['dashboard.inboxes.forwardOnlyLine']({ domain: domain.name })
+    ? domain.turnsOn
+      ? m['dashboard.inboxes.forwardUntilLine']({ domain: domain.name })
+      : m['dashboard.inboxes.forwardOnlyLine']({ domain: domain.name })
     : checked
       ? m['dashboard.inboxes.forwardOnLine']()
       : domain.turnsOn

@@ -2,10 +2,11 @@ import { docsList, docsNote, docsSteps, docsText, docsWalkthrough } from '@/cons
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
-import { docsServerNext } from '@/constants/docs-server-release'
+import { docsServerHolds, docsServerNext } from '@/constants/docs-server-release'
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
 } from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -142,7 +143,10 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'In the dashboard, a domain whose zone a connection can write has Publish the records above its records, and DNS connections behind the three dots on Domains lists, adds and removes connections. `domains.disconnect` removes one: the records it wrote leave the zone and the records they replaced come back, so a domain that needs them stops verifying.',
         ),
         docsNote(
-          'A server that shares one platform workspace between all its workspaces (`PLATFORM_TENANCY=shared`) has no DNS connections, since one would reach the DNS of every workspace. There the methods that change DNS answer `dns_off`, the ones that read it answer `connected: false`, and the records are published by hand.',
+          `On a server of your own whose workspaces share one key of the sending platform (\`PLATFORM_TENANCY=shared\`), a DNS connection belongs to that key. So only the workspaces you own, as the owner of the server, have DNS connections. In the others, and with the engine, the methods that change DNS answer \`dns_off\`, the ones that read it answer \`connected: false\`, and the records are published by hand. ${docsServerHolds(SITE_SERVER_EVEN_WAYS_VERSION)} An older one has none in any workspace while they share a key.`,
+        ),
+        docsNote(
+          `A server that sends through OpenEmail has no DNS connections, since OpenEmail writes no records. There \`domains.publish\` turns receiving on, and the domain then lists the \`MX\` record for you to publish. ${docsServerHolds(SITE_SERVER_EVEN_WAYS_VERSION)} With an older one, receiving is turned on at OpenEmail.`,
         ),
         docsNote(
           `A server that sends through Cloudflare Email needs no connection, since its API token already lets Cloudflare write the records. There \`domains.dns\` answers \`connected: true\` with the zone of the domain, \`domains.publish\` turns receiving on, and the methods that make, finish and remove a connection answer \`dns_off\`.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
@@ -179,7 +183,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           },
         ),
         docsNote(
-          `On a server of your own that sends through <openemail>OpenEmail</openemail>, neither is counted, and the switches change nothing. The same holds for <cloudflareEmail>Cloudflare Email</cloudflareEmail>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through <openemail>OpenEmail</openemail> or <cloudflareEmail>Cloudflare Email</cloudflareEmail>, the server counts both itself, which needs a public \`https\` address. An email to several people leaves as one copy there, so an open or a click belongs to the email, and not to one of them. ${docsServerHolds(SITE_SERVER_EVEN_WAYS_VERSION)} An older one counts neither with these two.`,
         ),
       ],
     },

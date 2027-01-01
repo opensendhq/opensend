@@ -152,23 +152,23 @@ export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice
 export const DASHBOARD_SERVER_WAYS: Partial<Record<DashboardServerSending, DashboardServerWay>> = {
   [DASHBOARD_SERVER_SENDINGS.OPENEMAIL]: {
     name: OPEN_EMAIL_NAME,
-    tracks: false,
     broadcasts: true,
     receives: true,
+    receiver: OPEN_EMAIL_NAME,
     writer: null,
   },
   [DASHBOARD_SERVER_SENDINGS.CLOUDFLARE]: {
     name: CLOUDFLARE_EMAIL_NAME,
-    tracks: false,
     broadcasts: false,
     receives: true,
+    receiver: CLOUDFLARE_NAME,
     writer: CLOUDFLARE_NAME,
   },
   [DASHBOARD_SERVER_SENDINGS.SES]: {
     name: AMAZON_SES_NAME,
-    tracks: true,
     broadcasts: true,
     receives: true,
+    receiver: null,
     writer: null,
   },
 }

@@ -158,6 +158,7 @@ export const platformStatistics = (platform: DashboardPlatform): DashboardStatis
   }
 
   return {
+    countsHere: false,
     read: async (workspaceId, query) => {
       const apiKey = await platform.keyFor(workspaceId)
       const api = await platform.client()

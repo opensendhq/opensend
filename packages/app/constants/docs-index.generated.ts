@@ -269,7 +269,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "id": "metrics:read",
-      "description": "Read the metrics and the platform statistics.",
+      "description": "Read the metrics and the statistics.",
       "access": [
         "full"
       ],

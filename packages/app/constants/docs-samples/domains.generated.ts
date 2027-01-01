@@ -210,7 +210,7 @@ export const DOCS_SAMPLE_DOMAINS_REMOVE: DashboardDocsSample = {
 export const DOCS_SAMPLE_DOMAINS_DNS: DashboardDocsSample = {
   "name": "domains.dns",
   "title": "Retrieve the DNS of a domain",
-  "description": "Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives.",
+  "description": "Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email or OpenEmail no connection is needed, and `state` is `ready` once receiving is set up.",
   "verb": "GET",
   "path": "/v1/domains/{id}/dns",
   "effect": "read",
@@ -233,7 +233,7 @@ export const DOCS_SAMPLE_DOMAINS_DNS: DashboardDocsSample = {
 export const DOCS_SAMPLE_DOMAINS_PUBLISH: DashboardDocsSample = {
   "name": "domains.publish",
   "title": "Publish the records of a domain",
-  "description": "Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says.",
+  "description": "Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email or OpenEmail this turns receiving on and never replaces anything. Cloudflare writes its records itself, and the MX record OpenEmail adds is yours to publish.",
   "verb": "POST",
   "path": "/v1/domains/{id}/publish",
   "effect": "write",

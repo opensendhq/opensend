@@ -45,7 +45,9 @@ describe.each(Object.keys(STORES))('sending through Cloudflare on the %s store',
       reply_to: { address: 'support@acme.test' },
       subject: 'Your receipt',
       text: 'Thanks',
-      html: '<p>Thanks</p>',
+      html: expect.stringMatching(
+        /^<p>Thanks<\/p><img src="https:\/\/api\.opensend\.test\/v1\/opens\/[^"]+"[^>]*>$/,
+      ),
       headers: { 'X-Order': '42', 'List-Id': 'receipts.acme.test' },
       attachments: [
         { filename: 'receipt.txt', type: 'text/plain', content: btoa('10 EUR'), disposition: 'attachment' },
@@ -55,9 +57,12 @@ describe.each(Object.keys(STORES))('sending through Cloudflare on the %s store',
     expect((await store.get('emails', WORKSPACE, sent.body.id))!.providerId).toBe(handed!.messageId)
   })
 
-  test('counts no opens and no clicks, since nothing at Cloudflare does', async () => {
-    const { api, call, domainAdded } = cloudflareWorld(kind)
-    await domainAdded()
+  test('leaves an email as it was written where nobody outside can open the address of the server', async () => {
+    const { api, call, domainAdded } = cloudflareWorld(kind, {
+      env: { ...ENV, API_URL: 'http://192.168.1.5:3000' },
+    })
+    const { id } = await domainAdded()
+    await call('PATCH', fillPath(API_PATHS.DASHBOARD_DOMAIN, { id }), { openTracking: true, clickTracking: true })
     await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, html: '<a href="https://acme.test/x">Open</a>' })
     expect(api.state.sends[0]!.body.html).toBe('<a href="https://acme.test/x">Open</a>')
   })

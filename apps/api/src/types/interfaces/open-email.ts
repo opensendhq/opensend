@@ -3,6 +3,7 @@ import type {
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardDomainLooksKept } from '#api/types/interfaces/dashboard-domain-looks'
 import type { DashboardPlatformHook } from '#api/types/interfaces/dashboard-platform'
 import type { DashboardPlatformFetch } from '#api/types/types/dashboard-platform'
 import type { DashboardDomainStatus } from '#api/types/types/dashboard-sets'
@@ -16,6 +17,7 @@ export interface OpenEmailMethods {
   GET: 'GET'
   POST: 'POST'
   PUT: 'PUT'
+  PATCH: 'PATCH'
   DELETE: 'DELETE'
 }
 
@@ -63,8 +65,12 @@ export interface OpenEmailCodes {
   ADDRESS_UNSAFE: 'address_unsafe'
   FILE_UNREACHED: 'file_unreached'
   FILES_TOO_LARGE: 'files_too_large'
+  NOT_CLAIMED: 'not_claimed'
+  MX_UNSEEN: 'mx_unseen'
+  LIST_FULL: 'list_full'
+  INVALID_PATTERN: 'invalid_pattern'
+  RECIPIENT_NOT_PERMITTED: 'recipient_not_permitted'
   NOT_HELD: 'not_held'
-  NO_INLINE: 'no_inline'
   COMPLAINT_KEPT: 'complaint_kept'
 }
 
@@ -76,6 +82,7 @@ export interface OpenEmailDomainDetails {
   paused: string
   unheard: string
   crowded: string
+  onlyReceives: string
 }
 
 export interface OpenEmailSuppressionKinds {
@@ -130,6 +137,7 @@ export interface DashboardOpenEmailTools {
   now: DashboardPorts['now']
   secret: DashboardPorts['secret']
   hash: DashboardPorts['hash']
+  lookup: DashboardPorts['lookup']
   wait: DashboardPorts['sleep']
 }
 
@@ -170,9 +178,17 @@ export interface DashboardOpenEmail {
   heldUntil: (mailboxId: string) => number
   hold: (mailboxId: string, until: number) => void
   hooksDue: (mailboxId: string) => boolean
-  legsNoted: (deliveryId: string, failed: string[]) => void
-  legFailed: (deliveryId: string, recipient: string) => boolean
+  hooksFresh: (mailboxId: string) => boolean
+  hooksHeard: (mailboxId: string) => void
+  legsNoted: (deliveryId: string, failed: OpenEmailRefusedLeg[]) => void
+  legRefusal: (deliveryId: string, recipient: string) => string | null
+  looks: DashboardDomainLooksKept
   release: (workspaceId: string) => Promise<void>
+}
+
+export interface OpenEmailRefusedLeg {
+  address: string
+  error?: string
 }
 
 export interface OpenEmailAddress {
@@ -184,6 +200,7 @@ export interface OpenEmailAttachment {
   filename: string
   content: string
   contentType?: string
+  contentId?: string
 }
 
 export interface OpenEmailLetter {
@@ -200,6 +217,12 @@ export interface OpenEmailLetter {
   references?: string[]
   attachments?: OpenEmailAttachment[]
   autoSubmitted?: string
+}
+
+export interface OpenEmailHeadersRead {
+  custom: Record<string, string>
+  inReplyTo: string
+  references: string[]
 }
 
 export interface OpenEmailSenderSetup {

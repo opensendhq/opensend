@@ -156,6 +156,13 @@ export const DOCS_METHODS_SERVER: DashboardDocsMethod[] = [
         "description": "The AWS Region the server sends from through Amazon SES, or while it sends another way the Region of the access key that is saved. `null` when there is neither."
       },
       {
+        "path": "tracking",
+        "depth": 0,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether opens and clicks are counted. OpenEmail and Cloudflare Email count neither, so the server counts them itself, which takes an address anybody can open over https. It is `false` without one, and while the server cannot send."
+      },
+      {
         "path": "engine",
         "depth": 0,
         "type": "boolean",

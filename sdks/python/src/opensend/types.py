@@ -3819,8 +3819,8 @@ class MetricsGetOutputTotals(TypedDict):
     delivered: int
     """How many were delivered."""
     opened: int
-    """How many were opened. Always zero on a server of your own that sends through a
-    service that counts none, as OpenEmail and Cloudflare Email do.
+    """How many were opened. Always zero where `server.inspect` says that `tracking` is
+    off.
     """
     clicked: int
     """How many had a link clicked. Always zero where opens are not counted."""
@@ -3852,8 +3852,8 @@ class MetricsGetOutputDays(TypedDict):
     delivered: int
     """How many were delivered."""
     opened: int
-    """How many were opened. Always zero on a server of your own that sends through a
-    service that counts none, as OpenEmail and Cloudflare Email do.
+    """How many were opened. Always zero where `server.inspect` says that `tracking` is
+    off.
     """
     clicked: int
     """How many had a link clicked. Always zero where opens are not counted."""
@@ -3872,8 +3872,8 @@ class MetricsGetOutputDomains(TypedDict):
     delivered: int
     """How many were delivered."""
     opened: int
-    """How many were opened. Always zero on a server of your own that sends through a
-    service that counts none, as OpenEmail and Cloudflare Email do.
+    """How many were opened. Always zero where `server.inspect` says that `tracking` is
+    off.
     """
     clicked: int
     """How many had a link clicked. Always zero where opens are not counted."""
@@ -3959,8 +3959,8 @@ keep the emails that carry every one.
 
 
 class MetricsInspectOutputTotals(TypedDict):
-    """What the platform measured over the whole period. Each recipient is counted once,
-    by where it stands now.
+    """What was counted over the whole period. Each recipient is counted once, by where
+    it stands now.
     """
 
     sent: int
@@ -4044,10 +4044,8 @@ MetricsInspectOutput = TypedDict(
 )
 """What metrics.inspect answers with.
 
-`connected`: Whether the sending platform can be asked about this workspace. It is
-false while sending is not connected, and on a server of your own whose workspaces
-share one platform workspace or that sends through OpenEmail, Cloudflare Email or
-Amazon SES. Then every figure is zero and every list is empty.
+`connected`: Whether there are statistics for this workspace. It is `false` while
+sending is not connected, and then every figure is zero and every list is empty.
 
 `from`: The start of the period: midnight of its first day, in UTC or in `timezone`.
 
@@ -4058,8 +4056,8 @@ Amazon SES. Then every figure is zero and every list is empty.
 `timezone`: The time zone the days of `series` are cut in, or `null` for UTC. A
 platform that cannot cut days in a time zone answers in UTC, and this says so.
 
-`totals`: What the platform measured over the whole period. Each recipient is counted
-once, by where it stands now.
+`totals`: What was counted over the whole period. Each recipient is counted once, by
+where it stands now.
 
 `series`: One point for each minute, hour or day of the period, oldest first, the
 empty ones included. A point counts the emails accepted in it and what has become of
@@ -4071,7 +4069,8 @@ their recipients since.
 
 `suppressed`: The addresses on the suppression list now, by reason, whatever the
 period. Empty while `sender`, `recipient` or `tag` is given, because the list is not
-kept by those.
+kept by those. A server that counts for itself reads 20,000 addresses at most, and
+leaves this empty when the list takes too long to read.
 """
 
 
@@ -4307,14 +4306,15 @@ class DomainsDnsOutput(TypedDict):
     domainId: str
     """The id of the domain."""
     connected: bool
-    """Whether the records can be written from here: through a DNS connection, or by
-    Cloudflare itself on a server of your own that sends through Cloudflare Email.
-    Without it nothing below is known.
+    """Whether `domains.publish` has something to do here: it writes the records through
+    a DNS connection, and on a server of your own that sends through Cloudflare Email
+    or OpenEmail it turns receiving on. Without it nothing below is known.
     """
     zone: Literal["resolved", "ambiguous", "none", "unusable"] | None
     """`resolved` when one connection can write the zone of the domain, `ambiguous` when
     several can and one has to be chosen, `none` when none can, `unusable` when the
-    one that could must be allowed again. `null` while it is not known.
+    one that could must be allowed again. `null` while it is not known, and with
+    OpenEmail, which writes no records.
     """
     zoneName: str | None
     """The zone that holds the domain, or `null`."""
@@ -4332,7 +4332,8 @@ class DomainsDnsOutput(TypedDict):
     """What the last publish left: `ready` when every record is in place,
     `awaiting_sync` when it should run again, `awaiting_signing` while the signing
     keys are made, `conflict` when a record stood in the way, `blocked` when the zone
-    cannot be written, `unmanaged` before the first one. `null` while it is not
+    cannot be written, `unmanaged` before the first one. With OpenEmail it is `ready`
+    once receiving is turned on and `unmanaged` until then. `null` while it is not
     known.
     """
     publishedAt: str | None
@@ -7436,6 +7437,11 @@ class ServerInspectOutput(TypedDict):
     """The AWS Region the server sends from through Amazon SES, or while it sends
     another way the Region of the access key that is saved. `null` when there is
     neither.
+    """
+    tracking: bool
+    """Whether opens and clicks are counted. OpenEmail and Cloudflare Email count
+    neither, so the server counts them itself, which takes an address anybody can
+    open over https. It is `false` without one, and while the server cannot send.
     """
     engine: bool
     """Whether the engine is installed on this server, so that it can be chosen."""

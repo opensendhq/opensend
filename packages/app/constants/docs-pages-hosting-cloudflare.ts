@@ -1,24 +1,25 @@
 import { docsNote, docsSteps, docsTable, docsText } from '@/constants/docs'
 import { DOCS_WAY_SECTIONS } from '@/constants/docs-hosting'
-import { docsServerSinceNote } from '@/constants/docs-server-release'
+import { docsServerFrom, docsServerSinceNote } from '@/constants/docs-server-release'
 import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import {
   CLOUDFLARE_EMAIL_PRICES,
   CLOUDFLARE_EMAIL_PRICING_URL,
   SENDING_PRICES_MONTH,
 } from '@/constants/sending-prices'
-import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_EVEN_WAYS_VERSION,
+} from '@/constants/site-server-versions'
 import { homepageCount } from '@/lib/homepage-pricing'
 import { sendingPrice } from '@/lib/sending-prices'
 import type { DocsPage } from '@/types/interfaces/docs'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import {
   CLOUDFLARE_EMAIL_NAME,
   CLOUDFLARE_EMAIL_PERMISSIONS,
   CLOUDFLARE_RELAY_NAME,
   CLOUDFLARE_TOKENS_URL,
 } from '@repo/api/constants/cloudflare-names'
-import { DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
 
 export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
   ...DOCS_WAY_HEADS.CLOUDFLARE,
@@ -224,13 +225,9 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
           [
             [
               'Opens and clicks',
-              'Cloudflare counts neither. An email ends as delivered, bounced, complained or failed, and the tracking switches of a domain do nothing. An automation that waits for an open or a click never gets one: its editor says so, and it can still be published',
+              'Your server counts them itself, with a small picture and with links that lead through its address. So a link in an email you sent works for as long as your server answers there. The switches of a domain hold as they do everywhere. An email to several people leaves as one copy, so an open or a click belongs to the email, and not to one of them',
             ],
             ['Scheduled emails', 'Your server keeps them and hands each one over at its time'],
-            [
-              'Events your webhooks never get',
-              `\`${DASHBOARD_WEBHOOK_EVENTS.EMAIL_OPENED}\` and \`${DASHBOARD_WEBHOOK_EVENTS.EMAIL_CLICKED}\`. The others arrive as they do with any way of sending`,
-            ],
             [
               'Headers',
               'Cloudflare takes a fixed list of headers, such as `In-Reply-To`, `References` and `List-Unsubscribe`, and every one that starts with `X-`. An email that carries another is refused, and the answer names it. A mail that comes in over SMTP leaves without it instead',
@@ -256,10 +253,13 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
               'An import brings each domain whose zone the token reaches. It arrives verified, and the report names the ones that were left out. <resend>Coming from Resend</resend> says what else is different',
             ],
             [
-              'Statistics and DNS connections',
-              `The statistics of ${APP_NAME} are not offered. There is no DNS connection to make, since the token already lets Cloudflare write the records`,
+              'DNS connections',
+              'There is none to make, since the token already lets Cloudflare write the records',
             ],
           ],
+        ),
+        docsNote(
+          `${docsServerFrom(SITE_SERVER_EVEN_WAYS_VERSION)}, statistics, opens and clicks are counted here. An older server has none of them with ${CLOUDFLARE_EMAIL_NAME}, and an automation that waits for an open or a click never gets one there.`,
         ),
       ],
     },
@@ -268,7 +268,7 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
       title: 'What has to be reachable',
       blocks: [
         docsNote(
-          'Cloudflare tells your server what became of each email, and hands it the mail that arrives, at the address people open your dashboard at. So that address has to be a public `https` one, as the installers set it up. On a server without one an email is still sent, and nothing is reported or received. A received email arrives there in one piece: a proxy of your own in front has to let 30 MB through, which Caddy does by itself and nginx does once `client_max_body_size` is raised.',
+          'Cloudflare tells your server what became of each email, and hands it the mail that arrives, at the address people open your dashboard at. So that address has to be a public `https` one, as the installers set it up. On a server without one an email is still sent, and nothing is reported, counted or received. A received email arrives there in one piece: a proxy of your own in front has to let 30 MB through, which Caddy does by itself and nginx does once `client_max_body_size` is raised.',
         ),
       ],
     },

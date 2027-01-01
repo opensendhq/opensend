@@ -8722,6 +8722,7 @@ type ServerInspectOutput struct {
 	CloudflareToken bool                     `json:"cloudflareToken"`
 	AmazonSesKey    bool                     `json:"amazonSesKey"`
 	AmazonSesRegion *string                  `json:"amazonSesRegion"`
+	Tracking        bool                     `json:"tracking"`
 	Engine          bool                     `json:"engine"`
 	Domains         *int64                   `json:"domains"`
 	SMTP            *ServerInspectOutputSMTP `json:"smtp"`

@@ -8,7 +8,7 @@ import { DASHBOARD_DOMAIN_LOOKS, DASHBOARD_REGION_LABELS } from '@/constants/das
 import type { DashboardDomainItem, DashboardRecord } from '@/types/interfaces/dashboard'
 import type { DashboardServerWay } from '@/types/interfaces/dashboard-server'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
-import { DASHBOARD_DNS_PUBLISHED_TITLE } from '@repo/api/constants/dashboard-dns'
+import { DASHBOARD_DNS_EVENT_TITLES } from '@repo/api/constants/dashboard-dns'
 import { DASHBOARD_DOMAIN_REFUSED_TITLE } from '@repo/api/constants/dashboard-domain-looks'
 import { receivingRecordOf } from '@repo/api/receiving-record'
 import type { TimelineItem } from '@repo/ui/types/interfaces/shell'
@@ -49,7 +49,7 @@ export const domainReasonOf = (
 ): string =>
   way === null
     ? ''
-    : (events?.findLast(({ title }) => title !== DASHBOARD_DNS_PUBLISHED_TITLE)?.detail ?? '')
+    : (events?.findLast(({ title }) => !DASHBOARD_DNS_EVENT_TITLES.includes(title))?.detail ?? '')
 
 const domainToneOf = ({ status, title }: DashboardApiDomainEvent): TimelineTone => {
   if (title === DASHBOARD_DOMAIN_REFUSED_TITLE) return TIMELINE_TONES.WARNING

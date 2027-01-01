@@ -444,7 +444,7 @@ Since 2027-01-01 the figures of all that mail stand before the list, with what w
 - **What counts as opened.** These figures are the product's own counts by the day (`metric_days`),
   the ones a customer reads on the Metrics page, and both take the share of opened and clicked from what was
   delivered. An email counts as opened once for each person it went to, on the day of the first time
-  (`docs/dashboard.md`, Platform statistics). Platform mail puts an email that was opened on the day it was
+  (`docs/dashboard.md`, Statistics). Platform mail puts an email that was opened on the day it was
   sent instead.
 - **All emails** is `AdminEmailList`: the search first (subject in any case, an address, the sender, an id), one
   Filters menu (status, mode, and Sent by: the API, a broadcast or an automation), the time it was

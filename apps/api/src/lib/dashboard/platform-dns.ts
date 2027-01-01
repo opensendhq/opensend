@@ -193,7 +193,7 @@ const publishedOf = async (
   const id = platformIdOf(domain)
   const dns = await api.domains.getDns(id, { apiKey, refresh: true })
   const reading = zoneOf(dns)
-  if (!DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) {
+  if (!reading.zone || !DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) {
     throw refused(DASHBOARD_REFUSALS.DNS_NO_ZONE)
   }
   const picked = chosen
@@ -288,6 +288,7 @@ export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
   return {
     writer: null,
     returnsHere: DASHBOARD_DNS_RETURNS_HERE,
+    turnsReceivingOn: false,
     connections: (workspaceId) =>
       answered<DashboardDnsConnection[] | null>(
         workspaceId,

@@ -18,6 +18,8 @@ import {
 import { copyImage, hostedAddress, imageHostOf, imageIdOf } from '#api/lib/dashboard/image-rows'
 import { inLanes } from '#api/lib/dashboard/lanes'
 import { emailFits } from '#api/lib/dashboard/letter-size'
+import { withWrittenText } from '#api/lib/dashboard/letter-text'
+import { withOwnTracking } from '#api/lib/dashboard/own-tracking'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { sandboxStaged } from '#api/lib/dashboard/sandbox'
 import { deferredWith, letterCanWait, waitingWith } from '#api/lib/dashboard/transport-result'
@@ -166,10 +168,25 @@ const manyDelivered = async (
     const unsent = unconnectedOn(ports)
     return unsent && letters.map(() => unsent)
   }
-  return ports.deliverMany(letters, tracking, link).catch((cause: unknown) => {
+  const counted = await withOwnTracking(ports, withWrittenText(ports, letters), tracking)
+  return ports.deliverMany(counted, tracking, link).catch((cause: unknown) => {
     const result = waitedOut(letters, cause)
     return letters.map(() => result)
   })
+}
+
+const oneDelivered = async (
+  ports: DashboardPorts,
+  letter: DashboardOutgoing,
+  tracking: DashboardSendTracking,
+  link: DashboardSendAhead['link'],
+): Promise<DashboardTransportResult | undefined> => {
+  if (!ports.deliver) return unconnectedOn(ports)
+  const written = withWrittenText(ports, [letter])
+  const [counted = letter] = await withOwnTracking(ports, written, tracking)
+  return ports
+    .deliver(counted, tracking, link)
+    .catch((cause: unknown) => waitedOut([letter], cause))
 }
 
 export const handOver = async (
@@ -183,10 +200,7 @@ export const handOver = async (
   if (!emailFits(sent.email)) return { letter: sent, handed: DASHBOARD_LETTER_REFUSED }
   const [staged] = await sandboxStaged(store, ports, [sent])
   if (staged?.result) return { letter: staged.letter, handed: staged.result }
-  const handed = ports.deliver
-    ? await ports.deliver(sent, tracking, link).catch((cause: unknown) => waitedOut([sent], cause))
-    : unconnectedOn(ports)
-  return { letter: sent, handed }
+  return { letter: sent, handed: await oneDelivered(ports, sent, tracking, link) }
 }
 
 export const handOverMany = async (
