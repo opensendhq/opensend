@@ -2,11 +2,13 @@ import type {
   SiteAgentClientId,
   SiteAgentClientKind,
   SiteAgentPass,
+  SiteAgentQuestionId,
   SiteAgentWay,
 } from '@/types/types/site-agent-clients'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import type { Language } from '@repo/ui/types/types/docs'
 import type { ComponentType } from 'react'
 
@@ -42,10 +44,20 @@ export interface SiteAgentWays {
 }
 
 export interface SiteAgentStepIds {
+  KEY: 'key'
   SERVER: 'server'
   CHECK: 'check'
   SIGN_IN: 'sign-in'
   ASK: 'ask'
+}
+
+export interface SiteAgentQuestionIds {
+  SIGN_IN: 'sign-in'
+  LIMIT: 'limit'
+  LOGS: 'logs'
+  CHECK: 'check'
+  CLOSE: 'close'
+  HOST: 'host'
 }
 
 export interface SiteAgentValueIds {
@@ -102,6 +114,10 @@ export interface SiteAgentQuestion {
   a: () => string
 }
 
+export interface SiteAgentSharedQuestion extends FaqEntry {
+  id: SiteAgentQuestionId
+}
+
 export interface SiteAgentGuide {
   hero: SiteAgentHeading
   facts: HomepageFact[]
@@ -114,6 +130,7 @@ export interface SiteAgentGuide {
   extra?: SiteAgentExtra
   trouble: SiteAgentPart
   questions: SiteAgentQuestion[]
+  answers?: SiteAgentQuestionId[]
 }
 
 export interface SiteAgentInstall {
@@ -128,6 +145,8 @@ export interface SiteAgentClient {
   pass: SiteAgentPass
   docs: string
   address?: string
+  builder?: boolean
+  mention?: string
   offers?: (method: string) => boolean
   install?: SiteAgentInstall
 }
@@ -178,6 +197,10 @@ export interface SiteAgentClientFigureProps {
 
 export interface SiteAgentClientWaysProps extends SiteAgentClientPartProps {
   setups: SiteAgentSetup[]
+}
+
+export interface SiteAgentClientMoreAsksProps extends SiteAgentClientPartProps {
+  own: SiteAgentPrompt[]
 }
 
 export interface SiteAgentClientAsksProps {

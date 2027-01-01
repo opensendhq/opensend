@@ -5,6 +5,8 @@ import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteAgentClientActions } from '@/components/site/pages/site-agent-client-actions'
 import { SiteAgentClientAsks } from '@/components/site/pages/site-agent-client-asks'
 import { SiteAgentClientFigure } from '@/components/site/pages/site-agent-client-figure'
+import { SiteAgentClientKey } from '@/components/site/pages/site-agent-client-key'
+import { SiteAgentClientMoreAsks } from '@/components/site/pages/site-agent-client-more-asks'
 import { SiteAgentClientSignIn } from '@/components/site/pages/site-agent-client-sign-in'
 import { SiteAgentClientValues } from '@/components/site/pages/site-agent-client-values'
 import { SiteAgentClientWays } from '@/components/site/pages/site-agent-client-ways'
@@ -14,9 +16,17 @@ import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
+import { SiteSamples } from '@/components/site/site-samples'
 import { SiteSteps } from '@/components/site/site-steps'
 import { docsPagePath } from '@/constants/docs-nav'
+import { DOCS_SAMPLE_API_KEYS_CREATE } from '@/constants/docs-samples/api-keys.generated'
+import { DOCS_SAMPLE_EMAILS_SEND } from '@/constants/docs-samples/emails.generated'
 import { SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
+import {
+  SITE_AGENT_APP_FACTS,
+  siteAgentQuestions,
+  siteAgentSteps,
+} from '@/constants/site-agent-shared'
 import { SITE_AGENT_CHECKED, SITE_AGENT_STEP_IDS } from '@/constants/site-agent-clients'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { SitePageContext } from '@/lib/site-page-context'
@@ -57,9 +67,10 @@ export function SiteAgentClientPage({ client, name, guide }: SiteAgentClientPage
           rest={guide.setup.rest()}
         />
         <SiteSteps
-          steps={guide.steps}
+          steps={siteAgentSteps(client, name, guide.steps)}
           label={m['site.agentClient.setupSteps']()}
           figures={{
+            [SITE_AGENT_STEP_IDS.KEY]: <SiteSamples sample={DOCS_SAMPLE_API_KEYS_CREATE} />,
             [SITE_AGENT_STEP_IDS.SERVER]: (
               <SiteAgentClientWays client={client} name={name} setups={guide.setups} />
             ),
@@ -87,6 +98,7 @@ export function SiteAgentClientPage({ client, name, guide }: SiteAgentClientPage
           <HomepageFactList facts={guide.control.facts} />
         </div>
       </HomepageSection>
+      <SiteAgentClientKey client={client} name={name} />
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
           icon={ChatCircleText}
@@ -95,6 +107,7 @@ export function SiteAgentClientPage({ client, name, guide }: SiteAgentClientPage
           rest={guide.prompts.rest()}
         />
         <SiteAgentClientAsks items={guide.prompts.items} />
+        <SiteAgentClientMoreAsks client={client} name={name} own={guide.prompts.items} />
       </HomepageSection>
       {extra ? (
         <HomepageSection tone={FEATURE_TONES.BLUE} className="bg-border grid gap-px">
@@ -114,6 +127,17 @@ export function SiteAgentClientPage({ client, name, guide }: SiteAgentClientPage
           ) : (
             <HomepageFacts facts={extra.facts} />
           )}
+          {client.builder ? (
+            <div className={SITE_STEPS_REVERSED_CLASS}>
+              <SiteFigure
+                lead={m['site.agentClient.appFigureLead']()}
+                rest={m['site.agentClient.appFigureRest']()}
+              >
+                <SiteSamples sample={DOCS_SAMPLE_EMAILS_SEND} />
+              </SiteFigure>
+              <HomepageFactList facts={SITE_AGENT_APP_FACTS} />
+            </div>
+          ) : null}
         </HomepageSection>
       ) : null}
       <SiteBand
@@ -128,7 +152,7 @@ export function SiteAgentClientPage({ client, name, guide }: SiteAgentClientPage
       <HomepageQuestions
         lead={m['site.agentClient.questionsLead']()}
         rest={m['site.agentClient.questionsRest']({ client: name })}
-        items={guide.questions.map((question) => ({ q: question.q(), a: question.a() }))}
+        items={siteAgentQuestions(client, name, guide)}
       />
       <SiteEndStrip
         line={m['site.agentClient.endLine']({

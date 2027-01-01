@@ -88,6 +88,7 @@ export const SITE_AGENT_WAYS: SiteAgentWays = {
 }
 
 export const SITE_AGENT_STEP_IDS: SiteAgentStepIds = {
+  KEY: 'key',
   SERVER: 'server',
   CHECK: 'check',
   SIGN_IN: 'sign-in',
@@ -108,6 +109,15 @@ export const SITE_AGENT_ASKS_ODD_CLASS: string =
   'lg:[&>li]:col-span-2 lg:[&>li:nth-child(n+4)]:col-span-3'
 
 export const SITE_AGENT_ASKS_EVEN_CLASS: string = 'lg:[&>li]:col-span-3'
+
+export const SITE_AGENT_ASKS_THIRDS_CLASS: string = 'lg:[&>li]:col-span-2'
+
+export const SITE_AGENT_ASKS_IN_ROW: number = 3
+
+export const siteAgentAsksClass = (count: number): string => {
+  if (count % SITE_AGENT_ASKS_IN_ROW === 0) return SITE_AGENT_ASKS_THIRDS_CLASS
+  return count % 2 ? SITE_AGENT_ASKS_ODD_CLASS : SITE_AGENT_ASKS_EVEN_CLASS
+}
 
 export const SITE_AGENT_SERVER: string = PRODUCT_SLUG
 
@@ -211,6 +221,7 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     pass: SITE_AGENT_PASSES.SIGN_IN,
     docs: 'https://help.openai.com/articles/12584461',
     address: AGENT_INSTALL_CHATGPT_ADDRESS,
+    mention: `@${PRODUCT_NAME} `,
     offers: isChatgptTool,
     install: {
       href: AGENT_INSTALL_CHATGPT_URL,
@@ -253,24 +264,28 @@ export const SITE_AGENT_CLIENTS: Record<SiteAgentClientId, SiteAgentClient> = {
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     pass: SITE_AGENT_PASSES.KEY,
     docs: 'https://v0.app/docs/MCP',
+    builder: true,
   },
   [SITE_AGENT_CLIENT_IDS.BOLT]: {
     id: SITE_AGENT_CLIENT_IDS.BOLT,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     pass: SITE_AGENT_PASSES.KEY,
     docs: 'https://support.bolt.new/integrations/mcp',
+    builder: true,
   },
   [SITE_AGENT_CLIENT_IDS.LOVABLE]: {
     id: SITE_AGENT_CLIENT_IDS.LOVABLE,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     pass: SITE_AGENT_PASSES.KEY,
     docs: 'https://docs.lovable.dev/integrations/custom-mcp',
+    builder: true,
   },
   [SITE_AGENT_CLIENT_IDS.REPLIT]: {
     id: SITE_AGENT_CLIENT_IDS.REPLIT,
     kind: SITE_AGENT_CLIENT_KINDS.HOSTED,
     pass: SITE_AGENT_PASSES.HEADER,
     docs: 'https://docs.replit.com/teams/connectors/custom-connectors',
+    builder: true,
   },
 }
 

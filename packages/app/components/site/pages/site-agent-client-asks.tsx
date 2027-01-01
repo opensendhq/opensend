@@ -1,12 +1,7 @@
 import { DOCS_FACES } from '@/constants/docs'
 import { docsFaceMethodPath } from '@/constants/docs-faces'
 import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
-import {
-  SITE_AGENT_ASKS_EVEN_CLASS,
-  SITE_AGENT_ASKS_ODD_CLASS,
-  SITE_AGENT_EFFECTS,
-  siteAgentTool,
-} from '@/constants/site-agent-clients'
+import { SITE_AGENT_EFFECTS, siteAgentAsksClass, siteAgentTool } from '@/constants/site-agent-clients'
 import type { SiteAgentClientAsksProps } from '@/types/interfaces/site-agent-clients'
 import { ArrowRight } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -21,7 +16,7 @@ export function SiteAgentClientAsks({ items }: SiteAgentClientAsksProps) {
       className={cn(
         HOMEPAGE_INSET_CLASS,
         'bg-background grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-6 lg:py-12',
-        items.length % 2 ? SITE_AGENT_ASKS_ODD_CLASS : SITE_AGENT_ASKS_EVEN_CLASS,
+        siteAgentAsksClass(items.length),
       )}
     >
       {items.map((item) => {

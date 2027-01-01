@@ -1202,7 +1202,7 @@ What the groups hold:
   another name in it: they shared 79 to 92 percent of their words, and a search engine shows one of such
   a group. Now a page is drawn from the guide of its client, one file each
   (`constants/site-agent-client-<client>.ts`, its copy under `site.agentClient.<client>`), and two of them
-  share at most 23 percent: the hero and four facts, the setup with a way to see that it works (a command, a
+  share 28 to 50 percent, the parts that hold for every client (below) included: the hero and four facts, the setup with a way to see that it works (a command, a
   look in the app or a question that only reads), the settings that decide when the client asks before it acts, four or five things to ask it, what the
   app it builds needs to send by itself (v0, Replit, Lovable and Bolt) or what still carries the old name
   (Grok Build), what to look at when the tools are missing, and three questions. What a guide says holds for that client and would be wrong or empty on
@@ -1211,7 +1211,15 @@ What the groups hold:
   them were read. A page loads the guide of its own client and no other, because all of them together are 98
   KB: each has a small component (`site-agent-client-<client>.tsx`) and a line in
   `constants/site-agent-client-loaders.ts`. So a new client is an entry in `SITE_AGENT_CLIENTS`, a guide, that
-  component and that line, and nothing is filled in from another one. `test/site-agent-pages.test.ts` in
+  component and that line, and no guide is filled in from another one.
+  **What holds for every client** stands on each page as well (`constants/site-agent-shared.ts`): making
+  a key, as the first step where the client takes one, what the key decides, with a call and a check to
+  run in a terminal (`SiteAgentClientKey`), up to six more things to ask, each for a tool the client's
+  own list does not use (`siteAgentPrompts`), what the app a builder makes needs to send by itself
+  (`builder`), and up to six questions after the client's own three. The guides had taken the place of
+  these on 2027-01-01, and the owner had them put back the same night ("that isn ot an otmziaiton that
+  is a reduction"). They come after what is the client's own, and a guide leaves out a shared question
+  that it answers itself (`answers`). `test/site-agent-pages.test.ts` in
   `apps/api` holds that every client of the menu has its page, that a page loads no other guide and that no
   sentence stands on two of them.
   What was found in the clients' documentation on 2026-12-17 still holds. Claude's dialog asks for a sign-in method and adds the word

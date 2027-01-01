@@ -11,6 +11,7 @@ import {
   SITE_AGENT_WAYS,
   siteAgentToolCount,
 } from '@/constants/site-agent-clients'
+import { SITE_AGENT_QUESTION_IDS } from '@/constants/site-agent-shared'
 import type { SiteAgentGuide } from '@/types/interfaces/site-agent-clients'
 import {
   ArrowsClockwise,
@@ -232,4 +233,5 @@ export const SITE_AGENT_CODEX_GUIDE: SiteAgentGuide = {
       a: () => m['site.agentClient.codex.answerKey']({ env: SITE_AGENT_KEY_ENV }),
     },
   ],
+  answers: [SITE_AGENT_QUESTION_IDS.SIGN_IN],
 }

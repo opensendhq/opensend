@@ -4,6 +4,7 @@ import {
   SITE_AGENT_WAYS,
   siteAgentToolCount,
 } from '@/constants/site-agent-clients'
+import { SITE_AGENT_QUESTION_IDS } from '@/constants/site-agent-shared'
 import type { SiteAgentGuide } from '@/types/interfaces/site-agent-clients'
 import {
   ArrowsClockwise,
@@ -223,4 +224,5 @@ export const SITE_AGENT_CHATGPT_GUIDE: SiteAgentGuide = {
       a: () => m['site.agentClient.chatgpt.answerOwn']({ path: API_PATHS.DASHBOARD_MCP_CHATGPT }),
     },
   ],
+  answers: [SITE_AGENT_QUESTION_IDS.HOST],
 }
