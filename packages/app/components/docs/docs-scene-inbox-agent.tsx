@@ -52,6 +52,7 @@ export function DocsSceneInboxAgent({ scene, mark, step }: DocsSceneInboxAgentPr
           <DashboardInboxAgentText
             values={values}
             running
+            perDay={null}
             disabled={false}
             onChange={() => undefined}
           />

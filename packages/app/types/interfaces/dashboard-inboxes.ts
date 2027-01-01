@@ -126,6 +126,7 @@ export interface DashboardInboxAgentActionsProps {
 
 export interface DashboardInboxAgentTextProps extends DashboardInboxAgentActionsProps {
   running: boolean | null
+  perDay: number | null
 }
 
 export interface DashboardInboxActionLook {

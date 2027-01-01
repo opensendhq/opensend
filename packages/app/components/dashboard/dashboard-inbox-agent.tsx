@@ -5,7 +5,9 @@ import { DashboardInboxShell } from '@/components/dashboard/dashboard-inbox-shel
 import { agentRuns, agentSame, agentValuesOf } from '@/lib/dashboard-inbox-agent'
 import { DASHBOARD_INBOX_AGENT_BLANK } from '@/constants/dashboard-inbox-copy'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
+import { dashboardPlanAiPerDay } from '@repo/api/constants/dashboard-plans'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { useDashboardWriting } from '@/hooks/use-dashboard-writing'
 import { DASHBOARD_INBOX_TABS } from '@/constants/dashboard-tabs'
 import { useDashboardInbox } from '@/hooks/use-dashboard-inbox'
@@ -23,6 +25,7 @@ export function DashboardInboxAgent() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { id, inbox } = useDashboardInbox()
+  const { data: workspace } = useDashboardWorkspace()
   const connected = useDashboardWriting()
   const [draft, setDraft] = useState<DashboardInboxAgentValues | null>(null)
   const saved = inbox.data ? agentValuesOf(inbox.data.agent) : DASHBOARD_INBOX_AGENT_BLANK
@@ -78,6 +81,7 @@ export function DashboardInboxAgent() {
         <DashboardInboxAgentText
           values={values}
           running={inbox.data ? agentRuns(saved) : null}
+          perDay={workspace ? dashboardPlanAiPerDay(workspace.plan.id) : null}
           disabled={!inbox.data}
           onChange={change}
         />

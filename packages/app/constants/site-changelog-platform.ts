@@ -226,6 +226,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: APP_PATHS.CHANGELOG,
       },
       {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.inboxGuideLead'](),
+        line: () => m['site.changelog.notes.inboxGuideLine'](),
+        to: docs('inboxes'),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.analyticsLessLead'](),

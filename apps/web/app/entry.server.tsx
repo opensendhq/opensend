@@ -12,11 +12,18 @@ export default async function handleRequest(
   routerContext: EntryContext,
 ) {
   await loadSitePage(new URL(request.url).pathname)
+  let failed: unknown = null
   const body = await renderToReadableStream(
     <ServerRouter context={routerContext} url={request.url} />,
-    { progressiveChunkSize: SITE_RENDER_INLINE_BYTES },
+    {
+      progressiveChunkSize: SITE_RENDER_INLINE_BYTES,
+      onError: (error) => {
+        failed ??= error
+      },
+    },
   )
   await body.allReady
+  if (failed) throw failed
   const html = scriptsLast(await new Response(body).text())
   responseHeaders.set('Content-Type', 'text/html')
   return new Response(html, { headers: responseHeaders, status: responseStatusCode })

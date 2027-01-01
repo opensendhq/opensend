@@ -9,8 +9,6 @@ import {
   DASHBOARD_INBOX_TONES,
 } from '@repo/api/constants/dashboard-inboxes'
 import type { DashboardInboxAgentTextProps } from '@/types/interfaces/dashboard-inboxes'
-import { dashboardPlanAiPerDay } from '@repo/api/constants/dashboard-plans'
-import { useDashboardWorkspace } from '@/hooks/use-dashboard-workspace'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { DASHBOARD_FIELD_NONE } from '@/constants/dashboard-lists'
@@ -25,13 +23,11 @@ import { Badge } from '@repo/ui/components/badge'
 export function DashboardInboxAgentText({
   values,
   running,
+  perDay,
   disabled,
   onChange,
 }: DashboardInboxAgentTextProps) {
-  const { data: workspace } = useDashboardWorkspace()
-  const reads = workspace
-    ? [m['dashboard.inbox.agentPerDay']({ count: dashboardPlanAiPerDay(workspace.plan.id) })]
-    : []
+  const reads = perDay === null ? [] : [m['dashboard.inbox.agentPerDay']({ count: perDay })]
 
   return (
     <SettingsSection

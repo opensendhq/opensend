@@ -12648,6 +12648,12 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   locale, and a date is a written string. A search field in a picture takes `shortcut={false}`,
   so the slash key stays the page's own. The Markdown twin lists the steps with
   the label of each picture, and the search and the blog's word count read the steps.
+- **A picture asks the API for nothing.** A page of the docs has nobody signed in and no API around it, so a
+  component of the dashboard that reads something by itself (`useDashboard`, `useDashboardWorkspace`) throws
+  there, and the whole page goes with it. Such a component takes what it shows as a prop, and the screen of the
+  dashboard reads it. From 2026-12-28 to 2027-01-01 the picture of an inbox's agent read the plan that way, and
+  `/docs/inboxes` ended in the error page for everybody who scrolled to it. `test/docs-figures.test.ts` in
+  `apps/api` draws every scene without an API and refuses one that throws.
 - To add one: the label in `en.json` under `docs.scenes`, the scene and its marks in the two
   interfaces of `types/interfaces/docs.ts` and in `constants/docs-scenes.ts`, an icon for each
   new mark, the component with its `drawnLater` constant and its line in `DOCS_SCENE_PICTURES`, the
@@ -13296,6 +13302,11 @@ file. A full build takes about twenty seconds.
   behind the menus was empty to a reader that runs no script, and its words came after the
   footer. `apps/web/app/entry.server.tsx` lifts the limit (`SITE_RENDER_INLINE_BYTES` in
   `constants/site-render.ts`): the 44 pages went from 2,000 words in `<main>` to 54,700.
+- **A page that throws stops the build.** React writes what it can and leaves the rest to the browser, where
+  the same part throws again and takes the whole page with it. The build only logged that, and so shipped it
+  for four days (`/docs/inboxes`: The docs, A picture asks the API for nothing). Since 2027-01-01
+  `entry.server.tsx` hands the error on, so the build ends with the address of the page and the reason, and
+  the site that is online stays as it is.
 - **What is painted first waits for no script.** React Router lists every script of a page in its
   head, 200 to 320 of them until 2026-12-23, before the style sheet and with nothing said about the
   typeface, so on a slow phone they took the line that the first text needed. `scriptsLast`
