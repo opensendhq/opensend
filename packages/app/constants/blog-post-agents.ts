@@ -16,6 +16,7 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const BLOG_POST_AGENTS: BlogPost = {
   slug: BLOG_SLUGS.AGENTS,
   title: () => 'An email API for AI agents: MCP tools and scoped keys',
+  searchTitle: () => 'Email API for AI agents: MCP tools, scoped keys',
   description: () =>
     'What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.',
   published: '2026-12-05',

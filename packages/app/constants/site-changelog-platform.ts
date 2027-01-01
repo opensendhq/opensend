@@ -209,6 +209,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
           m['site.changelog.notes.hostingSidesLine']({ engine: PRODUCT_ENGINE_NAME }),
         to: APP_PATHS.SELF_HOST,
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.agentPagesLead'](),
+        line: () => m['site.changelog.notes.agentPagesLine'](),
+        to: APP_PATHS.AGENTS,
+      },
       SITE_CHANGELOG_OPENED_ONCE,
       SITE_CHANGELOG_PAGE_KEPT,
       {

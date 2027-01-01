@@ -4,7 +4,8 @@ import type {
   SiteAgentPass,
   SiteAgentWay,
 } from '@/types/types/site-agent-clients'
-import type { Icon } from '@phosphor-icons/react'
+import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { SiteStep } from '@/types/interfaces/site'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
 import type { Language } from '@repo/ui/types/types/docs'
 import type { ComponentType } from 'react'
@@ -41,8 +42,8 @@ export interface SiteAgentWays {
 }
 
 export interface SiteAgentStepIds {
-  KEY: 'key'
   SERVER: 'server'
+  CHECK: 'check'
   SIGN_IN: 'sign-in'
   ASK: 'ask'
 }
@@ -61,13 +62,58 @@ export interface SiteAgentCallStepIds {
   ANSWER: 'answer'
 }
 
-export interface SiteAgentSetup {
-  way: SiteAgentWay
+export interface SiteAgentHeading {
+  lead: () => string
+  rest: () => string
+}
+
+export interface SiteAgentFigure {
+  caption?: () => string
   file?: string
   language?: Language
   code?: string
+  prompt?: () => string
   steps?: (() => string)[]
   note?: () => string
+}
+
+export interface SiteAgentSetup extends SiteAgentFigure {
+  way: SiteAgentWay
+}
+
+export interface SiteAgentPart extends SiteAgentHeading {
+  figure: SiteAgentFigure
+  facts: HomepageFact[]
+}
+
+export interface SiteAgentPromptList extends SiteAgentHeading {
+  items: SiteAgentPrompt[]
+}
+
+export interface SiteAgentExtra extends SiteAgentHeading {
+  icon: ComponentType<ToneIconProps>
+  label: () => string
+  prompt?: () => string
+  facts: HomepageFact[]
+}
+
+export interface SiteAgentQuestion {
+  q: () => string
+  a: () => string
+}
+
+export interface SiteAgentGuide {
+  hero: SiteAgentHeading
+  facts: HomepageFact[]
+  setup: SiteAgentHeading
+  setups: SiteAgentSetup[]
+  steps: SiteStep[]
+  check?: SiteAgentFigure
+  control: SiteAgentPart
+  prompts: SiteAgentPromptList
+  extra?: SiteAgentExtra
+  trouble: SiteAgentPart
+  questions: SiteAgentQuestion[]
 }
 
 export interface SiteAgentInstall {
@@ -76,25 +122,14 @@ export interface SiteAgentInstall {
   line: () => string
 }
 
-export interface SiteAgentNote {
-  id: string
-  icon: Icon
-  title: (client: string) => string
-  line: (client: string) => string
-}
-
 export interface SiteAgentClient {
   id: SiteAgentClientId
   kind: SiteAgentClientKind
-  builder: boolean
   pass: SiteAgentPass
   docs: string
-  checked?: string
   address?: string
   offers?: (method: string) => boolean
   install?: SiteAgentInstall
-  setups: SiteAgentSetup[]
-  notes: SiteAgentNote[]
 }
 
 export interface SiteAgentPrompt {
@@ -122,10 +157,6 @@ export interface SiteAgentClientPartProps {
   name: string
 }
 
-export interface SiteAgentClientPromptsProps {
-  client: SiteAgentClient
-}
-
 export interface SiteAgentClientInstallProps {
   install: SiteAgentInstall
 }
@@ -138,4 +169,25 @@ export interface SiteAgentClientValuesProps extends SiteAgentClientPartProps {
 export interface SiteAgentClientStepsProps {
   steps: (() => string)[]
   label: string
+}
+
+export interface SiteAgentClientFigureProps {
+  figure: SiteAgentFigure
+  name: string
+}
+
+export interface SiteAgentClientWaysProps extends SiteAgentClientPartProps {
+  setups: SiteAgentSetup[]
+}
+
+export interface SiteAgentClientAsksProps {
+  items: SiteAgentPrompt[]
+}
+
+export interface SiteAgentClientProps {
+  guide: SiteAgentGuide
+}
+
+export interface SiteAgentClientPageProps extends SiteAgentClientPartProps {
+  guide: SiteAgentGuide
 }

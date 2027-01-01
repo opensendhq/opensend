@@ -1046,7 +1046,8 @@ taken away while the scripts load).
 The components are in `components/site/pages/`, one file per page (`site-<slug>.tsx`) with its
 figures beside it, its values in `constants/site-<slug>.ts` and its copy under `site.<page>` in
 `en.json`. The eleven client pages under `/agents/:client` are one component, `SiteAgentClient`,
-fed by `SITE_AGENT_CLIENTS`.
+fed by `SITE_AGENT_CLIENTS`, which says how each client connects, and by a guide of its own for each
+(AI, below).
 
 A page is built from the kit in `components/site/`:
 
@@ -1174,10 +1175,10 @@ What the groups hold:
   for that client: a command, a file or the steps in its app, with the address of this
   installation's own MCP server filled in (`siteAgentAddress`, ChatGPT's own address on its page).
   Every step of another company's product was taken from that company's own documentation on the day
-  in `SITE_AGENT_CHECKED`, or on the client's own day (`checked`), the page says so and links to it,
-  and where that documentation is silent the page says that instead of guessing (how Bolt sends a key, whether Gemini CLI fills
-  a variable in a header). A client that calls from its own cloud is told that it needs a public
-  https address. Since 2026-12-17 each client is shown with its own mark, at the owner's word
+  in `SITE_AGENT_CHECKED`, the page says so and links to it,
+  and where that documentation is silent the page says that instead of guessing (how Bolt sends a key,
+  in which header Replit does). Claude and ChatGPT call from their own cloud, and their pages say that the
+  server needs a public https address. Since 2026-12-17 each client is shown with its own mark, at the owner's word
   that day ("i would love here to have the ai icons"): beside its name in the AI menu, on its
   card on `/agents`, on the "More in AI" cards, and in one colour on the homepage's MCP band.
   A client's link names its mark (`mark` on `HomepageSiteLink`, set by `client()` in the site
@@ -1194,11 +1195,26 @@ What the groups hold:
   steps: `pass` on a client says whether it takes the key in a header, the key alone, with no header
   and no word Bearer (v0, Bolt and Lovable), or a sign-in (`SITE_AGENT_PASSES`).
   Claude and ChatGPT are shown by signing in since 2026-12-23, when ChatGPT got its page. The card
-  then holds the address and the word OAuth, the second step is the page that asks what the client
-  may do in place of making a key, and the facts, the controls and the questions follow
-  (`siteAgentSignsIn`). Claude still takes a key, as its fourth step and a note say.
-  The ten pages of that day were read against each company's documentation again on 2026-12-17
-  (`SITE_AGENT_CHECKED`), and ChatGPT's on 2026-12-23. Claude's dialog now asks for a sign-in method and adds the word
+  then holds the address and the word OAuth, and the second step is the page that asks what the client
+  may do in place of making a key (`siteAgentSignsIn`). Claude still takes a key, as a note under its
+  steps says.
+  **Each client has words of its own** since 2027-01-01. Until then the eleven pages were one text with
+  another name in it: they shared 79 to 92 percent of their words, and a search engine shows one of such
+  a group. Now a page is drawn from the guide of its client, one file each
+  (`constants/site-agent-client-<client>.ts`, its copy under `site.agentClient.<client>`), and two of them
+  share at most 23 percent: the hero and four facts, the setup with a way to see that it works (a command, a
+  look in the app or a question that only reads), the settings that decide when the client asks before it acts, four or five things to ask it, what the
+  app it builds needs to send by itself (v0, Replit, Lovable and Bolt) or what still carries the old name
+  (Grok Build), what to look at when the tools are missing, and three questions. What a guide says holds for that client and would be wrong or empty on
+  another page. All eleven were read in the clients' own help on that day, which the foot of the page names
+  with a link. When a client changes, read its help again, change its guide, and move the day once all of
+  them were read. A page loads the guide of its own client and no other, because all of them together are 98
+  KB: each has a small component (`site-agent-client-<client>.tsx`) and a line in
+  `constants/site-agent-client-loaders.ts`. So a new client is an entry in `SITE_AGENT_CLIENTS`, a guide, that
+  component and that line, and nothing is filled in from another one. `test/site-agent-pages.test.ts` in
+  `apps/api` holds that every client of the menu has its page, that a page loads no other guide and that no
+  sentence stands on two of them.
+  What was found in the clients' documentation on 2026-12-17 still holds. Claude's dialog asks for a sign-in method and adds the word
   Bearer itself, so its steps say to paste the key alone, with a note for the other form of
   the dialog. Gemini CLI fills a variable in every string of its settings, so its entry holds
   no key, and its command writes to the person's own settings (`--scope user`). Bolt turns a
@@ -1206,7 +1222,7 @@ What the groups hold:
   Build on 2026-11-30, and on 2026-12-17 the owner had the site say so everywhere ("can we fix
   everything and everywhere"): the menu, the homepage's prompt, ticker and band, the blog and
   the page itself name Grok Build, with the mark from Grok's own file (`BRAND_GROK`), and the
-  page has a note that it was Cursor. Its address stays `/agents/cursor`, so every link to it
+  page has a part on what still says Cursor. Its address stays `/agents/cursor`, so every link to it
   still works: a link of the site map names a mark of another id in `mark`.
   **The install links** (`constants/agent-installs.ts`) came on 2026-12-23, when the owner asked for
   links that install the server in both. The hero and the first step of Claude's page have Add to
