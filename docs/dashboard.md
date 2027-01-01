@@ -3192,6 +3192,11 @@ small package that names one MCP server and carries at least one skill. The rule
   - **The size of one tool.** ChatGPT refuses a server with a tool of more than 5,000 tokens. That is
     in its forum and not in its documentation, and `automations_create` had 5,406, so the shapes in it
     that another tool writes out are briefed there. The test fails past `CHATGPT_TOOL_BYTES_MAX`.
+  - **Its patterns.** OpenAI's scan fails as a whole on a `pattern` it cannot read, and names the first
+    one only. On 2027-01-01 that was the sender name of an inbox, whose rule says `\p{Cc}` for a control
+    character: JavaScript reads that and Python does not. So `toolSchemaOf` writes those characters out,
+    for every program that lists the tools, while the rule itself, REST and the recorded surface of the
+    published SDK keep the short form. The test refuses an escape or a group that only JavaScript reads.
   - **No upsell.** A refusal at a limit says what to do and leaves out the larger plan
     (`CHATGPT_REWRITES`).
 - **The plugin** is `plugins/chatgpt`: `plugin.json` with the listing, five review cases that work and
@@ -3217,14 +3222,18 @@ small package that names one MCP server and carries at least one skill. The rule
      the MCP host answers it at `/.well-known/openai-apps-challenge`, as plain text, or 404 while the
      constant is empty. The token is public, and it stays in place in case the portal checks again.
      Verify the domain in the portal once the address answers.
-  3. Sign in there as the reviewer will and choose Everything: the page starts on sending only (Signing
-     in a program), and OpenAI lists the tools of that sign-in, 137 of them or 9.
-  4. The login of the review account (The review account, above) goes into Review information, Review
-     details, by hand: a ZIP that holds one is refused. The account and its workspace are there since
-     2026-12-29, with what the cases ask for: a verified domain, an audience named Newsletter and one
-     email sent to `bounced@opensend.test`. A reviewer needs no code and no link. Ten sign-ins in fifteen
-     minutes from one network are the limit, the right ones included, which a script reaches sooner than
-     a person.
+  3. Sign out of the app first, or the portal connects to the workspace you are signed in to. Then sign
+     in there as the reviewer will and choose Everything: the page starts on sending only (Signing in a
+     program), and OpenAI lists the tools of that sign-in, 137 of them or 9. Reconnect does it again, and
+     Rescan reads the tools anew after a change here.
+  4. Review information has five steps: the countries, the reviewer's credentials, the test cases, the
+     negative ones and the supporting content, which is the address of the video. The cases and the
+     release notes come from the ZIP and cannot be edited there. The login of the review account (The
+     review account, above) goes in by hand: a ZIP that holds one is refused. The account and its
+     workspace are there since 2026-12-29, with what the cases ask for: a verified domain, an audience
+     named Newsletter and one email sent to `bounced@opensend.test`. A reviewer needs no code and no
+     link. Ten sign-ins in fifteen minutes from one network are the limit, the right ones included, which
+     a script reaches sooner than a person.
   5. Run the eight cases in ChatGPT, record them, enter the address of the video and submit. The address
      may be in the ZIP too, as `review.demo_recording_url`.
 - **After the approval** nothing is public until Publish plugin is pressed. OpenAI asks to write to

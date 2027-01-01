@@ -10,6 +10,7 @@ import {
   CHATGPT_WITHHELD_METHODS,
   CHATGPT_WITHHELD_NAMESPACES,
 } from '#api/constants/chatgpt-tools'
+import { DASHBOARD_INBOX_FROM_NAME } from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_REFUSAL_DETAILS, DASHBOARD_REFUSAL_VARIANTS } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { DASHBOARD_TEXT_SPENT } from '#api/constants/dashboard-text'
@@ -37,6 +38,21 @@ const fieldAt = (schema: DashboardJsonSchema, path: string[]): DashboardJsonSche
   const inner = [schema.items, ...((schema.anyOf as unknown[]) ?? [])].filter(Boolean)
   return inner.map((entry) => fieldAt(entry as DashboardJsonSchema, path)).find(Boolean)
 }
+
+const patternsIn = (value: unknown): string[] =>
+  value && typeof value === 'object'
+    ? Object.entries(value).flatMap(([key, inner]) =>
+        key === 'pattern' && typeof inner === 'string' ? [inner] : patternsIn(inner),
+      )
+    : []
+
+const SHARED_ESCAPES = 'bBdDfnrsStvwWx'
+
+const readByJavaScriptAlone = (pattern: string): boolean =>
+  /\(\?[^:]/.test(pattern) ||
+  [...pattern.matchAll(/\\(.)/gs)].some(
+    ([, escaped = '']) => /[a-z]/i.test(escaped) && !SHARED_ESCAPES.includes(escaped),
+  )
 
 describe('the tools ChatGPT gets', () => {
   test('leaves out keys, payments, imports and who has access, and keeps the rest', () => {
@@ -91,6 +107,24 @@ describe('the tools ChatGPT gets', () => {
       const size = bytesOf({ name: tool.name, description: tool.description, inputSchema: tool.inputSchema })
       expect({ tool: tool.name, fits: size < CHATGPT_TOOL_BYTES_MAX }).toEqual({ tool: tool.name, fits: true })
     }
+  })
+
+  test('writes every pattern so that a checker in any language reads it', () => {
+    const everyTool = [...tools.map(({ tool }) => tool), ...everyMethod.map((method) => dashboardToolOf(method, SITE))]
+    const patterns = everyTool.flatMap(({ name, inputSchema }) =>
+      patternsIn(inputSchema).map((pattern) => ({ name, pattern })),
+    )
+    expect(patterns.length).toBeGreaterThan(0)
+    expect(patterns.filter(({ pattern }) => readByJavaScriptAlone(pattern))).toEqual([])
+    expect(['^\\p{L}$', '^(?<name>a)$', '^\\u{1F600}$'].filter(readByJavaScriptAlone)).toHaveLength(3)
+  })
+
+  test('takes the same sender names in the tool as the API does', () => {
+    const { tool } = tools.find(({ method }) => method.name === 'inboxes.create')!
+    const written = new RegExp(String(fieldAt(tool.inputSchema, ['fromName'])!.pattern), 'u')
+    const names = [...Array.from({ length: 0x3_00 }, (_, code) => `A${String.fromCodePoint(code)}b`), 'Ada \u{1F600}', '']
+    expect(names.filter((name) => written.test(name) !== DASHBOARD_INBOX_FROM_NAME.test(name))).toEqual([])
+    expect(names.filter((name) => !written.test(name))).toHaveLength(68)
   })
 
   test('says what cannot be taken back, and what reaches people outside', () => {

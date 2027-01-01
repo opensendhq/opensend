@@ -1,11 +1,17 @@
 import { DASHBOARD_JSON_SCHEMA_DIALECT_KEY } from '#api/constants/dashboard'
 import {
   DASHBOARD_JSON_SCHEMA_BRIEF_KEYS,
+  DASHBOARD_JSON_SCHEMA_CONTROL_CLASS,
+  DASHBOARD_JSON_SCHEMA_CONTROL_RANGES,
   DASHBOARD_JSON_SCHEMA_MAPS,
   DASHBOARD_JSON_SCHEMA_PLAIN_KEYS,
   DASHBOARD_TOOL_BRIEF_SEPARATOR,
 } from '#api/constants/dashboard-json-schema'
-import { DASHBOARD_TOOL_ID_FIELDS, DASHBOARD_TOOL_SHORT_TEXT } from '#api/constants/dashboard-surfaces'
+import {
+  DASHBOARD_SURFACE_TEXT_RULES,
+  DASHBOARD_TOOL_ID_FIELDS,
+  DASHBOARD_TOOL_SHORT_TEXT,
+} from '#api/constants/dashboard-surfaces'
 import { methodSchemaOf } from '#api/lib/dashboard/catalog'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
 import type {
@@ -36,6 +42,9 @@ const joined = (schema: DashboardJsonSchema): DashboardJsonSchema => {
   return { ...Object.assign({}, ...members), ...rest, type: types }
 }
 
+const readByAnyChecker = (pattern: string): string =>
+  pattern.replaceAll(DASHBOARD_JSON_SCHEMA_CONTROL_CLASS, DASHBOARD_JSON_SCHEMA_CONTROL_RANGES)
+
 const flattened = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(flattened)
   if (!isSchema(value)) return value
@@ -47,7 +56,9 @@ const flattened = (value: unknown): unknown => {
           ? Object.fromEntries(
               Object.entries(entry).map(([name, inner]) => [name, flattened(inner)]),
             )
-          : flattened(entry),
+          : key === DASHBOARD_SURFACE_TEXT_RULES.PATTERN && typeof entry === 'string'
+            ? readByAnyChecker(entry)
+            : flattened(entry),
       ]),
     ),
   )

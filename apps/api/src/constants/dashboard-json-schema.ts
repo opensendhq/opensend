@@ -36,6 +36,10 @@ export const DASHBOARD_JSON_SCHEMA_FORMATS: Record<string, string> = {
 
 export const DASHBOARD_JSON_SCHEMA_REGEX: string = 'regex'
 
+export const DASHBOARD_JSON_SCHEMA_CONTROL_CLASS: string = '\\p{Cc}'
+
+export const DASHBOARD_JSON_SCHEMA_CONTROL_RANGES: string = '\\x00-\\x1F\\x7F-\\x9F'
+
 export const DASHBOARD_JSON_SCHEMA_KEEP: string = 'x-keep-any-of'
 
 export const DASHBOARD_JSON_SCHEMA_MAPS: string[] = ['properties', 'definitions', '$defs', 'patternProperties']
