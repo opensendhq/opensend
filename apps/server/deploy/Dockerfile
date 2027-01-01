@@ -10,7 +10,7 @@ RUN cd apps/server && bun run server:build
 FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim AS engine
 
 ARG TARGETARCH
-ARG ENGINE_PACKAGE="@nextmail/engine@0.2.0"
+ARG ENGINE_PACKAGE="@nextmail/engine@0.3.0"
 
 WORKDIR /opt/opensend
 RUN printf '{"private":true}\n' >package.json \

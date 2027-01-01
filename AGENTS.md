@@ -336,8 +336,8 @@ there. On 2026-12-13 the owner decided two things about it. It started on npm at
 number the image carried, and both went on to 0.2.0 from there ("incremental, no skipped
 version"). He kept the engine out of both installers that day, and on 2026-12-15 he launched
 it ("let's do those", on the list that named it): 0.2.0 carries `@nextmail/engine` 0.1.0 in
-the image and 0.3.0 carries 0.2.0, and the installer without Docker installs the engine at the
-range the server asks for unless `ENGINE_PACKAGE` is set empty.
+the image, 0.3.0 carries 0.2.0 and 0.6.0 carries 0.3.0, and the installer without Docker installs
+the engine at the range the server asks for unless `ENGINE_PACKAGE` is set empty.
 The site said Soon until that version was published and switched by itself.
 The server's package ships both installers, the two first-boot files and its README inside
 it, so what they say is fixed with each version: bring them up to date before a release.

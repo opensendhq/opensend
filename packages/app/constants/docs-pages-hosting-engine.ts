@@ -20,7 +20,11 @@ import {
   DOCS_WAY_SECTIONS,
 } from '@/constants/docs-hosting'
 import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
-import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
+import { docsServerFrom } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_ENGINE_JOINS_VERSION,
+  SITE_SERVER_ENGINE_VERSION,
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
 
@@ -199,7 +203,7 @@ export const DOCS_PAGE_ENGINE: DocsPage = {
             ],
             [
               'Answers',
-              'An answer goes out and stays in its thread in your <inboxes>inbox</inboxes>. The engine cannot name the email it answers yet, so the mail app of the reader may show it as an email of its own',
+              `An answer stays in its thread in your <inboxes>inbox</inboxes>. ${docsServerFrom(SITE_SERVER_ENGINE_JOINS_VERSION)}, it also names the email it answers, so the mail app of the reader keeps it in the same conversation. Before that it may show there as an email of its own`,
             ],
             [
               'Suppressions',

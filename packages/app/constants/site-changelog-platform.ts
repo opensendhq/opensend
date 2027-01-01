@@ -143,6 +143,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.paymentAheadLine'](),
         to: docs('limits'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.answersJoinFilesLead'](),
+        line: () => m['site.changelog.notes.answersJoinFilesLine'](),
+        to: docs('sending'),
+      },
       SITE_CHANGELOG_PAGE_KEPT,
     ],
   },

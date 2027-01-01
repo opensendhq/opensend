@@ -366,7 +366,6 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           'Nothing is quoted under your text. Put a quote into it yourself if you want one.',
           'An `idempotencyKey` makes a retry safe for a day, as it does for <sending>any email you send</sending>.',
           'It is an email like any other: it counts toward your plan, it is listed under Emails, and its events are sent.',
-          'With more than about 7 MB of files it leaves without the headers that name the email it answers. It stays in its thread here, and the mail program of the reader may show it by itself.',
         ),
         docsText(
           'A forward sends one email of the thread on to somebody else, under what you write. Its files go along unless you set `withFiles` to `false`, and an answer to it joins the thread. When one of the files is not kept here any more, the forward is refused with `forward_file` until you leave them out.',

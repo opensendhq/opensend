@@ -50,6 +50,8 @@ export const SITE_SERVER_CONTENT_ID_VERSION: string = '0.3.0'
 
 export const SITE_SERVER_CONTENT_ID_ENGINE: string = '0.2.0'
 
+export const SITE_SERVER_JOINS_ENGINE: string = '0.3.0'
+
 export const SITE_SERVER_PLATFORM_URL_SETTING: string = `${APP_SLUG.toUpperCase()}_API_URL`
 
 export const SITE_CHANGELOG_MS_PER_SECOND: number = 1000
@@ -159,6 +161,14 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.serverScreensLead'](),
         line: () => m['site.changelog.notes.serverScreensLine']({ openEmail: OPEN_EMAIL_NAME }),
         to: SITE_OPEN_EMAIL_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverEngineNewerLead']({ engine: SITE_SERVER_JOINS_ENGINE }),
+        line: () => m['site.changelog.notes.serverEngineJoinsLine'](),
+        to: docs('engine'),
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,

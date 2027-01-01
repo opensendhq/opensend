@@ -3905,6 +3905,14 @@ all. That was a run by hand, not a test in this tree, and no real mailbox was in
 engine is on npm, and server 0.2.0, out since 2026-12-15, carries it in the image and in its
 installer; the site said Soon until that version was published (What the page promises).
 
+On 2027-01-01 the built package of the server was run with the engine underneath, once with 0.2.0
+and once with 0.3.0, on a folder of its own and with a mail server that only writes down what it
+is handed (`ENGINE_DELIVERY=relay`, `ENGINE_RELAY_URL`, `ENGINE_DOMAIN_CHECKS=off`,
+`ENGINE_PRIVATE_HOSTS=on`): an owner, a domain, an email through the API, an inbox, a letter that came
+in on the port of the engine, and the answer to it. With 0.2.0 the answer left without
+`In-Reply-To` and `References`, and with 0.3.0 it carried both, so the server asks for 0.3.0 from
+its 0.6.0 on (`SERVER_ENGINE_VERSION`, and the range in `prebuild/package.json`).
+
 The owner said on 2026-11-29 how this is meant to end: the product ships with the engine
 underneath, so a team that starts the product on a server of its own gets the engine started
 with it, through that package, and never handles its address or its key. A Worker cannot start a
@@ -13088,8 +13096,7 @@ file. A full build takes about twenty seconds.
 ## Not built yet
 
 In automations, a plan does not limit runs. In inboxes: mail from before an inbox was made is
-not brought in, and through the
-engine an answer arrives as a letter of its own, because it takes no complete message yet. In messages: an
+not brought in. In messages: an
 email on a topic scheduled for later with a file given as content is checked once, when it is
 accepted, while no file storage is connected (The email API, A scheduled email on a topic). Not
 built for the block editor:
@@ -14252,7 +14259,8 @@ owner's word of 2026-12-12 that nobody is asked to install it. Both installers t
 through `ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable. The owner
 kept both empty on 2026-12-13 ("Keep it out for now") and launched the engine on 2026-12-15:
 since 0.2.0 the image's argument names the engine (`SERVER_ENGINE_IMAGE_PACKAGE`, which is
-`@nextmail/engine@0.1.0` in 0.2.0 and `@nextmail/engine@0.2.0` from 0.3.0) and `install.sh` adds
+`@nextmail/engine@0.1.0` in 0.2.0, `@nextmail/engine@0.2.0` from 0.3.0 to 0.5.0 and
+`@nextmail/engine@0.3.0` from 0.6.0) and `install.sh` adds
 `@nextmail/engine` unless the variable is set empty, so a server from 0.2.0 on offers the engine
 wherever an installer set it up. The engine is on npm since 2026-12-12.
 
@@ -14614,8 +14622,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   would lift that for the Docker way.
 - **The engine is a build argument.** `ENGINE_PACKAGE` names what `bun add` installs beside the
   server, and `install.sh` reads a variable of the same name (On a server of one's own,
-  Sending). It names `@nextmail/engine@0.2.0` from 0.3.0 and `@nextmail/engine@0.1.0` in 0.2.0
-  (`SERVER_ENGINE_IMAGE_PACKAGE`, which
+  Sending). It names `@nextmail/engine@0.3.0` from 0.6.0, `@nextmail/engine@0.2.0` from 0.3.0 to
+  0.5.0 and `@nextmail/engine@0.1.0` in 0.2.0 (`SERVER_ENGINE_IMAGE_PACKAGE`, which
   `test/container.test.ts` holds the Dockerfile and `compose.build.yaml` to), and set empty it
   leaves the engine out. The image of 0.1.0 has none, and it sends through the platform with
   `NEXTMAIL_API_KEY`, or says that sending is not connected. The order the owner gave for a new
