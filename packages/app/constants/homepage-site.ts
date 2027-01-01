@@ -2,7 +2,7 @@ import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built-for'
 import { HOMEPAGE_QUICKSTART_LINKS } from '@/constants/homepage-quickstart-links'
 import { SITE_MIGRATE_HUB, SITE_MIGRATE_LINKS } from '@/constants/site-migrate-links'
-import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
+import { SITE_SENDING_WAYS, siteSendingWayNote } from '@/constants/site-sending'
 import type {
   HomepageFooterMenu,
   HomepageSiteGroupKinds,
@@ -55,7 +55,6 @@ import {
   UsersThree,
   WebhooksLogo,
 } from '@phosphor-icons/react'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import {
@@ -71,6 +70,7 @@ import { STATUS_PAGE_HREF } from '@repo/ui/constants/urls'
 export const HOMEPAGE_SITE_GROUP_KINDS: HomepageSiteGroupKinds = {
   ROWS: 'rows',
   NAMES: 'names',
+  CARDS: 'cards',
 }
 
 export const HOMEPAGE_NAV_TRIGGER_CLASS: string = 'max-xl:px-2'
@@ -86,13 +86,18 @@ export const HOMEPAGE_NAV_STRIP_NAME_CLASS: string =
 export const HOMEPAGE_NAV_CARD_CLASS: string =
   'group/card flex h-full w-full flex-col no-underline transition-hover'
 
+export const HOMEPAGE_NAV_CARD_FIELD_CLASS: string =
+  'text-tone pointer-events-none absolute inset-x-0 bottom-0 h-28'
+
+export const HOMEPAGE_NAV_CARD_COLUMN_CLASS: string = 'w-[14.5rem] flex-none'
+
 export const HOMEPAGE_NAV_GROUP_TITLE_CLASS: string =
   'text-muted-foreground flex min-h-9 items-center border-b px-4'
 
 export const HOMEPAGE_NAV_STAMP_CLASS: string =
   'bg-card text-muted-foreground group-hover/card:text-foreground flex h-6 items-center rounded-[5px] border px-1.5 text-xs transition-hover'
 
-export const HOMEPAGE_NAV_JOINED_CLASS: string = 'border-e-0'
+export const HOMEPAGE_MOBILE_APART_CLASS: string = 'mx-2 mt-1 border-t pt-1 [&_ul]:-mx-2'
 
 export const HOMEPAGE_MOBILE_TITLE_CLASS: string = 'text-muted-foreground px-2 pb-1.5 pt-2'
 
@@ -153,7 +158,6 @@ const HOMEPAGE_LINK_CLOUD: HomepageSiteLink = {
   id: 'cloud',
   title: () => m['homepage.pages.cloudTitle'](),
   lede: () => m['homepage.pages.cloudLede'](),
-  menuLine: () => m['homepage.menu.cloudLine']({ platform: APP_NAME }),
   icon: Cloud,
   href: HOMEPAGE_SIGN_IN_PATH,
   sameTab: true,
@@ -232,7 +236,7 @@ export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map
   menuLine: way.menuLine,
   icon: way.icon,
   to: way.to ?? APP_PATHS.SELF_HOST,
-  soon: !siteSendingWayOut(way),
+  note: siteSendingWayNote(way),
 }))
 
 export const HOMEPAGE_AGENT_LINKS: HomepageSiteLink[] = [
@@ -414,29 +418,28 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
     id: 'self-host',
     label: () => m['homepage.menu.selfHost'](),
     overview: HOMEPAGE_LINK_SELF_HOST,
-    lede: () => m['homepage.menu.selfHostNote'](),
     nudge: 1,
-    panelClassName: 'w-[47rem]',
+    panelClassName: 'w-[36rem]',
     apart: true,
     groups: [
       {
         id: 'cloud',
         title: () => m['homepage.menu.cloud'](),
-        links: [HOMEPAGE_LINK_CLOUD, HOMEPAGE_LINK_HOSTING_CHOICE],
+        kind: HOMEPAGE_SITE_GROUP_KINDS.CARDS,
+        className: HOMEPAGE_NAV_CARD_COLUMN_CLASS,
+        links: [HOMEPAGE_LINK_CLOUD],
       },
       {
         id: 'run',
         title: () => m['homepage.menu.run'](),
-        className: HOMEPAGE_NAV_JOINED_CLASS,
-        links: [HOMEPAGE_LINK_SELF_HOST, HOMEPAGE_LINK_SOURCE],
-      },
-      {
-        id: 'sending',
-        title: () => m['homepage.menu.sending'](),
         links: HOMEPAGE_PROVIDER_LINKS,
       },
     ],
     cards: [],
+    strip: {
+      id: 'self-host',
+      links: [HOMEPAGE_LINK_SELF_HOST, HOMEPAGE_LINK_HOSTING_CHOICE, HOMEPAGE_LINK_SOURCE],
+    },
   },
   {
     id: 'ai',

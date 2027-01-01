@@ -38,6 +38,7 @@ import { DASHBOARD_TWO_FACTOR_FRESH_MINUTES } from '@repo/api/constants/dashboar
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { fillPath } from '@repo/api/constants/paths'
 import {
+  PRODUCT_ENGINE_NAME,
   PRODUCT_IMAGE,
   PRODUCT_NAME,
   PRODUCT_SERVER_COMMAND,
@@ -156,6 +157,17 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         to: docs('self-hosting'),
       },
       SITE_CHANGELOG_BROADCAST_REASONS,
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverEngineFirstLead'](),
+        line: () =>
+          m['site.changelog.notes.serverEngineFirstLine']({
+            engine: PRODUCT_ENGINE_NAME,
+            platform: APP_NAME,
+          }),
+        to: docs('engine'),
+      },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.HOSTING,

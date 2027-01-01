@@ -11,7 +11,8 @@ export const CLOUDFLARE_API_ORIGIN: string = 'https://api.cloudflare.com'
 
 export const CLOUDFLARE_RELAY_NAME: string = `${PRODUCT_SLUG}-mail-`
 
-export const CLOUDFLARE_TOKENS_URL: string = 'https://dash.cloudflare.com/profile/api-tokens'
+export const CLOUDFLARE_TOKENS_URL: string =
+  'https://dash.cloudflare.com/?to=/:account/settings/profile/api-tokens'
 
 export const CLOUDFLARE_EMAIL_PERMISSIONS: CloudflareEmailPermissions = {
   ZONE: 'Zone: Read',

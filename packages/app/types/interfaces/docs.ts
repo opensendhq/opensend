@@ -363,7 +363,6 @@ export interface DocsSceneEmailsPageProps extends DocsSceneFocus {
 
 export interface DocsSceneServerSendingProps extends DocsSceneFocus {
   wide?: boolean
-  saved?: boolean
 }
 
 export interface DocsSceneSubmitProps extends DocsSceneFocus {

@@ -475,8 +475,11 @@ settings hold them (`docs/dashboard.md`, Hosting).
   and a key, with no code here. It is on npm since 2026-12-12 (`@nextmail/engine` 0.1.0) and first
   delivered real mail that day, and the server carries it since 0.2.0, which is out since
   2026-12-15 (`docs/dashboard.md`, The engine). On 2026-12-06 the owner decided that the owner
-  of such a server chooses between the two in the dashboard, the platform first and the engine
-  as the other choice. How that was built was not his words and he was told of it: the
+  of such a server chooses between the two in the dashboard, and on 2027-01-01 that the engine
+  comes first and is the default wherever the ways to send are listed. It carries the product's
+  name (`PRODUCT_ENGINE_NAME`) and the product's mark, and what describes it says that it is by
+  the platform: never call it "your own engine", since every way runs on a server of one's own.
+  How the choice was built was not his words and he was told of it: the
   platform's key is kept sealed in the server's settings, a choice saved there overrules
   `NEXTMAIL_API_KEY` in the settings file, and the way can change only while the server has no
   domain (`docs/dashboard.md`, On a server of one's own). There is no third, "local" way: running with no
@@ -522,7 +525,9 @@ settings hold them (`docs/dashboard.md`, Hosting).
   ("include it everywhere how we include the others"). So the ways a server sends are one
   list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:
   a new way is added there and nowhere else, and it carries Soon until a published version of
-  the server has it (`docs/dashboard.md`, The pages behind the menus)
+  the server has it, then New while that version is one of the three newest. The Self-host menu
+  has two columns and no more, "We host it" and "You host it", at his word of 2027-01-01
+  (`docs/dashboard.md`, The pages behind the menus)
 - **Billing**: Stripe, the owner's decision of 2026-12-30, for the plans by the month and by the year
   and for each extra email past a plan's number. Stripe is also the seller and deals with the sales tax
   (Managed Payments), which the owner set up on 2026-12-31 (`docs/dashboard.md`, Billing). **Assistant**, the AI

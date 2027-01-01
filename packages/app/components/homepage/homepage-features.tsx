@@ -1,4 +1,5 @@
 import { HomepageIntro } from '@/components/homepage/homepage-intro'
+import { HomepageLinkBadge } from '@/components/homepage/homepage-link-badge'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
 import { HOMEPAGE_SECTION_IDS, HOMEPAGE_SECTION_MARKS } from '@/constants/homepage'
@@ -11,11 +12,9 @@ import { siteFeaturesTone } from '@/constants/site-features-tones'
 import { ArrowRight } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { PixelCorner } from '@repo/ui/components/pixel-corner'
 import { ToneTile } from '@repo/ui/components/tone-tile'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { TONE_CELL_CORNER_CLASS, TONE_TILE_GROUP_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
@@ -65,9 +64,7 @@ export function HomepageFeatures() {
                 </span>
                 <span className="text-foreground mt-5 flex flex-wrap items-center gap-2 text-[19px] font-medium leading-6 tracking-[-0.02em]">
                   {title()}
-                  {link.soon ? (
-                    <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
-                  ) : null}
+                  <HomepageLinkBadge note={link.note} />
                 </span>
                 <span className="text-muted-foreground mt-2 max-w-[34ch] text-[15px] leading-6">
                   {link.lede()}

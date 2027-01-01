@@ -41,6 +41,7 @@ import {
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -589,6 +590,7 @@ export const siteHostingChoiceQuestions = (): FaqEntry[] => [
     q: m['site.hostingChoice.questionProvider'](),
     a: siteServicesNoted(
       m['site.hostingChoice.answerProvider']({
+        engine: PRODUCT_ENGINE_NAME,
         platform: APP_NAME,
         services: siteOtherServices(),
       }),

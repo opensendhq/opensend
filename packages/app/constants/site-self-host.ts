@@ -43,7 +43,7 @@ import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
+import { PRODUCT_ENGINE_NAME, PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
 import { m } from '@repo/messages/paraglide/messages'
@@ -209,7 +209,11 @@ export const SITE_SELF_HOST_PATH_STEPS: HomepageFact[] = [
     id: 'sending',
     icon: Globe,
     title: () => m['homepage.selfHost.startSendingTitle'](),
-    line: () => m['homepage.selfHost.startSendingLine']({ services: siteServices() }),
+    line: () =>
+      m['homepage.selfHost.startSendingLine']({
+        engine: PRODUCT_ENGINE_NAME,
+        services: siteServices(),
+      }),
   },
   {
     id: 'send',

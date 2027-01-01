@@ -1,5 +1,6 @@
 import { HomepageMobileNames } from '@/components/homepage/homepage-mobile-names'
 import { HomepageMobileRows } from '@/components/homepage/homepage-mobile-rows'
+import { HOMEPAGE_MOBILE_APART_CLASS } from '@/constants/homepage-site'
 import { homepageNameGroups, homepageRowGroups } from '@/lib/homepage-site'
 import type { HomepageNavPanelProps } from '@/types/interfaces/homepage'
 import { CaretDown } from '@phosphor-icons/react'
@@ -23,6 +24,11 @@ export function HomepageMobileMenu({ menu }: HomepageNavPanelProps) {
         {homepageNameGroups(menu).map((group) => (
           <HomepageMobileNames key={group.id} group={group} />
         ))}
+        {menu.apart && menu.strip ? (
+          <div className={HOMEPAGE_MOBILE_APART_CLASS}>
+            <HomepageMobileRows group={menu.strip} />
+          </div>
+        ) : null}
       </CollapsibleContent>
     </Collapsible>
   )

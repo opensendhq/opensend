@@ -91,6 +91,7 @@ import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import {
   PRODUCT_API_URL,
   PRODUCT_APP_HOST,
+  PRODUCT_ENGINE_NAME,
   PRODUCT_MCP_REGISTRY_NAME,
   PRODUCT_MCP_URL,
   PRODUCT_NAME,
@@ -150,6 +151,14 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.answersJoinFilesLead'](),
         line: () => m['site.changelog.notes.answersJoinFilesLine'](),
         to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.hostingSidesLead'](),
+        line: () =>
+          m['site.changelog.notes.hostingSidesLine']({ engine: PRODUCT_ENGINE_NAME }),
+        to: APP_PATHS.SELF_HOST,
       },
       SITE_CHANGELOG_OPENED_ONCE,
       SITE_CHANGELOG_PAGE_KEPT,

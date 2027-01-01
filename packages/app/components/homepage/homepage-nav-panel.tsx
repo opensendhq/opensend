@@ -1,6 +1,7 @@
 import { HomepageNavGroup } from '@/components/homepage/homepage-nav-group'
 import { HomepageNavCard } from '@/components/homepage/homepage-nav-card'
 import { HomepageSiteLink } from '@/components/homepage/homepage-site-link'
+import { HomepageStars } from '@/components/homepage/homepage-stars'
 import {
   HOMEPAGE_NAV_STRIP_CLASS,
   HOMEPAGE_NAV_STRIP_NAME_CLASS,
@@ -55,6 +56,9 @@ export function HomepageNavPanel({ menu }: HomepageNavPanelProps) {
                     >
                       {Mark ? <Mark className="text-muted-foreground size-4 shrink-0" /> : null}
                       {link.title()}
+                      {link.stars ? (
+                        <HomepageStars className="text-muted-foreground text-xs" />
+                      ) : null}
                     </HomepageSiteLink>
                   </NavigationMenuLink>
                 </li>

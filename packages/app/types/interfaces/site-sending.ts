@@ -3,8 +3,8 @@ import type { SiteSendingWayId } from '@/types/types/site-sending'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 
 export interface SiteSendingWayIds {
-  PLATFORM: 'platform'
   ENGINE: 'engine'
+  PLATFORM: 'platform'
   OPENEMAIL: 'openemail'
   CLOUDFLARE: 'cloudflare'
   AMAZON_SES: 'amazon-ses'
@@ -18,7 +18,7 @@ export interface SiteSendingWay {
   lede: () => string
   menuLine: () => string
   icon: HomepageIcon
-  since?: string
+  since: string
   to?: string
   link?: () => string
 }

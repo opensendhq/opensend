@@ -5,6 +5,7 @@ import { DashboardServerSendingToken } from '@/components/dashboard/dashboard-se
 import {
   DASHBOARD_SERVER_ERROR_DESCRIPTION,
   DASHBOARD_SERVER_RETRY,
+  DASHBOARD_SERVER_SENDING_BY_DEFAULT,
   DASHBOARD_SERVER_SENDING_ERROR_TITLE,
   DASHBOARD_SERVER_SENDING_FORM_CLASS,
   DASHBOARD_SERVER_SENDING_FROM_FILE,
@@ -30,10 +31,10 @@ import { STATUS_TONES } from '@repo/ui/constants/ui'
 import { useInvalidFocus } from '@repo/ui/hooks/use-invalid-focus'
 import { useId, useRef } from 'react'
 
-export function DashboardServerSending({ initial, wide, onSaved }: DashboardServerSendingProps) {
+export function DashboardServerSending({ wide, onSaved }: DashboardServerSendingProps) {
   const keyId = useId()
   const form = useRef<HTMLFormElement>(null)
-  const state = useDashboardServerSending({ initial, onSaved })
+  const state = useDashboardServerSending({ onSaved })
   const { data, secret } = state
   useInvalidFocus(form, state.refusals)
 
@@ -114,7 +115,11 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
       {state.way === DASHBOARD_SERVER_SENDINGS.CLOUDFLARE ? <DashboardServerSendingToken /> : null}
       {state.way === DASHBOARD_SERVER_SENDINGS.SES ? <DashboardServerSendingPolicy /> : null}
       {data.way === null && data.running ? (
-        <Notice icon={Info}>{DASHBOARD_SERVER_SENDING_FROM_FILE()}</Notice>
+        <Notice icon={Info}>
+          {data.running === DASHBOARD_SERVER_SENDINGS.ENGINE
+            ? DASHBOARD_SERVER_SENDING_BY_DEFAULT()
+            : DASHBOARD_SERVER_SENDING_FROM_FILE()}
+        </Notice>
       ) : null}
       {state.listsWarning ? (
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>

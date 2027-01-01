@@ -49,6 +49,7 @@ import {
   UserCircle,
   UsersThree,
 } from '@phosphor-icons/react'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { PixelTallyGroup } from '@repo/ui/types/interfaces/pixel'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
@@ -183,7 +184,7 @@ export const SITE_ENGINE_FACTS: HomepageFact[] = [
     id: 'price',
     icon: Coins,
     title: () => m['site.engine.factPriceTitle'](),
-    line: () => m['site.engine.factPriceLine'](),
+    line: () => m['site.engine.factPriceLine']({ platform: APP_NAME }),
   },
   {
     id: 'alone',

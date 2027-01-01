@@ -39,7 +39,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 export function useDashboardServerSending({
-  initial,
   onSaved,
 }: DashboardServerSendingProps): DashboardServerSendingState {
   const api = useDashboard()
@@ -51,8 +50,7 @@ export function useDashboardServerSending({
   const [problem, setProblem] = useState('')
   const [refusals, setRefusals] = useState(0)
   const data = read.data
-  const way =
-    picked ?? data?.way ?? initial ?? data?.running ?? DASHBOARD_SERVER_SENDINGS.PLATFORM
+  const way = picked ?? data?.way ?? data?.running ?? DASHBOARD_SERVER_SENDINGS.PLATFORM
   const secret = DASHBOARD_SERVER_SENDING_SECRETS[way] ?? null
   const typed: DashboardServerSendingTyped = {
     ...DASHBOARD_SERVER_SENDING_NOTHING_TYPED,

@@ -547,7 +547,7 @@ files of the same names under `types/interfaces` and `types/types`.
 | Features | `HomepageFeatures` | neutral | Every feature, fifteen of them, in a grid of three, each a cell with its icon in a tile of its family's colour, its name and one sentence, linked to its page (`HOMEPAGE_FEATURE_IDS`, read from the site map, coloured by `siteFeaturesTone`): the email API, migrating from Resend, templates, webhooks, shared inboxes, test mode, broadcasts, audiences, automations, domains, suppressions, SMTP, API keys, metrics and logs. Test mode is the sandbox, whose page is titled Sandbox, so `HOMEPAGE_FEATURE_TITLES` names its cell. Shared inboxes took the cell of inbound mail on 2026-12-27, whose page they link to, so that there are still fifteen. A page marked `soon` in the site map shows the Soon badge, and none is marked. Pointing at a cell lifts the tile on a hard shadow, wiggles the icon once and shows a pixel corner in the same colour (`docs/design-system.md`, Tones and pixels) |
 | Price | `HomepagePrice` | neutral | A heading whose percentage is worked out ("Up to 80% less than Resend." with the plans of 2026-12-22), then one cell for each of the four plans, full: what it costs against Resend, and three bars, here, Resend and Mailgun, drawn to the largest of the three (`HomepagePriceBar`). Under them the basis of the numbers, the first plan at which Resend costs less for the emails alone, the day they were read and a link to each provider's own pricing page (The price comparison, below) |
 | Open source | `HomepageOpenSource` | neutral | "Yours to change.", a button to the repository and a link to the About page, three numbered cells (`HOMEPAGE_SHAPE_STEPS`: add a method, remove one, keep it small) and four facts in a strip (`HOMEPAGE_TRUST_FACTS`: nothing held back, privacy first, secrets sealed, same code). Each sentence is one the About page or this file also makes |
-| Hosting | `HomepageSelfHost` | neutral | The dark band. "Two ways to run it." with "Use our cloud" and "Host it yourself", and under them "On your own server, send with", a row of links to the page of each way a published version of the server sends, each with its mark (`HomepageSendingChips`, since 2027-01-01), beside one card, "Who hosts it", with the two ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, which says that our cloud sends through the platform, and you host it, which names the ways a server of one's own can send). Until 2026-12-23 there were three rows, two of them for a server of one's own (Two versions and no third, below). Below them two cards of the same kind (`HomepageHostingCard`), which both say in their title that they are about hosting it: "What you own when you host it" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the platform, each with what it is for) and "How you start when you host it" (`HOMEPAGE_START_STEPS`: run it, make the owner account, connect sending, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
+| Hosting | `HomepageSelfHost` | neutral | The dark band. "Two ways to run it." with "Use our cloud" and "Host it yourself", and under them "On your own server, send with", a row of links to the page of each way a published version of the server sends, each with its mark (`HomepageSendingChips`, since 2027-01-01), beside one card, "Who hosts it", with the two ways as numbered rows that are links (`HOMEPAGE_HOSTING_WAYS`: we host it, which says that our cloud sends through the platform, and you host it, which names the ways a server of one's own can send). Until 2026-12-23 there were three rows, two of them for a server of one's own (Two versions and no third, below). Below them two cards of the same kind (`HomepageHostingCard`), which both say in their title that they are about hosting it: "What you own when you host it" (`HOMEPAGE_OWNED_PARTS`: Bun, SQLite, a folder, Better Auth and the engine, each with what it is for) and "How you start when you host it" (`HOMEPAGE_START_STEPS`: run it, make the owner account, add a domain, send the first email), whose footer links to the self-hosting page. The two cards replaced, on 2026-12-06, the typed terminal and the line about one-command installs; `/self-host` leads with that one line since 2026-12-13. Below `lg` every card stacks |
 | Questions | `HomepageQuestionGroups` | neutral | Thirty-six questions in six groups of six, each group a cell with a tile in its colour, its name as a stamp and its own `FaqList` (`HOMEPAGE_QUESTION_GROUP_MARKS`, `homepageQuestionGroups` in `lib/homepage-questions.ts`). Most answers are the sentences a site page already gives, read from the same message key, so a fact is written once. `HomepageQuestions`, with one list beside the intro, stays the questions block of every other page |
 | Closing | `HomepageClosing` | blue | A band as wide as the window with the hero's pixel field, one sentence and the two buttons |
 
@@ -876,9 +876,11 @@ and either a path of ours (`to`) or an address elsewhere (`href`), and a shorter
 menus (`menuLine`) when the first is longer than one line there. It may also have a `name`, the short
 form a column of names shows ("Python", where the title is "Send email with Python"), and a `parent`,
 the link it stands under. A menu may also have a `strip`: one
-row under its groups, a stamp and bare names. The Features menu has the only one, "Built for",
+row of bare names under its groups, after a stamp if it has a title. Features has one, "Built for",
 with the four pages for who the product is for (`HOMEPAGE_BUILT_FOR_LINKS`: Developers, Agents,
-Marketing teams, Product teams). Three things are drawn from the map:
+Marketing teams, Product teams), and Self-host has one with no title, for what belongs to neither of
+its two columns. A link may carry a `note`: Soon, New or Default (`HOMEPAGE_LINK_NOTES`), which
+`HomepageLinkBadge` draws wherever the link is shown. Three things are drawn from the map:
 
 - **The header** (`HomepageHeader`). From `lg` up `HomepageNav` draws one menu per entry with the
   shared `NavigationMenu` of `packages/ui`, and `HomepageNavPanel` fills it: rows with an icon and
@@ -914,32 +916,26 @@ Marketing teams, Product teams). Three things are drawn from the map:
   a guide that was run (The docs, Quickstarts), so none stands for something we do not have. The two
   panels are the widest there are, 48rem and 42rem, and both were measured at 1024 and 1280 pixels:
   inside the window, and every row on one line. After adding a name, look at 1024 again.
-  The Self-host menu carries the owner's message: run your own email platform. Since 2026-12-16 it
-  sets the two ways of running the product side by side, which he asked for that day in front of a
-  picture of it ("we should separate it, you run on our cloud or run on your own on top of ...
-  services that we are allowing"). Its line says both (`homepage.menu.selfHostNote`: use our cloud,
-  or run your own email platform on a server of yours), and it has three groups that read as two
-  blocks. "We host it" holds
-  Our cloud, which leads to sign-in in the same tab and says that it sends through the platform, and
-  Cloud or self-host, the page that says when
-  each fits (The pages behind the menus, below). Our cloud is a link with an `href` and `sameTab`:
-  the app is another address, a link of the map with a `to` is rendered as a page of the site, and
-  an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "And
-  choose how it sends" goes on from it, with no line between the two (`HOMEPAGE_NAV_JOINED_CLASS`),
-  and lists the five ways a server of one's own sends: the platform, the engine, OpenEmail,
-  Cloudflare Email and Amazon SES (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`, which the
-  `/self-host` page draws its cards from too). A way that no published version of the server carries
-  has the Soon badge. Each has a page of its own since 2026-12-22, the engine last, and one without
-  would lead to `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone.
-  That day the
-  owner sent a picture of it and asked for the rest: "doesn't show here open email or the coming
-  soon ones ... include it everywhere how we include the others". Until 2026-12-22 that group was
-  a column like the other two, titled "It sends through", and the owner read it as a third version
-  that does not exist: our cloud, sending through another provider (Two versions and no third,
-  below). So the ways to send never stand apart from "You host it". The trigger still reads
-  "Self-host": he asked for the panel to be separated, not for another word in the header. The phone
-  menu lists the same links, and in this menu alone it keeps the titles of the groups (`apart` on
-  the menu, `homepageRowGroups`), so that nobody reads the providers as part of our cloud there.
+  **The Self-host menu has two columns**, one for each way of running the product. The owner asked
+  for the two to be separated on 2026-12-16 ("you run on our cloud or run on your own") and for
+  exactly two columns on 2027-01-01, when the panel had three headings that were meant to read as two
+  blocks and did not. "We host it" is one tall card, Our cloud (a group of the kind `CARDS`), which
+  leads to sign-in in the same tab and says what a person does there. It leaves out what our cloud
+  sends through, because whoever lets us host it does not need to know how, in his words that day;
+  the pages behind the menu say it. Our cloud is a link with an `href` and `sameTab`: the app is
+  another address, a link of the map with a `to` is rendered as a page of the site, and an `href`
+  alone opens a new tab. "You host it" lists the five ways a server of one's own sends, the engine
+  first (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`; The pages behind the menus, The
+  ways to send are one list). Each has its mark, a page of its own and, where there is something to
+  say, a badge. So a provider never stands apart from "You host it": until 2026-12-22 they had a
+  column of their own, "It sends through", and the owner read it as a third version that does not
+  exist, our cloud sending through another provider (Two versions and no third, below). The strip
+  under the columns holds what belongs to both: Self-hosting, Cloud or self-host, which says when
+  each fits, and the repository with its stars. The trigger still reads "Self-host": he asked for the
+  panel to be separated, not for another word in the header. The phone menu lists the same links.
+  In this menu alone it keeps the titles of the groups and sets the strip after them under a line
+  (`apart` on the menu, `homepageRowGroups`), so that nobody reads the providers as part of our
+  cloud there.
 - **The footer** (`HomepageFooter`) is the site map, one bar and a rule, as compact as the owner
   asked for on 2026-12-05. On 2026-12-22 he asked for Pricing, the legal pages and the status among
   the links and not in the bar:
@@ -956,7 +952,8 @@ Marketing teams, Product teams). Three things are drawn from the map:
     (`HOMEPAGE_FOOTER_SENDING`), so that the footer keeps the two versions apart as the menu does.
     `homepageFooterLinks` leaves out a link that has such a place of its own, and it drops a card or
     a strip link whose page a menu already lists, so no link is there twice: Agents stays in the AI cell, and the Features
-    cell ends with Developers, Marketing teams and Product teams. It drops a link with a `parent`
+    cell ends with Developers, Marketing teams and Product teams. The strip of the Self-host menu is
+    what the group of that name lists here, so a card that leads to one of its pages is dropped too. It drops a link with a `parent`
     too, so the nineteen guides of the Docs menu are one link here, Quickstarts, and the six services
     are a group of their own (`HOMEPAGE_FOOTER_MIGRATE`) in place of six more links under Help.
     A cell with one group sets its links in two
@@ -1222,12 +1219,12 @@ What the groups hold:
   give it with the name, `DOCS_HOSTING_DOCKER_INSTALL`), and the clone moved to
   `/contribute`. Since 2026-12-06, when the owner asked for "how to do it" in short
   steps with the docs behind them, the whole path comes next as four numbered cells
-  (`SITE_SELF_HOST_PATH_STEPS`: install it on a server, create the owner account, connect
-  sending, send the first email), with a link to the guide. The first cell names the line and
+  (`SITE_SELF_HOST_PATH_STEPS`: install it on a server, create the owner account, add a
+  domain, send the first email), with a link to the guide. The first cell names the line and
   the file, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
-  that names the version of the image, which all three install (`PRODUCT_IMAGE_VERSION`), and how it sends: with its own engine
+  that names the version of the image, which all three install (`PRODUCT_IMAGE_VERSION`), and how it sends: with its built-in engine
   or through one of the services that version has (`installNoteOut`, `siteServicesIn`). Next, what
   the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
@@ -1243,19 +1240,29 @@ What the groups hold:
   database, which is not how anybody else hosts the product. The platform page lists the scopes
   its key needs from `DASHBOARD_PLATFORM_OWNER_SCOPES`.
   **The ways to send are one list.** `SITE_SENDING_WAYS` (`constants/site-sending.ts`) names
-  the five ways a server of one's own sends, in one order: the platform, the engine, OpenEmail,
+  the five ways a server of one's own sends, in one order: the engine, the platform, OpenEmail,
   Cloudflare Email and Amazon SES. Each has its name, its mark, its sentences, the version of the
-  server that carries it (`since`, none for a way that is not built)
-  and its page, if it has one. `siteSendingWayOut` says whether a published version carries a
-  way (`siteServerHas`), and `siteSendingWayLabel` words that: "First" for the platform, "Since
-  0.2.0" for a way that is out, "Soon" for the rest. The rows under "And choose how it sends" in the
-  Self-host menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from it, so a way
+  server that carries it (`since`)
+  and its page. The engine is first since 2027-01-01, at the owner's word, because it is what a new
+  server sends with when nobody gave it a key. It carries the product's name (`PRODUCT_ENGINE_NAME`,
+  the name with "Engine" after it) and the product's mark (`HomepageMarkEngine`), and what describes
+  it says "by" and the platform's name. It was "Your own engine" before, which he said makes no
+  sense: every way runs on a server of one's own. `siteSendingWayOut` says whether a published
+  version carries a way (`siteServerHas`), and `siteSendingWayNote` gives its badge: Soon while none
+  does, Default for the engine, and New for a way that one of the three newest published versions
+  brought (`siteServerFresh`, `SITE_SERVER_FRESH_RELEASES`). He asked for New "for a while" in place
+  of Soon. Counting versions needs no clock, which a page made at build time does not have, and
+  nobody has to take the badge off: it goes when the third version after it is out.
+  `siteSendingWayLabel` words the same for a card: "Default", "New in 0.6.0", "Since 0.2.0" or
+  "Soon". The rows under "You host it" in the
+  Self-host menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from the list, so a way
   is added, renamed or released in one place and the two cannot disagree. A card carries the
   mark of its way, and its link reads "How it works with ..." (`siteSendingWayLink`), unless the
   way brings words of its own in `link`, as the engine does, which is no company one works with.
   On a wide screen the cards stand in two rows, two and then three (`SITE_SELF_HOST_FIVE_CLASS`).
-  The footer and the phone menu read the same site map and list all five, with Soon beside one that
-  is not out.
+  The footer and the phone menu read the same site map and list all five with the same badges, but
+  for Default, which the footer leaves out. The page of a way carries its badge beside its tag
+  (`siteSendingNoteOf`).
   **The services in a sentence are one list too** (since 2026-12-31). `SITE_SERVICES`
   (`constants/site-services.ts`) names the services a server sends through with a key or a token,
   each with the version that brings it, and every sentence of the homepage, the self-host pages,
@@ -1346,7 +1353,7 @@ What the groups hold:
   hero, what is the same on both, nine cases with what fits each and why, how it sends, side
   by side (our cloud, a server that sends through a service, a server with its own
   engine, because hosting the app is not hosting the delivery, under a line that says that only a
-  server of one's own has a choice), what its own engine asks of a
+  server of one's own has a choice), what the built-in engine asks of a
   server (port 25, reverse DNS, a warm-up, steady volume, the address's past, watching it
   oneself), what an address of one's own gives in return, what each costs, how to move from
   one to the other, the sources and eight questions, one of them whether our cloud can send
@@ -1393,8 +1400,8 @@ What the groups hold:
   it is missing. The check of 2026-12-17 found four on these pages and corrected them: the
   webhooks page answered "Not yet" to sending a delivery again by hand, which Redeliver does
   since 2026-12-15; the features page and the migration page still called an inline image by
-  content id unbuilt or refused, which the API takes since 2026-12-16; and the step "Connect
-  sending" of the home page and of `/self-host` named the platform's key alone, where a server
+  content id unbuilt or refused, which the API takes since 2026-12-16; and the third step of the
+  home page and of `/self-host` (now "Add your domain") named the platform's key alone, where a server
   chooses among three ways since its 0.2.0. Six blog posts were stale in the same way (The
   blog). After a release, search `en.json` and the posts for "not yet", "not built" and "later
   version". The services a server sends through need no such search since 2026-12-31, because every
@@ -1488,7 +1495,7 @@ What the groups hold:
   individual (the owner's word of 2026-12-30), so no page may call {product} a company or a legal
   name. The check of
   2026-12-17 (The pages behind the menus, A second check) corrected both: the terms say what the MIT
-  licence leaves out and that a copy you host sends with its own engine or a service, and the
+  licence leaves out and that a copy you host sends with its built-in engine or a service, and the
   privacy page names the fifth cookie, incident.io for the status page, Resend's enrolled keys,
   the search in an address and the rest of what a visit holds. The same day it began to say
   what a person's activity keeps (Activity) and that a broadcast has switches of its own for
@@ -1626,14 +1633,13 @@ Where the page could say more than the product does, this is what holds:
   words "we want in this branch to include as coming soon cloudflare emails". On 2026-12-30 he had
   that one built (Cloudflare Email, below), and Amazon SES after it (Amazon SES, below). So the
   self-host page of the site shows five ways to send, each marked Soon until a published version
-  of the server carries it, and the hosting page of the
+  of the server carries it and New for a while after, and the hosting page of the
   docs sets the services side by side (`Choose how it sends`). Until 2026-12-15
   the home page and the header were as they had been. That day the owner asked for OpenEmail
   and the ways that are coming wherever the others are ("include it everywhere how we include
-  the others"): so the same ways are the rows of one column in the Self-host menu ("Works on"
-  then, "It sends through" from 2026-12-16 and "And choose how it sends" since 2026-12-23), OpenEmail
+  the others"): so the same ways are the rows under "You host it" in the Self-host menu, OpenEmail
   has a page of its own (`/providers/openemail`), and the second row of the home page's Hosting
-  band names OpenEmail: as coming until 0.2.0 was published, and beside the platform since.
+  band names every way a published version has.
   Cloudflare Email has a page of its own as well, `/providers/cloudflare`,
   which the owner asked for with the shorter name (The pages behind the
   menus, above). Since 2026-12-17 every line that names the way says it is for transactional
@@ -1647,7 +1653,8 @@ Where the page could say more than the product does, this is what holds:
   to send had a form for before and a form for after. The forms for before were removed the
   same evening, once both registries served the version, with their message keys, at the
   owner's word ("clean anything old"). What is left is general: a way of `SITE_SENDING_WAYS`
-  carries Soon until a published version of the server has it (`siteServerHas`), and
+  carries Soon until a published version of the server has it (`siteServerHas`), then New while that
+  version is one of the three newest, and
   `siteServerOut` makes the docs name the newest
   published version rather than the one in the code. A way that ships in a later version gets
   its Soon from that list and its place in a sentence from `SITE_SERVICES` (The pages behind the
@@ -1732,7 +1739,8 @@ Where the page could say more than the product does, this is what holds:
   where that is listed: the Self-host menu, its card on `/self-host`, its own page and
   the dashboard's list of ways. OpenEmail's own mark stands wherever OpenEmail is shown with
   one, since the owner's word of 2026-12-16: the menu, its card, the tag of its page and the
-  dashboard's list of ways.
+  dashboard's list of ways. The engine carries the product's own mark in the same places since
+  2027-01-01.
 
 Automations run since 2026-11-27 (Automations, below), so the Automations link leads to a feature
 that works.
@@ -4951,6 +4959,11 @@ it has left, with five permissions
 | `Email Routing Rules: Edit` | The catch-all rule and the rules for single addresses |
 | `Email Sending: Edit` | The sending domains, sending, the limits, the reputation and the suppression list |
 | `Workers Scripts: Edit` | The Worker, the queue, its consumer and the event subscriptions |
+
+The button on the settings page and the guide lead to the address Cloudflare's documentation gives for the
+tokens of a user (`CLOUDFLARE_TOKENS_URL`). It changed when Cloudflare moved them into its settings window,
+and so did the steps: a token is put together from policies now, one for the account and one for the zones
+(read on 2027-01-01 at `fundamentals/api/get-started/create-token`).
 
 No account id is asked for: it is read from the zone. `cloudflareTokenProblem` tries one harmless read
 for each permission before `server.update` keeps a token, and the form then says every permission that is
@@ -12049,8 +12062,8 @@ time).
 
 **How a server sends.** The guide to self-hosting had grown to 22,500 words in one page, and a search for
 one service led into the middle of it. So since 2027-01-01
-each way a server of one's own can send has a page of its own, and SMTP one more: `/docs/nextmail`,
-`/docs/engine`, `/docs/openemail`, `/docs/cloudflare-email`, `/docs/amazon-ses` and `/docs/smtp`. Their heads are
+each way a server of one's own can send has a page of its own, and SMTP one more: `/docs/engine`,
+`/docs/nextmail`, `/docs/openemail`, `/docs/cloudflare-email`, `/docs/amazon-ses` and `/docs/smtp`. Their heads are
 `DOCS_WAY_HEADS` (`constants/docs-way-heads.ts`), their texts `docs-pages-hosting-<way>.ts`, and the names of
 their sections `DOCS_WAY_SECTIONS` (`docs-hosting.ts`), which the pages behind the menus read the steps, the
 records and the policy by. They share one order: how it works, set it up, the key or the records, what it
@@ -12333,7 +12346,10 @@ that imports it.
 The same test refuses code or a link inside bold text or inside a link, in a post and on a docs page,
 because such text is drawn one tag deep and the inner tag would be read as it is written. It refuses
 the name of a link that is not there too. A changed
-title, description, day or price in a title means running `prerender:paths` again.
+title, description, day or price in a title means running `prerender:paths` again. Some posts say which
+version of the server has something, so marking a version as published changes their words as well. The
+script loads the list of releases as it starts, so when it wrote a new one it runs itself once more, and
+one command is enough (2027-01-01: before, the heads were one run behind and the test refused them).
 
 Rules for the writing, which every post follows: one question per post, the answer first, a
 number only through the code that computes it, every outside claim with its source, the product
@@ -14235,8 +14251,9 @@ cloud makes no extra request). The page has two steps
    /v1/sign-in/setup` (`lib/dashboard/setup.ts`) makes the account, writes it into the server's
    settings as the owner, gives the first workspace the company's name and answers 201. The page
    then signs in with the password.
-2. **How the server sends.** The same form as the Server tab (below), with the platform chosen
-   first, as the owner asked, and a Later button.
+2. **How the server sends.** The same form as the Server tab (below), and a Later button. It opens
+   on the way the server already sends, which on a new one with no key in its settings is the
+   engine (Sending, below).
 
 A setup page that anyone could finish would give the server to whoever finds its address first,
 so finishing it needs the **setup code**. It is the first 16 characters of an HMAC of the word
@@ -14291,14 +14308,20 @@ of mail that arrives are not kept. `received` and `requests` can be given a numb
 where they are only shown.
 
 **Sending.** There are five ways, and the owner of the server chooses between them in the
-dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
-one of its API keys, the engine on the server itself, since 2026-12-13 OpenEmail with an
+dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the engine on the
+server itself, the platform with one of its API keys, since 2026-12-13 OpenEmail with an
 account API key of it (OpenEmail, above), and since 2026-12-31 Cloudflare Email with an API token
-(Cloudflare Email, above) and Amazon SES with a Region and an access key (Amazon SES, above). The order
-of the first two is his of 2026-12-06: the platform "selected by default", the engine as the
-other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
-name, at the owner's request of 2026-12-12, and OpenEmail, Cloudflare and Amazon SES a mark of their own
-(`DashboardServerSendingMark`), in
+(Cloudflare Email, above) and Amazon SES with a Region and an access key (Amazon SES, above). The
+engine is first and the default, the owner's decision of 2027-01-01, in place of his of 2026-12-06
+that had the platform selected and the engine as the other choice. So the form has chosen the way the
+owner picked, else the one that was saved, else the one the server runs (`running`), and the platform
+where there is none of them (`useDashboardServerSending`): a new server opens on its engine, a server
+whose settings hold a key on the service of that key, and one with neither a key nor the engine on the
+platform. While the engine runs and nobody chose it, the form says that a new server starts with it
+and that a saved choice replaces it. Each way has a mark before its name
+(`DashboardServerSendingMark`): the engine the product's, under the name `PRODUCT_ENGINE_NAME`, the
+platform its own (`AppMark`, in its own colour, at the owner's request of 2026-12-12), and OpenEmail,
+Cloudflare and Amazon SES theirs, in
 the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
 scene share. A way that takes a key or a token has one line in `DASHBOARD_SERVER_SENDING_SECRETS`,
 from which the form draws its field, its placeholder and what it says when it is empty or refused.
@@ -14308,9 +14331,9 @@ What is missing or refused is said under the secret, and the first field that is
 (`useInvalidFocus`), since the policy or the permissions stand between the fields and Save.
 Until 2026-12-16 OpenEmail had a paper plane there, on the thought that its mark
 was not ours to show. That day the owner asked for its logo everywhere it is named: OpenEmail
-is his own project. The engine's choice is greyed out while its package is missing,
-and it reads "Coming soon. An update of this server brings it, with nothing to install.", the
-owner's word of 2026-12-12 that nobody is asked to install it. Both installers take the engine
+is his own project. The engine's choice is greyed out while the server has none, and it says why: it
+was left out when the server was installed, or its settings turn it off (`SERVER_ENGINE=off`). Nobody
+is asked there to install it, the owner's word of 2026-12-12. Both installers take the engine
 through `ENGINE_PACKAGE`, the image as a build argument and `install.sh` as a variable. The owner
 kept both empty on 2026-12-13 ("Keep it out for now") and launched the engine on 2026-12-15:
 since 0.2.0 the image's argument names the engine (`SERVER_ENGINE_IMAGE_PACKAGE`, which is
@@ -14505,7 +14528,7 @@ on 2026-12-31, without the engine). With the engine beside it, as both installer
 one, which takes no email from a domain it does not hold (read in its code). So the owner first removes
 the domains and chooses a way the older version has. The package's README and the hosting page of the
 docs say so.
-The package's README, which npm shows, says the server sends with its own engine, or through
+The package's README, which npm shows, says the server sends with its built-in engine, or through
 the platform, OpenEmail, Cloudflare Email or Amazon SES, and that the installer adds the engine beside
 the package.
 
@@ -14681,8 +14704,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   0.5.0 and `@nextmail/engine@0.1.0` in 0.2.0 (`SERVER_ENGINE_IMAGE_PACKAGE`, which
   `test/container.test.ts` holds the Dockerfile and `compose.build.yaml` to), and set empty it
   leaves the engine out. The image of 0.1.0 has none, and it sends through the platform with
-  `NEXTMAIL_API_KEY`, or says that sending is not connected. The order the owner gave for a new
-  server stands: the platform first, the engine as the other choice.
+  `NEXTMAIL_API_KEY`, or says that sending is not connected. Since 0.2.0 a new server that was given
+  no key starts its engine.
 - **The start script makes the secret.** With no `AUTH_SECRET` it writes one to
   `/data/auth-secret` at the first start, readable by the server's user only, and hands the
   same one to every later start and every command, so nobody has to invent a secret to try the

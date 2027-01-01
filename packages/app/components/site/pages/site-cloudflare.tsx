@@ -28,7 +28,7 @@ import {
   siteCloudflareSoon,
   siteCloudflareValues,
 } from '@/constants/site-cloudflare'
-import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
+import { SITE_SENDING_WAY_IDS, siteSendingNoteOf } from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
 import {
   ArrowSquareOut,
@@ -48,7 +48,7 @@ export function SiteCloudflare() {
   return (
     <SitePage tone={siteCloudflareSoon() ? FEATURE_TONES.NEUTRAL : FEATURE_TONES.BLUE}>
       <SiteHero
-        soon={siteCloudflareSoon()}
+        note={siteSendingNoteOf(SITE_SENDING_WAY_IDS.CLOUDFLARE)}
         lead={m['site.cloudflare.heroLead']({ name: CLOUDFLARE_EMAIL_NAME })}
         rest={siteCloudflareRest()}
         docs={SITE_CLOUDFLARE_DOCS}

@@ -1,14 +1,12 @@
+import { HomepageLinkBadge } from '@/components/homepage/homepage-link-badge'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HOMEPAGE_INSET_CLASS } from '@/constants/homepage'
 import { SITE_RELATED_COLUMNS_CLASSES } from '@/constants/site'
 import { homepageSiblingColumns } from '@/lib/homepage-site'
 import type { SiteLinkCellsProps } from '@/types/interfaces/site'
 import { ArrowRight } from '@phosphor-icons/react'
-import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Reveal } from '@repo/ui/components/reveal'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { gridRest } from '@repo/ui/lib/grid-rest'
 import { cn } from '@repo/ui/lib/utils'
@@ -34,7 +32,7 @@ export function SiteLinkCells({ heading, cells, children }: SiteLinkCellsProps) 
         data-cascade="deep"
         className={cn('bg-border grid gap-px sm:grid-cols-2', SITE_RELATED_COLUMNS_CLASSES[columns])}
       >
-        {cells.map(({ id, to, title, lede, icon: Mark, mark, soon }) => (
+        {cells.map(({ id, to, title, lede, icon: Mark, mark, note }) => (
           <li key={id} className="bg-background grid">
             <Link
               to={to}
@@ -53,9 +51,9 @@ export function SiteLinkCells({ heading, cells, children }: SiteLinkCellsProps) 
                 {title}
               </span>
               <span className="text-muted-foreground col-span-2 text-[13px] leading-5">{lede}</span>
-              {soon ? (
+              {note ? (
                 <span className="col-start-2 row-start-1 flex h-5 items-center">
-                  <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
+                  <HomepageLinkBadge note={note} />
                 </span>
               ) : null}
             </Link>

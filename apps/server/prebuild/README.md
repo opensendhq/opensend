@@ -1,12 +1,12 @@
 # @open-send/server
 
 A self-hosted email platform: the [email API](https://opensend.sh/docs/api), the dashboard, shared
-inboxes, broadcasts and the database in one process. It sends with its own engine, which needs port 25 open both ways, or through the
+inboxes, broadcasts and the database in one process. It sends with its built-in engine, which needs port 25 open both ways, or through the
 hosted platform, OpenEmail, Cloudflare Email or Amazon SES with a key of your account there. The
 installer adds the engine (`@nextmail/engine`) beside this package. The command is
 `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
 
-This is an early release: treat it as new. A server that sends with its own engine starts from an
+This is an early release: treat it as new. A server that sends with its built-in engine starts from an
 address the large mailbox providers do not know yet, and has a reputation to earn.
 
 ## Install it
@@ -34,9 +34,9 @@ server writes that address to its output when it starts, with the setup code in 
 1. Enter the setup code, or open the link that carries it.
 2. Name your company, which names the first workspace, and make the account that owns the
    server: an email and a password.
-3. Say how the server sends: with the engine on the server, or through the hosted platform,
-   OpenEmail, Cloudflare Email or Amazon SES with a key of your account there. The engine can be
-   chosen once its package is installed beside this one, as the installer does.
+3. Say how the server sends. The engine on the server is chosen already, once its package is
+   installed beside this one, as the installer does. Or choose the hosted platform, OpenEmail,
+   Cloudflare Email or Amazon SES, and give a key of your account there.
    This can wait, and it is under Settings, Server afterwards.
 
 The setup code keeps a stranger who finds the address first from taking the server. It works

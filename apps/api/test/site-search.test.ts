@@ -23,6 +23,7 @@ const API = 'https://api.example'
 
 const MENU_ROW_MAX = 46
 const MENU_CARD_MAX = 36
+const MENU_TALL_CARD_MAX = 2 * MENU_CARD_MAX - 6
 const GUIDE_DESCRIPTION_MIN = 100
 const CUT = '...'
 const HEADER_RULES_MAX = 100
@@ -32,7 +33,9 @@ const OWN_COPY_ELSEWHERE = ['/docs', '/templates', '/blog', '/changelog']
 
 const SITE_SCRIPT = `
 import { HOMEPAGE_SITE_GROUP_KINDS, HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
-import { homepageMenuLine } from '@/lib/homepage-site'
+import { homepageFooterLinks, homepageMenuLine } from '@/lib/homepage-site'
+import { SITE_RELEASES } from '@/constants/site-releases.generated'
+import { SITE_SENDING_WAYS, siteSendingWayLabel, siteSendingWayNote } from '@/constants/site-sending'
 import { SITE_META_COPY, SITE_META_COPY_MAX, SITE_META_COPY_MIN } from '@/constants/site-meta-copy'
 import { DOCS_NAV_PAGES } from '@/constants/docs-nav'
 import { DOCS_PAGES } from '@/constants/docs-pages'
@@ -50,6 +53,12 @@ import { scriptsLast } from '@/lib/site-render'
 import { readFileSync } from 'node:fs'
 const registered = JSON.parse(readFileSync('../cli/server.json', 'utf8'))
 const shown = (link) => ({ title: link.title(), line: homepageMenuLine(link) })
+const selfHost = HOMEPAGE_SITE_MENUS.find((menu) => menu.id === 'self-host')
+const company = HOMEPAGE_SITE_MENUS.find((menu) => menu.id === 'company')
+const badges = (versions) => {
+  SITE_RELEASES.server = versions.map((version) => ({ version }))
+  return SITE_SENDING_WAYS.map((way) => [way.id, siteSendingWayNote(way) ?? null, siteSendingWayLabel(way)])
+}
 const head = ({ slug, title, lede, meta }) => ({ slug, title, lede, meta })
 console.log(JSON.stringify({
   rows: HOMEPAGE_SITE_MENUS.flatMap((menu) =>
@@ -58,6 +67,20 @@ console.log(JSON.stringify({
       .flatMap((group) => group.links.map(shown)),
   ),
   cards: HOMEPAGE_SITE_MENUS.flatMap((menu) => menu.cards.map(shown)),
+  columns: HOMEPAGE_SITE_MENUS.flatMap((menu) =>
+    menu.groups
+      .filter((group) => group.kind === HOMEPAGE_SITE_GROUP_KINDS.CARDS)
+      .flatMap((group) => group.links.map(shown)),
+  ),
+  sides: selfHost.groups.map((group) => ({ id: group.id, links: group.links.map((link) => link.id) })),
+  both: selfHost.strip.links.map((link) => link.id),
+  footer: { selfHost: homepageFooterLinks(selfHost).map((link) => link.id), company: homepageFooterLinks(company).map((link) => link.id) },
+  badges: [
+    ['0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0'],
+    ['0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0'],
+    ['0.8.0', '0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0'],
+    ['0.9.0', '0.8.0', '0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.0', '0.1.0'],
+  ].map(badges),
   copies: Object.entries(SITE_META_COPY).map(([path, copy]) => ({
     path,
     title: copy.title?.() ?? null,
@@ -101,9 +124,15 @@ type Head = { slug: string; title: string; lede: string; meta?: Record<string, s
 type Described = { slug: string; title: string; description: string }
 type Target = { href: string; type: string; title?: string }
 type Linked = { anchor: string } & Record<string, Target[]>
+type Badge = [id: string, note: string | null, label: string]
 type Site = {
   rows: Line[]
   cards: Line[]
+  columns: Line[]
+  sides: { id: string; links: string[] }[]
+  both: string[]
+  footer: { selfHost: string[]; company: string[] }
+  badges: Badge[][]
   copies: Copy[]
   copyMin: number
   copyMax: number
@@ -152,6 +181,40 @@ describe('the menus of the site', () => {
     expect(site.cards.length).toBeGreaterThan(3)
     expect(site.rows.filter(({ line }) => line.length > MENU_ROW_MAX)).toEqual([])
     expect(site.cards.filter(({ line }) => line.length > MENU_CARD_MAX)).toEqual([])
+    expect(site.columns.length).toBeGreaterThan(0)
+    expect(site.columns.filter(({ line }) => line.length > MENU_TALL_CARD_MAX)).toEqual([])
+  })
+
+  test('set what we host beside what you host, with the engine first', () => {
+    expect(site.sides).toEqual([
+      { id: 'cloud', links: ['cloud'] },
+      { id: 'run', links: ['engine', 'platform', 'openemail', 'cloudflare', 'amazon-ses'] },
+    ])
+    expect(site.both).toEqual(['self-host', 'hosting-choice', 'source'])
+    expect(site.footer.selfHost).toEqual(site.both)
+    expect(site.footer.company).not.toContain('source')
+  })
+
+  test('say Soon of a way that is not out, and New of one of the last three versions', () => {
+    const [before, brought, kept, past] = site.badges
+    expect(before).toEqual([
+      ['engine', 'default', 'Default'],
+      ['platform', null, 'Since 0.1.0'],
+      ['openemail', null, 'Since 0.2.0'],
+      ['cloudflare', 'soon', 'Soon'],
+      ['amazon-ses', 'soon', 'Soon'],
+    ])
+    for (const badges of [brought, kept]) {
+      expect(badges?.slice(0, 3)).toEqual(before?.slice(0, 3))
+      expect(badges?.slice(3)).toEqual([
+        ['cloudflare', 'new', 'New in 0.6.0'],
+        ['amazon-ses', 'new', 'New in 0.6.0'],
+      ])
+    }
+    expect(past?.slice(3)).toEqual([
+      ['cloudflare', null, 'Since 0.6.0'],
+      ['amazon-ses', null, 'Since 0.6.0'],
+    ])
   })
 })
 

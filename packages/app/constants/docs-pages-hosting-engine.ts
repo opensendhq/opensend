@@ -26,7 +26,9 @@ import {
   SITE_SERVER_ENGINE_VERSION,
 } from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 
 export const DOCS_PAGE_ENGINE: DocsPage = {
   ...DOCS_WAY_HEADS.ENGINE,
@@ -40,7 +42,7 @@ export const DOCS_PAGE_ENGINE: DocsPage = {
           `The engine is new. It is in the server since ${SITE_SERVER_ENGINE_VERSION}. Mail from Gmail and Outlook has reached it and passed every check, and its tests cover signing, retries, bounces and complaints. How much of the mail it sends lands in the inbox, from an address with a history, is not proven yet. Start with a small volume of mail that people expect.`,
         ),
         docsText(
-          `The engine is a mail server inside your server, the open source package \`${DOCS_HOSTING_ENGINE}\`. It signs each email, finds the mail server of the recipient and hands the email over itself. No sending service stands in between, so there is no key to enter and no price for an email. Its source, and what is proven about it, is in <engineSource>its repository</engineSource>.`,
+          `The ${PRODUCT_ENGINE_NAME} is a mail server inside your server, and what a new server starts with. It is the engine of ${APP_NAME}, the open source package \`${DOCS_HOSTING_ENGINE}\`. It signs each email, finds the mail server of the recipient and hands the email over itself. No sending service stands in between, so there is no key to enter and no price for an email. Its source, and what is proven about it, is in <engineSource>its repository</engineSource>.`,
         ),
         docsText(
           'This is for a server of your own. <selfHosting>Self-hosting</selfHosting> says how to start one, and <selfHostingChoose>Choose how it sends</selfHostingChoose> sets the engine beside the services a server can send through.',

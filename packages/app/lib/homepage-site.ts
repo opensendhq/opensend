@@ -58,13 +58,19 @@ export const homepageFooterLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] 
     ]).map(keyOf),
   )
 
+  const apart = new Set(
+    HOMEPAGE_SITE_MENUS.flatMap((entry) => (entry.apart ? (entry.strip?.links ?? []) : [])).map(
+      keyOf,
+    ),
+  )
+
   const placed = new Set(
     [...Object.values(HOMEPAGE_FOOTER_FIRST).flat(), ...HOMEPAGE_FOOTER_SENDING.links].map(keyOf),
   )
 
   return homepageSiteLinks({
     ...menu,
-    cards: menu.cards.filter((card) => !listed.has(keyOf(card))),
+    cards: menu.cards.filter((card) => !listed.has(keyOf(card)) && !apart.has(keyOf(card))),
     strip: menu.strip
       ? { ...menu.strip, links: menu.strip.links.filter((link) => !listed.has(keyOf(link))) }
       : undefined,

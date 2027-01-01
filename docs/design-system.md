@@ -1632,7 +1632,15 @@ of a tag and a sticker instead:
   The name of a group is a stamp (`STRIP_LABEL_CLASS`) on a line of its own, a row lights up
   from edge to edge, and its icon tile turns solid under the pointer (`ListItemContent`). What
   used to be a card beside the links is a cell whose head is a dot ground that holds a solid
-  tile (`ToneTile`), with the words on plain ground under it.
+  tile (`ToneTile`), with the words on plain ground under it. A column of a menu can be such cells
+  alone (a group of the kind `CARDS`). One cell that fills its whole column has blue pixels rising at
+  the foot of its dot ground (`HomepageNavCard tall`), as Our cloud has in the Self-host menu: with
+  the dots alone the tall cell looked unfinished.
+- A small badge beside a link says one of three things: Soon, New or Default. It is
+  `HomepageLinkBadge` in the phone menu, the footer, the grids of pages and the tag of a page, and the
+  `badge` of a `ListItem` in the header's menus, with the same words (`HOMEPAGE_LINK_NOTE_LABELS`).
+  Never write such a badge by hand: what a link says of itself is its `note`
+  (`docs/dashboard.md`, The pages behind the menus).
 - A panel that hangs from something inside a toned section takes that section's `data-tone`, so
   its edge is the edge of the tag beside it. The hero's prompt card is blue for that reason. The
   header is in no section, so its menus are neutral.

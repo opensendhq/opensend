@@ -1,4 +1,4 @@
-import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
+import { HomepageMarkEngine } from '@/components/homepage/homepage-mark-engine'
 import { HOMEPAGE_SIGN_IN_PATH } from '@/constants/homepage'
 import type {
   HomepageHostingHost,
@@ -18,6 +18,7 @@ import {
 import { siteServices } from '@/constants/site-services'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
@@ -32,7 +33,11 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
     id: 'server',
     icon: HardDrives,
     title: () => m['homepage.selfHost.wayServerTitle'](),
-    line: () => m['homepage.selfHost.wayServerLine']({ services: siteServices() }),
+    line: () =>
+      m['homepage.selfHost.wayServerLine']({
+        engine: PRODUCT_ENGINE_NAME,
+        services: siteServices(),
+      }),
     to: APP_PATHS.SELF_HOST,
   },
 ]
@@ -72,10 +77,10 @@ export const HOMEPAGE_OWNED_PARTS: HomepageOwnedPart[] = [
     mark: 'better-auth',
   },
   {
-    id: 'platform',
-    name: () => APP_NAME,
+    id: 'engine',
+    name: () => PRODUCT_ENGINE_NAME,
     note: () => m['homepage.selfHost.ownSending'](),
-    icon: HomepageMarkPlatform,
+    icon: HomepageMarkEngine,
   },
 ]
 
@@ -96,7 +101,11 @@ export const HOMEPAGE_START_STEPS: HomepageStartStep[] = [
     id: 'sending',
     icon: Globe,
     title: () => m['homepage.selfHost.startSendingTitle'](),
-    line: () => m['homepage.selfHost.startSendingLine']({ services: siteServices() }),
+    line: () =>
+      m['homepage.selfHost.startSendingLine']({
+        engine: PRODUCT_ENGINE_NAME,
+        services: siteServices(),
+      }),
   },
   {
     id: 'send',

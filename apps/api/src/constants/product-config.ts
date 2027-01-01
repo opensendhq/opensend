@@ -15,6 +15,8 @@ export const PRODUCT_CONFIG: ProductConfig = {
 
 export const PRODUCT_NAME: string = PRODUCT_CONFIG.NAME
 
+export const PRODUCT_ENGINE_NAME: string = `${PRODUCT_NAME} Engine`
+
 export const PRODUCT_NAME_HUMP: RegExp = /([a-z])([A-Z])/g
 
 export const PRODUCT_NAME_APART: string = PRODUCT_NAME.replace(PRODUCT_NAME_HUMP, '$1 $2')

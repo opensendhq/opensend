@@ -101,7 +101,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
           '<b>On a server of your own.</b> One program serves the dashboard and the API, with a SQLite file for the data and a folder for the files. <postSelfHosted>What that takes</postSelfHosted> is written up separately.',
         ),
         docsText(
-          `On our cloud the mail leaves through ${APP_NAME}, the email infrastructure underneath. A server of your own can send through it too, or with its own engine, or through ${siteOtherServices()}. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
+          `On our cloud the mail leaves through ${APP_NAME}, the email infrastructure underneath. A server of your own can send through it too, or with its built-in engine, or through ${siteOtherServices()}. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
         ),
       ],
     },
@@ -114,7 +114,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         ),
         docsTable('The plans', homepagePricingHead(), homepagePricingRows()),
         docsText(
-          `On a server of your own there is no plan to buy. You pay your host for the server, and the service you send through, if you choose one: its own engine sends at no further cost. The <pricing>pricing page</pricing> has a calculator for your own numbers.`,
+          `On a server of your own there is no plan to buy. You pay your host for the server, and the service you send through, if you choose one: its built-in engine sends at no further cost. The <pricing>pricing page</pricing> has a calculator for your own numbers.`,
         ),
       ],
     },

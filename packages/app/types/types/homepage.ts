@@ -3,6 +3,7 @@ import type {
   HomepageConsoleViews,
   HomepageDeliveryStates,
   HomepageDoors,
+  HomepageLinkNotes,
   HomepageMarkProps,
   HomepageSectionIds,
   HomepageSiteGroupKinds,
@@ -18,6 +19,8 @@ export type HomepageDoor = HomepageDoors[keyof HomepageDoors]
 export type HomepageDeliveryState = HomepageDeliveryStates[keyof HomepageDeliveryStates]
 
 export type HomepageSiteGroupKind = HomepageSiteGroupKinds[keyof HomepageSiteGroupKinds]
+
+export type HomepageLinkNote = HomepageLinkNotes[keyof HomepageLinkNotes]
 
 export type HomepageIcon = ComponentType<HomepageMarkProps>
 

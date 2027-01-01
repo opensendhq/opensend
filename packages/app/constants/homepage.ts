@@ -65,7 +65,7 @@ import type { MetaDescriptor } from 'react-router'
 export const HOMEPAGE_FOOTER_LINK_CLASS: string =
   'text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center whitespace-nowrap rounded-sm text-[13px] leading-5 no-underline outline-none transition-hover focus-visible:ring-2'
 
-export const HOMEPAGE_FOOTER_SOON_CLASS: string =
+export const HOMEPAGE_FOOTER_NOTE_CLASS: string =
   '-me-10 ms-1.5 px-1.5 py-0 text-[10px] leading-4'
 
 export const HOMEPAGE_CODE_CHIP_CLASS: string =

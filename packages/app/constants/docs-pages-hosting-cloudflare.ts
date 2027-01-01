@@ -46,7 +46,7 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
       blocks: [
         docsSteps(
           'Have the domain in your Cloudflare account, with Cloudflare as its DNS, and have the Workers Paid plan there. On Workers Free an email reaches only the addresses you verified at Cloudflare, and a large one that arrives can fail, because the Worker runs out of time.',
-          '<cloudflareTokens>Make an API token at Cloudflare</cloudflareTokens> with the five permissions below, and give it the zone of every domain you want to send from. When those zones are in several accounts, give it the two account permissions in each of them. When they are all in one, an account API token, made under Manage account there, works as well, and goes on working after the person who made it has left the account. The Global API Key of your account is not a token, and is refused.',
+          '<cloudflareTokens>Make an API token at Cloudflare</cloudflareTokens> with the five permissions below. Start from scratch there, and give it two policies: one for the account, and one for the zones of the domains you want to send from. When those zones are in several accounts, give it the two account permissions in each of them. When they are all in one, an account API token, made there under Manage account, Settings, works as well, and goes on working after the person who made it has left the account. The Global API Key of your account is not a token, and is refused.',
           `Choose ${CLOUDFLARE_EMAIL_NAME} on the setup page or under Settings, Server, enter the token and save.`,
           'Add your domain in the dashboard. Cloudflare writes its DNS records by itself, so there is nothing to copy. The domain is verified once Cloudflare finds them in place, and sending is on.',
           'To receive mail on the domain too, open it and press Turn on receiving.',
@@ -123,7 +123,7 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
       title: 'What it costs',
       blocks: [
         docsText(
-          `Cloudflare bills your account, and nothing goes to us. In ${SENDING_PRICES_MONTH} Workers Paid <cloudflarePrices>cost</cloudflarePrices> ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} a month with ${homepageCount(CLOUDFLARE_EMAIL_PRICES.included)} emails in it, and ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.perThousand)} for every 1,000 more. An email to ten people counts as ten. The Worker and the queue are in the same plan, up to 10 million requests and a million queue operations a month, and cost a little beyond that. The blog has <postCloudflareEmail>the bill at each size, and the catches worth knowing first</postCloudflareEmail>.`,
+          `Cloudflare bills your account, and nothing goes to us. In ${SENDING_PRICES_MONTH} Workers Paid <cloudflarePrices>cost</cloudflarePrices> ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} a month with ${homepageCount(CLOUDFLARE_EMAIL_PRICES.included)} emails in it, and ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.perThousand)} for every 1,000 more. Reckon with ten for an email to ten people: the daily limit counts that way, and Cloudflare does not say outright how the bill counts. The Worker and the queue are in the same plan, up to 10 million requests and a million queue operations a month, and cost a little beyond that. The blog has <postCloudflareEmail>the bill at each size, and the catches worth knowing first</postCloudflareEmail>.`,
         ),
       ],
     },
@@ -132,7 +132,7 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
       title: 'Limits and speed',
       blocks: [
         docsText(
-          'The limits are those of your Cloudflare account. A new account starts with a low daily limit that grows as it sends, and you can ask Cloudflare for a higher one under Limits, in the settings of the account. One zone takes 30 domains at most, the main one and its subdomains together.',
+          'The limits are those of your Cloudflare account. A new account starts with a low daily limit that grows as it sends. No page of Cloudflare names a number, but <postCloudflareEmail>one call tells you yours</postCloudflareEmail>, and you can ask for a higher one under Limits, in the settings of the account. One zone takes 30 domains at most, the main one and its subdomains together.',
         ),
         docsText(
           'At a limit of emails, or while your account may not send, the API answers with the reason, so the request can be repeated. A scheduled email and the step of an automation are tried again for about a day. After that the email ends as `failed`, the run fails, and nothing sends them by itself any more.',

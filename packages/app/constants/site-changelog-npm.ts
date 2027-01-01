@@ -1,6 +1,9 @@
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import { SITE_RELEASES } from '@/constants/site-releases.generated'
-import { SITE_SERVER_FIRST_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_FIRST_VERSION,
+  SITE_SERVER_FRESH_RELEASES,
+} from '@/constants/site-server-versions'
 import type { SiteReleaseFact } from '@/types/interfaces/site-changelog'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 import { m } from '@repo/messages/paraglide/messages'
@@ -11,6 +14,11 @@ export const siteNpmRelease = (track: SiteChangelogTrack): SiteReleaseFact | nul
 export const siteServerHas = (version: string): boolean =>
   SITE_RELEASES[SITE_CHANGELOG_TRACKS.SERVER]?.some((release) => release.version === version) ??
   false
+
+export const siteServerFresh = (version: string): boolean =>
+  (SITE_RELEASES[SITE_CHANGELOG_TRACKS.SERVER] ?? [])
+    .slice(0, SITE_SERVER_FRESH_RELEASES)
+    .some((release) => release.version === version)
 
 export const siteServerOut = (): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER)?.version ?? SITE_SERVER_FIRST_VERSION

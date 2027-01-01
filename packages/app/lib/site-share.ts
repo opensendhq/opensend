@@ -85,6 +85,7 @@ const siteDrafts = (): ShareCardDraft[] => [
       ...(menu.overview ? [menu.overview] : []),
       ...menu.groups.flatMap((group) => group.links),
       ...menu.cards,
+      ...(menu.apart ? (menu.strip?.links ?? []) : []),
     ]
       .filter((link) => link.parent !== HOMEPAGE_LINK_QUICKSTARTS)
       .flatMap((link) => linkDrafts(link, menu.label())),

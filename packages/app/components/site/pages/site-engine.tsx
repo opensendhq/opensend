@@ -49,6 +49,7 @@ import {
   SITE_HOSTING_CHOICE_TABLE_CLASS,
 } from '@/constants/site-hosting-choice'
 import { SITE_OPERATIONS_STEP_FIGURE_CLASS } from '@/constants/site-operations'
+import { SITE_SENDING_WAY_IDS, siteSendingNoteOf } from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { homepageCount } from '@/lib/homepage-pricing'
 import {
@@ -56,16 +57,18 @@ import {
   ChartBar,
   ChatsCircle,
   Cube,
-  Engine,
   EnvelopeSimple,
   Flag,
   ListNumbers,
   Signpost,
 } from '@phosphor-icons/react'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { PixelTally } from '@repo/ui/components/pixel-tally'
+import { ProductMark } from '@repo/ui/components/product-mark'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
@@ -76,10 +79,11 @@ export function SiteEngine() {
     <SitePage tone={FEATURE_TONES.BLUE}>
       <SiteHero
         lead={m['site.engine.heroLead']()}
-        rest={m['site.engine.heroRest']()}
+        rest={m['site.engine.heroRest']({ platform: APP_NAME })}
+        note={siteSendingNoteOf(SITE_SENDING_WAY_IDS.ENGINE)}
         docs={SITE_ENGINE_DOCS}
         ownServer
-        tag={{ icon: Engine, label: m['homepage.pages.engineTitle']() }}
+        tag={{ icon: ProductMark, label: PRODUCT_ENGINE_NAME, plain: true }}
         aside={<SiteEngineTalk />}
       />
       <HomepageSection>

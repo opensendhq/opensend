@@ -1,4 +1,5 @@
 import { HomepageHeroSection } from '@/components/homepage/homepage-hero-section'
+import { HomepageLinkBadge } from '@/components/homepage/homepage-link-badge'
 import {
   HOMEPAGE_INSET_CLASS,
   HOMEPAGE_LEDE_CLASS,
@@ -14,12 +15,10 @@ import type { SiteHeroProps } from '@/types/interfaces/site'
 import { ArrowRight, BookOpenText, SquaresFour } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneTag } from '@repo/ui/components/tone-tag'
-import { TIMELINE_TONES } from '@repo/ui/constants/shell'
 import { cn } from '@repo/ui/lib/utils'
 import { use } from 'react'
 import { Link } from 'react-router'
@@ -28,7 +27,7 @@ export function SiteHero({
   lead,
   rest,
   docs,
-  soon = false,
+  note,
   aside,
   wideAside = false,
   tag,
@@ -64,9 +63,7 @@ export function SiteHero({
               >
                 {label}
               </ToneTag>
-              {soon ? (
-                <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
-              ) : null}
+              <HomepageLinkBadge note={note} />
             </Reveal>
           ) : null}
           <Reveal when="load"

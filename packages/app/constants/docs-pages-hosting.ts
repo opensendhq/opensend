@@ -84,7 +84,12 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { DASHBOARD_SMTP_PORT } from '@repo/api/constants/dashboard-smtp'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { OPEN_EMAIL_API_ORIGIN, OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { PRODUCT_IMAGE, PRODUCT_NAME, PRODUCT_SLUG } from '@repo/api/constants/product-config'
+import {
+  PRODUCT_ENGINE_NAME,
+  PRODUCT_IMAGE,
+  PRODUCT_NAME,
+  PRODUCT_SLUG,
+} from '@repo/api/constants/product-config'
 import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
@@ -96,7 +101,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'What you run',
       blocks: [
         docsNote(
-          `The newest version is ${siteServerOut()}, on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The image, which the installer with Docker installs, is at ${PRODUCT_IMAGE_VERSION}. The server sends with its own engine, or through ${siteServices()}, as its owner chooses. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
+          `The newest version is ${siteServerOut()}, on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The image, which the installer with Docker installs, is at ${PRODUCT_IMAGE_VERSION}. The server sends with its built-in engine, or through ${siteServices()}, as its owner chooses. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts, moves automations along and files new mail into its threads, once a minute.`,
@@ -106,8 +111,8 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ['Way', 'What sends', 'What it costs'],
           [
             [
-              'Your own engine',
-              `Since ${SITE_SERVER_ENGINE_VERSION}, the server starts the engine in \`${DOCS_HOSTING_ENGINE}\` inside it: it signs with DKIM, delivers from your address and receives on port 25`,
+              `With the ${PRODUCT_ENGINE_NAME}`,
+              `What a new server starts with, since ${SITE_SERVER_ENGINE_VERSION}. The engine of ${APP_NAME}, \`${DOCS_HOSTING_ENGINE}\`, runs inside it, signs with DKIM, delivers from your address and receives on port 25`,
               'Nothing beyond the server',
             ],
             [
@@ -139,7 +144,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'The code is the same whoever hosts it, so every page of these docs holds on your server too. What differs is listed at the end of this page.',
         ),
         docsText(
-          'Not sure yet whether to host it yourself? <hostingChoice>Cloud or self-host</hostingChoice> says when each one fits, and what your own engine asks of you.',
+          'Not sure yet whether to host it yourself? <hostingChoice>Cloud or self-host</hostingChoice> says when each one fits, and what the engine asks of you.',
         ),
       ],
     },
@@ -152,7 +157,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'A name that points at it with an A record, such as `mail.example.com`. People open the dashboard there, and programs call the API there.',
           'Ports 80 and 443 open and free, for the certificate and for `https`. The installer with Docker stops when another program holds them, and its containers also take ports 25 and 465.',
           'An IPv4 address. The registry the image comes from, and the host the runtime of the installer without Docker comes from, have no IPv6.',
-          'For your own engine: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies block port 25 by default: some open it when you ask, some only after a first paid invoice, and some name no way to open it. Read the rule of your host before you rent the server.',
+          'For the engine, which a new server starts with: port 25 open in both directions, and a PTR record that names the server for its address. Many hosting companies block port 25 by default: some open it when you ask, some only after a first paid invoice, and some name no way to open it. Read the rule of your host before you rent the server.',
           `For SMTP: the port you give it open to the programs that send, usually \`${DASHBOARD_SMTP_PORT}\`.`,
         ),
       ],
@@ -588,7 +593,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `This choice comes with a server of your own. Our cloud sends through ${APP_NAME}, and no other service can be used there.`,
         ),
         docsText(
-          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. ${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} and ${AMAZON_SES_NAME} each take a key or a token of your account there, and the engine sends from the server itself.`,
+          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. A new server starts with the ${PRODUCT_ENGINE_NAME}, which ${APP_NAME} makes and which sends from the server itself. ${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} and ${AMAZON_SES_NAME} each take a key or a token of your account there.`,
         ),
         docsTable(
           'The services, side by side',
@@ -691,7 +696,16 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `Whichever you choose, a domain belongs to one workspace of the server. ${APP_NAME}, ${OPEN_EMAIL_NAME} and ${CLOUDFLARE_EMAIL_NAME} report back to your server, so it needs a public \`https\` address with them. With ${AMAZON_SES_NAME} the server asks for the news itself.`,
         ),
         docsText(
-          `${APP_NAME} takes whatever volume your plan there allows. ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. ${CLOUDFLARE_EMAIL_NAME} suits an app whose domain is at Cloudflare already and that sends receipts, codes and answers, and no newsletters. ${AMAZON_SES_NAME} suits a team that is on AWS already, or one that sends a lot and wants to pay by the email. Your own engine costs nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn. <engine>Sending with the engine</engine> says what it does and what it needs.`,
+          `${APP_NAME} takes whatever volume your plan there allows. ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. ${CLOUDFLARE_EMAIL_NAME} suits an app whose domain is at Cloudflare already and that sends receipts, codes and answers, and no newsletters. ${AMAZON_SES_NAME} suits a team that is on AWS already, or one that sends a lot and wants to pay by the email. The engine costs nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn. <engine>Sending with the engine</engine> says what it does and what it needs.`,
+        ),
+      ],
+    },
+    {
+      id: DOCS_HOSTING_ENGINE_SECTION,
+      title: 'Sending with the engine',
+      blocks: [
+        docsText(
+          `The ${PRODUCT_ENGINE_NAME} is a mail server inside your server, and what a new one starts with. No sending service stands in between, so there is no key to enter and no price for an email. It needs port 25, a \`PTR\` record and a reputation to earn. <engine>Send with the ${PRODUCT_ENGINE_NAME}</engine> has the steps, every record, what the other mail server answers and the settings, and says how to send through another mail server when port 25 stays closed.`,
         ),
       ],
     },
@@ -701,15 +715,6 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       blocks: [
         docsText(
           `An API key of your ${APP_NAME} account is all it takes. ${APP_NAME} sends, receives for your domains and counts opens and clicks, and your server keeps the data. <${APP_SLUG}>Send through ${APP_NAME}</${APP_SLUG}> has the steps and the scopes of the key, and says what the workspaces of a server share there.`,
-        ),
-      ],
-    },
-    {
-      id: DOCS_HOSTING_ENGINE_SECTION,
-      title: 'Sending with the engine',
-      blocks: [
-        docsText(
-          'The engine is a mail server inside your server. No sending service stands in between, so there is no key to enter and no price for an email. It needs port 25, a `PTR` record and a reputation to earn. <engine>Send with your own engine</engine> has the steps, every record, what the other mail server answers and the settings, and says how to send through another mail server when port 25 stays closed.',
         ),
       ],
     },

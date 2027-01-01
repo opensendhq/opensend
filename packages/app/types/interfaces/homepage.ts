@@ -5,6 +5,7 @@ import type {
   HomepageDoor,
   HomepageIcon,
   HomepageBroadcastStage,
+  HomepageLinkNote,
   HomepageSectionId,
   HomepageSiteGroupKind,
 } from '@/types/types/homepage'
@@ -42,6 +43,18 @@ export interface HomepageDoors {
 export interface HomepageSiteGroupKinds {
   ROWS: 'rows'
   NAMES: 'names'
+  CARDS: 'cards'
+}
+
+export interface HomepageLinkNotes {
+  SOON: 'soon'
+  NEW: 'new'
+  DEFAULT: 'default'
+}
+
+export interface HomepageLinkBadgeProps {
+  note?: HomepageLinkNote
+  className?: string
 }
 
 export interface HomepageDeliveryStates {
@@ -83,7 +96,7 @@ export interface HomepageSiteLink {
   to?: string
   href?: string
   sameTab?: boolean
-  soon?: boolean
+  note?: HomepageLinkNote
   stars?: boolean
   status?: boolean
   parent?: HomepageSiteLink
@@ -140,6 +153,7 @@ export interface HomepageLinkMarkProps {
 
 export interface HomepageNavCardProps {
   card: HomepageSiteLink
+  tall?: boolean
 }
 
 export interface HomepageFrameProps {

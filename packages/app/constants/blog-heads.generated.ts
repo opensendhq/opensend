@@ -529,7 +529,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "A self-hosted email API: what it takes to run your own",
     "description": "What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. OpenSend does it as one program.",
     "published": "2026-12-05",
-    "updated": "2026-12-31",
+    "updated": "2027-01-01",
     "author": "benjamin",
     "topics": [
       "guides",
@@ -540,7 +540,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "dns",
       "deliverability"
     ],
-    "words": 1220,
+    "words": 1250,
     "sources": [
       "https://cloudinit.readthedocs.io/",
       "https://caddyserver.com/",

@@ -23,10 +23,11 @@ import {
   sitePlatformScopes,
   sitePlatformValues,
 } from '@/constants/site-platform'
-import { ArrowsLeftRight, Engine, Key, LinkSimple } from '@phosphor-icons/react'
+import { ArrowsLeftRight, Key, LinkSimple } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_ENGINE_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { ProductMark } from '@repo/ui/components/product-mark'
 import { AppMark } from '@repo/ui/components/app-mark'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -80,9 +81,10 @@ export function SitePlatform() {
       </SiteBand>
       <HomepageSection tone={FEATURE_TONES.NEUTRAL}>
         <SiteIntro
-          icon={Engine}
+          icon={ProductMark}
+          plain
           label={m['site.selfHost.waySince']({ version: SITE_SERVER_ENGINE_VERSION })}
-          lead={m['site.platform.engineLead']()}
+          lead={m['site.platform.engineLead']({ engine: PRODUCT_ENGINE_NAME })}
           rest={m['site.platform.engineRestOut']({
             platform: APP_NAME,
             version: SITE_SERVER_ENGINE_VERSION,

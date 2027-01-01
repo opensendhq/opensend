@@ -68,7 +68,6 @@ export interface DashboardServerSendingChoicesProps {
 }
 
 export interface DashboardServerSendingProps {
-  initial?: DashboardServerSending
   wide?: boolean
   onSaved?: () => void
 }

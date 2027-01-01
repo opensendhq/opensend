@@ -1,6 +1,6 @@
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { BlogTagId } from '@/types/types/blog'
-import type { HomepageIcon } from '@/types/types/homepage'
+import type { HomepageIcon, HomepageLinkNote } from '@/types/types/homepage'
 import type { DashboardDocsSample } from '@repo/api/types/interfaces/dashboard-docs'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
@@ -30,7 +30,7 @@ export interface SiteHeroProps {
   lead: string
   rest: string
   docs?: string
-  soon?: boolean
+  note?: HomepageLinkNote
   aside?: ReactNode
   wideAside?: boolean
   tag?: SiteHeroTag
@@ -43,6 +43,7 @@ export interface SiteHeroProps {
 
 export interface SiteIntroProps {
   icon: ComponentType<ToneIconProps>
+  plain?: boolean
   label: string
   lead: string
   rest?: string
@@ -104,7 +105,7 @@ export interface SiteLinkCell {
   lede: string
   icon?: HomepageIcon
   mark?: string
-  soon?: boolean
+  note?: HomepageLinkNote
 }
 
 export interface SiteLinkCellsProps {

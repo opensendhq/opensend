@@ -28,7 +28,7 @@ import {
   siteAmazonSesSoon,
   siteAmazonSesValues,
 } from '@/constants/site-amazon-ses'
-import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
+import { SITE_SENDING_WAY_IDS, siteSendingNoteOf } from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
 import {
   ArrowSquareOut,
@@ -48,7 +48,7 @@ export function SiteAmazonSes() {
   return (
     <SitePage tone={siteAmazonSesSoon() ? FEATURE_TONES.NEUTRAL : FEATURE_TONES.BLUE}>
       <SiteHero
-        soon={siteAmazonSesSoon()}
+        note={siteSendingNoteOf(SITE_SENDING_WAY_IDS.AMAZON_SES)}
         lead={m['site.cloudflare.heroLead']({ name: AMAZON_SES_NAME })}
         rest={siteAmazonSesRest()}
         docs={SITE_AMAZON_SES_DOCS}

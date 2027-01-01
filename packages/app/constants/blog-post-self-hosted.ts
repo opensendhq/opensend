@@ -36,7 +36,7 @@ import { docsServerSince } from '@/constants/docs-server-release'
 import { CLOUDFLARE_EMAIL_NAME, CLOUDFLARE_NAME } from '@repo/api/constants/cloudflare-names'
 import { siteServices } from '@/constants/site-services'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { PRODUCT_ENGINE_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -46,7 +46,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   description: () =>
     `What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. ${PRODUCT_NAME} does it as one program.`,
   published: '2026-12-05',
-  updated: '2026-12-31',
+  updated: '2027-01-01',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.OPEN_SOURCE],
   tags: [BLOG_TAG_IDS.SELF_HOSTING, BLOG_TAG_IDS.DNS, BLOG_TAG_IDS.DELIVERABILITY],
@@ -149,16 +149,16 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           ['Way', 'What sends', 'What it costs', 'Ready'],
           [
             [
+              `With the ${PRODUCT_ENGINE_NAME}`,
+              'What a new server starts with. The engine runs inside the server, signs with DKIM, delivers from your address and receives on port 25',
+              'Nothing beyond the server',
+              docsServerSince(SITE_SERVER_ENGINE_VERSION),
+            ],
+            [
               `With ${APP_NAME}`,
               `${APP_NAME} sends with a key of your account there, and your server keeps the data`,
               `What ${APP_NAME} charges for the mail you send`,
               'Yes',
-            ],
-            [
-              'Your own engine',
-              'The sending engine runs inside the server, signs with DKIM, delivers from your address and receives on port 25',
-              'Nothing beyond the server',
-              docsServerSince(SITE_SERVER_ENGINE_VERSION),
             ],
             [
               `With ${OPEN_EMAIL_NAME}`,
@@ -181,7 +181,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           ],
         ),
         docsText(
-          `The first way takes one step: on the setup page, or later under Settings, Server, give it an API key of your ${APP_NAME} account, or \`${DOCS_HOSTING_PLATFORM_KEY}\` in its settings file. Every workspace on the server then sends through the ${APP_NAME} workspace that key belongs to, so any plan there works. Without a key, and without the engine, the console says sending is not connected and nothing is sent. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
+          `A server with the engine has nothing to connect: where port 25 is open, you add a domain with its DNS records, and it sends. ${APP_NAME} takes one step: on the setup page, or later under Settings, Server, give the server an API key of your ${APP_NAME} account, or \`${DOCS_HOSTING_PLATFORM_KEY}\` in its settings file. Every workspace on the server then sends through the ${APP_NAME} workspace that key belongs to, so any plan there works. Without a key, and without the engine, the console says sending is not connected and nothing is sent. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
         ),
         docsText(
           `Before you choose ${AMAZON_SES_NAME}, read <postSesSandbox>how to get out of its sandbox</postSesSandbox>, because Amazon has to approve a new account first. ${CLOUDFLARE_EMAIL_NAME} needs the paid Workers plan and takes no newsletters: <postCloudflareEmail>what it costs and where it stops</postCloudflareEmail>.`,

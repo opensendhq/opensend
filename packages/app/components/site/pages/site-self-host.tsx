@@ -52,6 +52,7 @@ import {
 import { DOCS_HOSTED_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/hosted.generated'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
@@ -189,6 +190,7 @@ export function SiteSelfHost() {
           lead={m['site.selfHost.waysLead']()}
           rest={siteServicesNoted(
             m['site.selfHost.waysRestServices']({
+              engine: PRODUCT_ENGINE_NAME,
               platform: APP_NAME,
               services: siteServices(),
             }),

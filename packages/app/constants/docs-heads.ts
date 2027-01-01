@@ -125,9 +125,9 @@ export const DOCS_HEADS: DocsHeads = {
   HOSTING: {
     slug: 'self-hosting',
     title: 'Self-hosting',
-    lede: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, this API and the database in one program. It sends with its own engine, or through ${siteServices()}.`,
+    lede: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, this API and the database in one program. It sends with its built-in engine, or through ${siteServices()}.`,
     meta: {
-      description: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, the API and the database in one program. It sends with its own engine or a service you choose.`,
+      description: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, the API and the database in one program. It sends with its built-in engine or a service you choose.`,
     },
   },
   SDK: {

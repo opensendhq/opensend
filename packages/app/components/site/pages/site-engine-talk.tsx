@@ -11,10 +11,11 @@ import {
   SITE_ENGINE_TURNS,
 } from '@/constants/site-engine'
 import { dashboardDay } from '@/lib/dashboard-format'
-import { ArrowRight, Engine, Lightning } from '@phosphor-icons/react'
+import { ArrowRight, Lightning } from '@phosphor-icons/react'
 import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_WEBHOOK_EVENTS } from '@repo/api/constants/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
+import { ProductMark } from '@repo/ui/components/product-mark'
 import { useAliveValue } from '@repo/ui/hooks/use-alive-value'
 import { useCycle } from '@repo/ui/hooks/use-cycle'
 import { useStillMotion } from '@repo/ui/hooks/use-still-motion'
@@ -40,7 +41,7 @@ export function SiteEngineTalk() {
         className="shadow-overlay"
         title={
           <>
-            <Engine aria-hidden className="text-muted-foreground size-4 shrink-0" />
+            <ProductMark className="size-4" />
             <span className="flex min-w-0 flex-1 items-center gap-1.5">
               <span className="truncate">{SITE_ENGINE_FROM}</span>
               <ArrowRight aria-hidden className="text-muted-foreground size-3 shrink-0" />

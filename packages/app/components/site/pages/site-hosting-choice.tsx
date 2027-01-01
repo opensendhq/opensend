@@ -37,16 +37,17 @@ import {
   Books,
   Coins,
   Columns,
-  Engine,
   HardDrives,
   Signpost,
   ThumbsUp,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
+import { ProductMark } from '@repo/ui/components/product-mark'
 import { ResponsiveTable } from '@repo/ui/components/responsive-table'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
@@ -116,8 +117,9 @@ export function SiteHostingChoice() {
       </HomepageSection>
       <HomepageSection tone={FEATURE_TONES.BLUE} className="bg-border grid gap-px">
         <SiteIntro
-          icon={Engine}
-          label={m['site.hostingChoice.engineLabel']()}
+          icon={ProductMark}
+          plain
+          label={PRODUCT_ENGINE_NAME}
           lead={m['site.hostingChoice.engineLead']()}
           rest={m['site.hostingChoice.engineRest']()}
         >

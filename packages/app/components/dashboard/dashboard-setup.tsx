@@ -23,7 +23,6 @@ import {
 import { useDashboardSetup } from '@/hooks/use-dashboard-setup'
 import { Info, Warning } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { DashboardProvider } from '@repo/client/providers/dashboard-provider'
 import { Button } from '@repo/ui/components/button'
 import { Kbd } from '@repo/ui/components/kbd'
@@ -41,11 +40,7 @@ export function DashboardSetup() {
         description={DASHBOARD_SETUP_SENDING_DESCRIPTION()}
       >
         <DashboardProvider>
-          <DashboardServerSending
-            wide
-            initial={DASHBOARD_SERVER_SENDINGS.PLATFORM}
-            onSaved={state.finish}
-          />
+          <DashboardServerSending wide onSaved={state.finish} />
         </DashboardProvider>
         <Button variant="ghost" onClick={state.finish}>
           {DASHBOARD_SETUP_SENDING_LATER()}

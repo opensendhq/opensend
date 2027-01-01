@@ -61,7 +61,7 @@ export function DocsSceneServer({ scene, mark, step }: DocsSceneServerProps) {
           description={DASHBOARD_SERVER_SENDING_DESCRIPTION()}
         >
           <div className={DASHBOARD_SERVER_SENDING_BODY_CLASS}>
-            <DocsSceneServerSending saved mark={mark} step={step} />
+            <DocsSceneServerSending mark={mark} step={step} />
           </div>
         </SettingsSection>
         <DocsWalkthroughMark

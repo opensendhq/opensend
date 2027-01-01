@@ -13,14 +13,14 @@ export function SiteRelated() {
   return (
     <SiteLinkCells
       heading={m['homepage.pages.more']({ section: page.menu.label() })}
-      cells={more.map(({ id, to, title, lede, icon, mark, soon }) => ({
+      cells={more.map(({ id, to, title, lede, icon, mark, note }) => ({
         id,
         to: to ?? page.link.to ?? '',
         title: title(),
         lede: lede(),
         icon,
         mark,
-        soon,
+        note,
       }))}
     />
   )

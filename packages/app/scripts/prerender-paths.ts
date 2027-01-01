@@ -227,4 +227,11 @@ if (check && stale.length > 0) {
 
 for (const [name, next] of stale) writeFileSync(join(appDir, name), next)
 
+const releasesMoved = stale.some(([name]) => name === SYSTEM_PATHS.SITE_RELEASES_FILE)
+
+if (releasesMoved) {
+  const again = Bun.spawnSync(process.argv, { stdout: 'inherit', stderr: 'inherit' })
+  process.exit(again.exitCode)
+}
+
 console.log(`prerender paths: ${paths.length} pages${stale.length === 0 ? ', unchanged' : ''}`)

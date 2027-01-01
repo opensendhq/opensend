@@ -3,6 +3,7 @@ import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 
 export const DOCS_WAY_HEADS: DocsWayHeads = {
   PLATFORM: {
@@ -17,8 +18,8 @@ export const DOCS_WAY_HEADS: DocsWayHeads = {
   },
   ENGINE: {
     slug: 'engine',
-    label: 'Your own engine',
-    title: 'Send with your own engine',
+    label: PRODUCT_ENGINE_NAME,
+    title: `Send with the ${PRODUCT_ENGINE_NAME}`,
     lede: 'A mail server inside your server signs each email and hands it over itself: no sending service in between, and no price for an email.',
     meta: {
       title: 'Self-hosted mail engine',
@@ -71,8 +72,8 @@ export const DOCS_WAY_HEADS: DocsWayHeads = {
 }
 
 export const DOCS_WAY_PAGES: DocsPageHead[] = [
-  DOCS_WAY_HEADS.PLATFORM,
   DOCS_WAY_HEADS.ENGINE,
+  DOCS_WAY_HEADS.PLATFORM,
   DOCS_WAY_HEADS.OPENEMAIL,
   DOCS_WAY_HEADS.CLOUDFLARE,
   DOCS_WAY_HEADS.AMAZON_SES,

@@ -1,10 +1,12 @@
 import { HomepageMarkAmazonSes } from '@/components/homepage/homepage-mark-amazon-ses'
 import { HomepageMarkCloudflare } from '@/components/homepage/homepage-mark-cloudflare'
+import { HomepageMarkEngine } from '@/components/homepage/homepage-mark-engine'
 import { HomepageMarkOpenEmail } from '@/components/homepage/homepage-mark-open-email'
 import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
 import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
-import { siteServerHas } from '@/constants/site-changelog-npm'
+import { HOMEPAGE_LINK_NOTE_LABELS, HOMEPAGE_LINK_NOTES } from '@/constants/homepage-link-notes'
+import { siteServerFresh, siteServerHas } from '@/constants/site-changelog-npm'
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
@@ -13,17 +15,19 @@ import {
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
 import type { SiteSendingWay, SiteSendingWayIds } from '@/types/interfaces/site-sending'
-import { Engine } from '@phosphor-icons/react'
+import type { HomepageLinkNote } from '@/types/types/homepage'
+import type { SiteSendingWayId } from '@/types/types/site-sending'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { fillPath } from '@repo/api/constants/paths'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const SITE_SENDING_WAY_IDS: SiteSendingWayIds = {
-  PLATFORM: 'platform',
   ENGINE: 'engine',
+  PLATFORM: 'platform',
   OPENEMAIL: 'openemail',
   CLOUDFLARE: 'cloudflare',
   AMAZON_SES: 'amazon-ses',
@@ -47,6 +51,18 @@ export const SITE_AMAZON_SES_PATH: string = fillPath(APP_PATHS.PROVIDER, {
 
 export const SITE_SENDING_WAYS: SiteSendingWay[] = [
   {
+    id: SITE_SENDING_WAY_IDS.ENGINE,
+    name: () => PRODUCT_ENGINE_NAME,
+    title: () => m['homepage.selfHost.engineTitle']({ engine: PRODUCT_ENGINE_NAME }),
+    line: () => m['homepage.selfHost.engineLine']({ platform: APP_NAME }),
+    lede: () => m['homepage.pages.engineLede']({ platform: APP_NAME }),
+    menuLine: () => m['homepage.menu.engineLine']({ platform: APP_NAME }),
+    icon: HomepageMarkEngine,
+    since: SITE_SERVER_ENGINE_VERSION,
+    to: SITE_ENGINE_PATH,
+    link: () => m['site.selfHost.wayEngineLink'](),
+  },
+  {
     id: SITE_SENDING_WAY_IDS.PLATFORM,
     name: () => APP_NAME,
     title: () => m['homepage.selfHost.withPlatformTitle']({ platform: APP_NAME }),
@@ -56,18 +72,6 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
     icon: HomepageMarkPlatform,
     since: SITE_SERVER_FIRST_VERSION,
     to: fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG }),
-  },
-  {
-    id: SITE_SENDING_WAY_IDS.ENGINE,
-    name: () => m['homepage.pages.engineTitle'](),
-    title: () => m['homepage.selfHost.engineTitle'](),
-    line: () => m['homepage.selfHost.engineLine']({ platform: APP_NAME }),
-    lede: () => m['homepage.pages.engineLede']({ platform: APP_NAME }),
-    menuLine: () => m['homepage.menu.engineLine'](),
-    icon: Engine,
-    since: SITE_SERVER_ENGINE_VERSION,
-    to: SITE_ENGINE_PATH,
-    link: () => m['site.selfHost.wayEngineLink'](),
   },
   {
     id: SITE_SENDING_WAY_IDS.OPENEMAIL,
@@ -105,8 +109,18 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
   },
 ]
 
-export const siteSendingWayOut = ({ since }: SiteSendingWay): boolean =>
-  since !== undefined && siteServerHas(since)
+export const siteSendingWayOut = ({ since }: SiteSendingWay): boolean => siteServerHas(since)
+
+export const siteSendingWayNote = (way: SiteSendingWay): HomepageLinkNote | undefined => {
+  if (!siteSendingWayOut(way)) return HOMEPAGE_LINK_NOTES.SOON
+  if (way.id === SITE_SENDING_WAY_IDS.ENGINE) return HOMEPAGE_LINK_NOTES.DEFAULT
+  return siteServerFresh(way.since) ? HOMEPAGE_LINK_NOTES.NEW : undefined
+}
+
+export const siteSendingNoteOf = (id: SiteSendingWayId): HomepageLinkNote | undefined => {
+  const way = SITE_SENDING_WAYS.find((entry) => entry.id === id)
+  return way ? siteSendingWayNote(way) : undefined
+}
 
 export const siteSendingWayLink = (way: SiteSendingWay): string => {
   if (way.link) return way.link()
@@ -114,10 +128,11 @@ export const siteSendingWayLink = (way: SiteSendingWay): string => {
   return m['site.selfHost.wayPlatformLink']({ platform: way.name() })
 }
 
-export const siteSendingWayLabel = ({ since }: SiteSendingWay): string => {
-  if (since === undefined || !siteServerHas(since)) return m['homepage.menu.soon']()
+export const siteSendingWayLabel = (way: SiteSendingWay): string => {
+  const note = siteSendingWayNote(way)
+  if (note === HOMEPAGE_LINK_NOTES.NEW) return m['site.selfHost.wayNew']({ version: way.since })
 
-  return since === SITE_SERVER_FIRST_VERSION
-    ? m['site.selfHost.wayNow']()
-    : m['site.selfHost.waySince']({ version: since })
+  return note
+    ? HOMEPAGE_LINK_NOTE_LABELS[note]()
+    : m['site.selfHost.waySince']({ version: way.since })
 }

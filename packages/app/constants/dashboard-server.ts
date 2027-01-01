@@ -29,6 +29,7 @@ import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { SearchSelectOption } from '@repo/ui/types/interfaces/ui'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { Icon } from '@phosphor-icons/react'
 import { DoorOpen } from '@phosphor-icons/react'
@@ -118,14 +119,14 @@ export const DASHBOARD_SERVER_SENDING_DESCRIPTION = (): string =>
 
 export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice[] => [
   {
+    value: DASHBOARD_SERVER_SENDINGS.ENGINE,
+    label: PRODUCT_ENGINE_NAME,
+    description: m['dashboard.server.sendingChoices.engine.description']({ appName: APP_NAME }),
+  },
+  {
     value: DASHBOARD_SERVER_SENDINGS.PLATFORM,
     label: APP_NAME,
     description: m['dashboard.server.sendingChoices.platform.description']({ appName: APP_NAME }),
-  },
-  {
-    value: DASHBOARD_SERVER_SENDINGS.ENGINE,
-    label: m['dashboard.server.sendingChoices.engine.label']({ appName: APP_NAME }),
-    description: m['dashboard.server.sendingChoices.engine.description'](),
   },
   {
     value: DASHBOARD_SERVER_SENDINGS.OPENEMAIL,
@@ -175,7 +176,8 @@ export const DASHBOARD_SERVER_WAYS: Partial<Record<DashboardServerSending, Dashb
 export const DASHBOARD_SERVER_SENDING_RUNNING: Record<DashboardServerSending, () => string> = {
   [DASHBOARD_SERVER_SENDINGS.PLATFORM]: () =>
     m['dashboard.server.sendingRunning.platform']({ appName: APP_NAME }),
-  [DASHBOARD_SERVER_SENDINGS.ENGINE]: () => m['dashboard.server.sendingRunning.engine'](),
+  [DASHBOARD_SERVER_SENDINGS.ENGINE]: () =>
+    m['dashboard.server.sendingRunning.engine']({ engine: PRODUCT_ENGINE_NAME }),
   [DASHBOARD_SERVER_SENDINGS.OPENEMAIL]: () =>
     m['dashboard.server.sendingRunning.openemail']({ name: OPEN_EMAIL_NAME }),
   [DASHBOARD_SERVER_SENDINGS.CLOUDFLARE]: () =>
@@ -193,6 +195,9 @@ export const dashboardServerSendingUnread = (way: DashboardServerSending): strin
 
 export const DASHBOARD_SERVER_SENDING_FROM_FILE = (): string =>
   m['dashboard.server.sendingFromFile']()
+
+export const DASHBOARD_SERVER_SENDING_BY_DEFAULT = (): string =>
+  m['dashboard.server.sendingByDefault']()
 
 export const DASHBOARD_SERVER_SENDING_NO_ENGINE = (): string =>
   m['dashboard.server.sendingNoEngine']()
