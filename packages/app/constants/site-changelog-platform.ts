@@ -53,6 +53,7 @@ import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_CHANGELOG_INBOX_EVENT_COUNT } from '@/constants/site-changelog-inboxes'
 import {
   SITE_CHANGELOG_BROADCAST_REASONS,
+  SITE_CHANGELOG_OPENED_ONCE,
   SITE_CHANGELOG_PAGE_KEPT,
 } from '@/constants/site-changelog-server-ways'
 import {
@@ -150,6 +151,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.answersJoinFilesLine'](),
         to: docs('sending'),
       },
+      SITE_CHANGELOG_OPENED_ONCE,
       SITE_CHANGELOG_PAGE_KEPT,
     ],
   },

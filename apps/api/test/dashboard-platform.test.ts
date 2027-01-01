@@ -645,6 +645,63 @@ describe.each(Object.keys(STORES))('the platform layer on the %s store', (kind) 
     expect(counted?.opened).toBeGreaterThanOrEqual(1)
   })
 
+  test('counts an email once as opened and once as clicked, however often that happens, and tells of each', async () => {
+    const { call, event, store, outbox, clock } = linked()
+    await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/mail' })
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, letter)
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    const day = new Date(clock.now).toISOString().slice(0, 10)
+    const counts = async () => {
+      const held = await store.get('metric_days', WORKSPACE, `${day}:mail.example.com`)
+      return [held?.opened, held?.clicked]
+    }
+    const before = (await counts()).map((count) => count ?? 0)
+    const happens = (id: string, type: string, first?: boolean) =>
+      event({
+        id,
+        type,
+        createdAt: new Date(clock.now).toISOString(),
+        data: { emailId: row!.providerId, recipient: 'ada@example.com', tags: {}, first },
+      })
+
+    await happens('evt_open_1', 'email.opened', true)
+    await happens('evt_open_2', 'email.opened', false)
+    await happens('evt_open_3', 'email.opened')
+    await happens('evt_open_4', 'email.opened', true)
+    await happens('evt_click_1', 'email.clicked', true)
+    await happens('evt_click_2', 'email.clicked', false)
+
+    expect(await counts()).toEqual([before[0]! + 1, before[1]! + 1])
+    const events = (await call('GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: sent.body.id }))).body.events
+    expect(events.filter((moment: any) => moment.type === 'opened')).toHaveLength(4)
+    expect(events.filter((moment: any) => moment.type === 'clicked')).toHaveLength(2)
+    expect(outbox.posts.map((post) => JSON.parse(post.body).type).filter((type) => type === 'email.opened')).toHaveLength(4)
+  })
+
+  test('of an email to several people counts each of them who opened it', async () => {
+    const { call, event, store, clock } = linked()
+    const people = ['ada@example.com', 'grace@example.com', 'alan@example.com']
+    const sent = await call('POST', API_PATHS.DASHBOARD_EMAILS, { ...letter, to: people })
+    const row = await store.get('emails', WORKSPACE, sent.body.id)
+    const day = new Date(clock.now).toISOString().slice(0, 10)
+    const opened = async () => (await store.get('metric_days', WORKSPACE, `${day}:mail.example.com`))?.opened ?? 0
+    const before = await opened()
+    const opens = (id: string, recipient: string, first: boolean) =>
+      event({
+        id,
+        type: 'email.opened',
+        createdAt: new Date(clock.now).toISOString(),
+        data: { emailId: row!.providerId, recipient, tags: {}, first },
+      })
+
+    await opens('evt_ada_1', people[0]!, true)
+    await opens('evt_ada_2', people[0]!, false)
+    await opens('evt_grace_1', people[1]!, true)
+    await opens('evt_grace_2', people[1]!, false)
+
+    expect(await opened()).toBe(before + 2)
+  })
+
   test('keeps one sent in the timeline when the platform says it sent what it was handed, and still tells the endpoints', async () => {
     const { call, event, store, outbox } = linked()
     await call('POST', API_PATHS.DASHBOARD_WEBHOOKS, { url: 'https://hooks.acme.test/mail' })

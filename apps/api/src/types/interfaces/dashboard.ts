@@ -273,6 +273,7 @@ export interface DashboardEmailMove {
   at: number
   detail: string
   recipients: number
+  first?: boolean
 }
 
 export interface DashboardSandboxName {

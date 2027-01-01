@@ -7569,6 +7569,13 @@ and stores nothing: it is the platform's `analytics.sending` call
 (`lib/dashboard/platform-statistics.ts`) with the workspace's key. It took the call name
 `inspect` because a new call name is the owner's decision (The SDK and the CLI, Releasing).
 
+An email counts as opened once, and as clicked once, for each person it went to, on the day of the first
+time (`engagedAgain` in `lib/dashboard/email-move.ts`), while the timeline of the email and the webhooks get
+every one. For an email to one person that is read from its own timeline. For one to several, the platform
+says with each event whether it is that person's first (`first`), and a service that does not say, as Amazon
+SES, counts such an email once in all. Until 2027-01-01 every further open was counted again, so an open
+rate could pass 100%; the days before were left as they were.
+
 `metrics.get` answers one entry for each day of the period, oldest first, with zeros for a day
 on which nothing was counted, so a chart has no holes (`dayKeysFrom` in
 `lib/dashboard/metrics.ts`). Until 2026-12-13 a day with no row was left out, and the hint of

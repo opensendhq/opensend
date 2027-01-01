@@ -28,6 +28,14 @@ export const SITE_CHANGELOG_PAGE_KEPT: SiteChangelogChange = {
   line: () => m['site.changelog.notes.pageKeptLine'](),
 }
 
+export const SITE_CHANGELOG_OPENED_ONCE: SiteChangelogChange = {
+  kind: SITE_CHANGELOG_KINDS.FIXED,
+  area: SITE_CHANGELOG_AREAS.EMAILS,
+  lead: () => m['site.changelog.notes.openedOnceLead'](),
+  line: () => m['site.changelog.notes.openedOnceLine'](),
+  to: fillPath(APP_PATHS.DOCS_TOPIC, { topic: DOCS_HEADS.DOMAINS.slug }),
+}
+
 export const SITE_CHANGELOG_SERVER_WAYS_CHANGES: SiteChangelogChange[] = [
   {
     kind: SITE_CHANGELOG_KINDS.NEW,

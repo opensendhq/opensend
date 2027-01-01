@@ -5,6 +5,7 @@ import {
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
 import {
   SITE_CHANGELOG_BROADCAST_REASONS,
+  SITE_CHANGELOG_OPENED_ONCE,
   SITE_CHANGELOG_PAGE_KEPT,
 } from '@/constants/site-changelog-server-ways'
 import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
@@ -213,6 +214,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.serverSavesLine'](),
         to: docs('self-hosting'),
       },
+      SITE_CHANGELOG_OPENED_ONCE,
       SITE_CHANGELOG_PAGE_KEPT,
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,

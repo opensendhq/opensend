@@ -1,6 +1,7 @@
 import { DASHBOARD_EMAIL_EVENTS_MAX } from '#api/constants/dashboard-emails'
 import {
   DASHBOARD_EMAIL_STATUS_RANK,
+  DASHBOARD_ENGAGED_STATUSES,
   DASHBOARD_PLATFORM_EVENTS,
   DASHBOARD_PLATFORM_EVENT_METRICS,
 } from '#api/constants/dashboard-platform'
@@ -59,6 +60,12 @@ const movedRow = (
   }
 }
 
+const engagedAgain = (row: DashboardEmailRow, move: DashboardEmailMove): boolean => {
+  if (!DASHBOARD_ENGAGED_STATUSES.includes(move.status)) return false
+  const somebodyElse = move.first === true && recipientsOf(row) > 1
+  return !somebodyElse && row.events.some((event) => event.type === move.status)
+}
+
 export const emailMoved = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -95,7 +102,7 @@ export const emailMoved = async (
     }
   }
   const metric = DASHBOARD_PLATFORM_EVENT_METRICS[move.type]
-  if (counted && metric) {
+  if (counted && metric && !engagedAgain(row, move)) {
     await countMetric(store, now, workspaceId, row.domain, {
       [metric]: Math.max(1, move.recipients),
     })

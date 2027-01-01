@@ -129,6 +129,7 @@ export interface DashboardPlatformEmailData {
   smtpResponse?: string | null
   messageId?: string | null
   url?: string
+  first?: boolean
   tags?: Record<string, string>
 }
 

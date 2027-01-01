@@ -157,7 +157,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       title: 'Open and click tracking',
       blocks: [
         docsText(
-          'Tracking is set per domain for emails and automations, and a new domain has open tracking on and click tracking off. With `openTracking` on, opens are counted and the event `email.opened` is sent. With `clickTracking` on, links are counted and `email.clicked` is sent. A broadcast has the same two switches of its own, both on unless you switch them off.',
+          'Tracking is set per domain for emails and automations, and a new domain has open tracking on and click tracking off. With `openTracking` on, opens are counted and the event `email.opened` is sent. With `clickTracking` on, links are counted and `email.clicked` is sent. An email somebody opens twice sends the event twice and counts as opened once in the metrics, and a click counts the same way. A broadcast has the same two switches of its own, both on unless you switch them off.',
         ),
         docsExample(DOCS_SAMPLE_DOMAINS_UPDATE),
         docsWalkthrough(
