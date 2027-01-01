@@ -501,9 +501,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {
@@ -1361,9 +1362,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {
@@ -2339,9 +2341,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {
@@ -2822,9 +2825,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {
@@ -3590,9 +3594,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {
@@ -4066,9 +4071,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {
@@ -4608,9 +4614,10 @@ export const DOCS_METHODS_BROADCASTS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "string | null",
         "required": true,
-        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.",
+        "description": "Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.",
         "values": [
-          "limit"
+          "limit",
+          "service"
         ]
       },
       {

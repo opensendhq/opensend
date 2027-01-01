@@ -8,6 +8,7 @@ import type { RankedRow, StackRow, StackSeries } from '@repo/ui/types/types/anal
 import type { ColumnPoint } from '@repo/ui/types/interfaces/analytics'
 import type { PageSize } from '@repo/ui/types/types/lib'
 import type { Icon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 
 export interface DashboardSearchState {
   query: string
@@ -93,7 +94,7 @@ export interface DashboardRemoveDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description: string
+  description: ReactNode
   actionLabel: string
   cancelLabel?: string
   confirmWord?: string

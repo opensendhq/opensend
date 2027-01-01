@@ -1,4 +1,7 @@
+import { OPENSEND_TIMEOUT_MS } from '@open-send/sdk/constants/client'
+
 const direct = globalThis.fetch
+const later = globalThis.setTimeout
 const standIn = process.env.MOVE_STAND_IN
 
 globalThis.fetch = Object.assign(
@@ -9,3 +12,6 @@ globalThis.fetch = Object.assign(
   },
   { preconnect: direct.preconnect },
 )
+
+globalThis.setTimeout = ((work: () => void, wait?: number) =>
+  later(work, wait === OPENSEND_TIMEOUT_MS ? wait : 0)) as typeof setTimeout

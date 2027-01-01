@@ -11,6 +11,8 @@ import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerFrom } from '@/constants/docs-server-release'
+import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PaperPlaneTilt } from '@phosphor-icons/react'
 import { DASHBOARD_RECIPIENTS_MAX } from '@repo/api/constants/dashboard'
@@ -223,6 +225,8 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'The same key with a different request is refused with `idempotency_mismatch`.',
           'A repeat that arrives while the first request is still being handled gets `idempotency_busy`. Try again in a moment.',
           'When the first request was refused, the key is free again.',
+          'A batch keeps its whole answer under the key once one of its emails was taken, the refused ones included. Send those again in a request of their own, with a new key.',
+          `${docsServerFrom(SITE_SERVER_CLOUDFLARE_VERSION)}, the answer can be \`send_unsure\`: the service it sends through never said whether it took the email. Nothing is kept as the first result then, so a repeat may send the email again. <errors>Errors</errors> says what to do.`,
         ),
       ],
     },
@@ -301,7 +305,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           '`sender`, `recipient` and `tag` narrow every figure. A tag is its name, such as `campaign`, or its name and value, such as `campaign:welcome`, and several tags separated by commas, up to 10, keep the emails that carry every one. The suppression list is not kept by them, so it is empty while one is given.',
           'Each recipient is counted once, by where it stands now. A point of the series counts the emails accepted in it and what has become of their recipients since.',
           'Test emails never reach the platform, so none of them is in these figures.',
-          '`connected` is `false` while sending is not connected, and on a server of your own whose workspaces share one platform workspace. Every figure is zero then.',
+          '`connected` is `false` while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through another service. Every figure is zero then.',
           'When the platform cannot be reached the answer is `platform_unreachable`, and when it refuses, `statistics_refused` with its reason.',
         ),
       ],

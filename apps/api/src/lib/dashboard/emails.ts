@@ -58,9 +58,10 @@ import {
   DASHBOARD_BODY_FIELDS,
   DASHBOARD_EMAIL_SENT_DETAIL,
   DASHBOARD_LIMIT_IDS,
+  DASHBOARD_USER_AGENT_HEADER,
 } from '#api/constants/dashboard'
 import { DASHBOARD_COUNTED_AT_FIELD } from '#api/constants/dashboard-month-counts'
-import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
+import { DASHBOARD_SMTP_AGENT } from '#api/constants/dashboard-smtp'
 import { DASHBOARD_TOOL_EMAILS } from '#api/constants/dashboard-surfaces'
 import type { DashboardHandOver } from '#api/types/interfaces/dashboard-images'
 import type {
@@ -92,6 +93,7 @@ import { joiningBy, threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
 import { retried } from '#api/lib/dashboard/retried'
 import { countsWhenItLeaves } from '#api/lib/dashboard/extra-emails'
 import { refuseOtherDomain } from '#api/lib/dashboard/sender'
+import { isUnreached, isUnsureSend, sendRefusalOf } from '#api/lib/dashboard/send-refusal'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
 import {
   countedBy,
@@ -339,7 +341,19 @@ const acceptedRow = (
     events:
       status === email.status
         ? email.events
-        : [...email.events, { type: status, at: now, detail: DASHBOARD_EMAIL_SENT_DETAIL }],
+        : [
+            ...email.events,
+            { type: status, at: now, detail: handed?.detail || DASHBOARD_EMAIL_SENT_DETAIL },
+          ],
+  }
+}
+
+const listedRow = (email: DashboardEmailRow, detail: string, now: number): DashboardEmailRow => {
+  const { FAILED } = DASHBOARD_EMAIL_STATUSES
+  return {
+    ...email,
+    status: FAILED,
+    events: [...email.events, { type: FAILED, at: now, detail }],
   }
 }
 
@@ -377,10 +391,8 @@ const heldOrHandedOver = async (
     ahead,
   )
   const { handed } = answer
-  if (handed && !handed.accepted) {
-    throw handed.unreachable
-      ? refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
-      : refusedBecause(DASHBOARD_REFUSALS.SEND_REFUSED, handed.detail)
+  if (handed && !handed.accepted && !(handed.listed && draft.keepsListed)) {
+    throw sendRefusalOf(handed)
   }
   return answer
 }
@@ -434,6 +446,12 @@ const handedOver = async (
   const { letter: sent, handed } = await whileTaken(store, ports, taking, () =>
     heldOrHandedOver(context, draft, ahead),
   )
+  if (handed?.listed) {
+    const unsent = listedRow(sent.email, handed.detail, ports.now())
+    await unsentKept(context, [unsent])
+    if (taking) await settleEmails(store, ports, taking, 0)
+    return unsent
+  }
   const accepted = {
     ...acceptedRow(sent.email, handed, ports.now()),
     ...(countsLater ? { countsLater } : {}),
@@ -474,7 +492,7 @@ const sentUnder = (letter: DashboardOutgoing, id: string | null): DashboardOutgo
 export const emailSent = async (
   context: DashboardContext,
   input: z.output<typeof emailSendInput>,
-  { tracking, joins = true, emailId = null }: DashboardSendOptions = {},
+  { tracking, joins = true, emailId = null, keepsListed = false }: DashboardSendOptions = {},
 ): Promise<DashboardEmailRow> => {
   const { store, actor } = context
   const link = linkAhead(context)
@@ -495,9 +513,10 @@ export const emailSent = async (
     const stored = await withTextRoom(context, charactersOf(email), async () => {
       if (!unsent) {
         const { domain } = draft
-        const letter = sentUnder(draft.letter, emailId)
+        const letter = sentUnder(draft.letter, emailId ?? guard.again)
         const going = {
           ...draft,
+          keepsListed,
           domain: tracking
             ? { ...domain, openTracking: tracking.opens, clickTracking: tracking.clicks }
             : domain,
@@ -511,8 +530,12 @@ export const emailSent = async (
     await guard.keep({ id: stored.id })
     return stored
   } catch (cause) {
-    await guard.drop()
-    throw cause
+    const { again } = guard
+    const unsure = isUnsureSend(cause) || (again !== null && isUnreached(cause))
+    if (again || unsure) {
+      await guard.doubt(emailId ?? again ?? (await drafting).draft.letter.email.id)
+    } else await guard.drop()
+    throw unsure ? refused(DASHBOARD_REFUSALS.SEND_UNSURE) : cause
   }
 }
 
@@ -521,6 +544,15 @@ export const sendEmail = async (
   input: z.output<typeof emailSendInput>,
   options?: DashboardSendOptions,
 ) => emailViewOf(await emailSent(context, input, options))
+
+const asRelayed = (
+  { ports, request }: DashboardContext,
+  input: z.output<typeof emailSendInput>,
+): z.output<typeof emailSendInput> => {
+  const agent = request?.headers.get(DASHBOARD_USER_AGENT_HEADER) ?? ''
+  if (!input.headers || !ports.headersTaken || !agent.startsWith(DASHBOARD_SMTP_AGENT)) return input
+  return { ...input, headers: ports.headersTaken(input.headers) }
+}
 
 const draftsOf = async (
   context: DashboardContext,
@@ -558,17 +590,27 @@ const draftsOf = async (
 }
 
 const refusedItem = (index: number, result: DashboardTransportResult): DashboardBatchItem => {
-  const code = result.unreachable
-    ? DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE
-    : DASHBOARD_REFUSALS.SEND_REFUSED
+  const { code, message } = sendRefusalOf(result)
   return {
     index,
     id: null,
     status: null,
     mode: null,
-    error: { code, message: result.detail || DASHBOARD_REFUSAL_DETAILS[code].message },
+    error: { code, message: result.doubtful ? message : result.detail || message },
   }
 }
+
+const listedItem = (
+  index: number,
+  { id, status, mode }: DashboardEmailRow,
+  message: string,
+): DashboardBatchItem => ({
+  index,
+  id,
+  status,
+  mode,
+  error: { code: DASHBOARD_REFUSALS.SEND_REFUSED, message },
+})
 
 const unsentItem = ({ index, draft }: DashboardBatchDraft): DashboardBatchItem => ({
   index,
@@ -617,8 +659,16 @@ const groupSent = async (
   const now = ports.now()
   const items: DashboardBatchItem[] = []
   const accepted: DashboardEmailRow[] = []
+  const listed: DashboardEmailRow[] = []
   members.forEach(({ index, draft }, position) => {
     const result = results?.[position]
+    if (result?.listed) {
+      const email = batch[position]?.email ?? draft.letter.email
+      const unsent = listedRow(email, result.detail, now)
+      listed.push(unsent)
+      items.push(listedItem(index, unsent, result.detail))
+      return
+    }
     if (result && !result.accepted) {
       items.push(refusedItem(index, result))
       return
@@ -632,6 +682,7 @@ const groupSent = async (
   counted(count)
   const { added, lost } = await sentRowsKept(store, accepted)
   if (lost.length > 0 && added.length === 0) throw new Error(DASHBOARD_SENT_UNKEPT)
+  await unsentKept(context, listed)
   await Promise.all([
     afterwards(defer, 'batch_noted', () => othersNoted(store, actor.workspaceId, accepted, now)),
     afterwards(defer, 'batch_joined', () =>
@@ -643,6 +694,9 @@ const groupSent = async (
   ])
   return items
 }
+
+const isFruitless = ({ data }: DashboardBatchAnswer): boolean =>
+  data.every(({ id, error }) => id === null && error?.code !== DASHBOARD_REFUSALS.SEND_UNSURE)
 
 const batchSent = async (
   context: DashboardContext,
@@ -723,7 +777,7 @@ export const sendBatch = async (
       sent,
       failed: data.length - sent,
     }
-    await guard.keep(answer)
+    await (isFruitless(answer) ? guard.drop() : guard.keep(answer))
     return answer
   } catch (cause) {
     await guard.drop()
@@ -885,7 +939,7 @@ export const emailsSend = defineDashboardMethod({
     subject: 'Your receipt for November',
     html: '<p>Thanks for your order.</p>',
   },
-  run: sendEmail,
+  run: (context, input) => sendEmail(context, asRelayed(context, input), { keepsListed: true }),
 })
 
 export const emailsBatch = defineDashboardMethod({

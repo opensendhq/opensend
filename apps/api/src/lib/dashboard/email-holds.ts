@@ -14,10 +14,12 @@ import {
   DASHBOARD_HELD_FILES_JOIN,
   DASHBOARD_HELD_FILES_ROOT,
   DASHBOARD_HELD_GIVE_UP_MS,
+  DASHBOARD_HELD_LANES,
   DASHBOARD_HELD_LEASE_MS,
   DASHBOARD_HELD_ORPHAN_MS,
   DASHBOARD_HELD_PER_TICK,
   DASHBOARD_HELD_RETRY_MS,
+  DASHBOARD_HELD_ROUNDS_MAX,
   DASHBOARD_HELD_TICK_MS,
 } from '#api/constants/dashboard-email-holds'
 import { DASHBOARD_EMAIL_STATUS_RANK } from '#api/constants/dashboard-platform'
@@ -25,7 +27,6 @@ import { DASHBOARD_REFUSAL_DETAILS } from '#api/constants/dashboard-refusals'
 import {
   DASHBOARD_COLLECTIONS,
   DASHBOARD_EMAIL_STATUSES,
-  DASHBOARD_ERROR_CODES,
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_MODES,
   DASHBOARD_REFUSALS,
@@ -35,7 +36,6 @@ import { afterwards } from '#api/lib/dashboard/afterwards'
 import { heldNoted } from '#api/lib/dashboard/automation-cap'
 import { countedOf, emailEventOf, recipientsOf } from '#api/lib/dashboard/email-shape'
 import { topicApplied } from '#api/lib/dashboard/email-topic'
-import { dashboardErrorOf } from '#api/lib/dashboard/errors'
 import { handOver } from '#api/lib/dashboard/hand-over'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
 import { countMetric } from '#api/lib/dashboard/metrics'
@@ -44,6 +44,7 @@ import { movedOnAt } from '#api/lib/dashboard/row-text'
 import { sandboxDrawn, settleSandboxEmails } from '#api/lib/dashboard/sandbox'
 import { senderAwaited, senderVerified } from '#api/lib/dashboard/sender'
 import { tellerFrom } from '#api/lib/dashboard/teller'
+import { waitReasonOf } from '#api/lib/dashboard/transport-result'
 import { handBack, takeTurns } from '#api/lib/dashboard/turns'
 import { emitWebhookEvent } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
@@ -54,7 +55,6 @@ import type {
   DashboardEmailRow,
   DashboardOutgoing,
   DashboardPorts,
-  DashboardSendTracking,
   DashboardStore,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
@@ -66,7 +66,6 @@ import type {
   DashboardHeldLook,
   DashboardHeldSender,
 } from '#api/types/interfaces/dashboard-email-holds'
-import type { DashboardHandOver } from '#api/types/interfaces/dashboard-images'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
@@ -172,20 +171,6 @@ const heldAgain = async (
   return null
 }
 
-const handOverTried = async (
-  store: DashboardStore,
-  ports: DashboardPorts,
-  letter: DashboardOutgoing,
-  tracking: DashboardSendTracking,
-): Promise<DashboardHandOver | null> => {
-  try {
-    return await handOver(store, ports, letter, tracking)
-  } catch (cause) {
-    if (dashboardErrorOf(cause).kind === DASHBOARD_ERROR_CODES.UNAVAILABLE) return null
-    throw cause
-  }
-}
-
 const waitsForService = (ports: DashboardPorts, email: DashboardEmailRow): boolean =>
   email.mode !== DASHBOARD_MODES.TEST && !ports.deliver
 
@@ -288,11 +273,23 @@ const heldSettled = async (
   return { email, sent: true }
 }
 
-const wentOut = (email: DashboardEmailRow): boolean =>
-  email.status !== DASHBOARD_EMAIL_STATUSES.FAILED &&
-  email.status !== DASHBOARD_EMAIL_STATUSES.CANCELED &&
-  DASHBOARD_EMAIL_STATUS_RANK[email.status] >
-    DASHBOARD_EMAIL_STATUS_RANK[DASHBOARD_EMAIL_STATUSES.QUEUED]
+const heldDeparted = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  email: DashboardEmailRow,
+  hold: DashboardHeldEmailRow,
+  now: number,
+): Promise<DashboardHeldHandOver> => {
+  await afterwards(undefined, 'held_joined', () => sentJoined(tellerFrom(store, ports), email))
+  return heldSettled(store, ports, email, hold, now)
+}
+
+const wentOut = ({ providerId, status }: DashboardEmailRow): boolean => {
+  const { CANCELED, FAILED, QUEUED } = DASHBOARD_EMAIL_STATUSES
+  if (status === FAILED || status === CANCELED) return false
+  const [rank, queued] = [DASHBOARD_EMAIL_STATUS_RANK[status], DASHBOARD_EMAIL_STATUS_RANK[QUEUED]]
+  return rank > queued || (rank === queued && providerId !== null)
+}
 
 const heldLook = async (
   store: DashboardStore,
@@ -348,7 +345,7 @@ const heldKept = async (
   now: number,
 ): Promise<DashboardEmailRow | null> => {
   const status = handed?.status ?? DASHBOARD_EMAIL_STATUSES.QUEUED
-  const set = { html, providerId: handed?.providerId ?? null }
+  const set = { html, ...(handed?.providerId ? { providerId: handed.providerId } : {}) }
   const kept = await store.amend(DASHBOARD_COLLECTIONS.EMAILS, row.workspaceId, row.id, {
     at: now,
     when: { status: row.status },
@@ -358,7 +355,10 @@ const heldKept = async (
       events:
         status === row.status
           ? row.events
-          : [...row.events, { type: status, at: now, detail: DASHBOARD_EMAIL_SENT_DETAIL }],
+          : [
+              ...row.events,
+              { type: status, at: now, detail: handed?.detail || DASHBOARD_EMAIL_SENT_DETAIL },
+            ],
     },
   })
   return (
@@ -414,18 +414,17 @@ const heldSent = async (
     drawn: true,
     ...(hold.dedupe ? { dedupe: hold.dedupe } : {}),
   }
-  const attempt = await handOverTried(store, ports, outgoing, {
+  const { letter: sent, handed } = await handOver(store, ports, outgoing, {
     opens: domain?.openTracking ?? false,
     clicks: domain?.clickTracking ?? false,
   })
-  if (!attempt || attempt.handed?.unreachable) {
+  if (handed?.unreachable) {
     if (now - (row.scheduledAt ?? now) < DASHBOARD_HELD_GIVE_UP_MS) {
       await holdLater(store, hold, now, now + DASHBOARD_HELD_RETRY_MS)
       return null
     }
-    return heldFailed(store, ports, row, hold, DASHBOARD_EMAIL_UNREACHED)
+    return heldFailed(store, ports, row, hold, waitReasonOf(handed) ?? DASHBOARD_EMAIL_UNREACHED)
   }
-  const { letter: sent, handed } = attempt
   if (handed && !handed.accepted) {
     const refusal = DASHBOARD_REFUSAL_DETAILS[DASHBOARD_REFUSALS.SEND_REFUSED].message
     return heldFailed(store, ports, row, hold, handed.detail || refusal)
@@ -435,8 +434,7 @@ const heldSent = async (
     await holdRemoved(store, ports, hold)
     return null
   }
-  await afterwards(undefined, 'held_joined', () => sentJoined(tellerFrom(store, ports), email))
-  return heldSettled(store, ports, email, hold, now)
+  return heldDeparted(store, ports, email, hold, now)
 }
 
 const heldFirstLook = async (
@@ -521,7 +519,7 @@ export const heldEmailHandedOver = async (
     if (await heldWaits(store, ports, row, hold, sender, now)) return null
     return heldSent(store, ports, row, hold, hold.letter, sender, now)
   }
-  if (row.providerId === null && wentOut(row)) return heldSettled(store, ports, row, hold, now)
+  if (wentOut(row)) return heldDeparted(store, ports, row, hold, now)
   await holdRemoved(store, ports, hold)
   return null
 }
@@ -530,18 +528,26 @@ export const handOverHeldEmails = async (
   store: DashboardStore,
   ports: DashboardPorts,
 ): Promise<number> => {
-  const now = ports.now()
-  const due = await store.claimDue(
-    DASHBOARD_COLLECTIONS.HELD_EMAILS,
-    now,
-    now + DASHBOARD_HELD_LEASE_MS,
-    DASHBOARD_HELD_PER_TICK,
-  )
-  const left = await takeTurns(
-    due,
-    { lanes: 1, until: now + DASHBOARD_HELD_TICK_MS, now: ports.now },
-    (hold) => heldEmailHandedOver(store, ports, hold),
-  )
-  await handBack(store, DASHBOARD_COLLECTIONS.HELD_EMAILS, left, ports.now)
-  return due.length - left.length
+  const until = ports.now() + DASHBOARD_HELD_TICK_MS
+  const turns = {
+    lanes: ports.heldSchedule ? DASHBOARD_HELD_LANES : 1,
+    until,
+    now: ports.now,
+  }
+  const rounds = ports.heldSchedule ? DASHBOARD_HELD_ROUNDS_MAX : 1
+  let handled = 0
+  for (let round = 0; round < rounds && ports.now() < until; round += 1) {
+    const now = ports.now()
+    const due = await store.claimDue(
+      DASHBOARD_COLLECTIONS.HELD_EMAILS,
+      now,
+      now + DASHBOARD_HELD_LEASE_MS,
+      DASHBOARD_HELD_PER_TICK,
+    )
+    const left = await takeTurns(due, turns, (hold) => heldEmailHandedOver(store, ports, hold))
+    await handBack(store, DASHBOARD_COLLECTIONS.HELD_EMAILS, left, ports.now)
+    handled += due.length - left.length
+    if (due.length < DASHBOARD_HELD_PER_TICK) break
+  }
+  return handled
 }

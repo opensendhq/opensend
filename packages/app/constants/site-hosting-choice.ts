@@ -1,7 +1,10 @@
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { docsPagePath } from '@/constants/docs-nav'
+import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
+import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import { siteOtherServices, siteServices, siteServicesNoted } from '@/constants/site-services'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type {
@@ -26,6 +29,7 @@ import {
   UsersThree,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import {
   DASHBOARD_PLANS,
@@ -435,7 +439,7 @@ export const siteHostingChoiceCaseRows = (): string[][] => [
   ],
   [
     m['site.hostingChoice.caseNewCase'](),
-    m['site.hostingChoice.caseNewFits']({ platform: APP_NAME }),
+    m['site.hostingChoice.caseNewFits']({ services: siteServices() }),
     m['site.hostingChoice.caseNewWhy'](),
   ],
   [
@@ -453,7 +457,7 @@ export const siteHostingChoiceCaseRows = (): string[][] => [
   ],
   [
     m['site.hostingChoice.caseKeepCase'](),
-    m['site.hostingChoice.caseKeepFits']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    m['site.hostingChoice.caseKeepFits']({ services: siteServices() }),
     m['site.hostingChoice.caseKeepWhy'](),
   ],
   [
@@ -501,7 +505,7 @@ export const siteHostingChoiceSetupRows = (): string[][] => [
   [
     m['site.hostingChoice.rowDelivers'](),
     APP_NAME,
-    m['site.hostingChoice.rowDeliversService']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    m['site.hostingChoice.rowDeliversService']({ services: siteServices() }),
     m['site.hostingChoice.rowDeliversEngine'](),
   ],
   [
@@ -576,11 +580,16 @@ export const siteHostingChoiceQuestions = (): FaqEntry[] => [
   { q: m['site.hostingChoice.questionFree'](), a: m['site.hostingChoice.answerFree']() },
   {
     q: m['site.hostingChoice.questionInbox'](),
-    a: m['site.hostingChoice.answerInbox']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    a: m['site.hostingChoice.answerInbox']({ services: siteServices() }),
   },
   {
     q: m['site.hostingChoice.questionProvider'](),
-    a: m['site.hostingChoice.answerProvider']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    a: siteServicesNoted(
+      m['site.hostingChoice.answerProvider']({
+        platform: APP_NAME,
+        services: siteOtherServices(),
+      }),
+    ),
   },
   {
     q: m['site.hostingChoice.questionBoth'](),
@@ -595,7 +604,12 @@ export const siteHostingChoiceQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.hostingChoice.questionLose'](),
-    a: m['site.hostingChoice.answerLose']({ openEmail: OPEN_EMAIL_NAME }),
+    a: siteServerHas(SITE_SERVER_CLOUDFLARE_VERSION)
+      ? m['site.hostingChoice.answerLoseServices']({
+          openEmail: OPEN_EMAIL_NAME,
+          cloudflare: CLOUDFLARE_EMAIL_NAME,
+        })
+      : m['site.hostingChoice.answerLose']({ openEmail: OPEN_EMAIL_NAME }),
   },
   { q: m['site.hostingChoice.questionMove'](), a: m['site.hostingChoice.answerMove']() },
   { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },

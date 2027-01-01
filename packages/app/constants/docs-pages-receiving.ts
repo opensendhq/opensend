@@ -3,6 +3,11 @@ import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerNext } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import {
@@ -78,6 +83,11 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
       blocks: [
         docsText(
           'Once the DNS records of a domain are published, mail to any address on it is taken by the sending platform and handed to the API. The API keeps it as a received email of the workspace that has the domain.',
+        ),
+        docsList(
+          'On a server of your own that sends through OpenEmail, a domain you add only sends until you turn receiving on for it at OpenEmail. <selfHostingOpenEmail>Self-hosting</selfHostingOpenEmail> says how.',
+          `On a server of your own that sends through Cloudflare Email, mail arrives once you press Turn on receiving on the page of the domain. On a subdomain it arrives for the addresses of your <inboxes>inboxes</inboxes> alone. <selfHostingCloudflare>Self-hosting</selfHostingCloudflare> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through Amazon SES, mail arrives in the Regions of AWS that receive it, and in the others a domain only sends. <selfHostingAmazonSes>Self-hosting</selfHostingAmazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),
         docsText(
           'A received email has the sender, the address it was sent to, the subject, the text and the HTML, whether it was judged to be spam, and its files. A very long text or HTML is cut, and `truncated` says so.',

@@ -6,7 +6,9 @@ import {
   DASHBOARD_IMAGES_PER_TICK,
   DASHBOARD_IMAGES_SEEN_MAX,
 } from '#api/constants/dashboard-images'
-import { DASHBOARD_COLLECTIONS } from '#api/constants/dashboard-sets'
+import { DASHBOARD_PLATFORM_LINK_REFUSALS } from '#api/constants/dashboard-platform'
+import { DASHBOARD_COLLECTIONS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
+import { DashboardError } from '#api/lib/dashboard/errors'
 import {
   hostedFontsRebased,
   htmlImagesMentioned,
@@ -17,6 +19,7 @@ import { inLanes } from '#api/lib/dashboard/lanes'
 import { emailFits } from '#api/lib/dashboard/letter-size'
 import { publicAddressOf } from '#api/lib/dashboard/public-address'
 import { sandboxStaged } from '#api/lib/dashboard/sandbox'
+import { deferredWith, letterCanWait, waitingWith } from '#api/lib/dashboard/transport-result'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardOutgoing,
@@ -24,6 +27,7 @@ import type {
   DashboardSandboxStaged,
   DashboardSendTracking,
   DashboardStore,
+  DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardHandOver,
@@ -140,6 +144,25 @@ export const withHostedImages = async (
   }
 }
 
+const waitedOut = (letters: DashboardOutgoing[], cause: unknown): DashboardTransportResult => {
+  if (!(cause instanceof DashboardError) || !letters.every(letterCanWait)) throw cause
+  const { code, message } = cause
+  if (code === DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE) return deferredWith(message)
+  if (DASHBOARD_PLATFORM_LINK_REFUSALS.includes(code)) return waitingWith(message)
+  throw cause
+}
+
+const manyDelivered = (
+  ports: DashboardPorts,
+  letters: DashboardOutgoing[],
+  tracking: DashboardSendTracking,
+  link: DashboardSendAhead['link'],
+): Promise<DashboardTransportResult[]> | undefined =>
+  ports.deliverMany?.(letters, tracking, link).catch((cause: unknown) => {
+    const result = waitedOut(letters, cause)
+    return letters.map(() => result)
+  })
+
 export const handOver = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -151,7 +174,10 @@ export const handOver = async (
   if (!emailFits(sent.email)) return { letter: sent, handed: DASHBOARD_LETTER_REFUSED }
   const [staged] = await sandboxStaged(store, ports, [sent])
   if (staged?.result) return { letter: staged.letter, handed: staged.result }
-  return { letter: sent, handed: await ports.deliver?.(sent, tracking, link) }
+  const handed = await ports
+    .deliver?.(sent, tracking, link)
+    .catch((cause: unknown) => waitedOut([sent], cause))
+  return { letter: sent, handed }
 }
 
 export const handOverMany = async (
@@ -174,9 +200,9 @@ export const handOverMany = async (
   )
   const real = staged.flatMap((each) => (each.result ? [] : [each.letter]))
   if (real.length === staged.length) {
-    return { batch: sent, results: await ports.deliverMany?.(sent, tracking, link) }
+    return { batch: sent, results: await manyDelivered(ports, sent, tracking, link) }
   }
-  const carried = real.length > 0 ? await ports.deliverMany?.(real, tracking, link) : []
+  const carried = real.length > 0 ? await manyDelivered(ports, real, tracking, link) : []
   const waiting = [...(carried ?? [])]
   return {
     batch: staged.map((each) => each.letter),

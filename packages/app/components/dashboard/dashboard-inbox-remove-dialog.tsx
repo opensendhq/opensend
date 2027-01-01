@@ -1,5 +1,6 @@
 import type { DashboardInboxRemoveDialogProps } from '@/types/interfaces/dashboard-inboxes'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
+import { DashboardInboxRemoveLine } from '@/components/dashboard/dashboard-inbox-remove-line'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
@@ -38,7 +39,7 @@ export function DashboardInboxRemoveDialog({
       title={m['dashboard.inboxes.deleteTitle']({
         value: inbox?.address ?? m['dashboard.inboxes.thisInbox'](),
       })}
-      description={m['dashboard.inboxes.deleteWarning']()}
+      description={<DashboardInboxRemoveLine />}
       actionLabel={m['dashboard.inboxes.deleteInbox']()}
       confirmWord={inbox?.address}
       busy={remove.isPending}

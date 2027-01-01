@@ -21,7 +21,7 @@ export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroad
   id: broadcast.id,
   name: broadcast.name,
   status: broadcast.status,
-  waiting: broadcast.pausedReason !== null,
+  pausedReason: broadcast.pausedReason,
   audience: broadcast.audienceName,
   recipients: broadcast.recipients,
   delivered:
@@ -31,13 +31,17 @@ export const broadcastRowOf = (broadcast: DashboardApiBroadcast): DashboardBroad
   when: broadcastWhen(broadcast),
 })
 
-export const broadcastSendReason = (status: DashboardBroadcastStatus): string | undefined => {
+export const broadcastSendReason = (
+  status: DashboardBroadcastStatus,
+  refuser: string | null,
+): string | undefined => {
   if (status === DASHBOARD_BROADCAST_STATUSES.SENT) {
     return m['dashboard.broadcasts.thisBroadcastWasAlready']()
   }
-  return status === DASHBOARD_BROADCAST_STATUSES.SENDING
-    ? m['dashboard.broadcasts.alreadyGoingOut']()
-    : undefined
+  if (status === DASHBOARD_BROADCAST_STATUSES.SENDING) {
+    return m['dashboard.broadcasts.alreadyGoingOut']()
+  }
+  return refuser === null ? undefined : m['dashboard.broadcasts.sendingOff']({ name: refuser })
 }
 
 export const broadcastEditable = (broadcast: DashboardApiBroadcast): boolean =>

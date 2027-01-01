@@ -31,10 +31,12 @@ import { DASHBOARD_METRICS_TABS } from '@/constants/dashboard-tabs'
 import { StatTile } from '@repo/ui/components/analytics/stat-tile'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
-import { dashboardMetricsViewOf } from '@/lib/dashboard-metrics'
+import { dashboardMetricsShown, dashboardMetricsViewOf } from '@/lib/dashboard-metrics'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { useDashboardTime } from '@/hooks/use-dashboard-time'
@@ -47,13 +49,12 @@ import { valuesOf } from '@repo/api/constants/sets'
 import { useMemo } from 'react'
 
 export function DashboardMetricsEvents() {
-  const designSystemMetricsDomainColumns = useMemo(() => DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS(), [])
   const [time, setTime] = useDashboardTime(DESIGN_SYSTEM_METRICS_DEFAULT_TIME)
   const [domain, setDomain] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.DOMAIN,
     DESIGN_SYSTEM_METRICS_ALL,
   )
-  const [event, setEvent] = useDashboardFilter(
+  const [picked, setEvent] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.EVENT,
     DESIGN_SYSTEM_METRICS_ALL,
     valuesOf(DESIGN_SYSTEM_METRICS_EVENTS),
@@ -68,9 +69,22 @@ export function DashboardMetricsEvents() {
       { placeholderData: keepPreviousData, refetchInterval: DASHBOARD_LIVE_MS.SLOW },
     ),
   )
-  const view = dashboardMetricsViewOf(metrics.data, event)
+  const way = useDashboardServerWay()
+  const untracked = useDashboardUntracked()
+  const engaged = (metrics.data?.totals.opened ?? 0) + (metrics.data?.totals.clicked ?? 0)
+  const uncounted = engaged === 0 ? untracked : null
+  const isUncounted = uncounted !== null
+  const event = dashboardMetricsShown(picked, isUncounted) ? picked : DESIGN_SYSTEM_METRICS_ALL
+  const view = dashboardMetricsViewOf(metrics.data, event, isUncounted)
   const { sent, events } = view.totals
   const rates = metrics.data?.rates
+  const columns = useMemo(
+    () =>
+      DESIGN_SYSTEM_METRICS_DOMAIN_COLUMNS().filter(({ id }) =>
+        dashboardMetricsShown(id, isUncounted),
+      ),
+    [isUncounted],
+  )
   const loading = metrics.isPending
 
   return (
@@ -78,7 +92,9 @@ export function DashboardMetricsEvents() {
       title={m['dashboard.metricsEvents.metrics']()}
       description={DASHBOARD_METRICS_DESCRIPTION()}
       contentLabel={m['dashboard.metricsEvents.figuresAndCharts']()}
-      tabs={<DashboardMetricsTabs value={DASHBOARD_METRICS_TABS.METRICS} />}
+      tabs={
+        way === null ? <DashboardMetricsTabs value={DASHBOARD_METRICS_TABS.METRICS} /> : undefined
+      }
       actions={
         <>
           <Select value={domain} onValueChange={setDomain}>
@@ -132,11 +148,19 @@ export function DashboardMetricsEvents() {
           />
           <StatTile
             label={m['dashboard.metricsEvents.openRate']()}
-            value={designSystemPercent(rates?.opened ?? 0)}
-            detail={m['dashboard.metricsEvents.openedClicked']({
-              opened: events.opened.toLocaleString(),
-              clicked: events.clicked.toLocaleString(),
-            })}
+            value={
+              uncounted === null
+                ? designSystemPercent(rates?.opened ?? 0)
+                : m['dashboard.metricsEvents.notCounted']()
+            }
+            detail={
+              uncounted === null
+                ? m['dashboard.metricsEvents.openedClicked']({
+                    opened: events.opened.toLocaleString(),
+                    clicked: events.clicked.toLocaleString(),
+                  })
+                : m['dashboard.metricsEvents.notCountedBy']({ name: uncounted })
+            }
             loading={loading}
           />
           <StatTile
@@ -168,7 +192,9 @@ export function DashboardMetricsEvents() {
                   <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>
                     {m['dashboard.metricsEvents.allEvents']()}
                   </SelectItem>
-                  {DESIGN_SYSTEM_METRICS_EVENT_LIST.map((entry) => (
+                  {DESIGN_SYSTEM_METRICS_EVENT_LIST.filter(({ id }) =>
+                    dashboardMetricsShown(id, isUncounted),
+                  ).map((entry) => (
                     <SelectItem key={entry.id} value={entry.id}>
                       {entry.label()}
                     </SelectItem>
@@ -191,7 +217,7 @@ export function DashboardMetricsEvents() {
           >
             <DataTable
               items={view.domains}
-              columns={designSystemMetricsDomainColumns}
+              columns={columns}
               itemKey={(row) => row.id}
               rowLabel={(row) => row.name}
               rowCurrent={(row) => row.id === domain}
@@ -226,7 +252,11 @@ export function DashboardMetricsEvents() {
           </Panel>
           <Panel
             title={m['dashboard.metricsEvents.byWeekday']()}
-            hint={m['dashboard.metricsEvents.deliveredOpenedAndBounced']()}
+            hint={
+              isUncounted
+                ? m['dashboard.metricsEvents.deliveredAndBounced']()
+                : m['dashboard.metricsEvents.deliveredOpenedAndBounced']()
+            }
           >
             <StackedColumns series={view.weekdaySeries} rows={view.weekdays} />
           </Panel>

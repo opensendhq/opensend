@@ -8,13 +8,18 @@ import { pdfFileText } from '#api/constants/pdf-file'
 import { answerAsk } from '#api/lib/dashboard/ask'
 import { textWithoutSecrets, withoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import {
+  busyBecause,
   DashboardError,
   dashboardErrorFrom,
   dashboardFaultOf,
+  dnsWrittenBy,
+  forwardingNever,
+  inboxNever,
   notFound,
   refused,
   refusedAs,
   refusedBecause,
+  waitsBecause,
 } from '#api/lib/dashboard/errors'
 import { DASHBOARD_REFUSAL_VARIANTS } from '#api/constants/dashboard-refusals'
 import { valuesOf } from '#api/constants/sets'
@@ -379,26 +384,36 @@ describe('ask on the dashboard group', () => {
   })
 
   test('rebuilds every refusal that comes back through the layer as the error it was', () => {
-    for (const code of valuesOf(DASHBOARD_REFUSALS)) {
-      const variants = (DASHBOARD_REFUSAL_VARIANTS[code] ?? []).map((detail) => refusedAs(code, detail))
-      for (const original of [refused(code), refusedBecause(code, 'Because of this.'), ...variants]) {
-        const rebuilt = dashboardErrorFrom(dashboardFaultOf(original))
-        expect({
-          code: rebuilt.code,
-          kind: rebuilt.kind,
-          status: rebuilt.status,
-          message: rebuilt.message,
-          key: rebuilt.messageKey,
-          params: rebuilt.params,
-        }).toEqual({
-          code: original.code,
-          kind: original.kind,
-          status: original.status,
-          message: original.message,
-          key: original.messageKey,
-          params: original.params,
-        })
-      }
+    const because = 'Because of this.'
+    const originals = [
+      ...valuesOf(DASHBOARD_REFUSALS).flatMap((code) => [
+        refused(code),
+        refusedBecause(code, because),
+        ...(DASHBOARD_REFUSAL_VARIANTS[code] ?? []).map((detail) => refusedAs(code, detail)),
+      ]),
+      waitsBecause(because),
+      busyBecause(because),
+      dnsWrittenBy('Acme'),
+      forwardingNever(because),
+      inboxNever(because),
+    ]
+    for (const original of originals) {
+      const rebuilt = dashboardErrorFrom(dashboardFaultOf(original))
+      expect({
+        code: rebuilt.code,
+        kind: rebuilt.kind,
+        status: rebuilt.status,
+        message: rebuilt.message,
+        key: rebuilt.messageKey,
+        params: rebuilt.params,
+      }).toEqual({
+        code: original.code,
+        kind: original.kind,
+        status: original.status,
+        message: original.message,
+        key: original.messageKey,
+        params: original.params,
+      })
     }
     expect(dashboardErrorFrom(dashboardFaultOf(notFound('domain', 'dom_x'))).status).toBe(404)
     expect(dashboardErrorFrom(null).status).toBe(500)

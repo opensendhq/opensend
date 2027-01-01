@@ -17,7 +17,11 @@ import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-d
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { useDashboardReceivedRemove } from '@/hooks/use-dashboard-received-remove'
-import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
+import {
+  DASHBOARD_FILTER_ALL,
+  dashboardEmpty,
+  dashboardNothingArrives,
+} from '@/constants/dashboard-lists'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { DASHBOARD_RECEIVED_DOMAIN_ALL } from '@/constants/dashboard-email-lists'
@@ -28,6 +32,8 @@ import { DashboardPager } from '@/components/dashboard/dashboard-pager'
 import { dashboardActionsColumn } from '@/constants/dashboard-columns'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import { TIME_RANGE_LABELS } from '@repo/ui/constants/time-range'
+import { inboxDomainsOf, inboxesNeverArrive } from '@/lib/dashboard-inbox-address'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { useDashboardExport } from '@/hooks/use-dashboard-export'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
@@ -78,6 +84,8 @@ export function DashboardReceived() {
   const remove = useDashboardReceivedRemove({ onDone: () => setRemoving(null) })
   const narrowed =
     Boolean(rows.search) || domain !== DASHBOARD_FILTER_ALL || time.range !== DASHBOARD_EMAIL_RANGE
+  const way = useDashboardServerWay()
+  const listed = inboxDomainsOf(domains.data?.data, Boolean(way?.writer))
 
   return (
     <ShellPage
@@ -144,7 +152,11 @@ export function DashboardReceived() {
           onRetry={() => void list.refetch()}
           rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.RECEIVED_EMAIL, row.id)}
           rowLabel={(row) => row.subject}
-          empty={dashboardEmpty(DASHBOARD_SCREENS.RECEIVED, narrowed)}
+          empty={
+            way && !narrowed && inboxesNeverArrive(listed, way)
+              ? dashboardNothingArrives(way.name)
+              : dashboardEmpty(DASHBOARD_SCREENS.RECEIVED, narrowed)
+          }
         />
         <DashboardPager
           list={rows}

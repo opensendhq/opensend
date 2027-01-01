@@ -47,9 +47,9 @@ export function SiteRelated() {
             <li key={link.id} className="bg-background grid">
               <Link
                 to={link.to ?? page.link.to ?? ''}
-                className="hover:bg-card focus-visible:bg-card flex flex-col gap-2 p-6 no-underline outline-none transition-hover sm:p-8"
+                className="hover:bg-card focus-visible:bg-card grid grid-cols-[auto_1fr] content-start gap-x-2.5 gap-y-2 p-6 no-underline outline-none transition-hover sm:p-8"
               >
-                <span className="text-foreground flex min-h-5 items-center gap-2.5">
+                <span className="text-foreground flex min-h-5 items-center">
                   {link.mark ? (
                     <LanguageMark language={link.mark} className="size-5" />
                   ) : Mark ? (
@@ -57,14 +57,18 @@ export function SiteRelated() {
                   ) : (
                     <ArrowRight className="size-4" />
                   )}
-                  {link.soon ? (
-                    <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
-                  ) : null}
                 </span>
-                <span className="text-foreground mt-2 text-[15px] font-medium">
+                <span className="text-foreground col-span-2 mt-2 text-[15px] font-medium">
                   {link.title()}
                 </span>
-                <span className="text-muted-foreground text-[13px] leading-5">{link.lede()}</span>
+                <span className="text-muted-foreground col-span-2 text-[13px] leading-5">
+                  {link.lede()}
+                </span>
+                {link.soon ? (
+                  <span className="col-start-2 row-start-1 flex h-5 items-center">
+                    <Badge variant={TIMELINE_TONES.NEUTRAL}>{m['homepage.menu.soon']()}</Badge>
+                  </span>
+                ) : null}
               </Link>
             </li>
           )

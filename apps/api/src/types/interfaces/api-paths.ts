@@ -323,6 +323,8 @@ export interface ApiPaths {
   DASHBOARD_HOOK_NEXTMAIL_WORKSPACE: '/webhooks/nextmail/:workspaceId'
   DASHBOARD_HOOK_OPEN_EMAIL_WORKSPACE: '/webhooks/openemail/:workspaceId'
   DASHBOARD_HOOK_OPEN_EMAIL_MAIL: '/webhooks/openemail/:workspaceId/mail'
+  DASHBOARD_HOOK_CLOUDFLARE: '/webhooks/cloudflare'
+  DASHBOARD_HOOK_CLOUDFLARE_MAIL: '/webhooks/cloudflare/mail'
   DASHBOARD_HOOK_STRIPE: '/webhooks/stripe'
   DASHBOARD_CONTACTS: '/v1/contacts'
   DASHBOARD_CONTACT: '/v1/contacts/:id'

@@ -1,4 +1,5 @@
 import type {
+  DashboardBroadcastPauseReason,
   DashboardBroadcastStatus,
   DashboardContactStatus,
   DashboardDeliveryState,
@@ -31,7 +32,7 @@ export interface DashboardBroadcast {
   id: string
   name: string
   status: DashboardBroadcastStatus
-  waiting?: boolean
+  pausedReason?: DashboardBroadcastPauseReason | null
   audience: string
   recipients: number
   delivered: number | null

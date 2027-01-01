@@ -636,6 +636,7 @@ describe.each(Object.keys(STORES))('the features of automations on the %s store'
     const [failed] = await connected.runs(id)
     expect(failed).toMatchObject({ status: 'failed', reason: 'step_failed', detail: 'The model could not be reached.' })
     expect(connected.script!.asked).toHaveLength(4)
+    expect((await connected.run(id, failed.id)).steps).toMatchObject([{ outcome: 'failed', detail: failed.detail }])
 
     connected.ports.model = null
     await connected.event('go', 'linus@example.com')

@@ -10,7 +10,11 @@ import {
   DASHBOARD_SERVER_SENDING_SAVE,
   DASHBOARD_SERVER_SENDING_SAVE_CLASS,
 } from '@/constants/dashboard-server'
-import { DOCS_SCENE_MARKS, DOCS_WALKTHROUGH_BLOCK_MARK_CLASS } from '@/constants/docs-scenes'
+import {
+  DOCS_SCENE_MARKS,
+  DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
+  docsSendingBlocked,
+} from '@/constants/docs-scenes'
 import type { DocsSceneServerSendingProps } from '@/types/interfaces/docs'
 import { CheckCircle, Warning } from '@phosphor-icons/react'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
@@ -44,7 +48,7 @@ export function DocsSceneServerSending({ wide, saved, mark, step }: DocsSceneSer
       >
         <DashboardServerSendingChoices
           value={DASHBOARD_SERVER_SENDINGS.PLATFORM}
-          blocked={{}}
+          blocked={docsSendingBlocked()}
           disabled={false}
           onValueChange={() => undefined}
         />

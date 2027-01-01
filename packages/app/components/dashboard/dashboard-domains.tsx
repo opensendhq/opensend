@@ -8,9 +8,14 @@ import {
   DASHBOARD_DOMAINS_STATUS_LABEL,
   DASHBOARD_DNS_CONNECTIONS_OPEN,
   DASHBOARD_DOMAIN_CHECK_AGAIN,
+  dashboardDomainAddOwn,
+  dashboardDomainAddOwnerOnly,
+  dashboardDomainRemoval,
 } from '@/constants/dashboard-domain-copy'
 import {
   DASHBOARD_DOMAIN_FIELDS,
+  DASHBOARD_DOMAIN_NAME_FIELD,
+  DASHBOARD_REGION_COLUMN,
   DASHBOARD_DOMAIN_STATUS_FILTERS,
   DASHBOARD_REGION_FILTERS,
 } from '@/constants/dashboard-domain-lists'
@@ -25,6 +30,8 @@ import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-men
 import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DashboardKeyAction } from '@/components/dashboard/dashboard-key-action'
 import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
+import { useDashboardServer } from '@/hooks/use-dashboard-server'
 import { DashboardRowMenu } from '@/components/dashboard/dashboard-row-menu'
 import { ArrowsClockwise, GlobeSimple, Trash } from '@phosphor-icons/react'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -52,13 +59,20 @@ import { toast } from '@repo/ui/lib/toast'
 import { useMemo, useState } from 'react'
 
 export function DashboardDomains() {
-  const domainColumns = useMemo(() => DASHBOARD_DOMAIN_COLUMNS(), [])
   const domainStatusFilters = useMemo(() => DASHBOARD_DOMAIN_STATUS_FILTERS(), [])
   const regionFilters = useMemo(() => DASHBOARD_REGION_FILTERS(), [])
   const domainFields = useMemo(() => DASHBOARD_DOMAIN_FIELDS(), [])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
+  const way = useDashboardServerWay()
+  const writer = way?.writer ?? null
+  const isOwner = useDashboardServer().data?.owner === true
+  const hasRegions = way === null
+  const domainColumns = useMemo(
+    () => DASHBOARD_DOMAIN_COLUMNS().filter(({ id }) => hasRegions || id !== DASHBOARD_REGION_COLUMN),
+    [hasRegions],
+  )
   const [connecting, setConnecting] = useState(false)
   const [removing, setRemoving] = useState<DashboardDomainItem | null>(null)
   const actions = useDashboardDomainActions({ onRemoved: () => setRemoving(null) })
@@ -105,7 +119,12 @@ export function DashboardDomains() {
         void queryClient.invalidateQueries(api.domains.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
         toast.success(m['dashboard.domains.domainAdded'](), {
-          description: m['dashboard.domains.publishTheDnsRecords']({ name: domain.name }),
+          description:
+            domain.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
+              ? m['dashboard.domain.canSendNow']({ name: domain.name })
+              : writer === null
+                ? m['dashboard.domains.publishTheDnsRecords']({ name: domain.name })
+                : m['dashboard.domains.recordsComing']({ name: writer }),
         })
       },
       onError: dashboardFailed(m['dashboard.domains.domainNotAdded']()),
@@ -122,11 +141,13 @@ export function DashboardDomains() {
       actions={
         <>
           <DashboardExportMenu exporter={exporter}>
-            <MenuActionItem
-              icon={GlobeSimple}
-              label={DASHBOARD_DNS_CONNECTIONS_OPEN()}
-              onSelect={() => setConnecting(true)}
-            />
+            {way === null ? (
+              <MenuActionItem
+                icon={GlobeSimple}
+                label={DASHBOARD_DNS_CONNECTIONS_OPEN()}
+                onSelect={() => setConnecting(true)}
+              />
+            ) : null}
           </DashboardExportMenu>
           <DashboardKeyAction
             screen={DASHBOARD_SCREENS.DOMAINS}
@@ -150,12 +171,14 @@ export function DashboardDomains() {
             onValueChange={rows.first(setStatus)}
             options={domainStatusFilters}
           />
-          <DashboardFilterSelect
-            label={DASHBOARD_DOMAINS_REGION_LABEL()}
-            value={region}
-            onValueChange={rows.first(setRegion)}
-            options={regionFilters}
-          />
+          {hasRegions ? (
+            <DashboardFilterSelect
+              label={DASHBOARD_DOMAINS_REGION_LABEL()}
+              value={region}
+              onValueChange={rows.first(setRegion)}
+              options={regionFilters}
+            />
+          ) : null}
         </>
       }
     >
@@ -210,7 +233,7 @@ export function DashboardDomains() {
         title={m['dashboard.domain.delete']({
           value: removing?.name ?? m['dashboard.domain.thisDomain'](),
         })}
-        description={m['dashboard.domain.sendingFromItStops2']()}
+        description={dashboardDomainRemoval(removing?.receives === true)}
         actionLabel={m['dashboard.domain.deleteDomain2']()}
         busy={actions.deleting}
         onConfirm={() => {
@@ -221,8 +244,14 @@ export function DashboardDomains() {
         open={creating}
         onOpenChange={setCreating}
         title={DASHBOARD_DOMAIN_ADD_TITLE()}
-        description={DASHBOARD_DOMAIN_ADD_DESCRIPTION()}
-        fields={domainFields}
+        description={
+          writer === null
+            ? DASHBOARD_DOMAIN_ADD_DESCRIPTION()
+            : isOwner
+              ? dashboardDomainAddOwn(writer)
+              : dashboardDomainAddOwnerOnly(writer)
+        }
+        fields={hasRegions ? domainFields : [DASHBOARD_DOMAIN_NAME_FIELD()]}
         submitLabel={DASHBOARD_DOMAIN_ADD_TITLE()}
         onCreate={(values) =>
           create.mutateAsync({

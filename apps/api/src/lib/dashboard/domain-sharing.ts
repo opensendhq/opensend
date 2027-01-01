@@ -3,6 +3,7 @@ import {
   DASHBOARD_DOMAIN_ASKED_MARK,
   DASHBOARD_DOMAIN_ASKED_MS,
   DASHBOARD_DOMAIN_NAME_FIELD,
+  DASHBOARD_DOMAIN_OWNER_DETAIL,
   DASHBOARD_DOMAIN_SHARED_DETAIL,
   DASHBOARD_GLOBAL_SCOPE,
   DASHBOARD_SERVER_ROW_ID,
@@ -21,6 +22,8 @@ import type {
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 
+const { DOMAIN_REFUSED } = DASHBOARD_REFUSALS
+
 const namedElsewhere = async (
   store: DashboardStore,
   domain: DashboardDomainRow,
@@ -38,7 +41,7 @@ const cameFirst = (other: DashboardDomainRow, domain: DashboardDomainRow): boole
   other.createdAt < domain.createdAt ||
   (other.createdAt === domain.createdAt && other.id < domain.id)
 
-const serverOwnerAsks = async (
+export const serverOwnerAsks = async (
   store: DashboardStore,
   domain: DashboardDomainRow,
   askedBy: string | null,
@@ -59,12 +62,17 @@ const serverOwnerAsks = async (
   return owned.length > 0
 }
 
-const askedMarkOf = ({ name }: DashboardDomainRow): string => `${DASHBOARD_DOMAIN_ASKED_MARK}:${name}`
+const askedMarkOf = (account: string, { name }: DashboardDomainRow): string =>
+  `${DASHBOARD_DOMAIN_ASKED_MARK}:${account}:${name}`
 
-const askedNoted = async (store: DashboardStore, domain: DashboardDomainRow): Promise<void> => {
+const askedNoted = async (
+  store: DashboardStore,
+  account: string,
+  domain: DashboardDomainRow,
+): Promise<void> => {
   const now = Date.now()
   await store.put(DASHBOARD_COLLECTIONS.THROTTLES, {
-    id: askedMarkOf(domain),
+    id: askedMarkOf(account, domain),
     workspaceId: domain.workspaceId,
     createdAt: now,
     updatedAt: now,
@@ -72,20 +80,55 @@ const askedNoted = async (store: DashboardStore, domain: DashboardDomainRow): Pr
   })
 }
 
-const askedLately = async (store: DashboardStore, domain: DashboardDomainRow): Promise<boolean> => {
+const askedLately = async (
+  store: DashboardStore,
+  account: string,
+  domain: DashboardDomainRow,
+): Promise<boolean> => {
   const mark = await store.get(
     DASHBOARD_COLLECTIONS.THROTTLES,
     domain.workspaceId,
-    askedMarkOf(domain),
+    askedMarkOf(account, domain),
   )
   return mark !== null && Date.now() - mark.createdAt < DASHBOARD_DOMAIN_ASKED_MS
 }
 
-const askedForgotten = (store: DashboardStore, domain: DashboardDomainRow): Promise<boolean> =>
-  store.remove(DASHBOARD_COLLECTIONS.THROTTLES, domain.workspaceId, askedMarkOf(domain))
+const askedForgotten = (
+  store: DashboardStore,
+  account: string,
+  domain: DashboardDomainRow,
+): Promise<boolean> =>
+  store.remove(DASHBOARD_COLLECTIONS.THROTTLES, domain.workspaceId, askedMarkOf(account, domain))
+
+const unlinked = (domain: DashboardDomainRow): DashboardDomainRow => ({
+  ...domain,
+  platformDomainId: null,
+  platformRouteId: null,
+})
 
 const refusedOutright = (error: unknown): boolean =>
-  error instanceof DashboardError && error.code === DASHBOARD_REFUSALS.DOMAIN_REFUSED
+  error instanceof DashboardError && error.code === DOMAIN_REFUSED
+
+const resumable = async (
+  store: DashboardStore,
+  { account }: DashboardAccountDomainPort,
+  domain: DashboardDomainRow,
+  held: boolean,
+  ask: () => Promise<DashboardDomainLinked>,
+): Promise<DashboardDomainLinked> => {
+  if (held && !(await askedLately(store, account, domain))) {
+    throw refusedBecause(DOMAIN_REFUSED, DASHBOARD_DOMAIN_ACCOUNT_DETAIL)
+  }
+  if (!held) await askedNoted(store, account, domain)
+  try {
+    const linked = await ask()
+    await askedForgotten(store, account, domain)
+    return linked
+  } catch (error) {
+    if (!held && refusedOutright(error)) await askedForgotten(store, account, domain)
+    throw error
+  }
+}
 
 export const oneWorkspaceDomains = (
   store: DashboardStore,
@@ -96,31 +139,28 @@ export const oneWorkspaceDomains = (
     askedBy: string | null,
     adding: boolean,
   ): Promise<DashboardDomainLinked> => {
-    const ask = adding ? port.add : port.check
+    const ask = (): Promise<DashboardDomainLinked> =>
+      (adding ? port.add : port.check)(domain, askedBy)
     const others = await namedElsewhere(store, domain)
     if (others.some((other) => adding || cameFirst(other, domain))) {
-      throw refusedBecause(DASHBOARD_REFUSALS.DOMAIN_REFUSED, DASHBOARD_DOMAIN_SHARED_DETAIL)
+      throw refusedBecause(DOMAIN_REFUSED, DASHBOARD_DOMAIN_SHARED_DETAIL)
     }
-    if (await serverOwnerAsks(store, domain, askedBy)) return ask(domain)
+    if (await serverOwnerAsks(store, domain, askedBy)) return ask()
+    if (!port.held) throw refusedBecause(DOMAIN_REFUSED, DASHBOARD_DOMAIN_OWNER_DETAIL)
     const held = await port.held(domain)
-    if (held && !(await askedLately(store, domain))) {
-      throw refusedBecause(DASHBOARD_REFUSALS.DOMAIN_REFUSED, DASHBOARD_DOMAIN_ACCOUNT_DETAIL)
-    }
-    if (!held) await askedNoted(store, domain)
-    try {
-      const linked = await ask(domain)
-      await askedForgotten(store, domain)
-      return linked
-    } catch (error) {
-      if (!held && refusedOutright(error)) await askedForgotten(store, domain)
-      throw error
-    }
+    if (port.resumes) return resumable(store, port, domain, held, ask)
+    if (held) throw refusedBecause(DOMAIN_REFUSED, DASHBOARD_DOMAIN_ACCOUNT_DETAIL)
+    return ask()
   }
 
   return {
     add: (domain, askedBy = null) => asked(domain, askedBy, true),
-    check: (domain, askedBy = null) =>
-      domain.platformDomainId ? port.check(domain) : asked(domain, askedBy, false),
+    check: async (domain, askedBy = null) =>
+      (await port.knows(domain))
+        ? port.check(domain, askedBy)
+        : asked(unlinked(domain), askedBy, false),
     remove: port.remove,
+    ...(port.look ? { look: port.look } : {}),
+    ...(port.setupUrl ? { setupUrl: port.setupUrl } : {}),
   }
 }

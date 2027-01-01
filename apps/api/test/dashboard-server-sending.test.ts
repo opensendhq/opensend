@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID } from '#api/constants/dashboard'
+import { DASHBOARD_PLATFORM_LINK_STATES } from '#api/constants/dashboard-sets'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import {
   instanceHosted,
@@ -21,6 +22,7 @@ import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type { DashboardContext, DashboardEnv, DashboardPorts } from '#api/types/interfaces/dashboard'
 import type { DashboardHost } from '#api/types/interfaces/dashboard-host'
+import type { DashboardServerSending } from '#api/types/types/dashboard-host'
 
 const APP = 'http://localhost:1111'
 const API = 'http://localhost:2222'
@@ -36,12 +38,21 @@ const BASE: DashboardEnv = {
 }
 const NOWHERE = 'http://127.0.0.1:1'
 const OPEN_EMAIL_KEY = 'oek_an_account_key_of_openemail_0123456789'
+const CLOUDFLARE_TOKEN = 'cf_an_api_token_of_cloudflare_0123456789'
+const SES_KEY = {
+  region: 'eu-west-1',
+  accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+  secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+}
+const SES_TEXT = 'eu-west-1/AKIAIOSFODNN7EXAMPLE/wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
 const NOTHING: DashboardHost = {
   setupCode: null,
   engine: false,
   running: null,
   platformUrl: NOWHERE,
   openEmailUrl: NOWHERE,
+  cloudflareUrl: NOWHERE,
+  amazonSesUrl: NOWHERE,
 }
 
 const worldOf = (
@@ -49,6 +60,8 @@ const worldOf = (
   host: DashboardHost = NOTHING,
   platformKeyRefused?: DashboardPorts['platformKeyRefused'],
   openEmailKeyProblem?: DashboardPorts['openEmailKeyProblem'],
+  cloudflareTokenProblem?: DashboardPorts['cloudflareTokenProblem'],
+  amazonSesKeyChecked?: DashboardPorts['amazonSesKeyChecked'],
 ) => {
   const env: DashboardEnv = { ...BASE, DB: sqliteD1(), ...extra }
   instanceHosted(env, host)
@@ -58,6 +71,8 @@ const worldOf = (
       ...dashboardPortsFor(given, store),
       ...(platformKeyRefused ? { platformKeyRefused } : {}),
       ...(openEmailKeyProblem ? { openEmailKeyProblem } : {}),
+      ...(cloudflareTokenProblem ? { cloudflareTokenProblem } : {}),
+      ...(amazonSesKeyChecked ? { amazonSesKeyChecked } : {}),
     }),
     auth: dashboardAuthFor,
     platform: dashboardPlatformFor,
@@ -129,6 +144,9 @@ describe('how a server of one\'s own sends', () => {
       running: null,
       key: false,
       openEmailKey: false,
+      cloudflareToken: false,
+      amazonSesKey: false,
+      amazonSesRegion: null,
       engine: false,
       domains: 0,
       smtp: null,
@@ -241,6 +259,211 @@ describe('how a server of one\'s own sends', () => {
     })
     expect(taken.status).toBe(200)
     expect(asked).toEqual(['oemp_a_mailbox_password', NOWHERE, OPEN_EMAIL_KEY, NOWHERE])
+  })
+
+  test('takes Cloudflare with an API token, kept sealed beside the keys of the others', async () => {
+    const { env, ownerIn } = worldOf()
+    const owner = await ownerIn()
+    const bare = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare' })
+    expect(bare.status).toBe(422)
+    expect(bare.body.error.message).toContain('cloudflareToken')
+    const wrongKey = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare', openEmailKey: OPEN_EMAIL_KEY })
+    expect(wrongKey.status).toBe(422)
+    expect(instanceSendingChanged(env)).toBe(false)
+
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'cloudflare',
+      cloudflareToken: ` ${CLOUDFLARE_TOKEN} `,
+    })
+    expect(chosen.status).toBe(200)
+    expect(JSON.stringify(chosen.body)).not.toContain(CLOUDFLARE_TOKEN)
+    expect(instanceSendingChanged(env)).toBe(true)
+    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN })
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'cloudflare', key: false, openEmailKey: false, cloudflareToken: true })
+    expect(JSON.stringify(shown.body)).not.toContain(CLOUDFLARE_TOKEN)
+    const row = await dashboardStoreFor(env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
+    expect(JSON.stringify(row)).not.toContain(CLOUDFLARE_TOKEN)
+    expect(row?.cloudflareToken).toBeTruthy()
+    expect([row?.platformKey, row?.openEmailKey ?? null]).toEqual([null, null])
+
+    const platform = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'platform', platformKey: KEY })
+    expect(platform.status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    const back = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare' })
+    expect(back.status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN })
+  })
+
+  test('asks Cloudflare about a token before it keeps it, and says which permission is missing', async () => {
+    const asked: (string | null)[] = []
+    const { env, ownerIn } = worldOf({}, NOTHING, undefined, undefined, async (token, baseUrl) => {
+      asked.push(token, baseUrl)
+      return token === CLOUDFLARE_TOKEN ? null : 'The API token lacks a permission at Cloudflare: Zone: Read.'
+    })
+    const owner = await ownerIn()
+    const refused = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare', cloudflareToken: 'cf_narrow' })
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.message).toContain('Zone: Read')
+    const shown = await owner.call('POST', `${API_PATHS.DASHBOARD_TRPC}/server.update`, { json: { sending: 'cloudflare', cloudflareToken: 'cf_narrow' } })
+    expect(shown.body.error.json.data).toMatchObject({
+      messageKey: 'errors.dashboard.sendingKeyUnfit',
+      messageParams: { reason: expect.stringContaining('Zone: Read') },
+    })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'cloudflare', cloudflareToken: CLOUDFLARE_TOKEN })
+    expect(taken.status).toBe(200)
+    expect(asked).toEqual(['cf_narrow', NOWHERE, 'cf_narrow', NOWHERE, CLOUDFLARE_TOKEN, NOWHERE])
+  })
+
+  test('takes Amazon SES with an access key and its Region, kept sealed beside the keys of the others', async () => {
+    const { env, ownerIn } = worldOf()
+    const owner = await ownerIn()
+    const chosen = (body: unknown) => owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, body)
+    const bare = await chosen({ sending: 'ses' })
+    expect(bare.status).toBe(422)
+    expect(bare.body.error.message).toContain('amazonSesKey')
+    const wrong: [Record<string, unknown>, string][] = [
+      [{ region: 'mars-north-1' }, 'Name an AWS Region this server offers for Amazon SES, such as us-east-1'],
+      [{ accessKeyId: 'too short' }, 'An access key ID is 16 to 128 letters and digits'],
+      [{ secretAccessKey: ' ' }, 'secretAccessKey'],
+      [{ secret: 'x' }, 'secret'],
+    ]
+    for (const [part, said] of wrong) {
+      const refused = await chosen({ sending: 'ses', amazonSesKey: { ...SES_KEY, ...part } })
+      expect(refused.status).toBe(422)
+      expect(refused.body.error.message).toContain(said)
+    }
+    expect(instanceSendingChanged(env)).toBe(false)
+
+    const taken = await chosen({
+      sending: 'ses',
+      amazonSesKey: { ...SES_KEY, secretAccessKey: ` ${SES_KEY.secretAccessKey}\n` },
+    })
+    expect(taken.status).toBe(200)
+    expect(JSON.stringify(taken.body)).not.toContain(SES_KEY.secretAccessKey)
+    expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT })
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({ way: 'ses', key: false, cloudflareToken: false, amazonSesKey: true, amazonSesRegion: 'eu-west-1' })
+    const row = await dashboardStoreFor(env).get('server', DASHBOARD_GLOBAL_SCOPE, DASHBOARD_SERVER_ROW_ID)
+    for (const told of [shown.body, row]) {
+      expect(JSON.stringify(told)).not.toContain(SES_KEY.secretAccessKey)
+      expect(JSON.stringify(told)).not.toContain(SES_KEY.accessKeyId)
+    }
+
+    expect((await chosen({ sending: 'platform', platformKey: KEY })).status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'platform', key: KEY })
+    expect((await chosen({ sending: 'ses' })).status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT })
+  })
+
+  test('says which Region of Amazon it sends from, wherever the access key came from', async () => {
+    const shownBy = async (running: DashboardServerSending, region: string | null, saved: boolean) => {
+      const { ownerIn } = worldOf({}, { ...NOTHING, running, amazonSesRegion: region })
+      const owner = await ownerIn()
+      if (saved) {
+        for (const body of [{ sending: 'ses', amazonSesKey: SES_KEY }, { sending: running, platformKey: KEY }]) {
+          expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, body)).status).toBe(200)
+        }
+      }
+      const { running: runs, amazonSesKey, amazonSesRegion } = (await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)).body
+      return [runs, amazonSesKey, amazonSesRegion]
+    }
+    expect(await shownBy('ses', 'eu-central-2', false)).toEqual(['ses', false, 'eu-central-2'])
+    expect(await shownBy('ses', 'eu-central-2', true)).toEqual(['ses', true, 'eu-central-2'])
+    expect(await shownBy('platform', null, true)).toEqual(['platform', true, 'eu-west-1'])
+    expect(await shownBy('platform', null, false)).toEqual(['platform', false, null])
+  })
+
+  test('asks Amazon about an access key before it keeps it, and says which action is missing', async () => {
+    const asked: unknown[] = []
+    const { env, ownerIn } = worldOf({}, NOTHING, undefined, undefined, undefined, async (key, baseUrl) => {
+      asked.push([key.region, baseUrl])
+      return { problem: key.region === 'eu-west-1' ? null : 'Add it to the policy: ses:GetAccount.', accountId: '123456789012' }
+    })
+    const owner = await ownerIn()
+    const narrow = { sending: 'ses', amazonSesKey: { ...SES_KEY, region: 'us-east-1' } }
+    const refused = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, narrow)
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.message).toContain('ses:GetAccount')
+    const shown = await owner.call('POST', `${API_PATHS.DASHBOARD_TRPC}/server.update`, { json: narrow })
+    expect(shown.body.error.json.data).toMatchObject({
+      messageKey: 'errors.dashboard.sendingKeyUnfit',
+      messageParams: { reason: expect.stringContaining('ses:GetAccount') },
+    })
+    expect(await instanceSending(env)).toEqual({ way: null, key: null })
+    const taken = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'ses', amazonSesKey: SES_KEY })
+    expect(taken.status).toBe(200)
+    expect(asked).toEqual([['us-east-1', NOWHERE], ['us-east-1', NOWHERE], ['eu-west-1', NOWHERE]])
+  })
+
+  test('keeps its domains in the AWS account and Region they were registered in, and takes a new key of the same', async () => {
+    const accounts: Record<string, string> = { AKIAANOTHERACCOUNT01: '210987654321' }
+    const { env, ownerIn } = worldOf({}, { ...NOTHING, running: 'ses' }, undefined, undefined, undefined, async ({ accessKeyId }) => ({
+      problem: null,
+      accountId: accessKeyId === 'AKIAUNREACHABLE00001' ? null : (accounts[accessKeyId] ?? '123456789012'),
+    }))
+    const owner = await ownerIn()
+    const chosen = (part: Record<string, unknown> = {}) =>
+      owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { sending: 'ses', amazonSesKey: { ...SES_KEY, ...part } })
+    expect((await chosen()).status).toBe(200)
+    const workspaceId = (await owner.call('GET', API_PATHS.DASHBOARD_WORKSPACE)).body.id as string
+    const store = dashboardStoreFor(env)
+    const now = Date.now()
+    const link = { id: 'link', workspaceId, createdAt: now, updatedAt: now, platformWorkspaceId: `ses:eu-west-1:123456789012:opensend-0123456789-${workspaceId}`, keyId: 'ses:eu-west-1:AKIAIOSFODNN7EXAMPLE', keyToken: null, webhookId: null, webhookSecret: null, state: DASHBOARD_PLATFORM_LINK_STATES.READY, refusal: null, attempts: 1 }
+    await store.put('platform_links', link)
+    await store.put('domains', { ...DOMAIN_ROW, workspaceId, createdAt: now, updatedAt: now })
+
+    for (const part of [{ region: 'us-east-1' }, { accessKeyId: 'AKIAANOTHERACCOUNT01' }]) {
+      const refused = await chosen(part)
+      expect(refused.status).toBe(422)
+      expect(refused.body.error.message).toContain('This server has 1 domain registered in the AWS account and Region it sends from now')
+      expect(await instanceSending(env)).toEqual({ way: 'ses', key: SES_TEXT })
+    }
+    for (const accessKeyId of ['AKIAROTATEDKEY000001', 'AKIAUNREACHABLE00001']) {
+      expect((await chosen({ accessKeyId })).status).toBe(200)
+      expect((await instanceSending(env)).key).toContain(accessKeyId)
+      expect(await store.get('platform_links', workspaceId, 'link')).not.toBeNull()
+    }
+
+    await store.remove('domains', workspaceId, DOMAIN_ROW.id)
+    expect((await chosen({ region: 'us-east-1' })).status).toBe(200)
+    expect(await store.get('platform_links', workspaceId, 'link')).toBeNull()
+  })
+
+  test('takes no other way while domains of an earlier one are there, also when nothing runs, and says which key fits them', async () => {
+    const asked: (readonly string[])[] = []
+    const { env, ownerIn } = worldOf({}, { ...NOTHING, engine: true }, undefined, undefined, async (_token, _baseUrl, accounts) => {
+      asked.push(accounts)
+      return null
+    })
+    const owner = await ownerIn()
+    const store = dashboardStoreFor(env)
+    const now = Date.now()
+    const holds = (platformDomainId: string) =>
+      store.put('domains', { ...DOMAIN_ROW, workspaceId: 'ws_somebody', createdAt: now, updatedAt: now, platformDomainId })
+    const chosen = async (body: Record<string, unknown>) => {
+      const answer = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, body)
+      return [answer.status, answer.body.error?.message ?? '']
+    }
+    const cloudflare = { sending: 'cloudflare', cloudflareToken: CLOUDFLARE_TOKEN }
+    await holds('ses:eu-west-1:123456789012:acme.com')
+    expect(await chosen(cloudflare)).toEqual([422, expect.stringContaining('This server has 1 domain from another way of sending')])
+    expect(await chosen({ sending: 'engine' })).toEqual([422, expect.stringContaining('from another way of sending')])
+    await holds('pd_of_the_platform')
+    expect(await chosen(cloudflare)).toEqual([422, expect.stringContaining('from another way of sending')])
+    expect((await chosen({ sending: 'engine' }))[0]).toBe(200)
+    await holds('cloudflare:acc_one:zone_one:tag_one')
+    expect(await chosen({ sending: 'platform', platformKey: KEY })).toEqual([422, expect.stringContaining('from another way of sending')])
+    expect((await chosen(cloudflare))[0]).toBe(200)
+    expect(asked).toEqual([[], [], ['acc_one']])
+  })
+
+  test('takes a key alone as the choice of its way where none was made', async () => {
+    const { env, ownerIn } = worldOf()
+    const owner = await ownerIn()
+    expect((await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, { cloudflareToken: CLOUDFLARE_TOKEN })).status).toBe(200)
+    expect(await instanceSending(env)).toEqual({ way: 'cloudflare', key: CLOUDFLARE_TOKEN })
   })
 
   test('is changed by the owner of the server alone', async () => {
@@ -416,6 +639,9 @@ describe('how a server of one\'s own sends', () => {
       running: null,
       key: false,
       openEmailKey: false,
+      cloudflareToken: false,
+      amazonSesKey: false,
+      amazonSesRegion: null,
       engine: false,
       domains: null,
       smtp: null,

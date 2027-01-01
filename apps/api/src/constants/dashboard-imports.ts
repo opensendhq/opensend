@@ -390,10 +390,23 @@ export const DASHBOARD_IMPORT_HOW: Partial<Record<DashboardImportResource, strin
     'They arrive as drafts with the same steps, whatever their status at Resend, so nothing runs until you publish each one. One with a step that cannot work the same way here is left out and named.',
 }
 
+export const dashboardImportWrittenDomains = (writer: string): string =>
+  `${writer} writes their DNS records, so there are none to publish. Each one only sends until you turn on receiving. One whose zone the ${writer} account does not hold is left out and named.`
+
+export const DASHBOARD_IMPORT_NOTE_JOIN: string = ' '
+
+export const DASHBOARD_IMPORT_INBOXES_EMPTY: string = 'No mail arrives in them here.'
+
 export const DASHBOARD_IMPORT_INBOX_MAIL_NAME: string = 'Mail'
 
 export const DASHBOARD_IMPORT_INBOX_MAIL: string =
   'The threads, drafts and mail of an inbox stay at Resend. Here each one starts empty and fills with what arrives once its domain receives here.'
+
+export const dashboardImportInboxesNever = (how: string, sendsOnly: string): string =>
+  [how, DASHBOARD_IMPORT_INBOXES_EMPTY, sendsOnly].join(DASHBOARD_IMPORT_NOTE_JOIN)
+
+export const dashboardImportInboxNever = (sendsOnly: string): string =>
+  `The threads, drafts and mail of an inbox stay at Resend. Here each one starts empty and stays empty. ${sendsOnly}`
 
 export const DASHBOARD_IMPORT_INBOX_HERE: string =
   'An inbox for this address was here already, so its names, labels and agent were left as they are.'
@@ -514,7 +527,10 @@ export const DASHBOARD_IMPORT_KEY_NOTE: string =
 export const DASHBOARD_IMPORT_NO_PROVIDER: string =
   'No sending provider is connected here, so the suppression list could not be copied.'
 
-export const DASHBOARD_IMPORT_NO_PROVIDER_NAME: string = 'Suppression list'
+export const DASHBOARD_IMPORT_LIST_NAME: string = 'Suppression list'
+
+export const dashboardImportListLater = (closed: string): string =>
+  `${closed} This list stays behind until then. Run the import again afterwards, before you send to many people: what is already here is kept.`
 
 export const DASHBOARD_IMPORT_NO_ROOM_NAME: string = 'Plan limit'
 
@@ -542,6 +558,9 @@ export const DASHBOARD_IMPORT_MANY_REPLIES: string =
 
 export const dashboardImportRegionNote = (asked: string, used: string): string =>
   `${asked} is not a region here, so it was added in ${used}.`
+
+export const dashboardImportUntrackedNote = (service: string): string =>
+  `Its opens and clicks are not counted here: ${service} counts neither.`
 
 export const dashboardImportAliasNote = (wanted: string, used: string): string =>
   `The alias ${wanted} was taken, so it got ${used}. Sends that name the old alias reach the other template.`

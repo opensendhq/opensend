@@ -286,6 +286,7 @@ export const platformDns = (platform: DashboardPlatform): DashboardDnsPort => {
   const answeredWriting = answeredBy(platform.batchClient)
 
   return {
+    writer: null,
     returnsHere: DASHBOARD_DNS_RETURNS_HERE,
     connections: (workspaceId) =>
       answered<DashboardDnsConnection[] | null>(

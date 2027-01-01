@@ -138,6 +138,7 @@ export type DashboardRows = {
   held_emails: DashboardHeldEmailRow
   system_mails: DashboardSystemMailRow
   system_mail_events: DashboardSystemMailEventRow
+  suppression_notes: DashboardRow
   inboxes: DashboardInboxRow
   inbox_threads: DashboardInboxThreadRow
   inbox_emails: DashboardInboxEmailRow

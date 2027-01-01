@@ -1486,8 +1486,7 @@ class Domains(Resource):
     def create(self, input: DomainsCreateInput, /) -> DomainsCreateOutput:
         """Add domain.
 
-        Adds a domain to the workspace and returns the DNS records to publish before
-        it can send.
+        Adds a domain to the workspace and returns the DNS records it needs to send.
 
         Calls `POST /v1/domains`.
 
@@ -1625,7 +1624,9 @@ class Domains(Resource):
 
         Whether a DNS connection can write the zone of a domain, which one, and what
         the last publish left. When `zone` is `resolved`, `domains.publish` can put
-        its records in place.
+        its records in place. On a server of your own that sends through Cloudflare
+        Email no connection is needed, and `state` is `ready` once the domain
+        receives.
 
         Calls `GET /v1/domains/{id}/dns`.
 
@@ -1644,7 +1645,10 @@ class Domains(Resource):
         Writes the DNS records of a domain into its zone through a DNS connection,
         then checks the domain again. A record that stands where one of ours goes is
         never replaced unless `replace` is `true`: without it the answer lists it and
-        nothing is written.
+        nothing is written. On a server of your own that sends through Cloudflare
+        Email, Cloudflare writes the records for sending as soon as the domain is
+        added, and this turns receiving on. It replaces nothing there, whatever
+        `replace` says.
 
         Calls `POST /v1/domains/{id}/publish`.
 
@@ -2537,8 +2541,9 @@ class Inboxes(Resource):
         """Delete inbox.
 
         Deletes an inbox for good, with its threads, labels, notes and drafts and the
-        files that were sent from it. The emails themselves stay among the sent and
-        the received ones, and new mail to the address is still received.
+        files that were sent from it. Its emails stay, and new mail to the address
+        still arrives, except on a subdomain of a server of one's own with Cloudflare
+        Email.
 
         Calls `DELETE /v1/inboxes/{id}`.
 
@@ -3032,8 +3037,8 @@ class Server(Resource):
     def inspect(self) -> ServerInspectOutput:
         """Inspect how the server sends.
 
-        How a server a team hosts itself sends email: through Nextmail with a key,
-        with the engine on the server, or through OpenEmail with a key. It says
+        How a server a team hosts itself sends email: with the engine on the server,
+        or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES. It says
         whether a key is saved and never the key. Only the owner of the server,
         signed in, is told how many domains it holds, and on our cloud it says the
         email goes through Nextmail.

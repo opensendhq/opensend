@@ -542,6 +542,12 @@ export interface DashboardAutomationDefinition {
   settings: DashboardAutomationSettings
 }
 
+export interface DashboardMarketingFlow {
+  trigger: Pick<DashboardAutomationTrigger, 'event'>
+  steps: readonly Pick<DashboardAutomationStep, 'id' | 'kind' | 'to'>[]
+  settings: Pick<DashboardAutomationSettings, 'respectUnsubscribes'>
+}
+
 export interface DashboardMailPath {
   from: string
   to: string
@@ -674,7 +680,7 @@ export interface DashboardStepResult {
   signals?: DashboardSignal[]
   loops?: Record<string, number>
   saved?: Record<string, string>
-  spent?: string
+  patient?: boolean
 }
 
 export interface DashboardWallTime {

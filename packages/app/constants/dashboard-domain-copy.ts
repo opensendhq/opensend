@@ -1,5 +1,4 @@
 import { DASHBOARD_DNS_CONNECTION_STATUSES } from '@repo/api/constants/dashboard-dns'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import type { DashboardDnsConnectionStatus } from '@repo/api/types/types/dashboard-dns'
 import type { DashboardStatusLook } from '@/types/interfaces/dashboard-lists'
 import type { DashboardDnsPublishState } from '@/types/interfaces/dashboard-dns'
@@ -27,6 +26,17 @@ export const DASHBOARD_DOMAIN_ADD_TITLE = (): string => m['dashboard.domainCopy.
 export const DASHBOARD_DOMAIN_ADD_DESCRIPTION = (): string =>
   m['dashboard.domainCopy.domainAddDescription']()
 
+export const dashboardDomainAddOwn = (name: string): string =>
+  m['dashboard.domainCopy.domainAddOwnDescription']({ name })
+
+export const dashboardDomainAddOwnerOnly = (name: string): string =>
+  m['dashboard.domainCopy.domainAddOwnerOnlyDescription']({ name })
+
+export const dashboardDomainRemoval = (receives: boolean): string =>
+  receives
+    ? m['dashboard.domain.receivingFromItStops']()
+    : m['dashboard.domain.sendingFromItStops2']()
+
 export const DASHBOARD_DOMAIN_EYEBROW = (): string => m['dashboard.domainCopy.domainEyebrow']()
 
 export const DASHBOARD_DOMAIN_DESCRIPTION = (): string =>
@@ -52,8 +62,8 @@ export const DASHBOARD_DOMAIN_CLICK_TRACKING = (): string =>
 export const DASHBOARD_DOMAIN_CLICK_TRACKING_HINT = (): string =>
   m['dashboard.domainCopy.domainClickTrackingHint']()
 
-export const DASHBOARD_DOMAIN_TRACKING_OFF = (): string =>
-  m['dashboard.domainCopy.domainTrackingOff']({ name: OPEN_EMAIL_NAME })
+export const dashboardTrackingOff = (name: string): string =>
+  m['dashboard.domainCopy.domainTrackingOff']({ name })
 
 export const DASHBOARD_DOMAIN_CHECK_AGAIN = (): string =>
   m['dashboard.domainCopy.domainCheckAgain']()
@@ -69,8 +79,42 @@ export const DASHBOARD_DOMAIN_RECORDS_TITLE = (): string =>
 export const DASHBOARD_DOMAIN_RECORDS_DESCRIPTION = (): string =>
   m['dashboard.domainCopy.domainRecordsDescription']()
 
+export const dashboardOwnRecords = (name: string, receives: boolean): string =>
+  receives
+    ? m['dashboard.domainCopy.domainRecordsOwn']({ name })
+    : m['dashboard.domainCopy.domainRecordsOwnReceiving']({ name })
+
 export const DASHBOARD_DOMAIN_RECORDS_EMPTY = (): string =>
   m['dashboard.domainCopy.domainRecordsEmpty']()
+
+export const DASHBOARD_RECEIVING_TURN_ON = (): string =>
+  m['dashboard.domainCopy.receivingTurnOn']()
+
+export const DASHBOARD_RECEIVING_SET_AGAIN = (): string =>
+  m['dashboard.domainCopy.receivingSetAgain']()
+
+export const DASHBOARD_RECEIVING_ON = (): string => m['dashboard.domainCopy.receivingOn']()
+
+export const dashboardReceivingOnDescription = (domain: string): string =>
+  m['dashboard.domainCopy.receivingOnDescription']({ domain })
+
+export const dashboardReceivingListedDescription = (domain: string): string =>
+  m['dashboard.domainCopy.receivingListedDescription']({ domain })
+
+export const DASHBOARD_RECEIVING_SOON = (): string => m['dashboard.domainCopy.receivingSoon']()
+
+export const dashboardReceivingSoonDescription = (domain: string): string =>
+  m['dashboard.domainCopy.receivingSoonDescription']({ domain })
+
+export const DASHBOARD_RECEIVING_STUCK = (): string => m['dashboard.domainCopy.receivingStuck']()
+
+export const dashboardReceivingStuckDescription = (name: string): string =>
+  m['dashboard.domainCopy.receivingStuckDescription']({ name })
+
+export const DASHBOARD_RECEIVING_FAILED = (): string => m['dashboard.domainCopy.receivingFailed']()
+
+export const DASHBOARD_RECEIVING_RESULT_TITLE = (): string =>
+  m['dashboard.domainCopy.receivingResultTitle']()
 
 export const DASHBOARD_DNS_CONNECTIONS_TITLE = (): string =>
   m['dashboard.domainCopy.dnsConnectionsTitle']()
@@ -172,6 +216,13 @@ export const DASHBOARD_DNS_RESULT_NOTHING = (): string =>
 
 export const DASHBOARD_DNS_CONNECTIONS_OPEN = (): string =>
   m['dashboard.domainCopy.dnsConnectionsOpen']()
+
+export const DASHBOARD_DNS_SETUP_LINE = (): string => m['dashboard.domainCopy.dnsSetupLine']()
+
+export const DASHBOARD_DNS_SETUP_SENDING_LINE = (): string =>
+  m['dashboard.domainCopy.dnsSetupSendingLine']()
+
+export const DASHBOARD_DNS_SETUP_OPEN = (): string => m['dashboard.domainCopy.dnsSetupOpen']()
 
 const counted = (count: number, one: string, many: string): string =>
   count === 1 ? `1 ${one}` : `${count} ${many}`

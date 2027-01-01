@@ -1,13 +1,26 @@
 import { DASHBOARD_SERVICE_LABELS, DASHBOARD_SERVICE_LOOKS } from '@/constants/dashboard-plan'
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
+import {
+  DOCS_HOSTING_AMAZON_SES_KEY_ID,
+  DOCS_HOSTING_AMAZON_SES_REGION,
+  DOCS_HOSTING_AMAZON_SES_SECRET,
+  DOCS_HOSTING_CLOUDFLARE_TOKEN,
+  DOCS_HOSTING_OPEN_EMAIL_KEY,
+} from '@/constants/docs-hosting'
+import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_PLATFORM_ENV_KEY } from '@/constants/site-platform'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-server-versions'
+import { siteOtherServices, siteServices, siteServicesNoted } from '@/constants/site-services'
 import type { DashboardService } from '@/types/interfaces/dashboard-plan'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteStep } from '@/types/interfaces/site'
-import type { SiteSelfHostStepIds } from '@/types/interfaces/site-self-host'
+import type { SiteSelfHostSendingKey, SiteSelfHostStepIds } from '@/types/interfaces/site-self-host'
 import type { DocsBlock } from '@/types/types/docs'
 import {
   AppWindow,
@@ -26,7 +39,9 @@ import {
   TerminalWindow,
   UserCircle,
 } from '@phosphor-icons/react'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_SERVER_COMMAND } from '@repo/api/constants/product-config'
 import { DASHBOARD_SERVICE_IDS, DASHBOARD_SERVICE_STATES } from '@repo/api/constants/dashboard-sets'
@@ -67,9 +82,37 @@ export const siteSelfHostDomain = (): DocsBlock[] =>
 export const siteSelfHostSecret = (): DocsBlock[] =>
   tableOf([[named(SITE_SELF_HOST_ENV.AUTH_SECRET), m['site.selfHost.valueSecret']()]])
 
+export const SITE_SELF_HOST_SENDING_KEYS: SiteSelfHostSendingKey[] = [
+  {
+    service: OPEN_EMAIL_NAME,
+    since: SITE_SERVER_OPEN_EMAIL_VERSION,
+    names: [DOCS_HOSTING_OPEN_EMAIL_KEY],
+    line: () => m['site.selfHost.valueSendingKey']({ name: OPEN_EMAIL_NAME }),
+  },
+  {
+    service: CLOUDFLARE_EMAIL_NAME,
+    since: SITE_SERVER_CLOUDFLARE_VERSION,
+    names: [DOCS_HOSTING_CLOUDFLARE_TOKEN],
+    line: () => m['site.selfHost.valueMailKey']({ name: CLOUDFLARE_EMAIL_NAME }),
+  },
+  {
+    service: AMAZON_SES_NAME,
+    since: SITE_SERVER_AMAZON_SES_VERSION,
+    names: [
+      DOCS_HOSTING_AMAZON_SES_REGION,
+      DOCS_HOSTING_AMAZON_SES_KEY_ID,
+      DOCS_HOSTING_AMAZON_SES_SECRET,
+    ],
+    line: () => m['site.selfHost.valueMailKey']({ name: AMAZON_SES_NAME }),
+  },
+]
+
 export const siteSelfHostServices = (): DocsBlock[] =>
   tableOf([
     [named(SITE_PLATFORM_ENV_KEY), m['site.selfHost.valuePlatformKey']({ platform: APP_NAME })],
+    ...SITE_SELF_HOST_SENDING_KEYS.filter(({ since }) => siteServerHas(since)).map(
+      ({ names, line }) => [named(...names), line()],
+    ),
     [named(SITE_SELF_HOST_ENV.MAIL_FROM), m['site.selfHost.valueMailFrom']()],
     [
       named(SITE_SELF_HOST_ENV.GOOGLE_CLIENT_ID, SITE_SELF_HOST_ENV.GOOGLE_CLIENT_SECRET),
@@ -141,8 +184,12 @@ export const SITE_SELF_HOST_PAIR_CLASS: string = 'bg-background grid gap-4 py-10
 
 export const SITE_SELF_HOST_TRIO_CLASS: string = 'bg-background grid gap-4 py-10 lg:grid-cols-3'
 
+export const SITE_SELF_HOST_FIVE_CLASS: string =
+  'bg-background grid gap-4 py-10 md:grid-cols-6 md:[&>li]:col-span-3 lg:[&>li:nth-child(n+3)]:col-span-2 md:max-lg:[&>li:last-child]:col-span-6'
+
 export const SITE_SELF_HOST_WAYS_CLASSES: Record<number, string> = {
   3: SITE_SELF_HOST_TRIO_CLASS,
+  5: SITE_SELF_HOST_FIVE_CLASS,
 }
 
 export const SITE_SELF_HOST_PATH_STEPS: HomepageFact[] = [
@@ -162,11 +209,7 @@ export const SITE_SELF_HOST_PATH_STEPS: HomepageFact[] = [
     id: 'sending',
     icon: Globe,
     title: () => m['homepage.selfHost.startSendingTitle'](),
-    line: () =>
-      m['homepage.selfHost.startSendingLine']({
-        platform: APP_NAME,
-        openEmail: OPEN_EMAIL_NAME,
-      }),
+    line: () => m['homepage.selfHost.startSendingLine']({ services: siteServices() }),
   },
   {
     id: 'send',
@@ -213,8 +256,7 @@ export const SITE_SELF_HOST_OFF_FACTS: HomepageFact[] = [
     id: 'sending',
     icon: PaperPlaneTilt,
     title: () => m['site.selfHost.offSendingTitle'](),
-    line: () =>
-      m['site.selfHost.offSendingLine']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    line: () => m['site.selfHost.offSendingLine']({ services: siteServices() }),
   },
   {
     id: 'sign-in',
@@ -268,11 +310,12 @@ export const siteSelfHostQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.selfHost.questionWithout']({ platform: APP_NAME }),
-    a: m['site.selfHost.answerWithoutOpenEmail']({
-      platform: APP_NAME,
-      openEmail: OPEN_EMAIL_NAME,
-      cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-    }),
+    a: siteServicesNoted(
+      m['site.selfHost.answerWithoutServices']({
+        platform: APP_NAME,
+        services: siteOtherServices(),
+      }),
+    ),
   },
   { q: m['site.selfHost.questionData'](), a: m['site.selfHost.answerData']() },
   { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },

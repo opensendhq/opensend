@@ -21,6 +21,7 @@ import {
   DASHBOARD_BROADCAST_LANES,
   DASHBOARD_BROADCAST_LEASE_MS,
   DASHBOARD_BROADCAST_PAGES,
+  DASHBOARD_BROADCAST_ROOM_ROUNDS,
   DASHBOARD_BROADCAST_ROUNDS_MS,
   DASHBOARD_BROADCAST_ROUNDS_PER_TICK,
   DASHBOARD_EMAIL_KEY,
@@ -467,7 +468,16 @@ const groupHandedOver = async (
 ): Promise<DashboardBroadcastOutcome> => {
   const { people, letters, unfit } = group
   if (letters.length === 0) {
-    return { waiting: [], lost: [], reached: group.stored, failed: 0, unfit, kept: 0, rows: [] }
+    return {
+      waiting: [],
+      waitsFor: '',
+      lost: [],
+      reached: group.stored,
+      failed: 0,
+      unfit,
+      kept: 0,
+      rows: [],
+    }
   }
   try {
     const { batch, results = [] } = await handOverMany(
@@ -505,6 +515,7 @@ const groupHandedOver = async (
     )
     return {
       waiting,
+      waitsFor: results.find((result) => result?.waitsFor)?.waitsFor ?? '',
       lost: [...unreached, ...unstored.keys()],
       reached: group.stored + accepted.length - unkept.length - blocked,
       failed: letters.length - accepted.length - waiting.length - unreached.length + blocked,
@@ -515,7 +526,16 @@ const groupHandedOver = async (
     }
   } catch (cause) {
     log.error('broadcast_group_failed', { broadcastId: broadcast.id, cause })
-    return { waiting: people, lost: [], reached: 0, failed: 0, unfit: 0, kept: 0, rows: [] }
+    return {
+      waiting: people,
+      waitsFor: '',
+      lost: [],
+      reached: 0,
+      failed: 0,
+      unfit: 0,
+      kept: 0,
+      rows: [],
+    }
   }
 }
 
@@ -541,6 +561,21 @@ const outcomesCounted = async (
   ])
 }
 
+const serviceWaitNoted = (
+  { id, workspaceId, pausedReason }: DashboardBroadcastRow,
+  reason: string,
+): Partial<DashboardBroadcastRow> => {
+  const { SERVICE } = DASHBOARD_BROADCAST_PAUSE_REASONS
+  if (pausedReason !== SERVICE) {
+    log.warn('broadcast_waits_for_service', {
+      workspaceId,
+      broadcastId: id,
+      ...(reason ? { reason } : {}),
+    })
+  }
+  return { pausedReason: SERVICE }
+}
+
 const advanceBroadcast = async (
   store: DashboardStore,
   ports: DashboardPorts,
@@ -559,7 +594,9 @@ const advanceBroadcast = async (
   const taken = ports.room
     ? await ports.room(workspaceId, senderDomainName(broadcast.from))
     : Number.POSITIVE_INFINITY
-  if (taken < 1) return rested(store, broadcast, now, { dueAt: now })
+  if (taken < 1) {
+    return rested(store, broadcast, now, { dueAt: now, ...serviceWaitNoted(broadcast, '') })
+  }
   const lanes = lanesOf(ports, broadcast, share)
   const room = Math.min(emailRoomOf(workspace, DASHBOARD_LIMIT_IDS.MARKETING), taken)
   const sender = ports.deliverMany
@@ -575,7 +612,8 @@ const advanceBroadcast = async (
     }),
   )
   const waitsForService =
-    !ports.deliverMany && [...readers.values()].some((contact) => !simulated(contact))
+    (!ports.deliverMany || Boolean(ports.bulkRefusal)) &&
+    [...readers.values()].some((contact) => !simulated(contact))
   if (waitsForService) return rested(store, broadcast, now, { dueAt: now })
   const allowed = sender === null || (await sender) !== null
   const unverifiedSince = allowed ? null : (broadcast.unverifiedSince ?? now)
@@ -651,6 +689,7 @@ const advanceBroadcast = async (
   const lost = outcomes.flatMap((outcome) => outcome.lost)
   const answered = outcomes.some((outcome) => outcome.kept > 0 || outcome.failed > 0)
   const rests = waiting.length > 0 || (lost.length > 0 && !answered)
+  const waitsFor = outcomes.find((outcome) => outcome.waitsFor)?.waitsFor ?? ''
   const over = waiting.length === 0 && rest.length === 0 && !turn.more
   const done = over && Object.keys(aside).length === 0
   const settled = await store.amend(DASHBOARD_COLLECTIONS.BROADCASTS, workspaceId, held.id, {
@@ -666,6 +705,7 @@ const advanceBroadcast = async (
       going: [...waiting, ...rest],
       aside,
       ...(rests ? { dueAt: now } : {}),
+      ...(waitsFor ? serviceWaitNoted(broadcast, waitsFor) : {}),
       ...(done ? { status: DASHBOARD_BROADCAST_STATUSES.SENT, sentAt: now, dueAt: null } : {}),
     },
   })
@@ -682,15 +722,13 @@ const broadcastAdvanced = async (
   broadcast: DashboardBroadcastRow,
   share: DashboardBroadcastShare,
   rounds: number,
-  started: number,
+  until: number,
 ): Promise<DashboardBroadcastRow | null> => {
   let round: DashboardBroadcastRound = { broadcast, more: true }
   try {
     let turn = 0
     while (turn < rounds && round.more && round.broadcast) {
-      if (round.broadcast !== broadcast && ports.now() - started >= DASHBOARD_BROADCAST_ROUNDS_MS) {
-        break
-      }
+      if (round.broadcast !== broadcast && ports.now() >= until) break
       round = await advanceBroadcast(store, ports, round.broadcast, share)
       if (!round.cut) turn += 1
     }
@@ -719,7 +757,7 @@ export const startBroadcast = (
     broadcast,
     { lanes: 1, characters: DASHBOARD_BROADCAST_CHARS_AT_ONCE },
     1,
-    ports.now(),
+    ports.now() + DASHBOARD_BROADCAST_ROUNDS_MS,
   )
 
 export const advanceDueBroadcasts = async (
@@ -738,15 +776,18 @@ export const advanceDueBroadcasts = async (
     lanes: Math.floor(DASHBOARD_BROADCAST_LANES / due.length),
     characters: Math.floor(DASHBOARD_BROADCAST_CHARS_AT_ONCE / due.length),
   }
-  const rounds = Math.floor(DASHBOARD_BROADCAST_ROUNDS_PER_TICK / due.length)
+  const until = started + DASHBOARD_BROADCAST_ROUNDS_MS
   if (ports.room) {
-    for (const broadcast of due) {
-      await broadcastAdvanced(store, ports, broadcast, share, rounds, started)
+    for (const [place, broadcast] of due.entries()) {
+      const now = ports.now()
+      const turn = now + Math.max(0, until - now) / (due.length - place)
+      await broadcastAdvanced(store, ports, broadcast, share, DASHBOARD_BROADCAST_ROOM_ROUNDS, turn)
     }
     return due.length
   }
+  const rounds = Math.floor(DASHBOARD_BROADCAST_ROUNDS_PER_TICK / due.length)
   await Promise.all(
-    due.map((broadcast) => broadcastAdvanced(store, ports, broadcast, share, rounds, started)),
+    due.map((broadcast) => broadcastAdvanced(store, ports, broadcast, share, rounds, until)),
   )
   return due.length
 }

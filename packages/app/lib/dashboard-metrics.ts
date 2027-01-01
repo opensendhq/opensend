@@ -10,6 +10,7 @@ import {
 } from '@/constants/dashboard-metrics-days'
 import {
   DESIGN_SYSTEM_METRICS_ALL,
+  DESIGN_SYSTEM_METRICS_ENGAGEMENT,
   DESIGN_SYSTEM_METRICS_EVENT_LIST,
   DESIGN_SYSTEM_METRICS_EVENTS,
 } from '@/constants/design-system-metrics'
@@ -53,14 +54,20 @@ const weekdaysOf = (metrics: DashboardApiMetrics): StackRow[] =>
     }
   })
 
+export const dashboardMetricsShown = (id: string, uncounted: boolean): boolean =>
+  !uncounted || DESIGN_SYSTEM_METRICS_ENGAGEMENT.every((event) => event !== id)
+
 export const dashboardMetricsViewOf = (
   metrics: DashboardApiMetrics | undefined,
   eventId: string,
+  uncounted = false,
 ): DashboardMetricsView => {
   const days = metrics?.days ?? []
   const totals = metrics?.totals
   const events = DESIGN_SYSTEM_METRICS_EVENT_LIST.filter(
-    (event) => eventId === DESIGN_SYSTEM_METRICS_ALL || event.id === eventId,
+    (event) =>
+      dashboardMetricsShown(event.id, uncounted) &&
+      (eventId === DESIGN_SYSTEM_METRICS_ALL || event.id === eventId),
   )
   const weekdays = metrics ? weekdaysOf(metrics) : []
   const totalOf = (key: string): number =>
@@ -126,7 +133,7 @@ export const dashboardMetricsViewOf = (
         total: totalOf('bounced'),
         slot: 2,
       },
-    ],
+    ].filter(({ id }) => dashboardMetricsShown(id, uncounted)),
     ranked: (metrics?.domains ?? []).map((domain) => ({
       id: domain.domain,
       label: domain.domain,

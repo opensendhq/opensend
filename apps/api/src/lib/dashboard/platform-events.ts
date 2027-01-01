@@ -30,7 +30,7 @@ import {
   DASHBOARD_INBOX_HEADERS_MS,
 } from '#api/constants/dashboard-inboxes'
 import { systemSignals } from '#api/lib/dashboard/automation-engine'
-import { domainLinkedTo, domainMoved, domainTold } from '#api/lib/dashboard/domains'
+import { domainLooked } from '#api/lib/dashboard/domains'
 import { suppressionViewOf } from '#api/lib/dashboard/suppressions'
 import { tellerFrom, told } from '#api/lib/dashboard/teller'
 import { afterwards } from '#api/lib/dashboard/afterwards'
@@ -194,11 +194,9 @@ const domainEvent = async (
     platformDomainId,
   )
   if (!row || row.workspaceId !== workspaceId) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  const linked = await deps.ports.domains.check(row)
-  const checked = await domainMoved(deps.store, domainLinkedTo(row, linked, deps.ports.now()))
-  if (!checked) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
-  await domainTold(tellerFrom(deps.store, deps.ports), row, checked)
-  return DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+  return (await domainLooked(deps, row))
+    ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED
+    : DASHBOARD_PLATFORM_OUTCOMES.IGNORED
 }
 
 const suppressionEvent = async (

@@ -27,6 +27,8 @@ import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-d
 import { DashboardFilterSelect } from '@/components/dashboard/dashboard-filter-select'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { broadcastRowOf, broadcastSendReason } from '@/lib/dashboard-broadcast-rows'
+import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
+import { DashboardBroadcastsOff } from '@/components/dashboard/dashboard-broadcasts-off'
 import { DashboardExportMenu } from '@/components/dashboard/dashboard-export-menu'
 import { DASHBOARD_FILTER_ALL, dashboardEmpty } from '@/constants/dashboard-lists'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
@@ -69,6 +71,7 @@ export function DashboardBroadcasts() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const refuser = useDashboardBroadcastRefuser()
   const workspace = useDashboardWorkspace()
   const [made, setMade] = useState<string | null>(null)
   const { creating, setCreating } = useDesignSystemCreate()
@@ -216,6 +219,7 @@ export function DashboardBroadcasts() {
       }
     >
       <div className="grid gap-3">
+        {refuser === null ? null : <DashboardBroadcastsOff name={refuser} />}
         <DataTable
           items={list.data?.data.map(broadcastRowOf)}
           columns={[
@@ -228,7 +232,7 @@ export function DashboardBroadcasts() {
                     id: 'send',
                     label: m['dashboard.broadcasts.sendNow'](),
                     icon: PaperPlaneTilt,
-                    reason: broadcastSendReason(row.status),
+                    reason: broadcastSendReason(row.status, refuser),
                     onSelect: () => setSending(row),
                   },
                   {

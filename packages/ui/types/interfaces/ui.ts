@@ -791,6 +791,7 @@ export interface SearchSelectProps {
   align?: PopoverAlign
   size?: SelectTriggerProps['size']
   disabled?: boolean
+  invalid?: boolean
   className?: string
   contentClassName?: string
 }

@@ -1,45 +1,101 @@
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { DOCS_BLOCK_KINDS } from '@/constants/docs'
 import { DOCS_HEADS } from '@/constants/docs-heads'
-import { DOCS_HOSTING_CHOOSE_SECTION } from '@/constants/docs-hosting'
-import { docsPagePath } from '@/constants/docs-nav'
 import {
-  SITE_SENDING_WAY_IDS,
-  SITE_SENDING_WAYS,
-  siteSendingWayOut,
-} from '@/constants/site-sending'
+  DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_CLOUDFLARE_SECTION,
+  DOCS_HOSTING_CLOUDFLARE_TOKEN,
+  DOCS_HOSTING_CLOUDFLARE_URL,
+} from '@/constants/docs-hosting'
+import { docsPagePath } from '@/constants/docs-nav'
+import { DOCS_PAGE_HOSTING } from '@/constants/docs-pages-hosting'
+import { SITE_SETTING_SENDER } from '@/constants/site'
+import { siteServerHas } from '@/constants/site-changelog-npm'
+import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
+import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import { docsSectionBlocks } from '@/lib/docs-sections'
+import { siteSettingTokens } from '@/lib/site-setting-tokens'
 import type { HomepageFact } from '@/types/interfaces/homepage'
-import type { SiteSendingWay } from '@/types/interfaces/site-sending'
+import type { DocsBlock, DocsBlockKind } from '@/types/types/docs'
 import {
   ClockCounterClockwise,
-  CloudArrowUp,
   CreditCard,
   EyeSlash,
   Flask,
   Globe,
   HardDrives,
-  Hourglass,
-  Key,
+  ListChecks,
   Megaphone,
-  PaperPlaneTilt,
+  ShieldCheck,
+  Swap,
+  TrayArrowDown,
   UserCircle,
+  UserCircleCheck,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import {
+  CLOUDFLARE_API_ORIGIN,
+  CLOUDFLARE_EMAIL_NAME,
+  CLOUDFLARE_NAME,
+} from '@repo/api/constants/cloudflare-names'
 import { m } from '@repo/messages/paraglide/messages'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
-export const SITE_CLOUDFLARE_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`
+export const SITE_CLOUDFLARE_DOCS: string = `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CLOUDFLARE_SECTION}`
 
-export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-17'
+export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-30'
 
 export const SITE_CLOUDFLARE_SOURCE: string = 'https://developers.cloudflare.com/email-service/'
 
-export const siteCloudflareSoon = (): boolean =>
-  !SITE_SENDING_WAYS.some(
-    (way) => way.id === SITE_SENDING_WAY_IDS.CLOUDFLARE && siteSendingWayOut(way),
-  )
+export const siteCloudflareSoon = (): boolean => !siteServerHas(SITE_SERVER_CLOUDFLARE_VERSION)
 
-export const siteCloudflareOutWays = (): SiteSendingWay[] =>
-  SITE_SENDING_WAYS.filter(siteSendingWayOut)
+export const siteCloudflareRest = (): string => {
+  const rest = m['site.cloudflare.heroRest']()
+  return siteCloudflareSoon()
+    ? `${rest} ${m['site.cloudflare.heroNext']({ version: SITE_SERVER_CLOUDFLARE_VERSION })}`
+    : rest
+}
+
+export const siteCloudflareValues = (): PropertyListItem[] => [
+  {
+    id: 'token',
+    label: m['site.cloudflare.valueToken'](),
+    tokens: siteSettingTokens(
+      DOCS_HOSTING_CLOUDFLARE_TOKEN,
+      m['dashboard.placeholders.cloudflareToken'](),
+    ),
+  },
+  {
+    id: 'from',
+    label: m['site.platform.valueFrom'](),
+    tokens: siteSettingTokens(SITE_SELF_HOST_ENV.MAIL_FROM, SITE_SETTING_SENDER),
+  },
+  {
+    id: 'address',
+    label: m['site.platform.valueAddress'](),
+    tokens: siteSettingTokens(DOCS_HOSTING_CLOUDFLARE_URL, CLOUDFLARE_API_ORIGIN),
+  },
+]
+
+const blocksOf = (kind: DocsBlockKind): DocsBlock[] =>
+  docsSectionBlocks(DOCS_PAGE_HOSTING, DOCS_HOSTING_CLOUDFLARE_SECTION, kind)
+
+export const SITE_CLOUDFLARE_COMPARED: DocsBlock[] = docsSectionBlocks(
+  DOCS_PAGE_HOSTING,
+  DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_BLOCK_KINDS.TABLE,
+)
+
+export const SITE_CLOUDFLARE_SETUP: DocsBlock[] = [
+  ...blocksOf(DOCS_BLOCK_KINDS.NOTE).slice(0, 1),
+  ...blocksOf(DOCS_BLOCK_KINDS.STEPS),
+  ...blocksOf(DOCS_BLOCK_KINDS.TABLE).slice(0, 1),
+]
+
+export const SITE_CLOUDFLARE_RECORDS: DocsBlock[] = [
+  ...blocksOf(DOCS_BLOCK_KINDS.TABLE).slice(1, 2),
+  ...blocksOf(DOCS_BLOCK_KINDS.NOTE).slice(1, 2),
+]
 
 export const SITE_CLOUDFLARE_FACTS: HomepageFact[] = [
   {
@@ -49,43 +105,49 @@ export const SITE_CLOUDFLARE_FACTS: HomepageFact[] = [
     line: () => m['site.cloudflare.factAccountLine'](),
   },
   {
+    id: 'records',
+    icon: ListChecks,
+    title: () => m['site.cloudflare.factRecordsTitle'](),
+    line: () => m['site.cloudflare.factRecordsLine'](),
+  },
+  {
+    id: 'receives',
+    icon: TrayArrowDown,
+    title: () => m['site.cloudflare.factReceivesTitle'](),
+    line: () => m['site.cloudflare.factReceivesLine'](),
+  },
+  {
     id: 'server',
     icon: HardDrives,
     title: () => m['site.openEmail.factServerTitle'](),
     line: () => m['site.openEmail.factServerLine']({ platform: APP_NAME }),
   },
-  {
-    id: 'not-built',
-    icon: Hourglass,
-    title: () => m['site.cloudflare.factNotBuiltTitle'](),
-    line: () => m['site.cloudflare.factNotBuiltLine'](),
-  },
-  {
-    id: 'update',
-    icon: CloudArrowUp,
-    title: () => m['site.cloudflare.factUpdateTitle'](),
-    line: () => m['site.cloudflare.factUpdateLine'](),
-  },
 ]
 
-export const SITE_CLOUDFLARE_PLAN: HomepageFact[] = [
+export const SITE_CLOUDFLARE_CHECKS: HomepageFact[] = [
   {
-    id: 'token',
-    icon: Key,
-    title: () => m['site.cloudflare.planTokenTitle'](),
-    line: () => m['site.cloudflare.planTokenLine'](),
+    id: 'choose',
+    icon: Swap,
+    title: () => m['site.openEmail.ruleChooseTitle'](),
+    line: () => m['site.openEmail.ruleChooseLine'](),
   },
   {
-    id: 'domain',
+    id: 'address',
     icon: Globe,
-    title: () => m['site.cloudflare.planDomainTitle'](),
-    line: () => m['site.cloudflare.planDomainLine'](),
+    title: () => m['site.openEmail.ruleAddressTitle'](),
+    line: () => m['site.openEmail.ruleAddressLine']({ name: CLOUDFLARE_NAME }),
   },
   {
-    id: 'send',
-    icon: PaperPlaneTilt,
-    title: () => m['site.cloudflare.planSendTitle'](),
-    line: () => m['site.cloudflare.planSendLine'](),
+    id: 'checked',
+    icon: ShieldCheck,
+    title: () => m['site.openEmail.ruleCheckedTitle'](),
+    line: () => m['site.cloudflare.checkLine'](),
+  },
+  {
+    id: 'owner',
+    icon: UserCircleCheck,
+    title: () => m['site.cloudflare.ownerTitle'](),
+    line: () => m['site.cloudflare.ownerLine'](),
   },
 ]
 
@@ -95,12 +157,6 @@ export const SITE_CLOUDFLARE_RULES: HomepageFact[] = [
     icon: Megaphone,
     title: () => m['site.cloudflare.ruleTransactionalTitle'](),
     line: () => m['site.cloudflare.ruleTransactionalLine'](),
-  },
-  {
-    id: 'dns',
-    icon: Globe,
-    title: () => m['site.cloudflare.ruleDnsTitle'](),
-    line: () => m['site.cloudflare.ruleDnsLine'](),
   },
   {
     id: 'plan',
@@ -121,6 +177,12 @@ export const SITE_CLOUDFLARE_RULES: HomepageFact[] = [
     line: () => m['site.cloudflare.ruleEventsLine'](),
   },
   {
+    id: 'receiving',
+    icon: TrayArrowDown,
+    title: () => m['site.cloudflare.ruleReceivingTitle'](),
+    line: () => m['site.cloudflare.ruleReceivingLine'](),
+  },
+  {
     id: 'preview',
     icon: ClockCounterClockwise,
     title: () => m['site.cloudflare.rulePreviewTitle'](),
@@ -129,15 +191,21 @@ export const SITE_CLOUDFLARE_RULES: HomepageFact[] = [
 ]
 
 export const siteCloudflareQuestions = (): FaqEntry[] => [
-  { q: m['site.cloudflare.questionWhen'](), a: m['site.cloudflare.answerWhen']() },
-  { q: m['site.cloudflare.questionToday'](), a: m['site.cloudflare.answerToday']() },
+  ...(siteCloudflareSoon()
+    ? [
+        {
+          q: m['site.cloudflare.questionWhen'](),
+          a: m['site.cloudflare.answerWhen']({ version: SITE_SERVER_CLOUDFLARE_VERSION }),
+        },
+      ]
+    : []),
   {
-    q: m['site.cloudflare.questionCloud'](),
-    a: m['site.cloudflare.answerCloud']({
-      platform: APP_NAME,
-      name: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-    }),
+    q: m['site.openEmail.questionCloud']({ name: CLOUDFLARE_EMAIL_NAME }),
+    a: m['site.openEmail.answerCloud']({ name: CLOUDFLARE_EMAIL_NAME, platform: APP_NAME }),
   },
   { q: m['site.cloudflare.questionMarketing'](), a: m['site.cloudflare.answerMarketing']() },
+  { q: m['site.cloudflare.questionMove'](), a: m['site.cloudflare.answerMove']() },
+  { q: m['site.cloudflare.questionReceive'](), a: m['site.cloudflare.answerReceive']() },
+  { q: m['site.openEmail.questionSwitch'](), a: m['site.openEmail.answerSwitch']() },
   { q: m['site.cloudflare.questionPay'](), a: m['site.cloudflare.answerPay']() },
 ]

@@ -1,3 +1,5 @@
+import type { FakeAmazonSes } from '@repo/api/types/interfaces/fake-amazon-ses'
+import type { FakeCloudflareEmail } from '@repo/api/types/interfaces/fake-cloudflare-email'
 import type { FakeOpenEmail } from '@repo/api/types/interfaces/fake-open-email'
 import type { EngineModule } from '#server/types/interfaces/server'
 
@@ -14,6 +16,16 @@ export interface ServerTestBrowser {
 
 export interface ServerTestOpenEmail {
   api: FakeOpenEmail
+  url: string
+}
+
+export interface ServerTestCloudflare {
+  api: FakeCloudflareEmail
+  url: string
+}
+
+export interface ServerTestAmazonSes {
+  api: FakeAmazonSes
   url: string
 }
 
@@ -85,6 +97,7 @@ export interface SetupWalkInput {
   noEngine?: boolean
   health?: string
   slowRuntime?: boolean
+  version?: string
   noProxy?: boolean
   stopped?: boolean
 }

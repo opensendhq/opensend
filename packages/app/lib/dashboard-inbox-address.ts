@@ -3,6 +3,7 @@ import type {
   DashboardInboxDomain,
   DashboardInboxStartValues,
 } from '@/types/interfaces/dashboard-inboxes'
+import type { DashboardServerWay } from '@/types/interfaces/dashboard-server'
 import type { DashboardApiDomain } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_INBOX_LOCAL,
@@ -14,6 +15,7 @@ import { receivingRecordOf } from '@repo/api/receiving-record'
 
 export const inboxDomainsOf = (
   domains: readonly DashboardApiDomain[] | undefined,
+  turnsOn: boolean,
 ): DashboardInboxDomain[] =>
   (domains ?? []).map((domain) => {
     const record = receivingRecordOf(domain)
@@ -21,8 +23,18 @@ export const inboxDomainsOf = (
       name: domain.name,
       receives: record?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED,
       sendsOnly: record === null,
+      turnsOn,
     }
   })
+
+export const inboxesNeverArrive = (
+  domains: readonly DashboardInboxDomain[],
+  way: DashboardServerWay | null,
+): boolean =>
+  way !== null &&
+  !way.receives &&
+  domains.length > 0 &&
+  domains.every(({ sendsOnly }) => sendsOnly)
 
 export const inboxLocalOf = (typed: string): string => typed.trim().toLowerCase()
 

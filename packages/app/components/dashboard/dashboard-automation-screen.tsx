@@ -29,6 +29,7 @@ import {
   DASHBOARD_EDITOR_STAT_NEVER_RAN,
   DASHBOARD_EDITOR_TABS_LABEL,
   editorCompletedDetail,
+  editorMarketingOff,
   editorSentDetail,
   editorBackfillProgress,
 } from '@/constants/dashboard-automation-editor-copy'
@@ -44,6 +45,7 @@ import { DashboardAutomationRuns } from '@/components/dashboard/dashboard-automa
 import { DashboardAutomationFlow } from '@/components/dashboard/dashboard-automation-flow'
 import { DASHBOARD_LIVE_MS, DASHBOARD_LOADING_TITLE } from '@/constants/dashboard-live'
 import { DashboardLimitNotice } from '@/components/dashboard/dashboard-limit-notice'
+import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
 import { useDashboardAutomationStore } from '@/hooks/use-dashboard-automation-store'
 import { useDashboardAutomationDraft } from '@/hooks/use-dashboard-automation-draft'
 import { dashboardAutomationLook } from '@/constants/dashboard-automation-looks'
@@ -57,6 +59,7 @@ import { PageTabs, TabsContent } from '@repo/ui/components/page-tabs'
 import { StudioTitle } from '@repo/ui/components/shell/studio-title'
 import { DASHBOARD_NAME_MAX } from '@repo/api/constants/dashboard'
 import { automationWaits } from '@/lib/dashboard-automation-rows'
+import { marketingStepOf } from '@repo/api/marketing-steps'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import { dashboardGoKeys } from '@/constants/dashboard-commands'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -75,6 +78,7 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
   const api = useDashboard()
   const { tab, setTab } = useDashboardAutomationTab()
   const store = useDashboardAutomationStore(id)
+  const refuser = useDashboardBroadcastRefuser()
   const automation = useQuery(
     api.automations.get.queryOptions(
       { id },
@@ -196,6 +200,13 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
                 {data.pausedDetail || DASHBOARD_EDITOR_PAUSED_FALLBACK()}
               </Notice>
             )}
+          </div>
+        ) : null}
+        {refuser !== null && data && marketingStepOf(data) !== null ? (
+          <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
+            <Notice tone="warn" icon={Warning}>
+              {editorMarketingOff(refuser)}
+            </Notice>
           </div>
         ) : null}
         {data?.backfill?.status === DASHBOARD_BACKFILL_STATUSES.RUNNING ? (

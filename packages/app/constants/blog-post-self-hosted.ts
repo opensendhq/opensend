@@ -13,6 +13,8 @@ import {
   DOCS_HOSTING_PLATFORM_KEY,
 } from '@/constants/docs-hosting'
 import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
@@ -28,7 +30,11 @@ import {
 } from '@/constants/docs'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Database, HardDrives, PaperPlaneTilt } from '@phosphor-icons/react'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { docsServerSince } from '@/constants/docs-server-release'
+import { CLOUDFLARE_EMAIL_NAME, CLOUDFLARE_NAME } from '@repo/api/constants/cloudflare-names'
+import { siteServices } from '@/constants/site-services'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -40,7 +46,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   description: () =>
     `What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. ${PRODUCT_NAME} does it as one program.`,
   published: '2026-12-05',
-  updated: '2026-12-17',
+  updated: '2026-12-31',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.GUIDES, BLOG_TOPIC_IDS.OPEN_SOURCE],
   tags: [BLOG_TAG_IDS.SELF_HOSTING, BLOG_TAG_IDS.DNS, BLOG_TAG_IDS.DELIVERABILITY],
@@ -59,7 +65,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
   tldr: () => [
     'Running the API and the dashboard yourself is the easy half. Delivering the mail is the hard half.',
     `${PRODUCT_NAME} on a server of your own is one program and one folder: the dashboard, the API, the MCP server and a SQLite database.`,
-    `Such a server sends in one of three ways: through ${APP_NAME} or ${OPEN_EMAIL_NAME} with a key of your own account there, or with its own sending engine, which it carries since version ${SITE_SERVER_ENGINE_VERSION}.`,
+    `You choose how such a server sends: through ${siteServices()} with a key of your own account there, or with its own sending engine, which it carries since version ${SITE_SERVER_ENGINE_VERSION}.`,
     'One line installs it, with Docker or without.',
   ],
   sections: () => [
@@ -139,7 +145,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
       title: 'How the mail leaves',
       blocks: [
         docsTable(
-          'The three ways to send from your own server',
+          'The ways to send from your own server',
           ['Way', 'What sends', 'What it costs', 'Ready'],
           [
             [
@@ -152,13 +158,25 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
               'Your own engine',
               'The sending engine runs inside the server, signs with DKIM, delivers from your address and receives on port 25',
               'Nothing beyond the server',
-              `Since version ${SITE_SERVER_ENGINE_VERSION}`,
+              docsServerSince(SITE_SERVER_ENGINE_VERSION),
             ],
             [
               `With ${OPEN_EMAIL_NAME}`,
               `${OPEN_EMAIL_NAME} sends with an account API key of yours there, through a mailbox it keeps for each domain, and your server keeps the data`,
               `What ${OPEN_EMAIL_NAME} charges for the mail you send`,
-              `Since version ${SITE_SERVER_OPEN_EMAIL_VERSION}`,
+              docsServerSince(SITE_SERVER_OPEN_EMAIL_VERSION),
+            ],
+            [
+              `With ${CLOUDFLARE_EMAIL_NAME}`,
+              `${CLOUDFLARE_NAME} sends and receives with an API token of your account there, for transactional email only, and your server keeps the data`,
+              `The Workers Paid plan, and what ${CLOUDFLARE_NAME} charges for the mail you send`,
+              docsServerSince(SITE_SERVER_CLOUDFLARE_VERSION),
+            ],
+            [
+              `With ${AMAZON_SES_NAME}`,
+              'Amazon sends and receives with an access key of your AWS account, broadcasts included, and your server keeps the data',
+              'What Amazon charges for the mail you send and receive',
+              docsServerSince(SITE_SERVER_AMAZON_SES_VERSION),
             ],
           ],
         ),

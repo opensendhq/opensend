@@ -848,7 +848,7 @@ export const NAVIGATION_MENU_LIST_ITEM_CLASS: string =
 
 export const CONTROL_BOX_CLASS: string = 'border-input bg-card rounded-control border'
 
-export const CONTROL_TRIGGER_CLASS: string = `${CONTROL_BOX_CLASS} text-foreground data-placeholder:text-muted-foreground flex cursor-pointer items-center gap-1.5 whitespace-nowrap transition-hover hover:bg-accent data-[state=open]:bg-accent disabled:pointer-events-none disabled:cursor-default disabled:opacity-50 [&>[data-select-value]]:line-clamp-1`
+export const CONTROL_TRIGGER_CLASS: string = `${CONTROL_BOX_CLASS} text-foreground data-placeholder:text-muted-foreground flex cursor-pointer items-center gap-1.5 whitespace-nowrap transition-hover hover:bg-accent data-[state=open]:bg-accent disabled:pointer-events-none disabled:cursor-default disabled:opacity-50 aria-invalid:border-destructive/60 aria-invalid:focus-visible:ring-destructive/30 [&>[data-select-value]]:line-clamp-1`
 
 export const CONTROL_TRIGGER_SIZES: ControlTriggerSizes = {
   SM: 'sm',

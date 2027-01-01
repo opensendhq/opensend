@@ -34,7 +34,7 @@ import type {
   DashboardSystemMail,
   DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 const ORIGIN = 'http://localhost'
 const OWNER = 'nm_live_owner'
@@ -161,6 +161,21 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
 
   beforeEach(() => {
     store = makeStore()
+  })
+
+  test('is a line of the log on a server of its own when a letter is refused, with its secret masked', async () => {
+    const said = spyOn(console, 'error').mockImplementation(() => undefined)
+    const world = worldOf(store, { ...ENV, SELF_HOSTED: 'on' })
+    world.answers.push({ accepted: false, detail: `Refused: ${RESET}` })
+    const result = await world.mail(await letterTo(DASHBOARD_PASSWORD_RESET_LETTER, { [DASHBOARD_RESET_LINK_SLOT]: RESET }))
+    expect(result.accepted).toBe(false)
+    expect(await world.rows()).toEqual([])
+    const lines = JSON.stringify(said.mock.calls)
+    said.mockRestore()
+    expect(lines).toContain('system_mail_refused')
+    expect(lines).toContain(DASHBOARD_PASSWORD_RESET_LETTER.id)
+    expect(lines).toContain(DASHBOARD_SYSTEM_SECRET_MASK)
+    expect(lines).not.toContain('usr_1.1765.abcdef')
   })
 
   test('is written before the mail goes out, tags the mail with its id and settles with the platform’s id', async () => {

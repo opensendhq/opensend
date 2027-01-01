@@ -172,6 +172,7 @@ export const SITE_SHARE_PATHS: string[] = [
   "/migrate/sendgrid",
   "/pricing",
   "/privacy",
+  "/providers/amazon-ses",
   "/providers/cloudflare",
   "/providers/engine",
   "/providers/nextmail",

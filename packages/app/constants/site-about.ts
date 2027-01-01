@@ -3,6 +3,7 @@ import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_ASK_PATH } from '@/constants/site-ask'
+import { siteServices } from '@/constants/site-services'
 import type { HomepageFact } from '@/types/interfaces/homepage'
 import type { SiteSignpost } from '@/types/interfaces/site-signposts'
 import {
@@ -257,7 +258,7 @@ export const siteAboutQuestions = (): FaqEntry[] => [
     q: m['site.about.whoQ']({ product: PRODUCT_NAME }),
     a: m['site.about.whoA']({ platform: APP_NAME }),
   },
-  { q: m['site.about.freeQ'](), a: m['site.about.freeA']({ platform: APP_NAME }) },
+  { q: m['site.about.freeQ'](), a: m['site.about.freeA']({ services: siteServices() }) },
   { q: m['site.about.licenceQ'](), a: m['site.about.licenceA']() },
   { q: m['site.about.cloudQ'](), a: m['site.about.cloudA']() },
 ]

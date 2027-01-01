@@ -105,9 +105,8 @@ const draftClaimed = async (
   draft: DashboardInboxDraftRow,
 ): Promise<DashboardInboxDraftRow> => {
   const { store, ports } = context
-  const now = ports.now()
-  const at = Math.max(now, draft.updatedAt + 1)
-  const free = draft.state === DASHBOARD_DRAFT_STATES.OPEN || draftStuck(draft, now)
+  const at = Math.max(ports.now(), draft.updatedAt + 1)
+  const free = draft.state === DASHBOARD_DRAFT_STATES.OPEN || draftStuck(ports, draft)
   const claim = {
     at,
     when: { state: draft.state, updatedAt: draft.updatedAt },

@@ -15,6 +15,11 @@ import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerFrom, docsServerNext } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_WAITS_VERSION,
+} from '@/constants/site-server-versions'
 import {
   DOCS_SAMPLE_AUTOMATIONS_BACKFILL,
   DOCS_SAMPLE_AUTOMATIONS_CREATE,
@@ -202,7 +207,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
         ),
         docsExample(DOCS_SAMPLE_AUTOMATIONS_CREATE),
         docsText(
-          'The answer lists `problems`: what is missing or wrong, with the step and the field each one is about. A draft can be saved with problems. It cannot be published while one of them is `blocking`. Change the copy with `automations.update`: its `steps` replace the saved ones whole, and a setting you leave out stays as it is.',
+          'The answer lists `problems`: what is missing or wrong, with the step and the field each one is about. A draft can be saved with problems. It cannot be published while one of them is `blocking`. The others are warnings, such as a wait for an open where opens are not counted. Change the copy with `automations.update`: its `steps` replace the saved ones whole, and a setting you leave out stays as it is.',
         ),
         docsExample(DOCS_SAMPLE_AUTOMATIONS_PUBLISH),
         docsList(
@@ -549,6 +554,7 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           `The operators are ${DOCS_CONDITION_OPERATORS}.`,
           'Text is compared without regard to capitals, and numbers and dates by their value.',
           'A value that is not there never matches, apart from `is_empty`.',
+          `On a server of your own that sends through a service that counts no opens and clicks, such as <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail>, a condition on one is never met and a wait for one always runs out. The same holds for <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
           'A condition tests what the contact really holds. The fallback of a property is never taken for its value.',
           '`not: true` turns a test around.',
           'A `value` can hold `{{name}}` slots. In a wait for an event that is how the event is tied to the run: `{ "kind": "data", "field": "order_id", "operator": "equals", "value": "{{order_id}}" }`.',
@@ -582,10 +588,11 @@ export const DOCS_PAGE_AUTOMATIONS: DocsPage = {
           'With `template`, the step sends the published copy of a <templates>template</templates>. `variables` gives its values, and a default of the template comes before the fallback of a property.',
           'The slots of an `update_contact`, a `send_event` and a `wait_until` step are filled the same way, fallbacks included.',
           'An email that is due outside the sending hours waits until they open.',
+          `An email the sending service cannot take right now is tried again after 5, 15 and 60 minutes, and then the run fails. ${docsServerFrom(SITE_SERVER_WAITS_VERSION)}, a service that says why, as at the limit of a day, is asked again every hour for about a day.`,
           'Every email a run sends is in <refEmails>the emails</refEmails>, with its status and events.',
         ),
         docsNote(
-          'With `respectUnsubscribes` on, which is how an automation starts, a trigger and a backfill leave an unsubscribed contact out (`automations.enroll` still starts a run), a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt.',
+          `With \`respectUnsubscribes\` on, which is how an automation starts, a trigger and a backfill leave an unsubscribed contact out (\`automations.enroll\` still starts a run), a run ends at its next email once its contact has unsubscribed, and emails to contacts carry the unsubscribe link and count as marketing email. Switch it off for mail that always has to arrive, such as a receipt. On a server of your own that sends through <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>, which takes transactional email only, an automation that has it on cannot be published. One that was published before the server sent that way stays on, and its runs fail at their first marketing email.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
         ),
         docsText(
           'Give a send step a `topicId` to send its email on a <broadcasts>topic</broadcasts>. A person who does not get the topic is skipped at that step, and the run goes on with the step after it. The run says so: the step is `skipped`, with the reason in its `detail`.',

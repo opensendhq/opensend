@@ -1,3 +1,5 @@
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
+import { domainReasonOf } from '@/lib/dashboard-domain-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
   DashboardDomainActions,
@@ -14,20 +16,25 @@ export function useDashboardDomainActions({
 }: DashboardDomainActionsProps): DashboardDomainActions {
   const api = useDashboard()
   const queryClient = useQueryClient()
+  const way = useDashboardServerWay()
   const refresh = () => queryClient.invalidateQueries(api.domains.pathFilter())
   const verify = useMutation(
     api.domains.verify.mutationOptions({
       onSuccess: (checked) => {
         void refresh()
-        const verified = checked.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
-        toast.success(
-          verified ? m['dashboard.domain.domainVerified']() : m['dashboard.domain.stillPending'](),
-          {
-            description: verified
-              ? m['dashboard.domain.canSendNow']({ name: checked.name })
-              : m['dashboard.domain.someRecordsHaveNot'](),
-          },
-        )
+        if (checked.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED) {
+          toast.success(m['dashboard.domain.domainVerified'](), {
+            description: m['dashboard.domain.canSendNow']({ name: checked.name }),
+          })
+          return
+        }
+        const description =
+          domainReasonOf(way, checked.events) || m['dashboard.domain.someRecordsHaveNot']()
+        if (checked.status === DASHBOARD_DOMAIN_STATUSES.FAILED) {
+          toast.error(m['dashboard.domain.cannotSend'](), { description })
+        } else {
+          toast.info(m['dashboard.domain.stillPending'](), { description })
+        }
       },
       onError: dashboardFailed(m['dashboard.domain.notChecked']()),
     }),

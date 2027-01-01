@@ -9,6 +9,7 @@ import {
   DOCKER_TEST_BUSY_TRIES,
   DOCKER_TEST_BARE_FOLDER,
   DOCKER_TEST_CALLS,
+  DOCKER_TEST_CLOUDFLARE_LINE,
   DOCKER_TEST_COMMAND_FILE,
   DOCKER_TEST_COMPOSE_CLOSE,
   DOCKER_TEST_COMPOSE_OPEN,
@@ -65,11 +66,13 @@ import {
 import { SERVER_PATHS } from '#server/constants/server-paths'
 import { SERVER_TEST_PATHS } from '#server/constants/server-test-paths'
 import {
+  SETUP_TEST_BEFORE_CLOUDFLARE,
   SETUP_TEST_BUSY_FILE,
   SETUP_TEST_CALLS_FILE,
   SETUP_TEST_COPY_FILE,
   SETUP_TEST_FILE_MODE_MASK,
   SETUP_TEST_RUNNING_SAID,
+  SETUP_TEST_SINCE_CLOUDFLARE,
   SETUP_TEST_STDIO,
   SETUP_TEST_STUBS_DIR,
   SETUP_TEST_SYNTAX_FLAG,
@@ -200,6 +203,15 @@ describe('the installer with Docker', () => {
     expect(done.said).toContain(DOCKER_TEST_FIRST_SEND_LINE)
     expect(done.said).not.toContain(DOCKER_TEST_SEND_LINE)
     expect(done.said).toContain(DOCKER_TEST_LAST_LINE)
+  })
+
+  test('names Cloudflare among the services once the image it runs can send through it', async () => {
+    const walks = [SETUP_TEST_BEFORE_CLOUDFLARE, ...SETUP_TEST_SINCE_CLOUDFLARE].map((serves) =>
+      walk({ args: [DOCKER_TEST_GIVEN], serves }),
+    )
+    const [before, ...since] = await Promise.all(walks)
+    expect(before?.said).toContain(DOCKER_TEST_SEND_LINE)
+    for (const { said } of since) expect(said).toContain(DOCKER_TEST_CLOUDFLARE_LINE)
   })
 
   test('reads itself whole before it runs, so under curl | bash a command that reads its input cannot eat the rest', async () => {

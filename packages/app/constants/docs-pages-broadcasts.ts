@@ -11,6 +11,11 @@ import { docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerFrom, docsServerNext } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_WAITS_VERSION,
+} from '@/constants/site-server-versions'
 import { DASHBOARD_EMAIL_SEND_TITLE } from '@/constants/dashboard-mail-copy'
 import type { DocsPage } from '@/types/interfaces/docs'
 import {
@@ -347,7 +352,7 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
       title: 'Send it',
       blocks: [
         docsText(
-          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it. The domain of its sender has to be verified in your workspace at that time too: when it is not, nobody gets it and its readers count in `failed`.',
+          'Send the broadcast now, or give `scheduledAt` to start at a later time. It goes to everyone who is subscribed when it goes out. Someone who joins the audience while a large broadcast is on its way may not get it. The domain of its sender has to be verified in your workspace at that time too. When it is not, the broadcast waits up to a day for it, and then the readers who are left count in `failed`. When the domain is gone, they count there at once.',
         ),
         docsExample(DOCS_SAMPLE_BROADCASTS_SEND),
         docsList(
@@ -356,9 +361,11 @@ export const DOCS_PAGE_BROADCASTS: DocsPage = {
           'A copy the platform does not take is tried again at the end, for up to a day, and holds up nobody else. After that it counts in `failed`.',
           '`email_no_subject` and `email_no_body`: the broadcast has no subject yet, or no message.',
           '`broadcast_empty`: nobody is subscribed to the audience.',
+          `\`broadcasts_off\`: a server of your own sends through a service that takes no broadcasts, as <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare> does. A broadcast that was scheduled before waits. The server can change its way only once its domains are removed, and a waiting broadcast whose domain is gone counts every reader in \`failed\`. So copy it before the change, and send the copy once its domain is verified again.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
           '`broadcast_past`: `scheduledAt` is not in the future.',
           '`email_limit`: the audience is larger than what is left of the month, and sending stops at the limit. That is so on the free plan, and while an invoice for extra emails is not paid. Otherwise a paid plan sends on, and the emails past its number are extra ones.',
           'Where sending stops, a broadcast that runs out of emails while it goes out sends what still fits and waits. Its status stays `sending`, and `pausedReason` is `limit`. It goes on by itself when the count of the month starts again, or at once when the workspace moves to a larger plan or pays that invoice.',
+          `${docsServerFrom(SITE_SERVER_WAITS_VERSION)}, a broadcast waits the same way while <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail> or <selfHostingAmazonSes>Amazon SES</selfHostingAmazonSes> takes nothing from a server of your own, as at the limit of a day. \`pausedReason\` is then \`service\`, and it goes on by itself.`,
           '`broadcast_sent`: it has already been sent, so it cannot be sent or changed again.',
         ),
       ],

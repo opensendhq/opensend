@@ -2,6 +2,7 @@ import {
   DASHBOARD_DOMAIN_STATUSES,
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_PLATFORM_OUTCOMES,
+  DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
 import type {
@@ -32,6 +33,8 @@ export const DASHBOARD_PLATFORM_KEY_REFUSED_STATUSES: readonly number[] = [401, 
 export const DASHBOARD_PLATFORM_DOMAIN_HINT: string = 'It may belong to another account.'
 
 export const DASHBOARD_PLATFORM_PROVISION_RETRY_MS: number = 60_000
+
+export const DASHBOARD_SERVICE_TURNS_WAITING: number = 1_000
 
 export const DASHBOARD_PLATFORM_PROFILE_KEY: string = `${PRODUCT_SLUG}-profile:`
 
@@ -95,6 +98,12 @@ export const DASHBOARD_PLATFORM_PROFILES_FULL: string = 'workspace_limit_reached
 export const DASHBOARD_PLATFORM_FULL_REFUSALS: readonly string[] = [
   DASHBOARD_PLATFORM_WORKSPACES_FULL,
   DASHBOARD_PLATFORM_PROFILES_FULL,
+]
+
+export const DASHBOARD_PLATFORM_LINK_REFUSALS: readonly string[] = [
+  DASHBOARD_REFUSALS.PLATFORM_LINK_REFUSED,
+  DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED,
+  DASHBOARD_REFUSALS.PLATFORM_WORKSPACES_FULL,
 ]
 
 export const DASHBOARD_PLATFORM_NO_ADDRESS: string = 'no_api_url'
@@ -161,6 +170,8 @@ export const DASHBOARD_PLATFORM_EVENT_METRICS: Record<string, keyof DashboardMet
 }
 
 export const DASHBOARD_SUPPRESSION_LOOKUP_MAX: number = 10
+
+export const DASHBOARD_SUPPRESSION_FRESH_MS: number = 60_000
 
 export const DASHBOARD_PLATFORM_DOMAIN_EVENTS: readonly string[] = [
   DASHBOARD_PLATFORM_EVENTS.DOMAIN_VERIFIED,

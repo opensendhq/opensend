@@ -197,7 +197,7 @@ export const advanceImport = async (
     await saved(store, job, at, {
       attempts,
       lastError: error.message,
-      dueAt: at + DASHBOARD_IMPORT_RETRY_MS,
+      dueAt: at + attempts * DASHBOARD_IMPORT_RETRY_MS,
     })
   }
 }

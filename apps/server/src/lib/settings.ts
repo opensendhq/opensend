@@ -1,3 +1,4 @@
+import { amazonSesRegionOf } from '@repo/api/constants/amazon-ses-names'
 import {
   DASHBOARD_AUTH_ON,
   DASHBOARD_AUTH_SECRET_MIN,
@@ -11,6 +12,8 @@ import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardEnv } from '@repo/api/types/interfaces/dashboard'
 import {
+  SERVER_AMAZON_SES_ENV,
+  SERVER_AMAZON_SES_REGION_ENV,
   SERVER_DEFAULT_DATA_DIR,
   SERVER_DEFAULT_ENGINE,
   SERVER_DEFAULT_HOST,
@@ -112,6 +115,15 @@ export const readServerSettings = (env: ServerEnv): ServerSettingsResult => {
   for (const name of SERVER_PASSED_ENV) {
     const value = text(name)
     if (value) Object.assign(passed, { [name]: value })
+  }
+
+  const lacking = SERVER_AMAZON_SES_ENV.filter((name) => !passed[name])
+  if (lacking.length > 0 && lacking.length < SERVER_AMAZON_SES_ENV.length) {
+    problems.push(SERVER_PROBLEMS.notWhole(lacking, SERVER_AMAZON_SES_ENV))
+  }
+  const region = text(SERVER_AMAZON_SES_REGION_ENV)
+  if (region && !amazonSesRegionOf(region)) {
+    problems.push(SERVER_PROBLEMS.notRegion(SERVER_AMAZON_SES_REGION_ENV, region))
   }
 
   const engineEnv: Record<string, string> = {}

@@ -3,7 +3,9 @@ import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-head
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
 import {
+  DOCS_HOSTING_AMAZON_SES_SECTION,
   DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_CLOUDFLARE_SECTION,
   DOCS_HOSTING_ENGINE_SECTION,
   DOCS_HOSTING_OPEN_EMAIL_SECTION,
   DOCS_HOSTING_PLATFORM_SECTION,
@@ -381,6 +383,8 @@ export const DOCS_LINKS: Record<string, string> = {
   selfHostingPlatform: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_PLATFORM_SECTION}`,
   selfHostingEngine: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_ENGINE_SECTION}`,
   selfHostingOpenEmail: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_OPEN_EMAIL_SECTION}`,
+  selfHostingCloudflare: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CLOUDFLARE_SECTION}`,
+  selfHostingAmazonSes: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_AMAZON_SES_SECTION}`,
   agentClaude: fillPath(APP_PATHS.AGENT_CLIENT, { client: AGENT_INSTALL_CLAUDE_SECTION }),
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
   reactEmail: APP_PATHS.REACT_EMAIL,

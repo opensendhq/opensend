@@ -1,6 +1,7 @@
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
+import type { AwsKey } from '@repo/api/types/interfaces/aws'
 import type { FakeOpenEmailDomain } from '@repo/api/types/interfaces/fake-open-email'
 import type { ServerEnv } from '#server/types/types/server'
 
@@ -22,6 +23,8 @@ export const SERVER_TEST_SETTINGS: ServerEnv = {
   AUTH_DEV_CODES: 'on',
   NEXTMAIL_API_URL: 'http://127.0.0.1:1',
   OPENEMAIL_API_URL: 'http://127.0.0.1:1',
+  CLOUDFLARE_EMAIL_API_URL: 'http://127.0.0.1:1',
+  AWS_SES_API_URL: 'http://127.0.0.1:1',
 }
 
 export const SERVER_TEST_DOCUMENT_LINE: string = 'Total due: 120 EUR'
@@ -155,7 +158,52 @@ export const SERVER_TEST_PLATFORM_KEY: string =
 
 export const SERVER_TEST_OPEN_EMAIL_KEY: string = 'oek_0123456789abcdef0123456789abcdef0123456789'
 
+export const SERVER_TEST_CLOUDFLARE_TOKEN: string = 'cf_test_token_0123456789abcdef0123456789'
+
+export const SERVER_TEST_OTHER_CLOUDFLARE_TOKEN: string = 'cf_another_token_0123456789abcdef0123456'
+
+export const SERVER_TEST_CLOUDFLARE_ZONE: string = 'example.com'
+
+export const SERVER_TEST_CLOUDFLARE_HOOKS: string[] = [
+  API_PATHS.DASHBOARD_HOOK_CLOUDFLARE,
+  API_PATHS.DASHBOARD_HOOK_CLOUDFLARE_MAIL,
+]
+
+export const SERVER_TEST_AMAZON_SES_KEY: AwsKey = {
+  region: 'eu-west-1',
+  accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+  secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+}
+
+export const SERVER_TEST_AMAZON_SES_ENV: ServerEnv = {
+  AWS_SES_REGION: SERVER_TEST_AMAZON_SES_KEY.region,
+  AWS_SES_ACCESS_KEY_ID: SERVER_TEST_AMAZON_SES_KEY.accessKeyId,
+  AWS_SES_SECRET_ACCESS_KEY: SERVER_TEST_AMAZON_SES_KEY.secretAccessKey,
+}
+
+export const SERVER_TEST_HALF_KEY: ServerEnv = {
+  AWS_SES_REGION: 'eu-middle-1',
+  AWS_SES_SECRET_ACCESS_KEY: SERVER_TEST_AMAZON_SES_KEY.secretAccessKey,
+}
+
+export const SERVER_TEST_HALF_KEY_PROBLEMS: string[] = [
+  'AWS_SES_ACCESS_KEY_ID has no value. AWS_SES_REGION, AWS_SES_ACCESS_KEY_ID, AWS_SES_SECRET_ACCESS_KEY are given together, or not at all.',
+  'AWS_SES_REGION is "eu-middle-1", which is not an AWS Region this server offers for Amazon SES. Name another one, such as us-east-1.',
+]
+
+export const SERVER_TEST_OTHER_ACCESS_KEY_ID: string = 'AKIAI44QH8DHBEXAMPLE'
+
+export const SERVER_TEST_QUEUE_WAIT_MS: number = 8_000
+
+export const SERVER_TEST_QUEUE_LOOK_MS: number = 50
+
+export const SERVER_TEST_QUEUE_QUIET_MS: number = 1_500
+
+export const SERVER_TEST_RAW: BufferEncoding = 'latin1'
+
 export const SERVER_TEST_SENDING_DOMAIN: string = 'send.example.com'
+
+export const SERVER_TEST_SUPPORT: string = `support@${SERVER_TEST_SENDING_DOMAIN}`
 
 export const SERVER_TEST_RECEIVING_DOMAIN: FakeOpenEmailDomain = {
   domain: SERVER_TEST_SENDING_DOMAIN,
@@ -203,6 +251,31 @@ export const SERVER_TEST_ARRIVAL: Record<string, unknown> = {
     ],
   },
 }
+
+export const SERVER_TEST_MAIL: string = [
+  'Authentication-Results: mx.cloudflare.net; dkim=pass header.d=example.net; dmarc=pass; spf=pass smtp.mailfrom=bounce@mailer.example.net',
+  'From: Grace Hopper <grace@example.net>',
+  `To: ${SERVER_TEST_SUPPORT}`,
+  'Subject: =?utf-8?q?A_question_f=C3=BCr_you?=',
+  'Message-ID: <q1@example.net>',
+  'Date: Wed, 30 Dec 2026 10:00:00 +0000',
+  'Content-Type: multipart/mixed; boundary=part',
+  '',
+  '--part',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  'See the note.',
+  '--part',
+  'Content-Type: text/plain',
+  `Content-Disposition: attachment; filename=${SERVER_TEST_ARRIVAL_FILE}`,
+  'Content-Transfer-Encoding: base64',
+  '',
+  btoa(SERVER_TEST_ARRIVAL_BYTES),
+  '--part--',
+  '',
+].join('\r\n')
+
+export const SERVER_TEST_MAIL_SUBJECT: string = 'A question für you'
 
 export const SERVER_TEST_WORKSPACE_IN_HOOK: RegExp = /\/webhooks\/openemail\/([^/]+)$/
 

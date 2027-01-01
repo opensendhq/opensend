@@ -118,6 +118,12 @@ export const dashboardEmpty = (
   }
 }
 
+export const dashboardNothingArrives = (name: string): DataTableSlot => ({
+  icon: Tray,
+  title: m['dashboard.inboxes.neverTitle'](),
+  description: m['dashboard.inboxes.neverLine']({ name }),
+})
+
 export const DASHBOARD_FIELD_KINDS: DashboardFieldKinds = {
   TEXT: 'text',
   SELECT: 'select',

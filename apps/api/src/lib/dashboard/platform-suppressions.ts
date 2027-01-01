@@ -42,6 +42,7 @@ export const platformSuppressions = (platform: DashboardPlatform): DashboardSupp
   }
 
   return {
+    tellsAdded: true,
     list: (workspaceId, query) =>
       asked(workspaceId, async (api, apiKey) => {
         const page = await api.suppressions.list({

@@ -194,7 +194,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Why we are releasing an open source alternative to Resend",
     "description": "OpenSend is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.",
     "published": "2026-12-05",
-    "updated": "2026-12-28",
+    "updated": "2026-12-31",
     "author": "benjamin",
     "topics": [
       "open-source",
@@ -205,7 +205,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "ai-agents"
     ],
-    "words": 1288,
+    "words": 1306,
     "sources": [
       "https://resend.com/pricing",
       "https://modelcontextprotocol.io/"
@@ -238,7 +238,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "Resend alternatives: seven email APIs compared",
     "description": "Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.",
     "published": "2026-12-05",
-    "updated": "2026-12-28",
+    "updated": "2026-12-31",
     "author": "benjamin",
     "topics": [
       "comparisons",
@@ -249,7 +249,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "self-hosting"
     ],
-    "words": 1033,
+    "words": 1032,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/dashboard/inboxes/introduction",
@@ -341,7 +341,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "deliverability",
       "self-hosting"
     ],
-    "words": 729,
+    "words": 723,
     "sources": [
       "https://nextmail.sh/features",
       "https://nextmail.sh/pricing"
@@ -352,7 +352,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "title": "A self-hosted email API: what it takes to run your own",
     "description": "What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. OpenSend does it as one program.",
     "published": "2026-12-05",
-    "updated": "2026-12-17",
+    "updated": "2026-12-31",
     "author": "benjamin",
     "topics": [
       "guides",
@@ -363,7 +363,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "dns",
       "deliverability"
     ],
-    "words": 1090,
+    "words": 1171,
     "sources": [
       "https://cloudinit.readthedocs.io/",
       "https://caddyserver.com/",

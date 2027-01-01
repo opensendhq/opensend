@@ -18,12 +18,19 @@ export function SearchSelect({
   align,
   size,
   disabled,
+  invalid,
   className,
   contentClassName,
 }: SearchSelectProps) {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled} custom={custom}>
-      <SelectTrigger id={id} aria-label={ariaLabel} size={size} className={className}>
+      <SelectTrigger
+        id={id}
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        size={size}
+        className={className}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent align={align} className={contentClassName}>

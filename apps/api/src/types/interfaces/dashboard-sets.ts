@@ -48,6 +48,7 @@ export interface DashboardCollections {
   USAGE_REPORTS: 'usage_reports'
   SYSTEM_MAILS: 'system_mails'
   SYSTEM_MAIL_EVENTS: 'system_mail_events'
+  SUPPRESSION_NOTES: 'suppression_notes'
   INBOXES: 'inboxes'
   INBOX_THREADS: 'inbox_threads'
   INBOX_EMAILS: 'inbox_emails'
@@ -203,6 +204,7 @@ export interface DashboardBroadcastStatuses {
 
 export interface DashboardBroadcastPauseReasons {
   LIMIT: 'limit'
+  SERVICE: 'service'
 }
 
 export interface DashboardTemplateStatuses {
@@ -226,6 +228,10 @@ export interface DashboardDomainRecordTypes {
   MX: 'MX'
   TXT: 'TXT'
   CNAME: 'CNAME'
+}
+
+export interface DashboardDnsTypes extends DashboardDomainRecordTypes {
+  A: 'A'
 }
 
 export interface DashboardRegions {
@@ -639,6 +645,7 @@ export interface DashboardRefusals {
   PLATFORM_LINK_REFUSED: 'platform_link_refused'
   PLATFORM_WORKSPACES_FULL: 'platform_workspaces_full'
   PLATFORM_UNREACHABLE: 'platform_unreachable'
+  SEND_UNSURE: 'send_unsure'
   SEND_REFUSED: 'send_refused'
   DOMAIN_NOT_VERIFIED: 'domain_not_verified'
   DOMAIN_REFUSED: 'domain_refused'
@@ -646,6 +653,7 @@ export interface DashboardRefusals {
   CONTACT_LIMIT: 'contact_limit'
   EMAIL_LIMIT: 'email_limit'
   BROADCAST_EMPTY: 'broadcast_empty'
+  BROADCASTS_OFF: 'broadcasts_off'
   UNSUBSCRIBE_INVALID: 'unsubscribe_invalid'
   BILLING_OFF: 'billing_off'
   PLAN_UNSOLD: 'plan_unsold'

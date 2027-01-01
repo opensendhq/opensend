@@ -7,7 +7,6 @@ import {
   DASHBOARD_AI_FOLD,
   DASHBOARD_AI_QUOTES,
   DASHBOARD_AI_RETRIES,
-  DASHBOARD_AI_RETRY_LATER,
   DASHBOARD_AI_THROTTLE_KIND,
   DASHBOARD_AI_TIMEOUT_MS,
   DASHBOARD_AI_TOKENS_MAX,
@@ -139,8 +138,7 @@ export const askedModel = async (frame: DashboardStepFrame): Promise<DashboardSt
     return {
       move: DASHBOARD_STEP_MOVES.RETRY,
       outcome: DASHBOARD_STEP_OUTCOMES.FAILED,
-      detail: DASHBOARD_AI_RETRY_LATER,
-      spent: DASHBOARD_AI_UNREACHED,
+      detail: DASHBOARD_AI_UNREACHED,
       reason: DASHBOARD_RUN_REASONS.STEP_FAILED,
     }
   }

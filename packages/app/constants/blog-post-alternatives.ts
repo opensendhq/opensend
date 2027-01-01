@@ -28,7 +28,7 @@ import {
   Tray,
 } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { siteServices } from '@/constants/site-services'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -48,7 +48,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   description: () =>
     'Seven alternatives to Resend, compared on what matters when you move: open source or not, self-hosting, marketing email, receiving, and what delivers the mail.',
   published: '2026-12-05',
-  updated: '2026-12-28',
+  updated: '2026-12-31',
   author: BLOG_AUTHOR_IDS.BENJAMIN,
   topics: [BLOG_TOPIC_IDS.COMPARISONS, BLOG_TOPIC_IDS.RESEND],
   tags: [BLOG_TAG_IDS.EMAIL_API, BLOG_TAG_IDS.PRICING, BLOG_TAG_IDS.SELF_HOSTING],
@@ -165,7 +165,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
         docsList(
           'useSend says of its self-hosted plan: "Sends through your own AWS SES account". You pay AWS directly.',
           'Plunk installs with Docker Compose and, as its self-hosting guide says, sends through an Amazon SES account of your own.',
-          `On our cloud, ${PRODUCT_NAME} sends through ${APP_NAME}, the infrastructure we run, and through nothing else. A server of your own chooses: ${APP_NAME} or ${OPEN_EMAIL_NAME} with a key of your account there, or, since version ${SITE_SERVER_ENGINE_VERSION}, its own sending engine. <postPlatform>How the two fit together</postPlatform> has its own post.`,
+          `On our cloud, ${PRODUCT_NAME} sends through ${APP_NAME}, the infrastructure we run, and through nothing else. A server of your own chooses: a key of your account at ${siteServices()}, or, since version ${SITE_SERVER_ENGINE_VERSION}, its own sending engine. <postPlatform>How the two fit together</postPlatform> has its own post.`,
         ),
       ],
     },

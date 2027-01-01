@@ -10,7 +10,7 @@ import { homepagePricingHead, homepagePricingRows } from '@/lib/homepage-pricing
 import type { BlogPost } from '@/types/interfaces/blog'
 import { ChartBar, MegaphoneSimple, PaperPlaneTilt, UsersThree } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { siteOtherServices } from '@/constants/site-services'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -101,7 +101,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
           '<b>On a server of your own.</b> One program serves the dashboard and the API, with a SQLite file for the data and a folder for the files. <postSelfHosted>What that takes</postSelfHosted> is written up separately.',
         ),
         docsText(
-          `On our cloud the mail leaves through ${APP_NAME}, the email infrastructure underneath. A server of your own can send through it too, or with its own engine, or through ${OPEN_EMAIL_NAME}. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
+          `On our cloud the mail leaves through ${APP_NAME}, the email infrastructure underneath. A server of your own can send through it too, or with its own engine, or through ${siteOtherServices()}. <postPlatform>What ${APP_NAME} is</postPlatform>, and who pays whom, is the subject of another post.`,
         ),
       ],
     },

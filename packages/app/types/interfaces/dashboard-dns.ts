@@ -27,6 +27,7 @@ export interface DashboardDomainPublishDialogProps {
 
 export interface DashboardDomainPublishedProps {
   answer: DashboardApiDomainPublish
+  title: string
 }
 
 export interface DashboardDomainDnsProps {

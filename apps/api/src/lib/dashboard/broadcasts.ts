@@ -91,7 +91,7 @@ import {
   sendEmail,
 } from '#api/lib/dashboard/emails'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
-import { notFound, refused } from '#api/lib/dashboard/errors'
+import { notFound, refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { sendingDomainOf } from '#api/lib/dashboard/sender'
 import { filledSlots, filledSubject } from '#api/lib/dashboard/slots'
 import { storedWithRoom } from '#api/lib/dashboard/text-room'
@@ -120,7 +120,7 @@ export const broadcastView = z.object({
     .nativeEnum({ ...DASHBOARD_BROADCAST_PAUSE_REASONS })
     .nullable()
     .describe(
-      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid.',
+      'Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does.',
     ),
   scheduledAt: dashboardTime
     .nullable()
@@ -585,6 +585,8 @@ export const sendBroadcast = async (
   input: z.output<typeof broadcastSendInput>,
 ) => {
   const row = await editableBroadcastOf(context, input.id)
+  const { bulkRefusal } = context.ports
+  if (bulkRefusal) throw refusedBecause(DASHBOARD_REFUSALS.BROADCASTS_OFF, bulkRefusal)
   const now = context.ports.now()
   const at = input.scheduledAt ? Date.parse(input.scheduledAt) : now
   if (at < now) throw refused(DASHBOARD_REFUSALS.BROADCAST_PAST)

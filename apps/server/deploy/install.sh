@@ -105,6 +105,11 @@ say "installing the server"
 cd "$APP_DIR"
 [ -f package.json ] || printf '{"private":true}\n' >package.json
 "$BUN" add "$SERVER_PACKAGE"
+WAYS="Nextmail or OpenEmail"
+case "$("$BUN" -e "process.stdout.write(require('./node_modules/$SERVER_NAME/package.json').version)" 2>/dev/null || true)" in
+  '' | 0.[1-5].*) ;;
+  *) WAYS="Nextmail, OpenEmail, Cloudflare Email or Amazon SES" ;;
+esac
 if [ "$ENGINE_PACKAGE" = "$ENGINE_NAME" ]; then
   ENGINE_RANGE="$("$BUN" -e "process.stdout.write(require('./node_modules/$SERVER_NAME/package.json').peerDependencies?.['$ENGINE_NAME'] ?? '')" 2>/dev/null || true)"
   [ -z "$ENGINE_RANGE" ] || ENGINE_PACKAGE="$ENGINE_NAME@$ENGINE_RANGE"
@@ -113,7 +118,7 @@ if [ -n "$ENGINE_PACKAGE" ]; then
   if "$BUN" add "$ENGINE_PACKAGE" >/dev/null 2>&1; then
     say "installed the engine, which sends from this server"
   else
-    say "the engine could not be installed, so this server sends through Nextmail or OpenEmail with a key you give on the setup page. Run this again to try it once more."
+    say "the engine could not be installed, so this server sends through $WAYS with a key you give on the setup page. Run this again to try it once more."
   fi
 fi
 
@@ -179,7 +184,7 @@ fi
 if [ -d "$APP_DIR/node_modules/$ENGINE_NAME" ]; then
   say "next: open port 25 both ways, give this address a PTR record, and add your domain in the dashboard"
 else
-  say "to send: choose Nextmail or OpenEmail on the setup page and give it an API key, then add your domain in the dashboard"
+  say "to send: choose $WAYS on the setup page and give it a key of your account there, then add your domain in the dashboard"
 fi
 say "for SMTP: once $DATA_DIR/tls/cert.pem exists, add SERVER_SMTP_PORT=465 to $SETTINGS_DIR/server.env, open port 465 (ufw allow 465/tcp if a firewall runs) and run $NAME-server restart"
 say "commands: $NAME-server status | logs | restart | upgrade | owner <email> | password <email>"

@@ -9,6 +9,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type { DashboardMailHeaders } from '#api/types/interfaces/dashboard-inboxes'
 import type { DashboardSendAhead } from '#api/types/interfaces/dashboard-trips'
+import type { DashboardBytes } from '#api/types/types/dashboard-images'
 import type {
   DashboardPlatformClient,
   DashboardPlatformFetch,
@@ -86,6 +87,13 @@ export interface DashboardPlatformPorts {
   mail: ((mail: DashboardSystemMail) => Promise<DashboardTransportResult>) | null
   domains: DashboardDomainPort | null
   dns: DashboardPorts['dns']
+  domainRegions: DashboardPorts['domainRegions']
+  addresses: DashboardPorts['addresses']
+  bulkRefusal: DashboardPorts['bulkRefusal']
+  messageIdOf: DashboardPorts['messageIdOf']
+  headersTaken: DashboardPorts['headersTaken']
+  untracked: DashboardPorts['untracked']
+  sendsOnly: DashboardPorts['sendsOnly']
   release: DashboardPorts['release']
   room: DashboardPorts['room']
   heldSchedule: DashboardPorts['heldSchedule']
@@ -134,7 +142,7 @@ export interface DashboardPlatformRoutedFile {
   size?: number
   url?: string
   expiresAt?: string
-  content?: string
+  content?: string | DashboardBytes
   contentId?: string | null
   inline?: boolean
 }

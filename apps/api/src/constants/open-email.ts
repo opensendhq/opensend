@@ -1,3 +1,4 @@
+import { DASHBOARD_LETTER_FILE_PROBLEMS } from '#api/constants/dashboard-letters'
 import { DASHBOARD_PLATFORM_EVENTS } from '#api/constants/dashboard-platform'
 import { DASHBOARD_EMAIL_STATUSES, DASHBOARD_PLATFORM_OUTCOMES } from '#api/constants/dashboard-sets'
 import { PRODUCT_SLUG } from '#api/constants/product-config'
@@ -10,6 +11,7 @@ import type {
   OpenEmailRecipientStatuses,
   OpenEmailSuppressionKinds,
 } from '#api/types/interfaces/open-email'
+import type { DashboardLetterFileProblem } from '#api/types/types/dashboard-letters'
 import type {
   DashboardEmailStatus,
   DashboardPlatformOutcome,
@@ -27,10 +29,6 @@ export const OPEN_EMAIL_TIMEOUT_MS: number = 20_000
 
 export const OPEN_EMAIL_PROBE_TIMEOUT_MS: number = 5_000
 
-export const OPEN_EMAIL_SECURE_PROTOCOL: string = 'https:'
-
-export const OPEN_EMAIL_LOCAL_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '[::1]']
-
 export const OPEN_EMAIL_METHODS: OpenEmailMethods = {
   GET: 'GET',
   POST: 'POST',
@@ -45,8 +43,6 @@ export const OPEN_EMAIL_BEARER: string = 'Bearer '
 export const OPEN_EMAIL_DELIVERY_HEADER: string = 'x-delivery-id'
 
 export const OPEN_EMAIL_IDEMPOTENCY_HEADER: string = 'idempotency-key'
-
-export const OPEN_EMAIL_RETRY_HEADER: string = 'retry-after'
 
 export const OPEN_EMAIL_SIGNATURE_HEADER: string = 'x-openemail-signature'
 
@@ -124,21 +120,13 @@ export const OPEN_EMAIL_HOOKS_FRESH_MS: number = 43_200_000
 
 export const OPEN_EMAIL_OWNERSHIP_ID: string = 'txt-ownership'
 
-export const OPEN_EMAIL_CONTENT_TYPE_TAIL: RegExp = /;.*$/s
-
-export const OPEN_EMAIL_CONTENT_TYPE_SHAPE: RegExp = /^[\w.+-]+\/[\w.+-]+$/
-
 export const OPEN_EMAIL_LEG: RegExp = /^([^#]+)#rcpt:([^@]*@[^#@]+)$/
-
-export const OPEN_EMAIL_NAMED_ADDRESS: RegExp = /^"?([^"<]*)"?\s*<([^<>\s]+)>$/
 
 export const OPEN_EMAIL_SPACES: RegExp = /\s+/
 
 export const OPEN_EMAIL_IN_REPLY_TO: string = 'in-reply-to'
 
 export const OPEN_EMAIL_REFERENCES: string = 'references'
-
-export const OPEN_EMAIL_FILE_TIMEOUT_MS: number = 20_000
 
 export const OPEN_EMAIL_FILES_MAX_BYTES: number = 10_485_760
 
@@ -221,6 +209,11 @@ export const OPEN_EMAIL_CODES: OpenEmailCodes = {
   NOT_HELD: 'not_held',
   NO_INLINE: 'no_inline',
   COMPLAINT_KEPT: 'complaint_kept',
+}
+
+export const OPEN_EMAIL_FILE_CODES: Record<DashboardLetterFileProblem, string> = {
+  [DASHBOARD_LETTER_FILE_PROBLEMS.UNREACHED]: OPEN_EMAIL_CODES.FILE_UNREACHED,
+  [DASHBOARD_LETTER_FILE_PROBLEMS.TOO_LARGE]: OPEN_EMAIL_CODES.FILES_TOO_LARGE,
 }
 
 export const OPEN_EMAIL_DOMAIN_KEPT_CODES: readonly string[] = [

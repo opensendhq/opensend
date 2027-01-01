@@ -2,6 +2,7 @@ import { PRODUCT_API_URL } from '@repo/api/constants/product-config'
 import type { SimpleParserOptions } from 'mailparser'
 import type { BinaryToTextEncoding } from 'node:crypto'
 import {
+  DASHBOARD_SMTP_AGENT,
   DASHBOARD_SMTP_AUTH_FAILURES,
   DASHBOARD_SMTP_COMMANDS,
   DASHBOARD_SMTP_CONNECTIONS,
@@ -194,7 +195,7 @@ export const SMTP_CONTENT_HEADERS: string = 'content-'
 
 export const SMTP_REPLY_TEXT_MAX: number = 400
 
-export const SMTP_USER_AGENT: string = `smtp-relay/${SERVER_VERSION}`
+export const SMTP_USER_AGENT: string = `${DASHBOARD_SMTP_AGENT}${SERVER_VERSION}`
 
 export const SMTP_BEARER: string = 'Bearer '
 

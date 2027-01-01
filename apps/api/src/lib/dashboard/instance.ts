@@ -16,6 +16,7 @@ import type {
   DashboardInstanceOwnerOutcome,
   DashboardInstanceServer,
   DashboardInstanceUserInput,
+  DashboardServerRow,
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardHost,
@@ -102,17 +103,19 @@ export const instanceSetupCode = async (env: DashboardEnv): Promise<string | nul
   return (await setupCodeOf(store, ports)) || null
 }
 
+const sealedKeyOf = (held: DashboardServerRow): string | null => {
+  if (held.sending === DASHBOARD_SERVER_SENDINGS.PLATFORM) return held.platformKey
+  if (held.sending === DASHBOARD_SERVER_SENDINGS.OPENEMAIL) return held.openEmailKey ?? null
+  if (held.sending === DASHBOARD_SERVER_SENDINGS.CLOUDFLARE) return held.cloudflareToken ?? null
+  if (held.sending === DASHBOARD_SERVER_SENDINGS.SES) return held.amazonSesKey ?? null
+  return null
+}
+
 export const instanceSending = async (env: DashboardEnv): Promise<DashboardInstanceSending> => {
   const store = dashboardStoreFor(env)
   const ports = dashboardPortsFor(env, store)
   const held = await serverRowOf(store, ports)
-  const sealed =
-    held.sending === DASHBOARD_SERVER_SENDINGS.PLATFORM
-      ? held.platformKey
-      : held.sending === DASHBOARD_SERVER_SENDINGS.OPENEMAIL
-        ? (held.openEmailKey ?? null)
-        : null
-  return { way: held.sending, key: (await ports.vault?.open(sealed)) ?? null }
+  return { way: held.sending, key: (await ports.vault?.open(sealedKeyOf(held))) ?? null }
 }
 
 export const instanceSendingChanged = (env: DashboardEnv): boolean =>

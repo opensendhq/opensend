@@ -5,6 +5,7 @@ import type {
   DashboardCall,
   DashboardCollection,
   DashboardContactStatus,
+  DashboardDnsType,
   DashboardDomainRecordType,
   DashboardDeliveryState,
   DashboardDomainStatus,
@@ -64,6 +65,9 @@ import type { DashboardInboundRaw } from '#api/types/interfaces/dashboard-inboun
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
 import type { DashboardObjects } from '#api/types/interfaces/dashboard-sets'
 import type { DashboardPlatform } from '#api/types/interfaces/dashboard-platform'
+import type { AmazonSesKeyChecked } from '#api/types/interfaces/amazon-ses'
+import type { AwsKey } from '#api/types/interfaces/aws'
+import type { DashboardCloudflareEmail } from '#api/types/interfaces/cloudflare-email'
 import type { DashboardOpenEmail } from '#api/types/interfaces/open-email'
 import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-statistics'
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
@@ -239,6 +243,7 @@ export interface DashboardEmailDraft {
   unsent: string | null
   written: DashboardTopicalBody
   held: boolean
+  keepsListed?: boolean
 }
 
 export interface DashboardSandboxRunRow extends DashboardRow {
@@ -286,9 +291,15 @@ export interface DashboardBatchDrafts {
 
 export interface DashboardIdempotent<Answer> {
   replayed: Answer | null
+  again: string | null
   keep: (answer: Answer) => Promise<void>
+  doubt: (emailId: string) => Promise<void>
   drop: () => Promise<void>
   dedupe: string | null
+}
+
+export interface DashboardIdempotencyDoubt {
+  doubted: string
 }
 
 export interface DashboardServiceReport {
@@ -318,9 +329,27 @@ export interface DashboardSuppressionPage {
   next: string | null
 }
 
+export interface DashboardSuppressionNotAdded {
+  email: string
+  reason: string
+}
+
+export interface DashboardSuppressionsAdded {
+  added: DashboardSuppression[]
+  notAdded: DashboardSuppressionNotAdded[]
+}
+
+export interface DashboardSuppressionsTogether {
+  most: number
+  add: (workspaceId: string, emails: string[]) => Promise<DashboardSuppressionsAdded>
+}
+
 export interface DashboardSuppressionPort {
+  tellsAdded: boolean
+  closed?: () => Promise<string | null>
   list: (workspaceId: string, query: DashboardSuppressionQuery) => Promise<DashboardSuppressionPage>
   add: (workspaceId: string, email: string) => Promise<DashboardSuppression>
+  together?: DashboardSuppressionsTogether
   get: (workspaceId: string, id: string) => Promise<DashboardSuppression>
   remove: (workspaceId: string, id: string) => Promise<void>
 }
@@ -464,6 +493,7 @@ export interface DashboardPlatformEventRow extends DashboardRow {
   seen: number
   startedAt?: number
   done?: boolean
+  about?: string
 }
 
 export interface DashboardInboundAttachment {
@@ -1029,12 +1059,16 @@ export interface DashboardTransportResult {
   status?: DashboardEmailStatus
   unreachable?: boolean
   deferred?: boolean
+  doubtful?: boolean
+  listed?: boolean
+  waitsFor?: string
 }
 
 export interface DashboardSendOptions {
   tracking?: DashboardSendTracking
   joins?: boolean
   emailId?: string | null
+  keepsListed?: boolean
 }
 
 export interface DashboardSendTracking {
@@ -1043,7 +1077,7 @@ export interface DashboardSendTracking {
 }
 
 export interface DashboardDomainLinked {
-  platformDomainId: string
+  platformDomainId: string | null
   platformRouteId: string | null
   status: DashboardDomainStatus
   records: DashboardDomainRecordRow[]
@@ -1059,11 +1093,21 @@ export interface DashboardDomainAdded {
 export interface DashboardDomainPort {
   add: (domain: DashboardDomainRow, askedBy?: string | null) => Promise<DashboardDomainLinked>
   check: (domain: DashboardDomainRow, askedBy?: string | null) => Promise<DashboardDomainLinked>
+  look?: (domain: DashboardDomainRow) => Promise<DashboardDomainLinked>
   remove: (domain: DashboardDomainRow) => Promise<void>
+  setupUrl?: (domain: DashboardDomainRow) => Promise<string | null>
+}
+
+export interface DashboardAddressPort {
+  keep: (address: string) => Promise<void>
+  drop: (address: string) => Promise<void>
 }
 
 export interface DashboardAccountDomainPort extends DashboardDomainPort {
-  held: (domain: DashboardDomainRow) => Promise<boolean>
+  account: string
+  knows: (domain: DashboardDomainRow) => Promise<boolean>
+  held?: (domain: DashboardDomainRow) => Promise<boolean>
+  resumes?: boolean
 }
 
 export interface DashboardRequestLimitInput {
@@ -1092,7 +1136,7 @@ export interface DashboardPorts {
   idFor: (prefix: DashboardIdPrefix, key: string) => Promise<string>
   secret: (prefix: string) => string
   hash: (value: string) => Promise<string>
-  lookup: (name: string, type: DashboardDomainRecordType) => Promise<string[]>
+  lookup: (name: string, type: DashboardDnsType) => Promise<string[]>
   link: ((workspaceId: string) => Promise<DashboardPlatformLinkRow | null>) | null
   deliver:
     | ((
@@ -1116,6 +1160,13 @@ export interface DashboardPorts {
     | null
   domains: DashboardDomainPort | null
   dns: DashboardDnsPort | null
+  domainRegions: boolean
+  addresses: DashboardAddressPort | null
+  bulkRefusal: string | null
+  messageIdOf: ((providerId: string) => string) | null
+  headersTaken: ((headers: Record<string, string>) => Record<string, string>) | null
+  untracked: string | null
+  sendsOnly: string | null
   release: ((workspaceId: string) => Promise<void>) | null
   room: ((workspaceId: string, domain: string) => Promise<number>) | null
   heldSchedule: boolean
@@ -1140,6 +1191,16 @@ export interface DashboardPorts {
   cloudSmtp: DashboardSmtpHost | null
   platformKeyRefused: ((key: string, baseUrl: string | null) => Promise<boolean>) | null
   openEmailKeyProblem: ((key: string, baseUrl: string | null) => Promise<string | null>) | null
+  cloudflareTokenProblem:
+    | ((
+        token: string,
+        baseUrl: string | null,
+        accounts: readonly string[],
+      ) => Promise<string | null>)
+    | null
+  amazonSesKeyChecked:
+    | ((key: AwsKey, baseUrl: string | null) => Promise<AmazonSesKeyChecked>)
+    | null
 }
 
 export interface DashboardBotCheckPort {
@@ -1574,6 +1635,9 @@ export interface DashboardServerRow extends DashboardRow {
   sending: DashboardServerSending | null
   platformKey: string | null
   openEmailKey?: string | null
+  cloudflareToken?: string | null
+  amazonSesKey?: string | null
+  amazonSesRegion?: string | null
 }
 
 export interface DashboardInvitationFound {
@@ -1647,6 +1711,12 @@ export interface DashboardEnv {
   PLATFORM_TENANCY?: string
   OPENEMAIL_API_KEY?: string
   OPENEMAIL_API_URL?: string
+  CLOUDFLARE_EMAIL_TOKEN?: string
+  CLOUDFLARE_EMAIL_API_URL?: string
+  AWS_SES_REGION?: string
+  AWS_SES_ACCESS_KEY_ID?: string
+  AWS_SES_SECRET_ACCESS_KEY?: string
+  AWS_SES_API_URL?: string
   MAIL_FROM?: string
   SUPPORT_EMAIL?: string
   FORWARDING_DOMAIN?: string
@@ -1698,4 +1768,5 @@ export interface DashboardGroupSlots {
   auth: (env: DashboardEnv, store: DashboardStore, ports: DashboardPorts) => DashboardAuth | null
   platform: (env: DashboardEnv, store: DashboardStore) => DashboardPlatform | null
   openEmail?: (env: DashboardEnv, store: DashboardStore) => DashboardOpenEmail | null
+  cloudflare?: (env: DashboardEnv, store: DashboardStore) => DashboardCloudflareEmail | null
 }

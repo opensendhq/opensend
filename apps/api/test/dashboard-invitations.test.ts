@@ -18,6 +18,7 @@ import { membersInvite, membersRemove, membersUpdate } from '#api/lib/dashboard/
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { signedWith } from '#api/lib/dashboard/seal'
+import { serverOwnerNamed } from '#api/lib/dashboard/server'
 import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { memoryDashboardStore } from '#api/lib/dashboard/store-memory'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
@@ -30,6 +31,7 @@ import type {
   DashboardSessionUser,
   DashboardStore,
   DashboardSystemMail,
+  DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardAssignableRole } from '#api/types/types/dashboard-sets'
 
@@ -419,6 +421,80 @@ describe.each(Object.keys(STORES))('one seat for one person on the %s store', (k
     expect(await codeOf(runDashboardMethod(membersInvite, lasting, { email: EVE.email }))).toBe('done')
     expect(await codeOf(runDashboardMethod(membersUpdate, lasting, { id, role: 'admin' }))).toBe('done')
     expect(await codeOf(runDashboardMethod(membersRemove, hour, { id }))).toBe('done')
+  })
+})
+
+describe.each(Object.keys(STORES))('an invitation whose letter does not leave, on the %s store', (kind) => {
+  const LISTED = 'grace@example.com is on the suppression list of the account.'
+  const seatsOf = async ({ store }: ReturnType<typeof worldOf>) =>
+    (await store.rows('members', { workspaceId: 'ws_engines', limit: 100, offset: 0 })).map(({ email }) => email).toSorted()
+  const engines = async (answer: DashboardTransportResult) => {
+    const world = worldOf(kind)
+    await world.workspace('ws_engines', 'Engines', ADA)
+    const asked = { answer }
+    world.ports.mail = async (mail) => {
+      world.sent.push(mail)
+      return asked.answer
+    }
+    return { ...world, asked }
+  }
+  const TAKEN: DashboardTransportResult = { accepted: true, detail: '' }
+
+  test('is not made, says why, and can be made once the letter leaves', async () => {
+    const world = await engines({ accepted: false, detail: LISTED })
+    const invited = world.invite('ws_engines', ADA, GRACE.email)
+    await expect(invited).rejects.toMatchObject({ code: 'send_refused', message: expect.stringContaining(LISTED) })
+    expect(await seatsOf(world)).toEqual([ADA.email])
+    world.asked.answer = { accepted: false, unreachable: true, detail: 'No answer.' }
+    expect(await codeOf(world.invite('ws_engines', ADA, GRACE.email))).toBe('platform_unreachable')
+    expect(await seatsOf(world)).toEqual([ADA.email])
+    world.asked.answer = TAKEN
+    expect(await codeOf(world.invite('ws_engines', ADA, GRACE.email))).toBe('done')
+    expect(await seatsOf(world)).toEqual([ADA.email, GRACE.email])
+    expect(world.sent).toHaveLength(3)
+  })
+
+  test('stands when nobody can say whether the letter left', async () => {
+    const world = await engines({ accepted: false, unreachable: true, doubtful: true, detail: 'No answer.' })
+    expect(await codeOf(world.invite('ws_engines', ADA, GRACE.email))).toBe('done')
+    expect(await seatsOf(world)).toEqual([ADA.email, GRACE.email])
+  })
+
+  test('keeps the time it had when it is sent again in vain', async () => {
+    const world = await engines(TAKEN)
+    const id = await world.invite('ws_engines', ADA, GRACE.email)
+    const before = await world.rowOf('ws_engines', id)
+    world.clock.now += DASHBOARD_DAY_MS
+    world.asked.answer = { accepted: false, detail: LISTED }
+    const again = () => runDashboardMethod(membersUpdate, world.as(ADA, 'ws_engines'), { id, resend: true, role: 'admin' })
+    expect(await codeOf(again())).toBe('send_refused')
+    expect(await world.rowOf('ws_engines', id)).toEqual(before)
+    world.asked.answer = TAKEN
+    expect(await codeOf(again())).toBe('done')
+    expect(await world.rowOf('ws_engines', id)).toMatchObject({ role: 'admin', invitedAt: world.clock.now })
+  })
+
+  test('goes to one address three times a day, sent again or made anew', async () => {
+    const world = await engines(TAKEN)
+    const id = await world.invite('ws_engines', ADA, GRACE.email)
+    const again = () => codeOf(runDashboardMethod(membersUpdate, world.as(ADA, 'ws_engines'), { id, resend: true }))
+    expect([await again(), await again(), await again()]).toEqual(['done', 'done', 'rate_limited'])
+    expect(world.sent).toHaveLength(3)
+    await runDashboardMethod(membersRemove, world.as(ADA, 'ws_engines'), { id })
+    expect(await codeOf(world.invite('ws_engines', ADA, GRACE.email))).toBe('rate_limited')
+    world.clock.now += DASHBOARD_DAY_MS
+    expect(await codeOf(world.invite('ws_engines', ADA, GRACE.email))).toBe('done')
+    expect(world.sent).toHaveLength(4)
+  })
+
+  test('is made all the same for the owner of a server of its own, who copies its link', async () => {
+    const world = await engines({ accepted: false, detail: LISTED })
+    Object.assign(world.ports, { selfHosted: true, passwords: true, sign: (value: string) => signedWith(SECRET, value) })
+    expect(await codeOf(world.invite('ws_engines', ADA, GRACE.email))).toBe('send_refused')
+    await serverOwnerNamed(world.store, world.ports, ADA.id)
+    const invited = await runDashboardMethod(membersInvite, world.as(ADA, 'ws_engines'), { email: GRACE.email })
+    expect(invited.invitationUrl).toStartWith(`${APP}${APP_PATHS.DASHBOARD_INVITATION}?token=`)
+    expect(await seatsOf(world)).toEqual([ADA.email, GRACE.email])
   })
 })
 

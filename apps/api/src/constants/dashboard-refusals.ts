@@ -170,6 +170,12 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     message: 'The sending platform did not answer. Nothing was sent, so it is safe to try again.',
     messageKey: 'errors.dashboard.platformUnreachable',
   },
+  [DASHBOARD_REFUSALS.SEND_UNSURE]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message:
+      'The sending service did not answer, so it is not certain whether this email was sent. Sending it again may send it twice.',
+    messageKey: 'errors.dashboard.sendUnsure',
+  },
   [DASHBOARD_REFUSALS.SEND_REFUSED]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message: 'The sending platform refused this message.',
@@ -199,6 +205,11 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
     kind: DASHBOARD_ERROR_CODES.CONFLICT,
     message: 'Nobody is subscribed to the audience of this broadcast, so there is no one to send it to.',
     messageKey: 'errors.dashboard.broadcastEmpty',
+  },
+  [DASHBOARD_REFUSALS.BROADCASTS_OFF]: {
+    kind: DASHBOARD_ERROR_CODES.CONFLICT,
+    message: 'This server sends no broadcasts.',
+    messageKey: 'errors.dashboard.broadcastsOff',
   },
   [DASHBOARD_REFUSALS.UNSUBSCRIBE_INVALID]: {
     kind: DASHBOARD_ERROR_CODES.NOT_FOUND,
@@ -740,7 +751,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.INBOX_DOMAIN]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message:
-      'An inbox needs an address on a verified domain of this workspace. Add the domain and publish its records, or turn on forwarding for a domain that only sends.',
+      'An inbox needs an address on a verified domain of this workspace. Add the domain and verify it, or turn on forwarding for a domain that only sends.',
     messageKey: 'errors.dashboard.inboxDomain',
   },
   [DASHBOARD_REFUSALS.INBOX_LIMIT]: {
@@ -751,7 +762,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
   [DASHBOARD_REFUSALS.FORWARDING_OFF]: {
     kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
     message:
-      'There is no address to forward to yet. Add a domain that receives mail here, such as `in.example.com`, publish its records and try again.',
+      'There is no address to forward to yet. Add a domain, such as `in.example.com`, set it up to receive mail here and try again.',
     messageKey: 'errors.dashboard.forwardingOff',
   },
   [DASHBOARD_REFUSALS.LABEL_TAKEN]: {
@@ -849,6 +860,41 @@ export const DASHBOARD_PLAN_LOCK: DashboardRefusalDetail = {
   messageKey: 'errors.dashboard.workspaceUnpaid',
 }
 
+export const DASHBOARD_SENDING_WAITS: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+  message:
+    'This email cannot leave right now. Nothing was sent, so it is safe to try again later.',
+  messageKey: 'errors.dashboard.sendingWaits',
+}
+
+export const DASHBOARD_PLATFORM_BUSY: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.UNAVAILABLE,
+  message:
+    'The sending platform takes no more requests right now. It is safe to try again in a few minutes.',
+  messageKey: 'errors.dashboard.platformBusy',
+}
+
+export const DASHBOARD_DNS_WRITTEN: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.CONFLICT,
+  message: 'This server needs no DNS connection, so nothing was changed.',
+  messageKey: 'errors.dashboard.dnsWritten',
+}
+
+export const dashboardDnsWriter = (writer: string): string =>
+  `${writer} writes the records of a domain by itself.`
+
+export const DASHBOARD_FORWARDING_NEVER: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+  message: 'No mail can be forwarded to this server.',
+  messageKey: 'errors.dashboard.forwardingNever',
+}
+
+export const DASHBOARD_INBOX_NEVER: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+  message: 'An inbox needs a domain that receives mail, and none can on this server.',
+  messageKey: 'errors.dashboard.inboxNever',
+}
+
 export const DASHBOARD_HOLD_LOCK: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
   message:
@@ -939,6 +985,10 @@ const DASHBOARD_LIMIT_VARIANTS: readonly DashboardRefusalDetail[] = [
 export const DASHBOARD_REFUSAL_VARIANTS: Partial<
   Record<DashboardRefusal, readonly DashboardRefusalDetail[]>
 > = {
+  [DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE]: [DASHBOARD_SENDING_WAITS, DASHBOARD_PLATFORM_BUSY],
+  [DASHBOARD_REFUSALS.DNS_OFF]: [DASHBOARD_DNS_WRITTEN],
+  [DASHBOARD_REFUSALS.FORWARDING_OFF]: [DASHBOARD_FORWARDING_NEVER],
+  [DASHBOARD_REFUSALS.INBOX_DOMAIN]: [DASHBOARD_INBOX_NEVER],
   [DASHBOARD_REFUSALS.EMAIL_LIMIT]: [
     DASHBOARD_PLAN_LOCK,
     DASHBOARD_HOLD_LOCK,

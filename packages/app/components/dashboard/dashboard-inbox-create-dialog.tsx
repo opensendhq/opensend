@@ -10,6 +10,7 @@ import {
   inboxAddressOf,
   inboxDomainOf,
   inboxDomainsOf,
+  inboxesNeverArrive,
   inboxForwards,
   inboxLocalFits,
 } from '@/lib/dashboard-inbox-address'
@@ -23,10 +24,11 @@ import { DashboardInboxFields } from '@/components/dashboard/dashboard-inbox-fie
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_LIST_LIMIT } from '@/constants/dashboard-list-windows'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DASHBOARD_INBOX_BLANK } from '@/constants/dashboard-inbox-copy'
-import { DASHBOARD_CREATE_CANCEL } from '@/constants/dashboard-lists'
+import { DASHBOARD_CREATE_CANCEL, dashboardNothingArrives } from '@/constants/dashboard-lists'
 import { useResetOnOpen } from '@repo/ui/hooks/use-reset-on-open'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { ArrowClockwise, GlobeSimple } from '@phosphor-icons/react'
@@ -54,8 +56,11 @@ export function DashboardInboxCreateDialog({
       { enabled: open },
     ),
   )
-  const choices = inboxDomainsOf(domains.data?.data)
+  const way = useDashboardServerWay()
+  const turnsOn = Boolean(way?.writer)
+  const choices = inboxDomainsOf(domains.data?.data, turnsOn)
   const domain = inboxDomainOf(values, choices)
+  const neverArrives = inboxesNeverArrive(choices, way)
 
   const create = useMutation(
     api.inboxes.create.mutationOptions({
@@ -67,14 +72,19 @@ export function DashboardInboxCreateDialog({
             ? m['dashboard.inboxes.createdLine']({ address: inbox.address })
             : inbox.receivingAddress
               ? m['dashboard.inboxes.createdForwardLine']()
-              : m['dashboard.inboxes.createdWaitingLine']({ domain: domain?.name ?? inbox.address }),
+              : turnsOn
+                ? m['dashboard.inboxes.createdOffLine']({ domain: domain?.name ?? inbox.address })
+                : m['dashboard.inboxes.createdWaitingLine']({
+                    domain: domain?.name ?? inbox.address,
+                  }),
         })
         void navigate(dashboardPath(DASHBOARD_SCREENS.INBOX, inbox.id), { viewTransition: true })
       },
       onError: dashboardFailed(m['dashboard.inboxes.notCreated']()),
     }),
   )
-  const ready = inboxLocalFits(values.local) && domain !== undefined && !create.isPending
+  const ready =
+    inboxLocalFits(values.local) && domain !== undefined && !neverArrives && !create.isPending
 
   const submit = () => {
     if (!ready || domain === undefined) return
@@ -131,6 +141,11 @@ export function DashboardInboxCreateDialog({
               href: dashboardPath(DASHBOARD_SCREENS.DOMAINS),
               icon: GlobeSimple,
             }}
+          />
+        ) : neverArrives ? (
+          <EmptySlot
+            size={EMPTY_SLOT_SIZES.COMPACT}
+            {...dashboardNothingArrives(way?.name ?? '')}
           />
         ) : (
           <DashboardInboxFields values={values} domains={choices} onChange={setValues} />

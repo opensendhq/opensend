@@ -3,10 +3,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DASHBOARD_DOCS_API_URL } from '#api/constants/dashboard-docs-world'
+import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { PRODUCT_CLASS, PRODUCT_PACKAGE, PRODUCT_SLUG } from '#api/constants/product-config'
 import { docsMovesRead } from '#api/testing/docs-reference'
 import { docsWorld } from '#api/testing/docs-world'
 import type { DashboardDocsWorld } from '#api/types/interfaces/dashboard-docs-world'
+import { cloudflareWorld, SUB } from '#api-test/cloudflare-world'
 import { MOVE_ENV, PROVIDERS } from '#api-test/moves/providers'
 
 const FOLDER = join(import.meta.dir, 'docs/moves')
@@ -47,14 +49,14 @@ const served = async () => {
   return { world, server }
 }
 
-const run = async (address: string, world: DashboardDocsWorld, file: string, ...args: string[]) => {
+const run = async (address: string, { key }: Pick<DashboardDocsWorld, 'key'>, file: string, ...args: string[]) => {
   const child = Bun.spawn(['bun', '--preload', join(import.meta.dir, 'moves/redirect.ts'), join(FOLDER, file), ...args], {
     env: {
       PATH: process.env.PATH ?? '',
       HOME: process.env.HOME ?? '',
       ...MOVE_ENV,
       MOVE_STAND_IN: `http://127.0.0.1:${standIn.port}`,
-      OPENSEND_API_KEY: world.key,
+      OPENSEND_API_KEY: key,
       OPENSEND_API_URL: address,
     },
     stdout: 'pipe',
@@ -325,6 +327,39 @@ describe('the scripts of the migration guides, on the documented answers of each
     expect(wrong.code).toBe(1)
     expect(wrong.err).toContain('No column email. The file has reason, email address, detail')
     void result.server.stop(true)
+  }, LONG)
+
+  test('a long file on a server that sends through Cloudflare: the script waits for more requests, and leaves nobody out', async () => {
+    const { api, call, clock, receives } = cloudflareWorld('memory')
+    await receives(SUB)
+    const refusals: string[] = []
+    const server = Bun.serve({
+      hostname: '127.0.0.1',
+      port: 0,
+      fetch: async (request) => {
+        const { pathname, search } = new URL(request.url)
+        const given = request.method === 'GET' ? undefined : await request.json()
+        const { status, body } = await call(request.method, `${pathname}${search}`, given)
+        clock.now += status === 200 ? 300 : 20_000
+        if (status !== 200) refusals.push(body.error.code)
+        return Response.json(body, { status })
+      },
+    })
+    const listed = () => api.state.suppressions.map(({ email }) => email).sort()
+    const addresses = Array.from({ length: 1_000 }, (_, index) => `person${index}@example.com`).sort()
+    const file = join(folder, 'long.csv')
+    writeFileSync(file, ['email', ...addresses].join('\n'))
+    const world = { key: 'long_file' }
+    const first = await run(`http://127.0.0.1:${server.port}`, world, 'suppressions-csv.mjs', file)
+    expect({ code: first.code, err: first.err }).toEqual({ code: 0, err: '' })
+    expect(first.lines).toContain('The sending service is busy. This waits and goes on by itself.')
+    expect(first.lines.at(-1)).toBe('1000 addresses found, 1000 added to the suppression list')
+    expect(listed()).toEqual(addresses)
+    expect([...new Set(refusals)]).toEqual([DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE])
+    const again = await run(`http://127.0.0.1:${server.port}`, world, 'suppressions-csv.mjs', file)
+    expect({ code: again.code, err: again.err }).toEqual({ code: 0, err: '' })
+    expect(again.lines.at(-1)).toBe('1000 addresses found, 0 added to the suppression list')
+    void server.stop(true)
   }, LONG)
 
   test('a second run never subscribes somebody who left in between', async () => {

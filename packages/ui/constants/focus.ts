@@ -9,6 +9,8 @@ export const THEME_WIPE_ATTRIBUTE: string = 'data-theme-wipe'
 
 export const DATA_TABLE_ROW_LINK_SELECTOR: string = '[data-row-link]'
 
+export const INVALID_FIELD_SELECTOR: string = '[aria-invalid="true"]'
+
 export const FOCUS_FREE_SELECTOR: string =
   'body, main, [role="toolbar"][data-state="closed"] *'
 

@@ -935,7 +935,7 @@ BroadcastsCreateOutput = TypedDict(
         "audienceName": str,
         "topicId": str | None,
         "status": Literal["draft", "scheduled", "sent", "sending"],
-        "pausedReason": Literal["limit"] | None,
+        "pausedReason": Literal["limit", "service"] | None,
         "scheduledAt": str | None,
         "sentAt": str | None,
         "recipients": int,
@@ -971,7 +971,9 @@ the contacts who get that topic.
 
 `pausedReason`: Why it is not going on right now, or `null`. `limit` means the plan
 has no marketing emails left this month. It goes on by itself once the month has
-turned, the plan is larger or an open invoice for extra emails is paid.
+turned, the plan is larger or an open invoice for extra emails is paid. `service`
+means the service that sends takes no more for now, such as at its limit for a day.
+It goes on by itself once that service does.
 
 `scheduledAt`: When it starts sending, or `null` when no time is set.
 
@@ -4289,7 +4291,9 @@ class DomainsDnsOutput(TypedDict):
     domainId: str
     """The id of the domain."""
     connected: bool
-    """Whether DNS connections are available here. Without them nothing below is known.
+    """Whether the records can be written from here: through a DNS connection, or by
+    Cloudflare itself on a server of your own that sends through Cloudflare Email.
+    Without it nothing below is known.
     """
     zone: Literal["resolved", "ambiguous", "none", "unusable"] | None
     """`resolved` when one connection can write the zone of the domain, `ambiguous` when
@@ -4299,7 +4303,9 @@ class DomainsDnsOutput(TypedDict):
     zoneName: str | None
     """The zone that holds the domain, or `null`."""
     connectionId: str | None
-    """The connection that writes it, or `null` while none is chosen."""
+    """The connection that writes it, or `null` while none is chosen or where none is
+    needed.
+    """
     account: str | None
     """The account at the DNS provider that holds the zone."""
     candidates: list[DomainsDnsOutputCandidates]
@@ -4317,6 +4323,10 @@ class DomainsDnsOutput(TypedDict):
     """When the records were last published, or `null`."""
     error: str | None
     """What went wrong the last time, or `null`."""
+    setupUrl: str | None
+    """The page at the DNS provider where you approve the records for sending, with
+    Amazon SES, or `null`.
+    """
 
 
 class DomainsPublishInput(TypedDict, total=False):
@@ -4419,7 +4429,7 @@ class DomainsPublishOutput(TypedDict):
     zoneName: str | None
     """The zone the records went into, or `null`."""
     connectionId: str | None
-    """The connection they went through, or `null`."""
+    """The connection they went through, or `null` where none is needed."""
     written: list[DomainsPublishOutputWritten]
     """The records that were written."""
     kept: int
@@ -7386,23 +7396,28 @@ class ServerInspectOutput(TypedDict):
     """What server.inspect answers with."""
 
     object: Literal["server_sending"]
-    way: Literal["platform", "engine", "openemail"] | None
-    """What the owner chose in the dashboard: `platform` to send through Nextmail with a
-    key, `engine` to send with the engine on this server, `openemail` to send through
-    OpenEmail with an account API key. `null` while nothing was chosen there, and the
+    way: Literal["platform", "engine", "openemail", "cloudflare", "ses"] | None
+    """What the owner chose in the dashboard: `platform` for Nextmail, `engine` for the
+    engine on this server, `openemail` for OpenEmail, `cloudflare` for Cloudflare
+    Email or `ses` for Amazon SES. `null` while nothing was chosen there, and the
     settings the server started with decide.
     """
-    running: Literal["platform", "engine", "openemail"] | None
+    running: Literal["platform", "engine", "openemail", "cloudflare", "ses"] | None
     """How the server sends right now, or `null` while it cannot send. On our cloud it
     is `platform` while Nextmail is connected.
     """
     key: bool
-    """Whether an API key of Nextmail is saved on the server. The key itself is never
-    returned.
-    """
+    """Whether an API key of Nextmail is saved. The key is never returned."""
     openEmailKey: bool
-    """Whether an account API key of OpenEmail is saved on the server. The key itself is
-    never returned.
+    """Whether an account API key of OpenEmail is saved. The key is never returned."""
+    cloudflareToken: bool
+    """Whether an API token of Cloudflare is saved. The token is never returned."""
+    amazonSesKey: bool
+    """Whether an access key for Amazon SES is saved. The key is never returned."""
+    amazonSesRegion: str | None
+    """The AWS Region the server sends from through Amazon SES, or while it sends
+    another way the Region of the access key that is saved. `null` when there is
+    neither.
     """
     engine: bool
     """Whether the engine is installed on this server, so that it can be chosen."""

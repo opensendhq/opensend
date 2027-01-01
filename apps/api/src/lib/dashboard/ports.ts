@@ -23,8 +23,13 @@ import {
   DASHBOARD_SOURCE_WAIT_HEADERS,
 } from '#api/constants/dashboard-sources'
 import { DASHBOARD_WEBHOOK_TIMEOUT_MS } from '#api/constants/dashboard-webhooks'
+import { dashboardAmazonSes } from '#api/lib/dashboard/amazon-ses'
+import { amazonSesKeyChecked } from '#api/lib/dashboard/amazon-ses-key-check'
+import { amazonSesPortsOf } from '#api/lib/dashboard/amazon-ses-ports'
 import { askModel } from '#api/lib/dashboard/ask-model'
 import { stripeBilling } from '#api/lib/dashboard/billing-stripe'
+import { cloudflareTokenProblem, dashboardCloudflareEmail } from '#api/lib/dashboard/cloudflare-email'
+import { cloudflareEmailPortsOf } from '#api/lib/dashboard/cloudflare-email-ports'
 import { dashboardDnsLookup } from '#api/lib/dashboard/dns'
 import { fileDownload } from '#api/lib/dashboard/file-download'
 import { dashboardFilesFor } from '#api/lib/dashboard/files'
@@ -56,6 +61,8 @@ import type {
   DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import type { DashboardAmazonSes } from '#api/types/interfaces/amazon-ses'
+import type { DashboardCloudflareEmail } from '#api/types/interfaces/cloudflare-email'
 import type { DashboardVaultPort } from '#api/types/interfaces/dashboard-imports'
 import type {
   DashboardPlatform,
@@ -70,6 +77,8 @@ const randomHex = (length: number): string => {
   while (hex.length < length) hex += crypto.randomUUID().replace(DASHBOARD_UUID_DASH, '')
   return hex.slice(0, length)
 }
+
+const slept = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const dashboardKeyedId = async (prefix: DashboardIdPrefix, key: string): Promise<string> =>
   `${prefix}_${(await dashboardHash(key)).slice(0, DASHBOARD_ID_LENGTH)}`
@@ -120,6 +129,13 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   forwardingDomain: null,
   domains: null,
   dns: null,
+  domainRegions: true,
+  addresses: null,
+  bulkRefusal: null,
+  messageIdOf: null,
+  headersTaken: null,
+  untracked: null,
+  sendsOnly: null,
   release: null,
   room: null,
   heldSchedule: false,
@@ -160,7 +176,7 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   download: imageDownload(send),
   downloadFile: fileDownload(send),
   files: null,
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  sleep: slept,
   vault: null,
   botCheck: null,
   locator: null,
@@ -168,6 +184,8 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   cloudSmtp: null,
   platformKeyRefused: null,
   openEmailKeyProblem: null,
+  cloudflareTokenProblem: null,
+  amazonSesKeyChecked: null,
 })
 
 export const vaultOf = (secret: string): DashboardVaultPort | null =>
@@ -201,31 +219,87 @@ export const dashboardOpenEmailFor = (
         now: Date.now,
         secret: (prefix) => `${prefix}${randomHex(DASHBOARD_SECRET_LENGTH)}`,
         hash: dashboardHash,
-        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        wait: slept,
       }),
     )
   }
   return openEmails.get(store) ?? null
 }
 
+const cloudflares = new WeakMap<DashboardStore, DashboardCloudflareEmail | null>()
+
+export const dashboardCloudflareEmailFor = (
+  env: DashboardEnv,
+  store: DashboardStore,
+): DashboardCloudflareEmail | null => {
+  if (!cloudflares.has(store)) {
+    cloudflares.set(
+      store,
+      dashboardCloudflareEmail(env, store, {
+        now: Date.now,
+        hash: dashboardHash,
+        lookup: dashboardDnsLookup,
+        wait: slept,
+      }),
+    )
+  }
+  return cloudflares.get(store) ?? null
+}
+
+const amazonSeses = new WeakMap<DashboardStore, DashboardAmazonSes | null>()
+
+export const dashboardAmazonSesFor = (
+  env: DashboardEnv,
+  store: DashboardStore,
+): DashboardAmazonSes | null => {
+  if (!amazonSeses.has(store)) {
+    amazonSeses.set(
+      store,
+      dashboardAmazonSes(env, store, {
+        now: Date.now,
+        hash: dashboardHash,
+        lookup: dashboardDnsLookup,
+        wait: slept,
+      }),
+    )
+  }
+  return amazonSeses.get(store) ?? null
+}
+
 const otherPortsOf = (env: DashboardEnv, store?: DashboardStore): DashboardPlatformPorts => {
   const openEmail = store ? dashboardOpenEmailFor(env, store) : null
-  return openEmail
-    ? openEmailPortsOf(openEmail, env, store, store && fileDownload(outboundFetch(store)))
-    : {
-        link: null,
-        deliver: null,
-        scheduling: null,
-        suppressions: null,
-        statistics: null,
-        deliverMany: null,
-        mail: null,
-        domains: null,
-        dns: null,
-        release: null,
-        room: null,
-        heldSchedule: false,
-      }
+  if (openEmail) {
+    return openEmailPortsOf(openEmail, env, store, store && fileDownload(outboundFetch(store)))
+  }
+  const cloudflare = store ? dashboardCloudflareEmailFor(env, store) : null
+  if (cloudflare && store) {
+    return cloudflareEmailPortsOf(cloudflare, env, store, fileDownload(outboundFetch(store)))
+  }
+  const amazonSes = store ? dashboardAmazonSesFor(env, store) : null
+  if (amazonSes && store) {
+    return amazonSesPortsOf(amazonSes, env, store, fileDownload(outboundFetch(store)))
+  }
+  return {
+    link: null,
+    deliver: null,
+    scheduling: null,
+    suppressions: null,
+    statistics: null,
+    deliverMany: null,
+    mail: null,
+    domains: null,
+    dns: null,
+    domainRegions: true,
+    addresses: null,
+    bulkRefusal: null,
+    messageIdOf: null,
+    headersTaken: null,
+    untracked: null,
+    sendsOnly: null,
+    release: null,
+    room: null,
+    heldSchedule: false,
+  }
 }
 
 export const platformPortsOf = (
@@ -253,6 +327,13 @@ export const platformPortsOf = (
           env.PLATFORM_TENANCY === DASHBOARD_PLATFORM_TENANCIES.SHARED
             ? null
             : platformDns(platform),
+        domainRegions: true,
+        addresses: null,
+        bulkRefusal: null,
+        messageIdOf: null,
+        headersTaken: null,
+        untracked: null,
+        sendsOnly: null,
         release: (workspaceId) => platform.release(workspaceId),
         room: null,
         heldSchedule: false,
@@ -299,4 +380,8 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
   cloudSmtp: cloudSmtpOf(env),
   platformKeyRefused: (key, baseUrl) => platformKeyRefused(key, baseUrl),
   openEmailKeyProblem: (key, baseUrl) => openEmailKeyProblem(key, baseUrl),
+  cloudflareTokenProblem: (token, baseUrl, accounts) =>
+    cloudflareTokenProblem(token, baseUrl, { accounts }),
+  amazonSesKeyChecked: (key, baseUrl) =>
+    amazonSesKeyChecked(key, baseUrl, { now: Date.now, wait: slept }),
 })

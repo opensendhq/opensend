@@ -8,6 +8,7 @@ import { SERVER_FILES_DIR, SERVER_HOST_IDLE } from '#server/constants/server'
 import { folderBucket } from '#server/lib/bucket'
 import { applyMigrations, migrationsFolder, openServerDatabase } from '#server/lib/database'
 import { documentReader } from '#server/lib/document-reader'
+import { mailReader } from '#server/lib/mail-reader'
 import { publicFetch } from '#server/lib/public-host'
 import type { ServerInstance, ServerSettings } from '#server/types/interfaces/server'
 import type { ServerHostFacts, ServerLookup } from '#server/types/types/server'
@@ -39,9 +40,12 @@ export const openInstance = (
         setupCode: settings.setupCode,
         platformUrl: settings.passed.NEXTMAIL_API_URL ?? null,
         openEmailUrl: settings.passed.OPENEMAIL_API_URL ?? null,
+        cloudflareUrl: settings.passed.CLOUDFLARE_EMAIL_API_URL ?? null,
+        amazonSesUrl: settings.passed.AWS_SES_API_URL ?? null,
         smtp,
         reach: settings.privateHosts ? null : publicFetch(lookup),
         reads: documentReader(),
+        readsMail: mailReader(),
         ...host,
       })
       return env

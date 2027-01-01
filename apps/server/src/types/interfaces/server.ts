@@ -40,6 +40,8 @@ export interface ServerSendings {
   ENGINE: 'engine'
   PLATFORM: 'platform'
   OPENEMAIL: 'openemail'
+  CLOUDFLARE: 'cloudflare'
+  SES: 'ses'
   NONE: 'none'
 }
 
@@ -95,6 +97,8 @@ export interface ServerProblems {
   missing: (variable: string) => string
   notUrl: (variable: string, value: string) => string
   shortSecret: (variable: string, min: number) => string
+  notWhole: (missing: string[], together: string[]) => string
+  notRegion: (variable: string, value: string) => string
   notNumber: (variable: string, value: string, min: number, max: number) => string
   notChoice: (variable: string, value: string, members: string[]) => string
   notLimits: (variable: string, unread: string[], known: string[]) => string
@@ -110,6 +114,16 @@ export interface ServerInstance {
   close: () => void
 }
 
+export interface ServerQueue {
+  stop: () => Promise<void>
+}
+
+export interface ServerGivenKey {
+  sending: ServerSending
+  key: string
+  name: keyof DashboardEnv
+}
+
 export interface ServerPlan {
   sending: ServerSending
   key: string
@@ -119,6 +133,7 @@ export interface ServerPlan {
 export interface ServerLive {
   env: DashboardEnv
   engine: EngineUnderneath | null
+  queue: ServerQueue | null
   sending: ServerSending
   settled: Promise<void>
 }

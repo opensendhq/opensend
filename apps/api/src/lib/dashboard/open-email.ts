@@ -1,19 +1,11 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_AUTH_ON, DASHBOARD_DOMAIN_NAME_FIELD } from '#api/constants/dashboard'
 import {
-  DASHBOARD_PLATFORM_LINK_ID,
-  DASHBOARD_PLATFORM_LOCAL_REFUSALS,
   DASHBOARD_PLATFORM_NO_ADDRESS,
   DASHBOARD_PLATFORM_NO_SECRET,
-  DASHBOARD_PLATFORM_PROVISION_RETRY_MS,
-  DASHBOARD_PLATFORM_UNREACHABLE,
   DASHBOARD_SEAL_MIN_SECRET,
 } from '#api/constants/dashboard-platform'
-import {
-  DASHBOARD_COLLECTIONS,
-  DASHBOARD_PLATFORM_LINK_STATES,
-  DASHBOARD_REFUSALS,
-} from '#api/constants/dashboard-sets'
+import { DASHBOARD_COLLECTIONS, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { TRAILING_SLASHES } from '#api/constants/generals'
 import {
   OPEN_EMAIL_ACCOUNT_TTL_MS,
@@ -39,13 +31,11 @@ import {
   openEmailReasonOf,
 } from '#api/lib/dashboard/open-email-client'
 import { openEmailAccount, openEmailWhoami } from '#api/lib/dashboard/open-email-shapes'
+import { recentMap } from '#api/lib/dashboard/recent-map'
 import { sealed, unsealed } from '#api/lib/dashboard/seal'
+import { serviceLinks } from '#api/lib/dashboard/service-link'
 import { createLog } from '#api/lib/log'
-import type {
-  DashboardEnv,
-  DashboardPlatformLinkRow,
-  DashboardStore,
-} from '#api/types/interfaces/dashboard'
+import type { DashboardEnv, DashboardStore } from '#api/types/interfaces/dashboard'
 import type {
   DashboardOpenEmail,
   DashboardOpenEmailOptions,
@@ -127,7 +117,7 @@ export const dashboardOpenEmail = (
   const senders = new Map<string, string>()
   const holds = new Map<string, number>()
   const hooked = new Map<string, number>()
-  const legs = new Map<string, Set<string>>()
+  const legs = recentMap<Set<string>>(OPEN_EMAIL_LEGS_KEPT)
   let known: Promise<string> | null = null
   let facts: OpenEmailAccountMemo | null = null
 
@@ -139,97 +129,26 @@ export const dashboardOpenEmail = (
     return known
   }
 
-  const linkOf = (workspaceId: string): Promise<DashboardPlatformLinkRow | null> =>
-    store.get(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, workspaceId, DASHBOARD_PLATFORM_LINK_ID)
-
-  const startedLink = async (workspaceId: string): Promise<DashboardPlatformLinkRow> => {
-    const found = await linkOf(workspaceId)
-    if (found) return found
-    const now = tools.now()
-    return store.put(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, {
-      id: DASHBOARD_PLATFORM_LINK_ID,
-      workspaceId,
-      createdAt: now,
-      updatedAt: now,
-      platformWorkspaceId: null,
-      keyId: null,
-      keyToken: null,
-      webhookId: null,
-      webhookSecret: null,
-      hookEvents: null,
-      state: DASHBOARD_PLATFORM_LINK_STATES.PENDING,
-      refusal: null,
-      attempts: 0,
-    })
-  }
-
-  const kept = async (
-    link: DashboardPlatformLinkRow,
-    change: Partial<DashboardPlatformLinkRow>,
-  ): Promise<DashboardPlatformLinkRow> => {
-    const next = { ...link, ...change, updatedAt: tools.now() }
-    return (await store.replace(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, next)) ?? next
-  }
-
-  const ready = (link: DashboardPlatformLinkRow): boolean =>
-    link.state === DASHBOARD_PLATFORM_LINK_STATES.READY &&
-    link.keyId === OPEN_EMAIL_LINK_MARK &&
-    Boolean(link.webhookSecret)
-
-  const provisioned = async (link: DashboardPlatformLinkRow): Promise<DashboardPlatformLinkRow> => {
-    try {
+  const { linkOf, linked, noted, release } = serviceLinks({
+    store,
+    now: tools.now,
+    mark: OPEN_EMAIL_LINK_MARK,
+    prepared: async (link) => {
       if (secret.length < DASHBOARD_SEAL_MIN_SECRET) throw new Error(DASHBOARD_PLATFORM_NO_SECRET)
       if (!address) throw new Error(DASHBOARD_PLATFORM_NO_ADDRESS)
       await knownAccount()
-      const hookSecret =
-        link.keyId === OPEN_EMAIL_LINK_MARK && link.webhookSecret
-          ? link.webhookSecret
-          : await sealed(secret, tools.secret(OPEN_EMAIL_SECRET_PREFIX))
-      return await kept(link, {
-        keyId: OPEN_EMAIL_LINK_MARK,
-        webhookId: null,
-        webhookSecret: hookSecret,
-        hookEvents: null,
-        state: DASHBOARD_PLATFORM_LINK_STATES.READY,
-        refusal: null,
-        attempts: link.attempts + 1,
-      })
-    } catch (error) {
-      const local =
-        error instanceof Error &&
-        !(error instanceof OpenEmailFailure) &&
-        DASHBOARD_PLATFORM_LOCAL_REFUSALS.includes(error.message)
-      const failure = openEmailFailureOf(error)
-      const refusal = local && error instanceof Error ? error.message : failure.code
-      log.warn('open_email_link_refused', { workspaceId: link.workspaceId, refusal })
-      return kept(link, {
-        state:
-          local || !failure.unreachable
-            ? DASHBOARD_PLATFORM_LINK_STATES.REFUSED
-            : DASHBOARD_PLATFORM_LINK_STATES.PENDING,
-        refusal,
-        attempts: link.attempts + 1,
-      })
-    }
-  }
-
-  const due = (link: DashboardPlatformLinkRow): boolean =>
-    link.attempts === 0 || tools.now() - link.updatedAt >= DASHBOARD_PLATFORM_PROVISION_RETRY_MS
-
-  const linked = async (workspaceId: string): Promise<DashboardPlatformLinkRow> => {
-    const started = await startedLink(workspaceId)
-    const link = ready(started) || !due(started) ? started : await provisioned(started)
-    if (ready(link)) return link
-    if (link.refusal === DASHBOARD_PLATFORM_UNREACHABLE) {
-      throw refused(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE)
-    }
-    const remote =
-      link.state === DASHBOARD_PLATFORM_LINK_STATES.REFUSED &&
-      link.refusal !== null &&
-      !DASHBOARD_PLATFORM_LOCAL_REFUSALS.includes(link.refusal)
-    if (!remote || !link.refusal) throw refused(DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED)
-    throw refusedBecause(DASHBOARD_REFUSALS.PLATFORM_LINK_REFUSED, openEmailReasonOf(link.refusal))
-  }
+      const held = link.keyId === OPEN_EMAIL_LINK_MARK ? link.webhookSecret : null
+      return {
+        webhookSecret: held ?? (await sealed(secret, tools.secret(OPEN_EMAIL_SECRET_PREFIX))),
+      }
+    },
+    complete: (link) => Boolean(link.webhookSecret),
+    failureOf: openEmailFailureOf,
+    reasonOf: openEmailReasonOf,
+    refusedNoted: ({ workspaceId }, refusal) => {
+      log.warn('open_email_link_refused', { workspaceId, refusal })
+    },
+  })
 
   const accountNow = async (workspaceId: string): Promise<string> => {
     await linked(workspaceId)
@@ -287,11 +206,7 @@ export const dashboardOpenEmail = (
       const hookSecret = await unsealed(secret, link.webhookSecret)
       return hookSecret ? { id: OPEN_EMAIL_LINK_MARK, secret: hookSecret } : null
     },
-    hooksNoted: async (workspaceId, refusal) => {
-      const link = await linkOf(workspaceId)
-      if (!link || link.refusal === refusal) return
-      await kept(link, { refusal })
-    },
+    hooksNoted: noted,
     senderOf: async (workspaceId, domain) => {
       const name = domain.toLowerCase()
       const remembered = senders.get(senderKey(workspaceId, name))
@@ -322,16 +237,10 @@ export const dashboardOpenEmail = (
       return true
     },
     legsNoted: (deliveryId, failed) => {
-      legs.delete(deliveryId)
       legs.set(deliveryId, new Set(failed.map((address) => address.toLowerCase())))
-      const [oldest] = legs.keys()
-      if (legs.size > OPEN_EMAIL_LEGS_KEPT && oldest !== undefined) legs.delete(oldest)
     },
     legFailed: (deliveryId, recipient) =>
       legs.get(deliveryId)?.has(recipient.toLowerCase()) ?? false,
-    release: async (workspaceId) => {
-      const link = await linkOf(workspaceId)
-      if (link) await store.remove(DASHBOARD_COLLECTIONS.PLATFORM_LINKS, workspaceId, link.id)
-    },
+    release,
   }
 }

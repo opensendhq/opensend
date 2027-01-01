@@ -89,7 +89,7 @@ bun scripts/comments/index.ts --check <files>
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
   the rules a page follows) and where their copy lives, the Worker group, declaring a
   method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the
-  activity a person leaves, the platform link, sending and receiving, OpenEmail as the other service a server of one's own sends through, inboxes with their threads, labels, notes, drafts and the
+  activity a person leaves, the platform link, sending and receiving, OpenEmail, Cloudflare Email and Amazon SES as the other services a server of one's own sends through, inboxes with their threads, labels, notes, drafts and the
   agent, webhooks, contacts with their audiences, topics and properties,
   broadcasts, automations and events, billing,
   the assistant, the SDK and the CLI, signing in a program, releasing the SDK and the CLI and
@@ -415,9 +415,11 @@ add a fallback for a missing one. What each name is for: `docs/dashboard.md`, Ru
 `apps/server` is the one program that does not read envless: whoever hosts the product on a
 server of their own has none, so it reads plain environment variables and has defaults for what
 is not a secret (`docs/dashboard.md`, Hosting). A name the Worker reads is passed on by it only
-when `SERVER_PASSED_ENV` lists it, so a new name is added there too. Six names in `DashboardEnv`
+when `SERVER_PASSED_ENV` lists it, so a new name is added there too. Twelve names in `DashboardEnv`
 are set by `apps/server` and by nothing else: `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`,
-`PLAN_LIMITS`, and `OPENEMAIL_API_KEY` with `OPENEMAIL_API_URL` (Tech Stack, Sending). Our cloud
+`PLAN_LIMITS`, `OPENEMAIL_API_KEY` with `OPENEMAIL_API_URL`, `CLOUDFLARE_EMAIL_TOKEN` with
+`CLOUDFLARE_EMAIL_API_URL`, and `AWS_SES_REGION`, `AWS_SES_ACCESS_KEY_ID` and
+`AWS_SES_SECRET_ACCESS_KEY` with `AWS_SES_API_URL` (Tech Stack, Sending). Our cloud
 leaves them empty, and they are in no project of envless. `AUTH_SIGN_UPS` and `PLAN_LIMITS` only
 say what a new server starts with: once its owner changes them in the dashboard, the server's
 settings hold them (`docs/dashboard.md`, Hosting).
@@ -480,7 +482,8 @@ settings hold them (`docs/dashboard.md`, Hosting).
   key is a development state, never something the site or the docs offer. No other service is a
   sending provider: the owner ruled Resend out and took Cloudflare Email Service off the site on
   2026-11-28 (`docs/dashboard.md`, What the page promises). No other provider is to be built or
-  offered without a decision recorded in this file. One is recorded: on 2026-12-13 the owner
+  offered without a decision recorded in this file. Three are recorded, each for a server of one's
+  own only. The first: on 2026-12-13 the owner
   decided that a server of one's own can also send through OpenEmail (`open.email`) with its
   owner's own API key, as a third choice beside the platform and the engine ("we want to allow
   people to bring their api key of open.email and basically use it as a provider instead of
@@ -493,16 +496,27 @@ settings hold them (`docs/dashboard.md`, Hosting).
   domain that only sends, and its limits (100 emails a day for a domain on its Starter plan,
   500 on Pro), its sandbox and what it does not offer (opens, clicks, statistics) are passed on
   as they are
-  (`docs/dashboard.md`, OpenEmail). The same day he asked for a fourth name on that branch, as a
-  promise and nothing more: Cloudflare Email Service is listed as coming soon ("we want in this
-  branch to include as coming soon cloudflare emails"). Nothing of it is built: it is a greyed
-  row among the ways a server sends, a row marked Soon in the Self-host menu of the site, a card
-  marked Soon on its self-host page and a line in the hosting page of the docs, and building it
-  needs a decision of its own (`docs/dashboard.md`, What the page promises). On 2026-12-16 he
-  gave it the name the product shows and a page: it is listed as "Cloudflare Email" ("lets
-  name this Cloudflare Email, dont do the service name"), and the row and the card lead to
-  `/providers/cloudflare`, which says what is planned and what Cloudflare's own service asks
-  of a sender, with no date. Building it still needs a decision of its own. On 2026-12-15 he
+  (`docs/dashboard.md`, OpenEmail). The second: on 2026-12-30 he decided that it can also send and
+  receive through Cloudflare's email service, with an API token of its owner's own Cloudflare
+  account ("let's make sure we implement them all", then "same as we did with nextmail ...
+  receiving, sending, all the same, same flow, same everything, documentation, feature mentioning
+  everywhere"). It had been listed as coming soon since 2026-12-13, and since 2026-12-16 under the
+  name the product shows, "Cloudflare Email" ("lets name this Cloudflare Email, dont do the service
+  name"), with a page at `/providers/cloudflare`. It is in the server from version 0.6.0. How it was
+  built was not his words: the server puts one small Worker and one queue into that account, which
+  post to it what became of an email and what arrived; only the owner of the server adds a domain,
+  because Cloudflare asks nobody for proof of one; and since Cloudflare's service takes
+  transactional email only, a server that sends through it sends no broadcast and publishes no
+  automation with marketing email (`docs/dashboard.md`, Cloudflare Email). The third: "them all" named
+  Amazon SES too, to be built after it and the same way. So such a server can also send and receive
+  through Amazon SES, broadcasts included, with an access key of its owner's own AWS account. It is in
+  the server from version 0.6.0, with a page at `/providers/amazon-ses`. How it was built was not his
+  words: the server makes a topic, a queue, a bucket and a configuration set in that account and fetches
+  from there what became of an email and what arrived, so Amazon never has to reach it; each workspace has
+  a tenant there, with a suppression list of its own; a domain proves itself with its signing records,
+  and one the account already holds is added by the owner of the server alone; and a plain envelope
+  stands where the others have their mark, since whether Amazon's logo is shown is his to decide
+  (`docs/dashboard.md`, Amazon SES). On 2026-12-15 he
   asked for OpenEmail and the ways that are coming wherever the site lists the others
   ("include it everywhere how we include the others"). So the ways a server sends are one
   list, `SITE_SENDING_WAYS`, which the menu, the footer and the self-host page are drawn from:
@@ -638,8 +652,8 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   or in a link parameter named like one, where the copy masks it. The owner asked for it on
   2026-12-13 (`docs/dashboard.md`, The product's own mail; `docs/admin.md`, Platform mail).
 - A service posts to us at `/webhooks/<service>` on the API, verified with a secret of its own:
-  `/webhooks/stripe`, `/webhooks/nextmail`, `/webhooks/openemail` for a server of one's own, and
-  every service that comes. The owner made it the rule
+  `/webhooks/stripe`, `/webhooks/nextmail`, `/webhooks/openemail` and `/webhooks/cloudflare` for a
+  server of one's own, and every service that comes. The owner made it the rule
   on 2026-12-13 ("i would like to behave them like this in future where we add for each service"),
   and the address the platform had before still answers (`docs/dashboard.md`, Where
   services post to us).

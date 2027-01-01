@@ -1,9 +1,31 @@
 import type {
   DashboardServerSendingChoice,
-  DashboardServerSendingSoon,
+  DashboardServerSendingFields,
+  DashboardServerSendingSecret,
+  DashboardServerSendingTyped,
+  DashboardServerWay,
 } from '@/types/interfaces/dashboard-server'
+import {
+  AMAZON_NAME,
+  AMAZON_SES_NAME,
+  AMAZON_SES_REGIONS,
+} from '@repo/api/constants/amazon-ses-names'
+import {
+  CLOUDFLARE_EMAIL_ACCOUNT_PERMISSIONS,
+  CLOUDFLARE_EMAIL_NAME,
+  CLOUDFLARE_EMAIL_ZONE_PERMISSIONS,
+  CLOUDFLARE_NAME,
+} from '@repo/api/constants/cloudflare-names'
+import {
+  DASHBOARD_CLOUDFLARE_TOKEN_PLACEHOLDER,
+  DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER,
+  DASHBOARD_PLATFORM_KEY_PLACEHOLDER,
+  DASHBOARD_SECRET_ACCESS_KEY_PLACEHOLDER,
+} from '@/constants/dashboard-placeholders'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
+import type { SearchSelectOption } from '@repo/ui/types/interfaces/ui'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -86,7 +108,12 @@ export const dashboardServerLimitValue = (limit: number | null): string =>
 export const DASHBOARD_SERVER_SENDING_TITLE = (): string => m['dashboard.server.sendingTitle']()
 
 export const DASHBOARD_SERVER_SENDING_DESCRIPTION = (): string =>
-  m['dashboard.server.sendingDescription']({ appName: APP_NAME, openEmailName: OPEN_EMAIL_NAME })
+  m['dashboard.server.sendingDescription']({
+    appName: APP_NAME,
+    openEmailName: OPEN_EMAIL_NAME,
+    cloudflareName: CLOUDFLARE_EMAIL_NAME,
+    amazonSesName: AMAZON_SES_NAME,
+  })
 
 export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice[] => [
   {
@@ -106,18 +133,43 @@ export const DASHBOARD_SERVER_SENDING_CHOICES = (): DashboardServerSendingChoice
       name: OPEN_EMAIL_NAME,
     }),
   },
-]
-
-export const DASHBOARD_SERVER_CLOUDFLARE_NAME: string = 'Cloudflare Email'
-
-export const DASHBOARD_SERVER_SENDING_SOON = (): DashboardServerSendingSoon[] => [
   {
-    id: 'cloudflare',
-    label: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-    description: m['dashboard.server.sendingSoon'](),
-    mark: 'cloudflare',
+    value: DASHBOARD_SERVER_SENDINGS.CLOUDFLARE,
+    label: CLOUDFLARE_EMAIL_NAME,
+    description: m['dashboard.server.sendingChoices.cloudflare.description']({
+      name: CLOUDFLARE_NAME,
+    }),
+  },
+  {
+    value: DASHBOARD_SERVER_SENDINGS.SES,
+    label: AMAZON_SES_NAME,
+    description: m['dashboard.server.sendingChoices.ses.description']({ name: AMAZON_NAME }),
   },
 ]
+
+export const DASHBOARD_SERVER_WAYS: Partial<Record<DashboardServerSending, DashboardServerWay>> = {
+  [DASHBOARD_SERVER_SENDINGS.OPENEMAIL]: {
+    name: OPEN_EMAIL_NAME,
+    tracks: false,
+    broadcasts: true,
+    receives: true,
+    writer: null,
+  },
+  [DASHBOARD_SERVER_SENDINGS.CLOUDFLARE]: {
+    name: CLOUDFLARE_EMAIL_NAME,
+    tracks: false,
+    broadcasts: false,
+    receives: true,
+    writer: CLOUDFLARE_NAME,
+  },
+  [DASHBOARD_SERVER_SENDINGS.SES]: {
+    name: AMAZON_SES_NAME,
+    tracks: true,
+    broadcasts: true,
+    receives: true,
+    writer: null,
+  },
+}
 
 export const DASHBOARD_SERVER_SENDING_RUNNING: Record<DashboardServerSending, () => string> = {
   [DASHBOARD_SERVER_SENDINGS.PLATFORM]: () =>
@@ -125,6 +177,10 @@ export const DASHBOARD_SERVER_SENDING_RUNNING: Record<DashboardServerSending, ()
   [DASHBOARD_SERVER_SENDINGS.ENGINE]: () => m['dashboard.server.sendingRunning.engine'](),
   [DASHBOARD_SERVER_SENDINGS.OPENEMAIL]: () =>
     m['dashboard.server.sendingRunning.openemail']({ name: OPEN_EMAIL_NAME }),
+  [DASHBOARD_SERVER_SENDINGS.CLOUDFLARE]: () =>
+    m['dashboard.server.sendingRunning.cloudflare']({ name: CLOUDFLARE_EMAIL_NAME }),
+  [DASHBOARD_SERVER_SENDINGS.SES]: () =>
+    m['dashboard.server.sendingRunning.ses']({ name: AMAZON_SES_NAME }),
 }
 
 export const DASHBOARD_SERVER_SENDING_OFF = (): string => m['dashboard.server.sendingOff']()
@@ -139,6 +195,9 @@ export const dashboardServerSendingLocked = (domains: number): string =>
   domains === 1
     ? m['dashboard.server.sendingLocked']()
     : m['dashboard.server.sendingLocked2']({ domains })
+
+export const DASHBOARD_SERVER_SENDING_DROPS_LISTS = (): string =>
+  m['dashboard.server.sendingDropsLists']({ name: AMAZON_NAME })
 
 export const DASHBOARD_SERVER_SENDING_KEY_LABEL = (): string =>
   m['dashboard.server.sendingKeyLabel']({ appName: APP_NAME })
@@ -160,6 +219,139 @@ export const DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL = (): string =>
 export const DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED = (): string =>
   m['dashboard.server.sendingOpenEmailKeyRefused']({ name: OPEN_EMAIL_NAME })
 
+export const DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_LABEL = (): string =>
+  m['dashboard.server.sendingCloudflareTokenLabel']({ name: CLOUDFLARE_NAME })
+
+export const DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_MISSING = (): string =>
+  m['dashboard.server.sendingCloudflareTokenMissing']()
+
+export const DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_REFUSED = (): string =>
+  m['dashboard.server.sendingCloudflareTokenRefused']({ name: CLOUDFLARE_NAME })
+
+export const DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_NEEDS = (): string =>
+  m['dashboard.server.sendingCloudflareTokenNeeds']({ name: CLOUDFLARE_NAME })
+
+export const DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_OPEN = (): string =>
+  m['dashboard.server.sendingCloudflareTokenOpen']()
+
+export const DASHBOARD_SERVER_SENDING_PERMISSION_JOIN: string = '\n'
+
+export const DASHBOARD_SERVER_SENDING_PERMISSION_COLUMNS: number = 2
+
+export const DASHBOARD_SERVER_SENDING_PERMISSIONS = (): PropertyListItem[] => [
+  {
+    id: 'zone',
+    label: m['dashboard.server.sendingCloudflareTokenZone'](),
+    value: CLOUDFLARE_EMAIL_ZONE_PERMISSIONS.join(DASHBOARD_SERVER_SENDING_PERMISSION_JOIN),
+    whole: true,
+  },
+  {
+    id: 'account',
+    label: m['dashboard.server.sendingCloudflareTokenAccount'](),
+    value: CLOUDFLARE_EMAIL_ACCOUNT_PERMISSIONS.join(DASHBOARD_SERVER_SENDING_PERMISSION_JOIN),
+    whole: true,
+  },
+]
+
+export const DASHBOARD_SERVER_SENDING_REGION_LABEL = (): string =>
+  m['dashboard.server.sendingRegionLabel']()
+
+export const DASHBOARD_SERVER_SENDING_REGION_PLACEHOLDER = (): string =>
+  m['dashboard.server.sendingRegionPlaceholder']()
+
+export const DASHBOARD_SERVER_SENDING_REGIONS = (): SearchSelectOption[] =>
+  AMAZON_SES_REGIONS.map(({ id, name, receives }) => ({
+    value: id,
+    label: name,
+    hint: id,
+    ...(receives ? {} : { description: m['dashboard.server.sendingRegionOnlySends']() }),
+  }))
+
+export const DASHBOARD_SERVER_SENDING_ACCESS_KEY_ID_LABEL = (): string =>
+  m['dashboard.server.sendingAccessKeyIdLabel']()
+
+export const DASHBOARD_SERVER_SENDING_SECRET_ACCESS_KEY_LABEL = (): string =>
+  m['dashboard.server.sendingSecretAccessKeyLabel']()
+
+export const DASHBOARD_SERVER_SENDING_ACCESS_KEY_MISSING = (): string =>
+  m['dashboard.server.sendingAccessKeyMissing']()
+
+export const DASHBOARD_SERVER_SENDING_ACCESS_KEY_REFUSED = (): string =>
+  m['dashboard.server.sendingAccessKeyRefused']({ name: AMAZON_NAME })
+
+export const DASHBOARD_SERVER_SENDING_POLICY_NEEDS = (): string =>
+  m['dashboard.server.sendingPolicyNeeds']()
+
+export const DASHBOARD_SERVER_SENDING_POLICY_OPEN = (): string =>
+  m['dashboard.server.sendingPolicyOpen']()
+
+export const DASHBOARD_SERVER_SENDING_POLICY_CAPTION = (): string =>
+  m['dashboard.server.sendingPolicyCaption']()
+
+export const DASHBOARD_SERVER_SENDING_POLICY_COPY = (): string =>
+  m['dashboard.server.sendingPolicyCopy']()
+
+export const DASHBOARD_SERVER_SENDING_NOTHING_TYPED: DashboardServerSendingTyped = {
+  key: '',
+  accessKeyId: '',
+  region: '',
+}
+
+export const DASHBOARD_SERVER_SENDING_FIELDS: DashboardServerSendingFields = {
+  PLATFORM_KEY: 'platformKey',
+  OPEN_EMAIL_KEY: 'openEmailKey',
+  CLOUDFLARE_TOKEN: 'cloudflareToken',
+  AMAZON_SES_KEY: 'amazonSesKey',
+}
+
+export const DASHBOARD_SERVER_SENDING_SECRETS: Partial<
+  Record<DashboardServerSending, DashboardServerSendingSecret>
+> = {
+  [DASHBOARD_SERVER_SENDINGS.PLATFORM]: {
+    field: DASHBOARD_SERVER_SENDING_FIELDS.PLATFORM_KEY,
+    name: 'platform-key',
+    label: DASHBOARD_SERVER_SENDING_KEY_LABEL,
+    placeholder: DASHBOARD_PLATFORM_KEY_PLACEHOLDER,
+    missing: DASHBOARD_SERVER_SENDING_KEY_MISSING,
+    refused: DASHBOARD_SERVER_SENDING_KEY_REFUSED,
+    saved: ({ key }) => key,
+    sent: ({ key }) => (key ? { platformKey: key } : null),
+  },
+  [DASHBOARD_SERVER_SENDINGS.OPENEMAIL]: {
+    field: DASHBOARD_SERVER_SENDING_FIELDS.OPEN_EMAIL_KEY,
+    name: 'open-email-key',
+    label: DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL,
+    placeholder: DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER,
+    missing: DASHBOARD_SERVER_SENDING_KEY_MISSING,
+    refused: DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED,
+    saved: ({ openEmailKey }) => openEmailKey,
+    sent: ({ key }) => (key ? { openEmailKey: key } : null),
+  },
+  [DASHBOARD_SERVER_SENDINGS.CLOUDFLARE]: {
+    field: DASHBOARD_SERVER_SENDING_FIELDS.CLOUDFLARE_TOKEN,
+    name: 'cloudflare-token',
+    label: DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_LABEL,
+    placeholder: DASHBOARD_CLOUDFLARE_TOKEN_PLACEHOLDER,
+    missing: DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_MISSING,
+    refused: DASHBOARD_SERVER_SENDING_CLOUDFLARE_TOKEN_REFUSED,
+    saved: ({ cloudflareToken }) => cloudflareToken,
+    sent: ({ key }) => (key ? { cloudflareToken: key } : null),
+  },
+  [DASHBOARD_SERVER_SENDINGS.SES]: {
+    field: DASHBOARD_SERVER_SENDING_FIELDS.AMAZON_SES_KEY,
+    name: 'secret-access-key',
+    label: DASHBOARD_SERVER_SENDING_SECRET_ACCESS_KEY_LABEL,
+    placeholder: DASHBOARD_SECRET_ACCESS_KEY_PLACEHOLDER,
+    missing: DASHBOARD_SERVER_SENDING_ACCESS_KEY_MISSING,
+    refused: DASHBOARD_SERVER_SENDING_ACCESS_KEY_REFUSED,
+    saved: ({ amazonSesKey }) => amazonSesKey,
+    sent: ({ key, accessKeyId, region }) =>
+      key && accessKeyId && region
+        ? { amazonSesKey: { region, accessKeyId, secretAccessKey: key } }
+        : null,
+  },
+}
+
 export const DASHBOARD_SERVER_SENDING_SAVE = (): string => m['common.actions.save']()
 
 export const DASHBOARD_SERVER_SENDING_FAILED = (): string => m['dashboard.server.sendingFailed']()
@@ -169,6 +361,9 @@ export const DASHBOARD_SERVER_SENDING_SAVED_TITLE = (): string =>
 
 export const DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION = (): string =>
   m['dashboard.server.sendingSavedDescription']()
+
+export const DASHBOARD_SERVER_SENDING_KEPT_DESCRIPTION = (): string =>
+  m['dashboard.server.sendingKeptDescription']()
 
 export const DASHBOARD_SERVER_SENDING_ERROR_TITLE = (): string =>
   m['dashboard.server.sendingErrorTitle']()

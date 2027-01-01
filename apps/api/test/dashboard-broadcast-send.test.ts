@@ -249,6 +249,31 @@ describe.each(Object.keys(STORES))('a broadcast on its way, on the %s store', (k
     expect(await read(id)).toMatchObject({ status: 'sent', recipients: ROUND + 40, failed: 0 })
   })
 
+  test('gives up on nobody while its workspace cannot be connected, however many days that lasts', async () => {
+    const outages: ((api: ReturnType<typeof fakePlatform>, isOut: boolean) => void)[] = [
+      ({ state }, isOut) => {
+        state.down = isOut
+      },
+      ({ state }, isOut) => {
+        state.refuseProfiles = isOut ? { status: 403, code: 'workspace_limit', message: 'No more workspaces.' } : null
+      },
+    ]
+    for (const outage of outages) {
+      const { api, store, readers, drafted, sent, read, mailed, ticks } = world()
+      const { audienceId, people } = await readers(3)
+      const id = await drafted(audienceId)
+      await store.remove('platform_links', WORKSPACE, 'link')
+      outage(api, true)
+      expect((await sent(id)).body).toMatchObject({ status: 'sending', recipients: 0, failed: 0 })
+      await ticks(3, DAY)
+      expect(await read(id)).toMatchObject({ status: 'sending', recipients: 0, failed: 0 })
+      outage(api, false)
+      await ticks(2, DAY)
+      expect(await read(id)).toMatchObject({ status: 'sent', recipients: 3, failed: 0 })
+      expect(mailed().toSorted()).toEqual([...people.keys()].toSorted())
+    }
+  })
+
   test('counts somebody as not sent when the service did not take them for a day', async () => {
     const { store, readers, drafted, sent, read, mailed, tick, ticks, line, used } = world()
     const { audienceId, people } = await readers(30)

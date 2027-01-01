@@ -55,6 +55,16 @@ const attempted = async (what: string, run: () => Promise<unknown>): Promise<boo
   }
 }
 
+const refusalLogged = (
+  { letter = '' }: DashboardSystemMail,
+  result: DashboardTransportResult,
+): DashboardTransportResult => {
+  if (!result.accepted) {
+    log.error('system_mail_refused', { letter, detail: withSecretsHidden(result.detail) })
+  }
+  return result
+}
+
 const keptRowOf = (id: string, mail: DashboardSystemMail, at: number): DashboardSystemMailRow => ({
   id,
   workspaceId: DASHBOARD_GLOBAL_SCOPE,
@@ -95,13 +105,13 @@ export const keptSystemMail =
     clock: Pick<DashboardPorts, 'now' | 'id'>,
   ) =>
   async (mail: DashboardSystemMail): Promise<DashboardTransportResult> => {
-    if (!isKept(mail, env)) return send(mail)
+    if (!isKept(mail, env)) return refusalLogged(mail, await send(mail))
     const id = clock.id(DASHBOARD_ID_PREFIXES.SYSTEM_MAIL)
     const row = keptRowOf(id, mail, clock.now())
     const kept = await attempted('system_mail_not_kept', () =>
       store.insert(DASHBOARD_COLLECTIONS.SYSTEM_MAILS, row),
     )
-    if (!kept) return send(mail)
+    if (!kept) return refusalLogged(mail, await send(mail))
     const result = await send({
       ...mail,
       tags: {

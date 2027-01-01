@@ -11,7 +11,9 @@ export function DashboardInboxForwardField({
     ? m['dashboard.inboxes.forwardOnlyLine']({ domain: domain.name })
     : checked
       ? m['dashboard.inboxes.forwardOnLine']()
-      : m['dashboard.inboxes.forwardLine']({ domain: domain.name })
+      : domain.turnsOn
+        ? m['dashboard.inboxes.forwardOffLine']({ domain: domain.name })
+        : m['dashboard.inboxes.forwardLine']({ domain: domain.name })
 
   return (
     <SwitchField

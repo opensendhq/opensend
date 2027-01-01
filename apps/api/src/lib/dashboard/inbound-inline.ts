@@ -39,8 +39,14 @@ const decoded = (content: string): DashboardBytes | null => {
   }
 }
 
-const contentOf = (entry: object): string =>
-  'content' in entry && typeof entry.content === 'string' ? entry.content : ''
+const isBytes = (given: unknown): given is DashboardBytes => given instanceof Uint8Array
+
+const contentOf = (entry: object): DashboardBytes | null => {
+  if (!('content' in entry)) return null
+  const { content } = entry
+  if (isBytes(content)) return content
+  return typeof content === 'string' && content ? decoded(content) : null
+}
 
 export const inboundInlineOf = (inboundId: string, given: unknown): Map<string, DashboardBytes> => {
   const contents = new Map<string, DashboardBytes>()
@@ -49,8 +55,7 @@ export const inboundInlineOf = (inboundId: string, given: unknown): Map<string, 
     (entry): entry is object => typeof entry === 'object' && entry !== null,
   )
   for (const [index, entry] of entries.slice(0, DASHBOARD_INBOUND_FILES_MAX).entries()) {
-    const content = contentOf(entry)
-    const bytes = content ? decoded(content) : null
+    const bytes = contentOf(entry)
     if (bytes) contents.set(inboundFileIdOf(inboundId, index), bytes)
   }
   return contents

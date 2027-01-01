@@ -106,10 +106,16 @@ services:
       SERVER_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7
       NEXTMAIL_API_KEY: ${NEXTMAIL_API_KEY:-}
       OPENEMAIL_API_KEY: ${OPENEMAIL_API_KEY:-}
+      CLOUDFLARE_EMAIL_TOKEN: ${CLOUDFLARE_EMAIL_TOKEN:-}
+      AWS_SES_REGION: ${AWS_SES_REGION:-}
+      AWS_SES_ACCESS_KEY_ID: ${AWS_SES_ACCESS_KEY_ID:-}
+      AWS_SES_SECRET_ACCESS_KEY: ${AWS_SES_SECRET_ACCESS_KEY:-}
       SERVER_ENGINE: ${SERVER_ENGINE:-}
       PLATFORM_TENANCY: ${PLATFORM_TENANCY:-}
       NEXTMAIL_API_URL: ${NEXTMAIL_API_URL:-}
       OPENEMAIL_API_URL: ${OPENEMAIL_API_URL:-}
+      CLOUDFLARE_EMAIL_API_URL: ${CLOUDFLARE_EMAIL_API_URL:-}
+      AWS_SES_API_URL: ${AWS_SES_API_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       FORWARDING_DOMAIN: ${FORWARDING_DOMAIN:-}
@@ -239,7 +245,8 @@ if ! OWNER="$("$COMMAND" owner 2>/dev/null)"; then
 fi
 case "$("$COMMAND" version 2>/dev/null | tail -n 1 || true)" in
   0.1.*) say "to send: choose Nextmail on the setup page and give it an API key, then add your domain in the dashboard" ;;
-  *) say "to send: on the setup page, choose the engine, which needs port 25 open both ways and a PTR record for this address, or Nextmail or OpenEmail with an API key. Then add your domain in the dashboard" ;;
+  '' | 0.[2-5].*) say "to send: on the setup page, choose the engine, which needs port 25 open both ways and a PTR record for this address, or Nextmail or OpenEmail with an API key. Then add your domain in the dashboard" ;;
+  *) say "to send: on the setup page, choose the engine, which needs port 25 open both ways and a PTR record for this address, or Nextmail, OpenEmail, Cloudflare Email or Amazon SES with a key of your account there. Then add your domain in the dashboard" ;;
 esac
 say "for SMTP: once 'cd $DIR && docker compose exec $NAME ls /tls' lists cert.pem, add SMTP_PORT=465 to $SETTINGS, open port 465 and run $NAME-server start"
 say "commands: $NAME-server status | logs | restart | upgrade | owner | password <email>"

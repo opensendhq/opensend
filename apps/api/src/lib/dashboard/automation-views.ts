@@ -15,11 +15,14 @@ import type {
   runSummaryView,
   runView,
 } from '#api/lib/dashboard/automation-schemas'
+import { untrackedProblems } from '#api/lib/dashboard/automation-untracked'
 import { notFound } from '#api/lib/dashboard/errors'
 import { isoOf, isoOrNull } from '#api/lib/dashboard/page'
 import type {
   DashboardAutomationCounts,
+  DashboardAutomationDefinition,
   DashboardAutomationFlowRow,
+  DashboardAutomationProblem,
   DashboardAutomationRow,
   DashboardAutomationRunRow,
   DashboardAutomationStateRow,
@@ -28,7 +31,7 @@ import type {
   DashboardEventRow,
   DashboardStepCounts,
 } from '#api/types/interfaces/dashboard-automations'
-import type { DashboardContext } from '#api/types/interfaces/dashboard'
+import type { DashboardContext, DashboardPorts } from '#api/types/interfaces/dashboard'
 import type { z } from 'zod'
 
 const atLeastZero = <Counts extends object>(blank: Counts, held: Partial<Counts> | undefined): Counts =>
@@ -96,14 +99,23 @@ export const automationSummaryOf = (
   updatedAt: isoOf(row.updatedAt),
 })
 
+const problemsOf = (
+  definition: DashboardAutomationDefinition,
+  { untracked }: DashboardPorts,
+): DashboardAutomationProblem[] => [
+  ...flowProblems(definition),
+  ...untrackedProblems(definition, untracked),
+]
+
 export const automationViewOf = (
+  { ports }: DashboardContext,
   row: DashboardAutomationRow,
   steps: DashboardAutomationStep[],
   state: DashboardAutomationStateRow | null,
 ): z.input<typeof automationView> => ({
   ...automationSummaryOf(row, state),
   steps,
-  problems: flowProblems({ trigger: row.trigger, settings: settingsOf(row.settings), steps }),
+  problems: problemsOf({ trigger: row.trigger, settings: settingsOf(row.settings), steps }, ports),
   stepStats: steps.map((step) => ({
     id: step.id,
     ...atLeastZero<DashboardStepCounts>(DASHBOARD_STEP_NO_COUNTS, state?.steps[step.id]),

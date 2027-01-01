@@ -43,6 +43,7 @@ export interface DashboardBroadcastLetter {
 
 export interface DashboardBroadcastOutcome {
   waiting: string[]
+  waitsFor: string
   lost: string[]
   reached: number
   failed: number

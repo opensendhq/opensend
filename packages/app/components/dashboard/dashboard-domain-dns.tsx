@@ -1,8 +1,15 @@
-import { DASHBOARD_DNS_CONNECTIONS_OPEN, dashboardDnsHeldBy } from '@/constants/dashboard-domain-copy'
+import {
+  DASHBOARD_DNS_CONNECTIONS_OPEN,
+  DASHBOARD_DNS_SETUP_LINE,
+  DASHBOARD_DNS_SETUP_OPEN,
+  DASHBOARD_DNS_SETUP_SENDING_LINE,
+  dashboardDnsHeldBy,
+} from '@/constants/dashboard-domain-copy'
 import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
 import type { DashboardDomainDnsProps } from '@/types/interfaces/dashboard-dns'
-import { GlobeSimple } from '@phosphor-icons/react'
+import { ArrowSquareOut, GlobeSimple } from '@phosphor-icons/react'
 import { DASHBOARD_DNS_WRITABLE_ZONES } from '@repo/api/constants/dashboard-dns'
+import { receivingRecordOf } from '@repo/api/receiving-record'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Button } from '@repo/ui/components/button'
 import { Notice } from '@repo/ui/components/notice'
@@ -12,10 +19,34 @@ import { useState } from 'react'
 export function DashboardDomainDns({ domainId }: DashboardDomainDnsProps) {
   const api = useDashboard()
   const reading = useQuery(api.domains.dns.queryOptions({ id: domainId })).data
+  const domain = useQuery(api.domains.get.queryOptions({ id: domainId })).data
+  const receives = domain !== undefined && receivingRecordOf(domain) !== null
   const [connecting, setConnecting] = useState(false)
+
+  if (reading?.setupUrl) {
+    return (
+      <Notice icon={GlobeSimple}>
+        <span className="min-w-0 flex-1 basis-56">
+          {receives ? DASHBOARD_DNS_SETUP_LINE() : DASHBOARD_DNS_SETUP_SENDING_LINE()}
+        </span>
+        <Button asChild size="sm" variant="outline">
+          <a
+            href={reading.setupUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="no-underline"
+          >
+            {DASHBOARD_DNS_SETUP_OPEN()}
+            <ArrowSquareOut />
+          </a>
+        </Button>
+      </Notice>
+    )
+  }
 
   if (!reading?.connected || reading.zone === null) return null
   if (!DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) return null
+  if (reading.connectionId === null && reading.candidates.length === 0) return null
 
   return (
     <>

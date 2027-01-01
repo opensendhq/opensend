@@ -223,6 +223,15 @@ export const messageIdsIn = (header: string): string[] => {
   return [first, ...kept.toReversed()]
 }
 
+export const referencesWithin = (header: string, most: number): string => {
+  const sizeOf = (text: string): number => new TextEncoder().encode(text).byteLength
+  const [first, ...later] = messageIdsIn(header)
+  const lineOf = (): string => [first, ...later].join(' ')
+  if (!first || sizeOf(header) <= most) return header
+  while (later.length > 0 && sizeOf(lineOf()) > most) later.shift()
+  return lineOf()
+}
+
 export const threadIdIn = (references: readonly string[]): string | null => {
   const own = references.findLast((id) => DASHBOARD_THREAD_TOKEN.test(id))
   return own ? (DASHBOARD_THREAD_TOKEN.exec(own)?.[1] ?? null) : null

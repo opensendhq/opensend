@@ -3,17 +3,30 @@ import {
   DASHBOARD_DNS_PUBLISH_FAILED,
   DASHBOARD_DNS_PUBLISH_IDLE,
   DASHBOARD_DNS_PUBLISHED,
+  DASHBOARD_RECEIVING_FAILED,
+  DASHBOARD_RECEIVING_ON,
+  DASHBOARD_RECEIVING_SET_AGAIN,
+  DASHBOARD_RECEIVING_SOON,
+  DASHBOARD_RECEIVING_STUCK,
+  DASHBOARD_RECEIVING_TURN_ON,
   dashboardDnsPublishedDescription,
+  dashboardReceivingListedDescription,
+  dashboardReceivingOnDescription,
+  dashboardReceivingSoonDescription,
+  dashboardReceivingStuckDescription,
 } from '@/constants/dashboard-domain-copy'
 import { DashboardDomainPublishDialog } from '@/components/dashboard/dashboard-domain-publish-dialog'
+import { domainReceives, publishStuck } from '@/lib/dashboard-domain-rows'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
   DashboardDnsPublishState,
   DashboardDomainPublishProps,
 } from '@/types/interfaces/dashboard-dns'
-import { UploadSimple } from '@phosphor-icons/react'
+import { Tray, UploadSimple } from '@phosphor-icons/react'
 import {
   DASHBOARD_DNS_PUBLISH_OUTCOMES,
+  DASHBOARD_DNS_STATES,
   DASHBOARD_DNS_WRITABLE_ZONES,
 } from '@repo/api/constants/dashboard-dns'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
@@ -29,6 +42,8 @@ export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomai
   const [asking, setAsking] = useState<DashboardDnsPublishState>(DASHBOARD_DNS_PUBLISH_IDLE)
   const [connectionId, setConnectionId] = useState('')
   const candidates = reading.data?.candidates ?? []
+  const receiver = useDashboardServerWay()?.writer ?? null
+  const receives = reading.data?.state === DASHBOARD_DNS_STATES.READY
 
   const publish = useMutation(
     api.domains.publish.mutationOptions({
@@ -39,15 +54,34 @@ export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomai
         }
         setAsking(DASHBOARD_DNS_PUBLISH_IDLE)
         void queryClient.invalidateQueries(api.domains.pathFilter())
-        toast.success(DASHBOARD_DNS_PUBLISHED(), {
-          description: dashboardDnsPublishedDescription(
-            answer.written.length,
-            answer.conflicts.length + answer.failures.length,
-          ),
-        })
+        if (receiver === null) {
+          toast.success(DASHBOARD_DNS_PUBLISHED(), {
+            description: dashboardDnsPublishedDescription(
+              answer.written.length,
+              answer.conflicts.length + answer.failures.length,
+            ),
+          })
+        } else if (publishStuck(answer)) {
+          toast.warning(DASHBOARD_RECEIVING_STUCK(), {
+            description: dashboardReceivingStuckDescription(receiver),
+          })
+        } else if (!domainReceives(answer.domain)) {
+          toast.info(DASHBOARD_RECEIVING_SOON(), {
+            description: dashboardReceivingSoonDescription(answer.domain.name),
+          })
+        } else {
+          toast.success(DASHBOARD_RECEIVING_ON(), {
+            description:
+              answer.zoneName === answer.domain.name
+                ? dashboardReceivingOnDescription(answer.domain.name)
+                : dashboardReceivingListedDescription(answer.domain.name),
+          })
+        }
         onPublished?.(answer)
       },
-      onError: dashboardFailed(DASHBOARD_DNS_PUBLISH_FAILED()),
+      onError: dashboardFailed(
+        receiver === null ? DASHBOARD_DNS_PUBLISH_FAILED() : DASHBOARD_RECEIVING_FAILED(),
+      ),
     }),
   )
 
@@ -70,12 +104,17 @@ export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomai
       <Button
         type="button"
         size="sm"
+        variant={receiver !== null && receives ? 'outline' : 'default'}
         data-demo="dns-publish"
         disabled={publish.isPending}
         onClick={start}
       >
-        <UploadSimple />
-        {DASHBOARD_DNS_PUBLISH()}
+        {receiver === null ? <UploadSimple /> : <Tray />}
+        {receiver === null
+          ? DASHBOARD_DNS_PUBLISH()
+          : receives
+            ? DASHBOARD_RECEIVING_SET_AGAIN()
+            : DASHBOARD_RECEIVING_TURN_ON()}
       </Button>
       <DashboardDomainPublishDialog
         open={asking.open}

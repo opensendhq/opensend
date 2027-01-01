@@ -410,6 +410,9 @@ export const DASHBOARD_SETTINGS_INVITE_LINK_DESCRIPTION = (): string =>
 export const dashboardInvitationRenewed = (email: string): string =>
   m['dashboard.settings.invitationRenewedDescription']({ email })
 
+export const dashboardInvitationLinkAt = (email: string, days: number): string =>
+  m['dashboard.settings.invitationLinkAt']({ email, days })
+
 export const dashboardInvitationMade = (email: string, days: number): string =>
   m['dashboard.settings.invitationMade']({ email, days })
 

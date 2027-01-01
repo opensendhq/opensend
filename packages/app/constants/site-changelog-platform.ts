@@ -52,6 +52,8 @@ import { SITE_SKILL_INSTALL } from '@/constants/site-agent-files'
 import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_CHANGELOG_INBOX_EVENT_COUNT } from '@/constants/site-changelog-inboxes'
 import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_INBOXES_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
@@ -91,9 +93,15 @@ import {
   PRODUCT_STATUS_HOST,
 } from '@repo/api/constants/product-config'
 import { getLocale } from '@repo/messages/paraglide/runtime'
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
-import { SITE_CLOUDFLARE_PATH, SITE_ENGINE_PATH, SITE_OPEN_EMAIL_PATH } from '@/constants/site-sending'
+import {
+  SITE_AMAZON_SES_PATH,
+  SITE_CLOUDFLARE_PATH,
+  SITE_ENGINE_PATH,
+  SITE_OPEN_EMAIL_PATH,
+} from '@/constants/site-sending'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -170,6 +178,55 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.blockedUncountedLead'](),
         line: () => m['site.changelog.notes.blockedUncountedLine'](),
         to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverNextWayLead']({ service: CLOUDFLARE_EMAIL_NAME }),
+        line: () =>
+          m['site.changelog.notes.platformCloudflareLine']({
+            version: SITE_SERVER_CLOUDFLARE_VERSION,
+          }),
+        to: SITE_CLOUDFLARE_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverNextWayLead']({ service: AMAZON_SES_NAME }),
+        line: () =>
+          m['site.changelog.notes.platformAmazonSesLine']({
+            version: SITE_SERVER_AMAZON_SES_VERSION,
+          }),
+        to: SITE_AMAZON_SES_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.invitationRefusedLead'](),
+        line: () => m['site.changelog.notes.platformInvitationRefusedLine'](),
+        to: docs('authentication'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.batchKeyLead'](),
+        line: () => m['site.changelog.notes.batchKeyLine'](),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.importWaitsLead'](),
+        line: () => m['site.changelog.notes.importWaitsLine'](),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.stepGivenUpLead'](),
+        line: () => m['site.changelog.notes.stepGivenUpLine'](),
+        to: docs('automations'),
       },
     ],
   },
@@ -837,7 +894,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () =>
           m['site.changelog.notes.hostingMenuLine']({
             openEmail: OPEN_EMAIL_NAME,
-            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
           }),
         to: SITE_CLOUDFLARE_PATH,
       },
@@ -933,7 +990,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
           m['site.changelog.notes.sendingWaysLine']({
             platform: APP_NAME,
             openEmail: OPEN_EMAIL_NAME,
-            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
           }),
         to: SITE_OPEN_EMAIL_PATH,
       },

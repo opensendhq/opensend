@@ -20,6 +20,7 @@ import type {
   DashboardCollections,
   DashboardContactStatuses,
   DashboardDeliveryStates,
+  DashboardDnsTypes,
   DashboardDomainRecordTypes,
   DashboardDomainStatuses,
   DashboardEffects,
@@ -100,6 +101,8 @@ export type DashboardTemplateLayout = DashboardTemplateLayouts[keyof DashboardTe
 export type DashboardDomainStatus = DashboardDomainStatuses[keyof DashboardDomainStatuses]
 
 export type DashboardDomainRecordType = DashboardDomainRecordTypes[keyof DashboardDomainRecordTypes]
+
+export type DashboardDnsType = DashboardDnsTypes[keyof DashboardDnsTypes]
 
 export type DashboardRegion = DashboardRegions[keyof DashboardRegions]
 

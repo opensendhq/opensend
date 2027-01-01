@@ -5,6 +5,7 @@ import {
 } from '@/constants/site-changelog-sets'
 import { SITE_CHANGELOG_EXTRA_EMAILS_CHANGES } from '@/constants/site-changelog-extra-emails'
 import { SITE_CHANGELOG_INBOX_CHANGES } from '@/constants/site-changelog-inboxes'
+import { SITE_CHANGELOG_SERVER_WAYS_CHANGES } from '@/constants/site-changelog-server-ways'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DASHBOARD_PICTURE_EDGE_MAX } from '@repo/api/constants/dashboard-images'
@@ -20,7 +21,7 @@ export const SITE_CHANGELOG_SDK: SiteChangelogRelease[] = [
     version: '1.9.0',
     title: () => m['site.changelog.releases.extraEmailsTitle'](),
     summary: () => m['site.changelog.releases.extraEmailsSummary'](),
-    changes: SITE_CHANGELOG_EXTRA_EMAILS_CHANGES,
+    changes: [...SITE_CHANGELOG_EXTRA_EMAILS_CHANGES, ...SITE_CHANGELOG_SERVER_WAYS_CHANGES],
   },
   {
     date: '2026-12-28',

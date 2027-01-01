@@ -2,8 +2,9 @@
 
 The whole product on a server of your own: the dashboard, the API and its database in one
 process. It sends with its own engine, which needs port 25 open both ways, or through the
-hosted platform or OpenEmail with an API key of your account there. The installer adds the
-engine (`@nextmail/engine`) beside this package. The command is `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
+hosted platform, OpenEmail, Cloudflare Email or Amazon SES with a key of your account there. The
+installer adds the engine (`@nextmail/engine`) beside this package. The command is
+`opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
 
 This is an early release: treat it as new. A server that sends with its own engine starts from an
 address the large mailbox providers do not know yet, and has a reputation to earn.
@@ -33,9 +34,9 @@ server writes that address to its output when it starts, with the setup code in 
 1. Enter the setup code, or open the link that carries it.
 2. Name your company, which names the first workspace, and make the account that owns the
    server: an email and a password.
-3. Say how the server sends: with the engine on the server, or through the hosted platform or
-   OpenEmail with an API key of your account there. The engine can be chosen once its package
-   is installed beside this one, as the installer does.
+3. Say how the server sends: with the engine on the server, or through the hosted platform,
+   OpenEmail, Cloudflare Email or Amazon SES with a key of your account there. The engine can be
+   chosen once its package is installed beside this one, as the installer does.
    This can wait, and it is under Settings, Server afterwards.
 
 The setup code keeps a stranger who finds the address first from taking the server. It works
@@ -93,6 +94,10 @@ A password is asked for twice, or read from standard input with `--password-stdi
 | `NEXTMAIL_API_KEY` | none | A key for the hosted platform, for a server that is set up without the dashboard. With one, the engine is not started. A choice saved under Settings, Server replaces it |
 | `OPENEMAIL_API_KEY` | none | An account API key of OpenEmail, for a server that sends through OpenEmail and is set up without the dashboard. It is read only where `NEXTMAIL_API_KEY` is not set, and the engine is not started with it. A choice saved under Settings, Server replaces it |
 | `OPENEMAIL_API_URL` | `https://api.open.email` | The address of the OpenEmail API, for an OpenEmail deployment of your own. It has to be an `https` address |
+| `CLOUDFLARE_EMAIL_TOKEN` | none | An API token of your Cloudflare account, for a server that sends through Cloudflare Email and is set up without the dashboard. It is read only where neither `NEXTMAIL_API_KEY` nor `OPENEMAIL_API_KEY` is set, and the engine is not started with it. A choice saved under Settings, Server replaces it |
+| `CLOUDFLARE_EMAIL_API_URL` | `https://api.cloudflare.com` | The address of the Cloudflare API, for a server that reaches it through a proxy of your own. It has to be an `https` address |
+| `AWS_SES_REGION`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY` | none | The AWS Region, such as `eu-central-1`, and the two parts of an access key of your AWS account, for a server that sends through Amazon SES and is set up without the dashboard. They are given together: the server does not start while one of the three is missing. They are read only where none of the keys above is set, and the engine is not started with them. A choice saved under Settings, Server replaces them |
+| `AWS_SES_API_URL` | none | One address that stands in for every service of Amazon the server calls, for a server that reaches them through a proxy of your own. It has to be an `https` address |
 | `PLATFORM_TENANCY` | `shared` | With a platform key, every workspace sends through the platform workspace the key belongs to, and a domain belongs to the workspace that added it first. The server makes a webhook for each workspace and a route for each domain there. The workspaces share one suppression list, one set of limits and one reputation. `own` gives each workspace a profile of its own inside that platform workspace, which needs a key that may also make profiles and keys |
 | `MAIL_FROM` | none | The address sign-in codes and invitations are sent from. Add its domain in the dashboard and verify it first: the server's own mail leaves through that workspace |
 | `SUPPORT_EMAIL` | none | Your own support address. A reply to the server's own mail goes there |
@@ -111,31 +116,60 @@ every start (`settings_overruled`).
 
 ## How it sends
 
-Under Settings, Server the owner gives an API key of the hosted platform, or an account API key
-of OpenEmail. The server asks the service whether the key is good before it keeps it, keeps it
-sealed and never shows it again. The change holds at once, with no restart. The engine on the
-server is the third way to send, and it takes no key: it can be chosen once its package is
-installed beside this one, and is greyed out until then.
-Cloudflare Email is listed there as coming soon, and cannot be chosen yet.
+Under Settings, Server the owner gives an API key of the hosted platform, an account API key of
+OpenEmail, an API token of Cloudflare or an access key of AWS. The server asks the service whether
+the key is good before it keeps it, keeps it sealed and never shows it again. The change holds at
+once, with no restart. The engine on the server is the fifth way to send, and it takes no key: it
+can be chosen once its package is installed beside this one, and is greyed out until then.
 
 Choose before you add a domain. A domain is registered with one way of sending and has DNS
 records of its own, so the way can change only while the server has no domain. Where the
 workspaces of a server share one key or one account, a domain belongs to the workspace that
-added it first.
+added it first. The suppression list does not move along to another way, so export it from the
+dashboard before you remove the domains, and add its addresses again afterwards.
 
-Both services report what became of an email, and hand over the mail that arrives, at
-`SERVER_URL`, so that address has to be a public `https` one.
+Before you go back to an older version of the server, make sure it has the way this one sends. A
+version before 0.6.0 does not know Cloudflare Email or Amazon SES, and sends nothing for your
+domains: remove them and choose another way first.
 
-| | The hosted platform | OpenEmail |
-| --- | --- | --- |
-| The key | An API key of your account | An account API key with no limits (`oek_...`) |
-| How much it sends | What your plan there allows | What one mailbox may send, for each domain. It suits a server that sends little |
-| Opens and clicks | Counted | Not counted |
-| Scheduled emails | Kept at the platform | Kept on this server |
-| Mail that arrives | Comes to this server once the records of the domain are published | A domain this server adds only sends. Only a domain that already receives at OpenEmail brings mail here |
-| Suppression list | The platform's | The do-not-send list of the account, and the addresses that complained |
+The hosted platform, OpenEmail and Cloudflare Email report what became of an email, and hand over
+the mail that arrives, at `SERVER_URL`, so with them that address has to be a public `https` one.
+With Amazon SES the server asks for both itself, and nothing has to reach it. It looks for the DNS
+records of your domains at `dns.google`, so a firewall has to let it out to that address as well.
+
+| | The hosted platform | OpenEmail | Cloudflare Email | Amazon SES |
+| --- | --- | --- | --- | --- |
+| The key | An API key of your account | An account API key with no limits (`oek_...`) | An API token with the five permissions below | A Region and an access key of a user in AWS IAM |
+| How much it sends | What your plan there allows | What one mailbox may send, for each domain. It suits a server that sends little | What your Cloudflare plan allows. On Workers Free, only to addresses you verified there | The daily quota and the rate of your account in that Region. In the sandbox, only to addresses and domains you verified there |
+| Broadcasts | Sent | Sent, within what one mailbox may send | Refused, since Cloudflare takes transactional email only | Sent, at about half the rate of your account |
+| Opens and clicks | Counted | Not counted | Not counted | Counted |
+| Scheduled emails | Kept at the platform | Kept on this server | Kept on this server | Kept on this server |
+| DNS records | You publish them | You publish them | Cloudflare writes them itself | You publish them, or approve them at GoDaddy or Cloudflare |
+| Mail that arrives | Comes to this server once the records of the domain are published | A domain this server adds only sends until you turn receiving on for it at OpenEmail | Comes to this server once you turn receiving on for the domain. On a subdomain, only for the addresses of your inboxes | Comes to this server once the MX record is published, in a Region that receives mail |
+| Suppression list | The platform's | The do-not-send list of the account, and the addresses that complained | The suppression list of the account | One for each workspace, kept by Amazon |
 
 The self-hosting page of the docs has the steps and every difference of each way.
+
+Cloudflare Email is for a domain whose DNS is at Cloudflare, in an account the token reaches.
+The token needs `Zone: Read`, `Zone Settings: Edit` and `Email Routing Rules: Edit` for the zones
+of your domains, and `Email Sending: Edit` and `Workers Scripts: Edit` for each account that holds
+one of them. In each such account the server makes one Worker and one queue, both named
+`opensend-mail-` and ten more characters, through which Cloudflare reports what became of an email
+and hands over the mail that arrives. Have the Workers Paid plan: on Workers Free an email reaches only the addresses you
+verified there, and a large received email can run out of the time a Worker is given. Only the
+owner of the server can add a domain there, and in a workspace the owner has its admins and API
+keys, because Cloudflare writes the records without asking for proof that the domain is yours.
+
+Amazon SES sends and receives with an access key of a user in AWS IAM. The settings page shows the
+policy that user needs, ready to copy. A new account is in the sandbox in each Region: it sends 200
+emails a day, and only to addresses and domains you verified, until you ask Amazon for production
+access. The server makes one SNS topic, one SQS queue and one configuration set, a tenant for each
+workspace and, in a Region that receives mail, one S3 bucket and a rule for each domain. Their
+names start with `opensend-` and come from `AUTH_SECRET`, so two servers can share an account. A
+domain belongs to the account and the Region that took it, so a key of another account, or another
+Region, is taken only while the server has no domain. When you change to another way of sending in
+the dashboard, the server takes all of this away again, the suppression list of each workspace
+included. After a change in the settings file it stays in your account, for you to delete there.
 
 Every setting of the engine is passed on to it by its own name, such as `ENGINE_HOSTNAME` (the
 mail host name, which is the host of `SERVER_URL` unless you say otherwise), `ENGINE_TLS_CERT`
@@ -169,13 +203,17 @@ not start without it. Our hosted service does not offer SMTP yet.
 
 ## What the server around it needs
 
-- A proxy in front that serves `SERVER_URL` over `https` and forwards to the port above.
+- A proxy in front that serves `SERVER_URL` over `https` and forwards to the port above. With
+  Cloudflare Email it has to let a request of 30 MB through, since a received email arrives in one
+  piece. Caddy does that by itself, and nginx stops at 1 MB until `client_max_body_size` is raised.
 - The DNS records the dashboard lists for each domain you add.
 - For the engine: port 25 open in both directions, and a `PTR` record that names the server for
   its address. Many hosting companies block port 25 by default: some open it when you ask, some
   only after a first paid invoice, and some name no way to open it. Read the rule of your host
   before you rent the server.
-- A backup of the data folder and of `AUTH_SECRET`, together.
+- A backup of the data folder and of `AUTH_SECRET`, together. Never run a copy beside the server it
+  came from: with Cloudflare Email and Amazon SES the two would take the mail and the reports of
+  each other.
 
 ## With Docker
 
@@ -202,9 +240,11 @@ opensend-server password someone@example.com
 
 `compose.yaml` is the group it writes, for Docker Compose by hand: set `SERVER_NAME` in a `.env`
 file beside it, then run `docker compose up -d`. The same file takes `SETUP_CODE`, `SMTP_PORT`,
-`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `OPENEMAIL_API_KEY`, `MAIL_FROM`, `SUPPORT_EMAIL`,
-`FORWARDING_DOMAIN`, the Google, GitHub, OpenRouter and Turnstile values, `SERVER_SIGN_UPS`,
-`SERVER_PLAN_LIMITS` and `SERVER_PRIVATE_HOSTS`.
+`OPENSEND_VERSION`, `NEXTMAIL_API_KEY`, `OPENEMAIL_API_KEY`, `CLOUDFLARE_EMAIL_TOKEN`, the three
+values of the AWS key, the address of each service (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`,
+`CLOUDFLARE_EMAIL_API_URL` and `AWS_SES_API_URL`), `PLATFORM_TENANCY`, `SERVER_ENGINE`,
+`MAIL_FROM`, `SUPPORT_EMAIL`, `FORWARDING_DOMAIN`, the Google, GitHub, OpenRouter and Turnstile
+values, `SERVER_SIGN_UPS`, `SERVER_PLAN_LIMITS` and `SERVER_PRIVATE_HOSTS`.
 
 On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an
 address and its certificate, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among
@@ -225,7 +265,7 @@ Without the `127.0.0.1` Docker would open it to everybody, whatever the firewall
 says.
 
 The image carries the engine, so it sends on its own once port 25 is open, or through the hosted
-platform or OpenEmail with a key.
+platform, OpenEmail, Cloudflare Email or Amazon SES with a key.
 `install-docker.sh`, `cloud-init-docker.sh`, `compose.yaml` and `coolify.yaml` are in this package
 and in the repository under `apps/server/deploy`.
 

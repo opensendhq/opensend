@@ -55,7 +55,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
           '`manual`: you put the address there.',
         ),
         docsText(
-          'The list belongs to the workspace and is kept by the sending platform. On a server of your own whose workspaces share one platform key, they share one list. An email to an address on it is not sent: it ends `failed`.',
+          'The list belongs to the workspace and is kept by the sending platform. On a server of your own, <selfHostingChoose>the way it sends</selfHostingChoose> decides who keeps it, and whether its workspaces share one list or have one each. An email to an address on it is not sent: it ends `failed`.',
         ),
         docsExample(DOCS_SAMPLE_SUPPRESSIONS_LIST),
         docsAnswer(DOCS_SAMPLE_SUPPRESSIONS_LIST),

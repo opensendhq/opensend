@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { DASHBOARD_LIMIT_IDS, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
+import { DASHBOARD_RUN_CRASHED } from '#api/constants/dashboard-automations'
 import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_TEXT_MONTH_MAX, DASHBOARD_TEXT_USAGE } from '#api/constants/dashboard-text'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
@@ -287,6 +288,32 @@ describe.each(KINDS)('an automation the database does not answer (%s)', (kind) =
     expect(await first.runs()).toMatchObject([{ status: 'completed' }])
     expect(await second.runs()).toMatchObject([{ status: 'completed' }])
     expect(mailed.toSorted()).toEqual(['created', 'joined'])
+  })
+
+  test('goes on with a run that broke, and ends it as failed when it breaks a fourth time', async () => {
+    for (const heals of [true, false]) {
+      const { call, flow, hooks, settled, tick, mailed } = await worldOf(kind)
+      const { run, runs } = await flow('cart.started', [{ ...pause, next: 'reminder' }, mail('reminder')])
+      await call('contacts.create', { email: ADA })
+      await call('events.send', started)
+      await settled()
+      hooks.push((name, [collection]) =>
+        name === 'get' && collection === 'contacts'
+          ? Promise.reject(new Error('the database is away'))
+          : undefined,
+      )
+      await tick(DAY + 1)
+      for (const minutes of [5, 15]) {
+        await tick(minutes * 60_000 + 1)
+        expect(await runs()).toMatchObject([{ status: 'waiting' }])
+      }
+      if (heals) hooks.splice(0)
+      await tick(60 * 60_000 + 1)
+      expect(await run()).toMatchObject(
+        heals ? { status: 'completed', reason: null } : { status: 'failed', reason: 'step_failed', detail: DASHBOARD_RUN_CRASHED },
+      )
+      expect(mailed).toEqual(heals ? ['reminder'] : [])
+    }
   })
 })
 

@@ -12,7 +12,7 @@ import { blogDate } from '@/lib/blog'
 import type { BlogPost } from '@/types/interfaces/blog'
 import { Code, PaperPlaneTilt, Stack } from '@phosphor-icons/react'
 import { APP_DOMAIN, APP_NAME } from '@repo/api/constants/app-config'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { siteServices } from '@/constants/site-services'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -148,7 +148,7 @@ export const BLOG_POST_PLATFORM: BlogPost = {
       title: 'Can it send through someone else?',
       blocks: [
         docsText(
-          `On our cloud, no: ${APP_NAME} is what ${PRODUCT_NAME} sends through there. A server of your own chooses: ${APP_NAME} with a key of your account, its own sending engine, or ${OPEN_EMAIL_NAME} with a key of your account there. Running with none of them is a development state: the console says sending is not connected, and nothing is sent.`,
+          `On our cloud, no: ${APP_NAME} is what ${PRODUCT_NAME} sends through there. A server of your own chooses: its own sending engine, or a key of your account at ${siteServices()}. Running with none of them is a development state: the console says sending is not connected, and nothing is sent.`,
         ),
         docsNote(
           `The sending engine behind ${APP_NAME} is on npm since 12 December, and the server carries it since version ${SITE_SERVER_ENGINE_VERSION}. A server that runs it pays ${APP_NAME} nothing, and earns its own standing with the mailbox providers. <postSelfHosted>The self-hosting post</postSelfHosted> says what that takes.`,

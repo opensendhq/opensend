@@ -1155,6 +1155,20 @@ describe.each(Object.keys(STORES))('what automations do to people on the %s stor
     expect((await counts()).stats).toMatchObject({ entered: 2, active: 0, failed: 0, completed: 2, sent: 6 })
   })
 
+  test('says of a step whose service never answered that it could not be reached, once it is given up', async () => {
+    const { api, built, event, later, runs, run, sent } = world()
+    const id = await built({ name: 'Receipt', trigger: on('order.paid'), steps: [mail('receipt', 'Your receipt')] })
+    api.state.down = true
+    await event('order.paid', 'ada@example.com')
+    for (const minutes of [5, 15]) await later(minutes * MINUTE + 1)
+    const [going] = await runs(id)
+    expect(going.status).toBe('running')
+    await later(HOUR + 1)
+    const detail = 'The sending provider could not be reached.'
+    expect(await run(id, going.id)).toMatchObject({ status: 'failed', detail, steps: [{ outcome: 'failed', detail }] })
+    expect(sent()).toHaveLength(0)
+  })
+
   test('a branch takes the first path that holds, or the otherwise path', async () => {
     const { built, call, event, sent, runs, run, got } = world()
     const plan = (value: string) => [{ kind: 'data', field: 'plan', operator: 'equals', value }]

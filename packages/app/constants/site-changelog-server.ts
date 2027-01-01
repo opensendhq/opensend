@@ -6,11 +6,18 @@ import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-cha
 import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import {
+  SITE_AMAZON_SES_PATH,
+  SITE_CLOUDFLARE_PATH,
+  SITE_OPEN_EMAIL_PATH,
+} from '@/constants/site-sending'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
 } from '@/constants/site-server-versions'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -19,6 +26,7 @@ import {
   DASHBOARD_ANSWERS_PER_WINDOW,
   DASHBOARD_CHAINED_PER_WINDOW,
 } from '@repo/api/constants/dashboard-automations'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { DASHBOARD_BROADCAST_CHUNK } from '@repo/api/constants/dashboard-broadcasts'
 import { DASHBOARD_PLATFORM_BATCH_TIMEOUT_MS } from '@repo/api/constants/dashboard-platform'
 import { DASHBOARD_TWO_FACTOR_FRESH_MINUTES } from '@repo/api/constants/dashboard-two-factor'
@@ -50,6 +58,133 @@ export const SITE_SENDING_HOLDS_LINE = (): string =>
   })
 
 export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
+  {
+    date: '2026-12-31',
+    version: SITE_SERVER_CLOUDFLARE_VERSION,
+    title: () =>
+      m['site.changelog.releases.server060Title']({
+        cloudflare: CLOUDFLARE_EMAIL_NAME,
+        amazon: AMAZON_SES_NAME,
+      }),
+    summary: () =>
+      m['site.changelog.releases.server060Summary']({ address: API_PATHS.DASHBOARD_MCP }),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.BREAKING,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.mcpBeforeGoneLead'](),
+        line: () =>
+          m['site.changelog.notes.serverMcpBeforeGoneLine']({
+            before: SITE_PAST_PATHS.MCP,
+            address: API_PATHS.DASHBOARD_MCP,
+          }),
+        to: docs('mcp'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverCloudflareLead']({ cloudflare: CLOUDFLARE_EMAIL_NAME }),
+        line: () =>
+          m['site.changelog.notes.serverCloudflareLine']({ cloudflare: CLOUDFLARE_EMAIL_NAME }),
+        to: SITE_CLOUDFLARE_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () =>
+          m['site.changelog.notes.serverCloudflareReceivingLead']({
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
+          }),
+        line: () => m['site.changelog.notes.serverCloudflareReceivingLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverCloudflareLead']({ cloudflare: AMAZON_SES_NAME }),
+        line: () => m['site.changelog.notes.serverAmazonSesLine']({ amazon: AMAZON_SES_NAME }),
+        to: SITE_AMAZON_SES_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () =>
+          m['site.changelog.notes.serverCloudflareReceivingLead']({ cloudflare: AMAZON_SES_NAME }),
+        line: () => m['site.changelog.notes.serverAmazonSesReceivingLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.serverWaitsLead'](),
+        line: () =>
+          m['site.changelog.notes.serverWaitsLine']({
+            openEmail: OPEN_EMAIL_NAME,
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
+            amazonSes: AMAZON_SES_NAME,
+          }),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverScreensLead'](),
+        line: () => m['site.changelog.notes.serverScreensLine']({ openEmail: OPEN_EMAIL_NAME }),
+        to: SITE_OPEN_EMAIL_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.invitationRefusedLead'](),
+        line: () => m['site.changelog.notes.serverInvitationRefusedLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverCheckAsksLead'](),
+        line: () => m['site.changelog.notes.serverCheckAsksLine'](),
+        to: docs('self-hosting'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.serverSuppressedByHandLead'](),
+        line: () =>
+          m['site.changelog.notes.serverSuppressedByHandLine']({ openEmail: OPEN_EMAIL_NAME }),
+        to: docs('webhooks'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.serverHistoryIdLead'](),
+        line: () => m['site.changelog.notes.serverHistoryIdLine']({ openEmail: OPEN_EMAIL_NAME }),
+        to: docs('domains'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.batchKeyLead'](),
+        line: () => m['site.changelog.notes.batchKeyLine'](),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.importWaitsLead'](),
+        line: () => m['site.changelog.notes.importWaitsLine'](),
+        to: docs('resend'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AUTOMATIONS,
+        lead: () => m['site.changelog.notes.stepGivenUpLead'](),
+        line: () => m['site.changelog.notes.stepGivenUpLine'](),
+        to: docs('automations'),
+      },
+    ],
+  },
   {
     date: '2026-12-28',
     version: '0.5.0',

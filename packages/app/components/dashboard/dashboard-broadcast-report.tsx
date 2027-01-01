@@ -14,9 +14,15 @@ import {
   broadcastDeleteTitle,
 } from '@/constants/dashboard-studio'
 import {
-  DASHBOARD_BROADCAST_WAITING_HINT,
+  DASHBOARD_BROADCAST_WAITING_HINTS,
   dashboardBroadcastLook,
 } from '@/constants/dashboard-broadcast-lists'
+import {
+  DASHBOARD_BROADCAST_PAUSE_REASONS,
+  DASHBOARD_BROADCAST_STATUSES,
+} from '@repo/api/constants/dashboard-sets'
+import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
+import { DashboardBroadcastsOff } from '@/components/dashboard/dashboard-broadcasts-off'
 import type { DashboardBroadcastReportProps } from '@/types/interfaces/dashboard-studio'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
 import { DashboardMessageTabs } from '@/components/dashboard/dashboard-message-tabs'
@@ -33,7 +39,8 @@ import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { PropertyList } from '@repo/ui/components/property-list'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { Button } from '@repo/ui/components/button'
-import { Copy, Trash } from '@phosphor-icons/react'
+import { Copy, Trash, Warning } from '@phosphor-icons/react'
+import { Notice } from '@repo/ui/components/notice'
 import { Badge } from '@repo/ui/components/badge'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
@@ -47,8 +54,10 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
   const untracked = useDashboardUntracked()
   const id = broadcast.id
   const workspace = useDashboardWorkspace().data
-  const waiting = broadcast.pausedReason !== null
-  const look = dashboardBroadcastLook(broadcast.status, waiting)
+  const refuser = useDashboardBroadcastRefuser()
+  const { pausedReason, status } = broadcast
+  const hints = DASHBOARD_BROADCAST_WAITING_HINTS()
+  const look = dashboardBroadcastLook(status, pausedReason)
   const refresh = () => {
     void queryClient.invalidateQueries(api.broadcasts.pathFilter())
     void queryClient.invalidateQueries(api.workspace.pathFilter())
@@ -114,13 +123,21 @@ export function DashboardBroadcastReport({ broadcast }: DashboardBroadcastReport
       }
     >
       <div className={DASHBOARD_PAGE_STACK_CLASS}>
-        {waiting ? (
+        {refuser !== null && status === DASHBOARD_BROADCAST_STATUSES.SENDING ? (
+          <DashboardBroadcastsOff name={refuser} />
+        ) : null}
+        {pausedReason === DASHBOARD_BROADCAST_PAUSE_REASONS.LIMIT ? (
           <DashboardLimitNotice>
-            {workspace ? dashboardBroadcastWaitLine(workspace) : DASHBOARD_BROADCAST_WAITING_HINT()}
+            {workspace ? dashboardBroadcastWaitLine(workspace) : hints[pausedReason]}
           </DashboardLimitNotice>
         ) : null}
+        {refuser === null && pausedReason === DASHBOARD_BROADCAST_PAUSE_REASONS.SERVICE ? (
+          <Notice tone="warn" icon={Warning}>
+            {hints[pausedReason]}
+          </Notice>
+        ) : null}
         <div className="bg-card rounded-surface border p-6">
-          <PropertyList items={broadcastDetailsOf(broadcast, untracked)} />
+          <PropertyList items={broadcastDetailsOf(broadcast, untracked !== null)} />
         </div>
         <DashboardMessageTabs
           subject={broadcast.subject}

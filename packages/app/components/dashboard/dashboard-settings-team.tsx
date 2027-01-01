@@ -14,6 +14,7 @@ import {
   DASHBOARD_SETTINGS_MEMBER_COLUMNS,
   DASHBOARD_SETTINGS_ROLE_ORDER,
   DASHBOARD_SETTINGS_SEATS_UNKNOWN,
+  dashboardInvitationLinkAt,
   dashboardInvitationLinkCopied,
   dashboardInvitationMade,
   dashboardInvitationRenewed,
@@ -68,7 +69,8 @@ export function DashboardSettingsTeam() {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const workspace = useDashboardWorkspace()
-  const ownsServer = useDashboardServer().data?.owner === true
+  const server = useDashboardServer().data
+  const ownsServer = server?.owner === true
   const { query, setQuery, search } = useDashboardSearch()
   const [inviting, setInviting] = useState(false)
   const [leaving, setLeaving] = useState<DashboardSettingsMember | null>(null)
@@ -108,7 +110,12 @@ export function DashboardSettingsTeam() {
 
   const update = useMutation(
     api.members.update.mutationOptions({
-      onError: dashboardFailed(m['dashboard.settingsTeam.teamNotChanged']()),
+      onError: (error, { resend: again }) =>
+        dashboardFailed(
+          again
+            ? m['dashboard.settingsTeam.invitationNotSent']()
+            : m['dashboard.settingsTeam.teamNotChanged'](),
+        )(error),
     }),
   )
   const invite = useMutation(
@@ -119,6 +126,15 @@ export function DashboardSettingsTeam() {
         if (member.invitationUrl) {
           toast.success(m['dashboard.settingsTeam.invitationMade'](), {
             description: dashboardInvitationMade(member.email, DASHBOARD_SETTINGS_INVITATION_DAYS),
+          })
+          return
+        }
+        if (server?.selfHosted) {
+          toast.success(m['dashboard.settingsTeam.invitationMade'](), {
+            description: dashboardInvitationLinkAt(
+              member.email,
+              DASHBOARD_SETTINGS_INVITATION_DAYS,
+            ),
           })
           return
         }
@@ -186,6 +202,15 @@ export function DashboardSettingsTeam() {
           if (member.invitationUrl) {
             toast.success(DASHBOARD_SETTINGS_INVITATION_RENEWED(), {
               description: dashboardInvitationRenewed(invitation.email),
+            })
+            return
+          }
+          if (server?.selfHosted) {
+            toast.success(DASHBOARD_SETTINGS_INVITATION_RENEWED(), {
+              description: dashboardInvitationLinkAt(
+                invitation.email,
+                DASHBOARD_SETTINGS_INVITATION_DAYS,
+              ),
             })
             return
           }

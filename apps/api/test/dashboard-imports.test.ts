@@ -855,6 +855,7 @@ describe.each(Object.keys(STORES))('an import from Resend on the %s store', (kin
     const added: string[] = []
     const { call, finish, source } = worldWith({
       suppressions: {
+        tellsAdded: true,
         list: async () => ({ items: [], hasMore: false, next: null }),
         add: async (_workspaceId, email) => {
           if (email === 'angry@example.com') throw refused('suppression_refused')

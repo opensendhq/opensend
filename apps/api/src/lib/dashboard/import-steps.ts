@@ -3,6 +3,7 @@ import {
   DASHBOARD_EVENT_FIELD_TYPES,
   DASHBOARD_PROPERTY_KEY,
   dashboardEventId,
+  dashboardMarketingProblem,
 } from '#api/constants/dashboard-automations'
 import {
   DASHBOARD_TOPIC_CHOICES,
@@ -27,27 +28,33 @@ import {
   DASHBOARD_IMPORT_INBOX_NO_FORWARD,
   DASHBOARD_IMPORT_INBOX_NO_MODEL,
   DASHBOARD_IMPORT_KEY_NOTE,
+  DASHBOARD_IMPORT_LIST_NAME,
   DASHBOARD_IMPORT_NAME_FIELD,
   DASHBOARD_IMPORT_NO_EVENTS,
   DASHBOARD_IMPORT_NO_PROVIDER,
-  DASHBOARD_IMPORT_NO_PROVIDER_NAME,
   DASHBOARD_IMPORT_NO_ROOM,
   DASHBOARD_IMPORT_NO_ROOM_NAME,
   DASHBOARD_IMPORT_NO_SEGMENT,
+  DASHBOARD_IMPORT_NOTE_JOIN,
   DASHBOARD_IMPORT_NOTES_MAX,
+  DASHBOARD_IMPORT_PAGE,
   DASHBOARD_IMPORT_PUBLISH_NOTE,
   DASHBOARD_IMPORT_SENT,
   DASHBOARD_IMPORT_SENT_EVENTS,
   DASHBOARD_IMPORT_SENT_EVENTS_NAME,
   DASHBOARD_IMPORT_SENT_NAME,
+  DASHBOARD_IMPORT_SUPPRESSION_PAGE,
   DASHBOARD_IMPORT_URL_FIELD,
   RESEND_REGIONS,
   RESEND_WEBHOOK_EVENTS,
   dashboardImportAliasNote,
   dashboardImportEventsNote,
   dashboardImportInboxDomain,
+  dashboardImportInboxNever,
+  dashboardImportListLater,
   dashboardImportRegionNote,
   dashboardImportSchemaNote,
+  dashboardImportUntrackedNote,
 } from '#api/constants/dashboard-imports'
 import { DASHBOARD_DNS_WRITABLE_ZONES } from '#api/constants/dashboard-dns'
 import {
@@ -91,14 +98,17 @@ import { forwardPlaceFor } from '#api/lib/dashboard/inbox-forwarding'
 import { agentWorks } from '#api/lib/dashboard/inbox-join'
 import { inboxAt } from '#api/lib/dashboard/inbox-rows'
 import { inboxAdded, inboxesCreate } from '#api/lib/dashboard/inboxes'
-import { inLanes } from '#api/lib/dashboard/lanes'
+import { inChunks, inLanes } from '#api/lib/dashboard/lanes'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
 import { planLimitsOf, withServerLimits } from '#api/lib/dashboard/plan-usage'
 import { senderDomainName } from '#api/lib/dashboard/sender'
-import { suppressionsCreate } from '#api/lib/dashboard/suppressions'
+import { addSuppressions, suppressionsCreate } from '#api/lib/dashboard/suppressions'
 import { templatesCreate, templatesPublish } from '#api/lib/dashboard/templates'
 import { webhooksCreate, webhooksUpdate } from '#api/lib/dashboard/webhooks'
-import type { DashboardContactRow, DashboardTemplateRow } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardContactRow,
+  DashboardTemplateRow,
+} from '#api/types/interfaces/dashboard'
 import type {
   DashboardImportCount,
   DashboardImportFlowRefs,
@@ -111,7 +121,9 @@ import type {
   DashboardSourceDomain,
   DashboardSourceEvent,
   DashboardSourceInbox,
+  DashboardSourcePage,
   DashboardSourceSegment,
+  DashboardSourceSuppression,
   DashboardSourceTemplate,
   DashboardSourceWebhook,
 } from '#api/types/interfaces/dashboard-imports'
@@ -187,18 +199,25 @@ const remember = async (
   externalId: string,
   localId: string,
 ): Promise<void> => {
+  const { id: importId, report, source, workspaceId } = run.job
   const now = run.ports.now()
-  await run.store.put(DASHBOARD_COLLECTIONS.IMPORT_REFS, {
-    id: importRefId(run.job.source, kind, externalId),
-    workspaceId: run.job.workspaceId,
-    createdAt: now,
-    updatedAt: now,
-    source: run.job.source,
-    kind,
-    externalId,
-    localId,
-    importId: run.job.id,
-  })
+  await Promise.all([
+    run.store.put(DASHBOARD_COLLECTIONS.IMPORT_REFS, {
+      id: importRefId(source, kind, externalId),
+      workspaceId,
+      createdAt: now,
+      updatedAt: now,
+      source,
+      kind,
+      externalId,
+      localId,
+      importId,
+    }),
+    run.store.adjust(DASHBOARD_COLLECTIONS.IMPORTS, workspaceId, importId, {
+      at: now,
+      set: { report },
+    }),
+  ])
 }
 
 const knownOf = async (
@@ -236,8 +255,11 @@ const domainMade = async (
       ...(domain.clickTracking === null ? {} : { clickTracking: domain.clickTracking }),
     })
     countOf(run, resource).created += 1
-    if (!region && domain.region) {
+    if (!region && domain.region && run.ports.domainRegions) {
       warned(run, resource, name, dashboardImportRegionNote(domain.region, made.region))
+    }
+    if (run.ports.untracked && (domain.openTracking || domain.clickTracking)) {
+      warned(run, resource, name, dashboardImportUntrackedNote(run.ports.untracked))
     }
     return made.id
   } catch (cause) {
@@ -252,7 +274,7 @@ const publishOffered = async (
   domainId: string,
 ): Promise<void> => {
   const port = run.ports.dns
-  if (!port || !domainId) return
+  if (!port || port.writer || !domainId) return
   const row = await run.store.get(DASHBOARD_COLLECTIONS.DOMAINS, run.job.workspaceId, domainId)
   if (!row?.platformDomainId || row.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED) return
   run.budget.calls += 1
@@ -337,6 +359,7 @@ const inboxMade = async (run: DashboardImportRun, inbox: DashboardSourceInbox): 
 
 const inboxesStep: DashboardImportStep = async (run, cursor) => {
   const resource = DASHBOARD_IMPORT_RESOURCES.INBOXES
+  const { sendsOnly } = run.ports
   const count = countOf(run, resource)
   const page = await run.source.inboxes(cursor.after)
   for (const inbox of page.items) {
@@ -344,7 +367,12 @@ const inboxesStep: DashboardImportStep = async (run, cursor) => {
     const known = await knownOf(run, resource, inbox.id, DASHBOARD_COLLECTIONS.INBOXES)
     if (known.done) continue
     count.found += 1
-    warnedOnce(run, resource, DASHBOARD_IMPORT_INBOX_MAIL_NAME, DASHBOARD_IMPORT_INBOX_MAIL)
+    warnedOnce(
+      run,
+      resource,
+      DASHBOARD_IMPORT_INBOX_MAIL_NAME,
+      sendsOnly ? dashboardImportInboxNever(sendsOnly) : DASHBOARD_IMPORT_INBOX_MAIL,
+    )
     const held = known.localId
       ? null
       : await inboxAt(run.store, run.job.workspaceId, inbox.address)
@@ -360,25 +388,86 @@ const inboxesStep: DashboardImportStep = async (run, cursor) => {
   return page.next ? { after: page.next, part: cursor.part } : null
 }
 
-const suppressionsStep: DashboardImportStep = async (run, cursor) => {
+const suppressedThere = async (
+  run: DashboardImportRun,
+  after: string | null,
+  most: number,
+): Promise<DashboardSourcePage<DashboardSourceSuppression>> => {
+  const items: DashboardSourceSuppression[] = []
+  let next = after
+  do {
+    const page = await run.source.suppressions(next, Math.min(most, DASHBOARD_IMPORT_PAGE))
+    items.push(...page.items)
+    next = page.next
+  } while (next && items.length < most)
+  return { items, next }
+}
+
+const suppressedOneByOne = async (run: DashboardImportRun, emails: string[]): Promise<void> => {
   const resource = DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS
-  if (!run.ports.suppressions) {
-    warned(run, resource, DASHBOARD_IMPORT_NO_PROVIDER_NAME, DASHBOARD_IMPORT_NO_PROVIDER)
-    return null
-  }
-  const count = countOf(run, resource)
-  const page = await run.source.suppressions(cursor.after)
-  for (const entry of page.items) {
-    count.found += 1
+  for (const email of emails) {
     try {
       run.budget.calls += 1
-      await runDashboardMethod(suppressionsCreate, run.context, { email: entry.email })
-      count.created += 1
+      await runDashboardMethod(suppressionsCreate, run.context, { email })
+      countOf(run, resource).created += 1
     } catch (cause) {
-      skipped(run, resource, entry.email, refusalOf(cause).message)
+      skipped(run, resource, email, refusalOf(cause).message)
     }
   }
-  return page.next ? { after: page.next, part: cursor.part } : null
+}
+
+const suppressedTogether = async (run: DashboardImportRun, emails: string[]): Promise<void> => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS
+  const count = countOf(run, resource)
+  const addresses: string[] = []
+  for (const email of emails) {
+    const address = emailAddress.safeParse(email).data?.toLowerCase()
+    if (address) addresses.push(address)
+    else skipped(run, resource, email, DASHBOARD_IMPORT_BAD_ADDRESS)
+  }
+  if (addresses.length === 0) return
+  try {
+    run.budget.calls += 1
+    const notAdded = await addSuppressions(run.context, [...new Set(addresses)])
+    count.created += addresses.length - notAdded.length
+    for (const { email, reason } of notAdded) skipped(run, resource, email, reason)
+  } catch (cause) {
+    count.skipped += addresses.length
+    warnedOnce(run, resource, DASHBOARD_IMPORT_LIST_NAME, refusalOf(cause).message)
+  }
+}
+
+const suppressionsStep: DashboardImportStep = async (run, cursor) => {
+  const resource = DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS
+  const port = run.ports.suppressions
+  if (!port) {
+    warned(run, resource, DASHBOARD_IMPORT_LIST_NAME, DASHBOARD_IMPORT_NO_PROVIDER)
+    return null
+  }
+  const { together } = port
+  const { items, next } = await suppressedThere(
+    run,
+    cursor.after,
+    together ? Math.max(together.most, DASHBOARD_IMPORT_PAGE) : DASHBOARD_IMPORT_SUPPRESSION_PAGE,
+  )
+  const count = countOf(run, resource)
+  const later = next ? { after: next, part: cursor.part } : null
+  const closed = items.length > 0 ? await port.closed?.() : null
+  if (closed) {
+    count.found += items.length
+    count.skipped += items.length
+    warnedOnce(run, resource, DASHBOARD_IMPORT_LIST_NAME, dashboardImportListLater(closed))
+    return later
+  }
+  let last: string | null = null
+  for (const some of inChunks(items, together?.most ?? DASHBOARD_IMPORT_SUPPRESSION_PAGE)) {
+    if (last && importSpent(run)) return { after: last, part: cursor.part }
+    const emails = some.map(({ email }) => email)
+    await (together ? suppressedTogether : suppressedOneByOne)(run, emails)
+    count.found += emails.length
+    last = some.at(-1)?.id ?? null
+  }
+  return later
 }
 
 const audiencesStep: DashboardImportStep = async (run) => {
@@ -838,6 +927,7 @@ const broadcastMade = async (
 
 const broadcastsStep: DashboardImportStep = async (run, cursor) => {
   const resource = DASHBOARD_IMPORT_RESOURCES.BROADCASTS
+  const { bulkRefusal } = run.ports
   const count = countOf(run, resource)
   const page = await run.source.broadcasts(cursor.after)
   for (const ref of page.items) {
@@ -856,6 +946,7 @@ const broadcastsStep: DashboardImportStep = async (run, cursor) => {
       await remember(run, resource, ref.id, '')
       continue
     }
+    if (bulkRefusal) warnedOnce(run, resource, DASHBOARD_IMPORT_DRAFTS_NAME, bulkRefusal)
     const made = await broadcastMade(run, await run.source.broadcast(ref.id))
     await remember(run, resource, ref.id, made)
   }
@@ -1045,6 +1136,13 @@ const automationMade = async (
   }
 }
 
+const draftsNoteOf = ({ ports: { bulkRefusal } }: DashboardImportRun): string =>
+  bulkRefusal
+    ? [DASHBOARD_IMPORT_DRAFTS, dashboardMarketingProblem(bulkRefusal)].join(
+        DASHBOARD_IMPORT_NOTE_JOIN,
+      )
+    : DASHBOARD_IMPORT_DRAFTS
+
 const automationsStep: DashboardImportStep = async (run, cursor) => {
   const resource = DASHBOARD_IMPORT_RESOURCES.AUTOMATIONS
   const count = countOf(run, resource)
@@ -1055,7 +1153,7 @@ const automationsStep: DashboardImportStep = async (run, cursor) => {
     const known = await knownOf(run, resource, ref.id, DASHBOARD_COLLECTIONS.AUTOMATIONS)
     if (known.done) continue
     count.found += 1
-    warnedOnce(run, resource, DASHBOARD_IMPORT_DRAFTS_NAME, DASHBOARD_IMPORT_DRAFTS)
+    warnedOnce(run, resource, DASHBOARD_IMPORT_DRAFTS_NAME, draftsNoteOf(run))
     if (known.localId) {
       count.reused += 1
       await remember(run, resource, ref.id, known.localId)

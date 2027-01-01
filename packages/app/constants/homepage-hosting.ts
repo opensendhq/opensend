@@ -15,9 +15,9 @@ import {
   TerminalWindow,
   UserCircle,
 } from '@phosphor-icons/react'
+import { siteServices } from '@/constants/site-services'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
@@ -32,8 +32,7 @@ export const HOMEPAGE_HOSTING_WAYS: HomepageHostingWay[] = [
     id: 'server',
     icon: HardDrives,
     title: () => m['homepage.selfHost.wayServerTitle'](),
-    line: () =>
-      m['homepage.selfHost.wayServerLine']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME }),
+    line: () => m['homepage.selfHost.wayServerLine']({ services: siteServices() }),
     to: APP_PATHS.SELF_HOST,
   },
 ]
@@ -94,11 +93,7 @@ export const HOMEPAGE_START_STEPS: HomepageStartStep[] = [
     id: 'sending',
     icon: Globe,
     title: () => m['homepage.selfHost.startSendingTitle'](),
-    line: () =>
-      m['homepage.selfHost.startSendingLine']({
-        platform: APP_NAME,
-        openEmail: OPEN_EMAIL_NAME,
-      }),
+    line: () => m['homepage.selfHost.startSendingLine']({ services: siteServices() }),
   },
   {
     id: 'send',

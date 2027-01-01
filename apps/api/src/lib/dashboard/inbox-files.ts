@@ -14,6 +14,7 @@ import {
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { base64Of } from '#api/lib/dashboard/base64'
+import { bytesWithin } from '#api/lib/dashboard/bytes-within'
 import { refused } from '#api/lib/dashboard/errors'
 import { hostedKindOf } from '#api/lib/dashboard/image-download'
 import { binaryOf, bytesOf } from '#api/lib/dashboard/image-upload'
@@ -51,29 +52,12 @@ export const linksFrom = (now: number): number =>
 const storedIdOf = (inboxId: string, fileId: string): string =>
   [inboxId, fileId].join(DASHBOARD_INBOX_STORED_JOIN)
 
-const bytesWithin = async (
+const fileWithin = async (
   body: DashboardFileBody,
   room: number,
 ): Promise<DashboardBytes | null> => {
-  if (!(body instanceof ReadableStream)) return body.byteLength > room ? null : body
-  const reader = body.getReader()
-  const chunks: Uint8Array[] = []
-  let size = 0
-  for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    size += part.value.byteLength
-    if (size > room) {
-      await reader.cancel().catch(() => undefined)
-      return null
-    }
-    chunks.push(part.value)
-  }
-  const whole = new Uint8Array(size)
-  let at = 0
-  for (const chunk of chunks) {
-    whole.set(chunk, at)
-    at += chunk.byteLength
-  }
-  return whole
+  if (body instanceof ReadableStream) return bytesWithin(body, room)
+  return body.byteLength > room ? null : body
 }
 
 const fileGiven = async (
@@ -201,7 +185,7 @@ export const filesRead = async (
   for (const file of files) {
     const stored = file.key ? await ports.files?.get(file.key) : null
     if (!stored) return null
-    const bytes = await bytesWithin(stored.body, room)
+    const bytes = await fileWithin(stored.body, room)
     if (!bytes) throw refused(DASHBOARD_REFUSALS.ATTACHMENTS_TOO_LARGE)
     room -= bytes.byteLength
     read.push({

@@ -95,7 +95,7 @@ export const DOCS_SAMPLE_INBOXES_UPDATE: DashboardDocsSample = {
 export const DOCS_SAMPLE_INBOXES_REMOVE: DashboardDocsSample = {
   "name": "inboxes.remove",
   "title": "Delete inbox",
-  "description": "Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received.",
+  "description": "Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. Its emails stay, and new mail to the address still arrives, except on a subdomain of a server of one's own with Cloudflare Email.",
   "verb": "DELETE",
   "path": "/v1/inboxes/{id}",
   "effect": "destroy",

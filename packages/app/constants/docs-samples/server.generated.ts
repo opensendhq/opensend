@@ -26,7 +26,7 @@ export const DOCS_SAMPLE_SERVER_GET: DashboardDocsSample = {
 export const DOCS_SAMPLE_SERVER_INSPECT: DashboardDocsSample = {
   "name": "server.inspect",
   "title": "Inspect how the server sends",
-  "description": "How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.",
+  "description": "How a server a team hosts itself sends email: with the engine on the server, or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.",
   "verb": "GET",
   "path": "/v1/server/sending",
   "effect": "read",
@@ -42,7 +42,7 @@ export const DOCS_SAMPLE_SERVER_INSPECT: DashboardDocsSample = {
     "rust": "let result = opensend.server().inspect()?;",
     "cli": "opensend server inspect",
     "mcp": "{\n  \"name\": \"server_inspect\",\n  \"arguments\": {}\n}",
-    "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"engine\": false,\n  \"domains\": null,\n  \"smtp\": null\n}"
+    "response": "{\n  \"object\": \"server_sending\",\n  \"way\": null,\n  \"running\": null,\n  \"key\": false,\n  \"openEmailKey\": false,\n  \"cloudflareToken\": false,\n  \"amazonSesKey\": false,\n  \"amazonSesRegion\": null,\n  \"engine\": false,\n  \"domains\": null,\n  \"smtp\": null\n}"
   }
 }
 

@@ -127,7 +127,7 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
         "type": "string",
         "required": false,
         "description": "The `next` value of the page before, to read the page after it.",
-        "note": "Up to 500 characters."
+        "note": "Up to 2,500 characters."
       }
     ],
     "output": [

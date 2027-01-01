@@ -1,7 +1,6 @@
 import { DOCS_CONNECTIONS_SLUG } from '@/constants/docs-connections'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
-import { APP_NAME } from '@repo/api/constants/app-config'
+import { siteServices } from '@/constants/site-services'
 import type { DocsHeads } from '@/types/interfaces/docs'
 
 export const DOCS_HEADS: DocsHeads = {
@@ -126,7 +125,10 @@ export const DOCS_HEADS: DocsHeads = {
   HOSTING: {
     slug: 'self-hosting',
     title: 'Self-hosting',
-    lede: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, this API and the database in one program. It sends with its own engine, or through ${APP_NAME} or ${OPEN_EMAIL_NAME}.`,
+    lede: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, this API and the database in one program. It sends with its own engine, or through ${siteServices()}.`,
+    meta: {
+      description: `Run ${PRODUCT_NAME} on a server of your own: the dashboard, the API and the database in one program. It sends with its own engine or a service you choose.`,
+    },
   },
   SDK: {
     slug: 'sdk',

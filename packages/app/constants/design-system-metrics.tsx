@@ -7,6 +7,7 @@ import type {
   DesignSystemMetricsWindow,
 } from '@/types/interfaces/design-system-metrics'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
+import type { DesignSystemMetricsEvent } from '@/types/types/design-system-metrics'
 import { DashboardMetricsRate } from '@/components/dashboard/dashboard-metrics-rate'
 import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import type { TimeRange } from '@repo/api/types/types/ranges'
@@ -21,6 +22,11 @@ export const DESIGN_SYSTEM_METRICS_EVENTS: DesignSystemMetricsEvents = {
   BOUNCED: 'bounced',
   COMPLAINED: 'complained',
 }
+
+export const DESIGN_SYSTEM_METRICS_ENGAGEMENT: readonly DesignSystemMetricsEvent[] = [
+  DESIGN_SYSTEM_METRICS_EVENTS.OPENED,
+  DESIGN_SYSTEM_METRICS_EVENTS.CLICKED,
+]
 
 export const DESIGN_SYSTEM_METRICS_STEPS: DesignSystemMetricsSteps = {
   HOUR: 'hour',

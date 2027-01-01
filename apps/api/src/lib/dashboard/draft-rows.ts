@@ -35,7 +35,8 @@ import { threadAt } from '#api/lib/dashboard/inbox-rows'
 import { snippetOf } from '#api/lib/dashboard/mail-text'
 import { retried } from '#api/lib/dashboard/retried'
 import { movedOnAt } from '#api/lib/dashboard/row-text'
-import type { DashboardStore } from '#api/types/interfaces/dashboard'
+import { sendLeaseOf } from '#api/lib/dashboard/send-lease'
+import type { DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type {
   DashboardAnsweredEmail,
   DashboardDraftFill,
@@ -54,10 +55,11 @@ export const isUnsent = (draft: DashboardInboxDraftRow | null): draft is Dashboa
   draft !== null && draft.state !== DASHBOARD_DRAFT_STATES.SENT
 
 export const draftStuck = (
+  ports: DashboardPorts,
   { state, updatedAt }: Pick<DashboardInboxDraftRow, 'state' | 'updatedAt'>,
-  now: number,
 ): boolean =>
-  state === DASHBOARD_DRAFT_STATES.SENDING && updatedAt + DASHBOARD_INBOX_LEASE_MS < now
+  state === DASHBOARD_DRAFT_STATES.SENDING &&
+  updatedAt + sendLeaseOf(ports, DASHBOARD_INBOX_LEASE_MS) < ports.now()
 
 export const draftMissed = async (
   store: DashboardStore,

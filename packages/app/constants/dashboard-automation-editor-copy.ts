@@ -354,6 +354,12 @@ export const DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES = (): string =>
 export const DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES_HINT = (): string =>
   m['dashboard.automationEditorCopy.editorSettingsUnsubscribesHint']()
 
+export const editorMarketingOff = (name: string): string =>
+  m['dashboard.automationEditorCopy.editorMarketingOff']({
+    name,
+    setting: DASHBOARD_EDITOR_SETTINGS_UNSUBSCRIBES(),
+  })
+
 export const DASHBOARD_EDITOR_SETTINGS_SAVE = (): string => m['common.actions.save']()
 
 export const DASHBOARD_EDITOR_SETTINGS_SAVED_TITLE = (): string =>

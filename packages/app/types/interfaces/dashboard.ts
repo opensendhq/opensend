@@ -87,6 +87,7 @@ export interface DashboardDomainItem {
   statusLabel: string
   region: string
   created: string
+  receives?: boolean
 }
 
 export interface DashboardReceivedRow {

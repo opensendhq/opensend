@@ -3,7 +3,6 @@ import { DASHBOARD_EMAIL_THREAD_HEADERS } from '#api/constants/dashboard-emails'
 import { DASHBOARD_INBOUND_TYPE_FALLBACK } from '#api/constants/dashboard-inbound'
 import { DASHBOARD_MIME_SPACE, DASHBOARD_MIME_TAB } from '#api/constants/dashboard-mime'
 import {
-  DASHBOARD_FILE_TYPES,
   DASHBOARD_RAW_ALTERNATIVE,
   DASHBOARD_RAW_ASCII,
   DASHBOARD_RAW_ATOMS,
@@ -12,7 +11,6 @@ import {
   DASHBOARD_RAW_BOUNDARY,
   DASHBOARD_RAW_DELETE,
   DASHBOARD_RAW_EQUALS,
-  DASHBOARD_RAW_EXTENSION,
   DASHBOARD_RAW_LINE,
   DASHBOARD_RAW_LINE_BREAKS,
   DASHBOARD_RAW_LINE_END,
@@ -35,6 +33,7 @@ import {
 } from '#api/constants/dashboard-raw'
 import { base64Of } from '#api/lib/dashboard/base64'
 import { isContentId } from '#api/lib/dashboard/content-ids'
+import { fileTypeOf } from '#api/lib/dashboard/file-types'
 import { oneLine } from '#api/lib/dashboard/mail-text'
 import type { DashboardEmailFile, DashboardOutgoing } from '#api/types/interfaces/dashboard'
 import type { DashboardRawPart } from '#api/types/interfaces/dashboard-raw'
@@ -62,7 +61,7 @@ const encodedWords = (text: string): string => {
 const isPlain = (text: string): boolean =>
   DASHBOARD_RAW_PLAIN.test(text) && !text.includes(DASHBOARD_RAW_WORD_START.slice(0, 2))
 
-const wordsOf = (text: string): string => {
+export const wordsOf = (text: string): string => {
   const line = oneLine(text)
   return isPlain(line) ? line : encodedWords(line)
 }
@@ -90,7 +89,7 @@ const nameOf = (given: string): string => {
   return DASHBOARD_RAW_ATOMS.test(name) ? name : `"${name.replace(DASHBOARD_RAW_QUOTED, '\\$&')}"`
 }
 
-const mailboxOf = (person: string): string => {
+export const mailboxOf = (person: string): string => {
   const [, given = '', address = ''] = DASHBOARD_RAW_NAMED.exec(person.trim()) ?? []
   if (!address) return oneLine(person)
   const name = nameOf(given)
@@ -161,8 +160,7 @@ const valueOf = (name: string, text: string): string[] => {
 
 const typeOf = ({ filename, contentType }: DashboardEmailFile): string => {
   const [given = ''] = (contentType ?? '').split(';')
-  const extension = DASHBOARD_RAW_EXTENSION.exec(filename)?.[1]?.toLowerCase() ?? ''
-  const type = given.trim() || DASHBOARD_FILE_TYPES[extension] || ''
+  const type = given.trim() || fileTypeOf(filename) || ''
   return DASHBOARD_RAW_TYPE_SHAPE.test(type) && !DASHBOARD_RAW_WHOLE_TYPES.test(type)
     ? type
     : DASHBOARD_INBOUND_TYPE_FALLBACK

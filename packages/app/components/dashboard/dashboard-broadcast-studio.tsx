@@ -11,10 +11,15 @@ import type {
   DashboardBroadcastDraft,
   DashboardBroadcastStudioProps,
 } from '@/types/interfaces/dashboard-studio'
+import {
+  DASHBOARD_EDITOR_NOTICE_CLASS,
+  DASHBOARD_EDITOR_SKELETON_CLASS,
+} from '@/constants/dashboard-automation-editor'
+import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
 import { DashboardBroadcastActions } from '@/components/dashboard/dashboard-broadcast-actions'
 import { DashboardBroadcastDesign } from '@/components/dashboard/dashboard-broadcast-design'
-import { DASHBOARD_EDITOR_SKELETON_CLASS } from '@/constants/dashboard-automation-editor'
 import { DashboardBroadcastForm } from '@/components/dashboard/dashboard-broadcast-form'
+import { DashboardBroadcastsOff } from '@/components/dashboard/dashboard-broadcasts-off'
 import { DASHBOARD_BROADCAST_LOOKS } from '@/constants/dashboard-broadcast-lists'
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { useDashboardStudioDesign } from '@/hooks/use-dashboard-studio-design'
@@ -49,6 +54,7 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
     },
   })
   const design = useDashboardStudioDesign(editor)
+  const refuser = useDashboardBroadcastRefuser()
 
   useHotkeys(DASHBOARD_STUDIO_SAVE_HOTKEY, () => void editor.flush(), {
     enableOnFormTags: true,
@@ -98,6 +104,11 @@ export function DashboardBroadcastStudio({ broadcast, audiences }: DashboardBroa
         />
       }
     >
+      {refuser === null ? null : (
+        <div className={DASHBOARD_EDITOR_NOTICE_CLASS}>
+          <DashboardBroadcastsOff name={refuser} />
+        </div>
+      )}
       {draft?.design ? (
         <DashboardBroadcastDesign
           broadcast={broadcast}

@@ -22,6 +22,13 @@ export interface SiteSelfHostEnv {
   PLATFORM_TENANCY: 'PLATFORM_TENANCY'
 }
 
+export interface SiteSelfHostSendingKey {
+  service: string
+  since: string
+  names: string[]
+  line: () => string
+}
+
 export interface SiteSelfHostServicesProps {
   linked?: boolean
 }

@@ -13,11 +13,20 @@ import {
 } from '@/constants/docs'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import {
+  DOCS_HOSTING_AMAZON_SES_KEY_ID,
+  DOCS_HOSTING_AMAZON_SES_FILES,
+  DOCS_HOSTING_AMAZON_SES_PRODUCTION,
+  DOCS_HOSTING_AMAZON_SES_REGION,
+  DOCS_HOSTING_AMAZON_SES_REGION_SAMPLE,
+  DOCS_HOSTING_AMAZON_SES_SECRET,
+  DOCS_HOSTING_AMAZON_SES_URL,
   DOCS_HOSTING_BY_HAND,
   DOCS_HOSTING_CHOOSE_SECTION,
   DOCS_HOSTING_CLI_LOGIN,
   DOCS_HOSTING_CLIENTS_ENV,
   DOCS_HOSTING_CLOUD_SECTION,
+  DOCS_HOSTING_CLOUDFLARE_TOKEN,
+  DOCS_HOSTING_CLOUDFLARE_URL,
   DOCS_HOSTING_COMMAND,
   DOCS_HOSTING_COMMANDS,
   DOCS_HOSTING_CONTAINERS,
@@ -60,9 +69,17 @@ import {
   DOCS_HOSTING_SMTP_RELAY,
   DOCS_HOSTING_SMTP_SECTION,
 } from '@/constants/docs-hosting'
+import { DOCS_HOSTING_AMAZON_SES } from '@/constants/docs-pages-hosting-amazon-ses'
+import { DOCS_HOSTING_CLOUDFLARE } from '@/constants/docs-pages-hosting-cloudflare'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerFrom, docsServerSince, docsServicesSoon } from '@/constants/docs-server-release'
+import { AMAZON_SES_NAME, AMAZON_SES_USERS_URL } from '@repo/api/constants/amazon-ses-names'
 import {
-  DASHBOARD_SERVER_CLOUDFLARE_NAME,
+  CLOUDFLARE_API_ORIGIN,
+  CLOUDFLARE_EMAIL_NAME,
+  CLOUDFLARE_TOKENS_URL,
+} from '@repo/api/constants/cloudflare-names'
+import {
   DASHBOARD_SERVER_LIMITS_SAVE,
   DASHBOARD_SERVER_SIGN_UPS_LABEL,
 } from '@/constants/dashboard-server'
@@ -70,7 +87,10 @@ import { SITE_SERVER_MEASURE, SITE_SERVER_SIZES, siteGigabytesPerMillion } from 
 import { docsCliNotOut } from '@/constants/docs-cli-release'
 import { siteServerOut } from '@/constants/site-changelog-npm'
 import { SITE_SERVER_CONTENT_ID_VERSION } from '@/constants/site-changelog-server'
+import { siteServices } from '@/constants/site-services'
 import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
@@ -112,14 +132,20 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 
 export const DOCS_PAGE_HOSTING: DocsPage = {
   ...DOCS_HEADS.HOSTING,
-  links: { engineSource: DOCS_HOSTING_ENGINE_SOURCE },
+  links: {
+    engineSource: DOCS_HOSTING_ENGINE_SOURCE,
+    cloudflareTokens: CLOUDFLARE_TOKENS_URL,
+    amazonUsers: AMAZON_SES_USERS_URL,
+    amazonProduction: DOCS_HOSTING_AMAZON_SES_PRODUCTION,
+    amazonFiles: DOCS_HOSTING_AMAZON_SES_FILES,
+  },
   sections: [
     {
       id: 'what',
       title: 'What you run',
       blocks: [
         docsNote(
-          `The newest version is ${siteServerOut()}, on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The image, which the installer with Docker installs, is at ${PRODUCT_IMAGE_VERSION}. The server sends with its own engine, through ${APP_NAME} or through ${OPEN_EMAIL_NAME}, as its owner chooses. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
+          `The newest version is ${siteServerOut()}, on npm as \`${DOCS_HOSTING_PACKAGE}\`, which the installer without Docker installs. The image, which the installer with Docker installs, is at ${PRODUCT_IMAGE_VERSION}. The server sends with its own engine, or through ${siteServices()}, as its owner chooses. The installers have run on test servers of our own, with Ubuntu 24.04 and Debian 12. <changelogServer>The changelog of the server</changelogServer> lists every version.`,
         ),
         docsText(
           `One program, \`${DOCS_HOSTING_COMMAND}\`, serves the dashboard and this API from one address. These docs stay on our site, and a link to them from your dashboard opens them there. It keeps everything in one folder: a SQLite database, the files of your emails and what the engine stores. It also runs the schedule that sends broadcasts, moves automations along and files new mail into its threads, once a minute.`,
@@ -144,9 +170,14 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               `What ${OPEN_EMAIL_NAME} charges for the mail you send`,
             ],
             [
-              `With ${DASHBOARD_SERVER_CLOUDFLARE_NAME}`,
-              'Coming soon, and not built yet. It will send transactional email with your own Cloudflare account, since Cloudflare takes no marketing email',
-              'What Cloudflare charges for the mail you send',
+              `With ${CLOUDFLARE_EMAIL_NAME}`,
+              `${docsServerSince(SITE_SERVER_CLOUDFLARE_VERSION)}, Cloudflare sends with an API token of your account there, for a domain whose DNS is at Cloudflare, and your server keeps the data. It takes transactional email only, so no broadcasts`,
+              'The Workers Paid plan and what Cloudflare charges for the mail you send',
+            ],
+            [
+              `With ${AMAZON_SES_NAME}`,
+              `${docsServerSince(SITE_SERVER_AMAZON_SES_VERSION)}, Amazon sends with an access key of your AWS account, in the Region you choose, and your server keeps the data. It carries broadcasts and receives mail too`,
+              'What Amazon charges for the mail you send and receive',
             ],
           ],
         ),
@@ -300,7 +331,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose the engine, which needs port 25 open both ways and a PTR record for the address of the server, or choose ${APP_NAME} or ${OPEN_EMAIL_NAME} and give an API key of your account there. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out, since it is coming. Later skips the step: it is under Settings, Server afterwards.`,
+            text: `Choose the engine, which needs port 25 open both ways and a PTR record for the address of the server, or choose ${siteServices()} and give a key or token of your account there.${docsServicesSoon()} Later skips the step: it is under Settings, Server afterwards.`,
             scene: DOCS_SCENES.SETUP_SENDING,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
@@ -374,7 +405,10 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          `Everything the server stores is under \`SERVER_DATA_DIR\`, which the installer without Docker sets to the \`${PRODUCT_SLUG}\` folder in \`/var/lib\`. With Docker it is the volume \`${PRODUCT_SLUG}_data\`, secret included. Stop the server and copy that folder or volume to back it up. Without Docker, keep the settings file with it: its \`AUTH_SECRET\` seals what the database stores, and a copy restored under another secret cannot be read. The migrations of a new version run by themselves when it starts.`,
+          `Everything the server stores is under \`SERVER_DATA_DIR\`, which the installer without Docker sets to the \`${PRODUCT_SLUG}\` folder in \`/var/lib\`. With Docker it is the volume \`${PRODUCT_SLUG}_data\`, secret included. Stop the server and copy that folder or volume to back it up. Without Docker, keep the settings file with it: its \`AUTH_SECRET\` seals what the database stores, and a copy restored under another secret cannot be read. Never run a copy beside the server it came from: with ${CLOUDFLARE_EMAIL_NAME} and ${AMAZON_SES_NAME} the two would take the mail and the reports of each other. The migrations of a new version run by themselves when it starts.`,
+        ),
+        docsText(
+          `Before you go back to an older version, make sure it has the way your server sends. One from before ${SITE_SERVER_CLOUDFLARE_VERSION} does not know ${CLOUDFLARE_EMAIL_NAME} or ${AMAZON_SES_NAME}, and sends nothing for your domains. So remove your domains and choose another way first.`,
         ),
       ],
     },
@@ -413,6 +447,26 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
               `\`${DOCS_HOSTING_OPEN_EMAIL_URL}\``,
               `\`${OPEN_EMAIL_API_ORIGIN}\``,
               `The address of the ${OPEN_EMAIL_NAME} API, for a deployment of ${OPEN_EMAIL_NAME} of your own. It has to be an \`https\` address, or the key is not sent to it`,
+            ],
+            [
+              `\`${DOCS_HOSTING_CLOUDFLARE_TOKEN}\``,
+              'None',
+              `${docsServerSince(SITE_SERVER_CLOUDFLARE_VERSION)}. An API token of your Cloudflare account, for a server that is set up without the dashboard. It is read only where neither \`${DOCS_HOSTING_PLATFORM_KEY}\` nor \`${DOCS_HOSTING_OPEN_EMAIL_KEY}\` is set. With it the server sends through ${CLOUDFLARE_EMAIL_NAME} and the engine stays off, until the owner chooses in the dashboard`,
+            ],
+            [
+              `\`${DOCS_HOSTING_CLOUDFLARE_URL}\``,
+              `\`${CLOUDFLARE_API_ORIGIN}\``,
+              `${docsServerSince(SITE_SERVER_CLOUDFLARE_VERSION)}. The address of the Cloudflare API, for a server that reaches it through a proxy of your own. It has to be an \`https\` address, or the token is not sent to it`,
+            ],
+            [
+              `\`${DOCS_HOSTING_AMAZON_SES_REGION}\`, \`${DOCS_HOSTING_AMAZON_SES_KEY_ID}\`, \`${DOCS_HOSTING_AMAZON_SES_SECRET}\``,
+              'None',
+              `${docsServerSince(SITE_SERVER_AMAZON_SES_VERSION)}. The AWS Region, such as \`${DOCS_HOSTING_AMAZON_SES_REGION_SAMPLE}\`, and the two parts of an access key of your AWS account, for a server that is set up without the dashboard. They are given together, and the server does not start while one of the three is missing. They are read only where none of the keys above is set. With them the server sends through ${AMAZON_SES_NAME} and the engine stays off, until the owner chooses in the dashboard`,
+            ],
+            [
+              `\`${DOCS_HOSTING_AMAZON_SES_URL}\``,
+              'None',
+              `${docsServerSince(SITE_SERVER_AMAZON_SES_VERSION)}. One address that stands in for every service of Amazon the server calls, for a server that reaches them through a proxy of your own. It has to be an \`https\` address, or nothing is sent to it`,
             ],
             [
               '`SERVER_TRUSTED_PROXIES`',
@@ -478,7 +532,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           ],
         ),
         docsText(
-          `\`SERVER_SIGN_UPS\`, \`SERVER_PLAN_LIMITS\` and \`${DOCS_HOSTING_PLATFORM_KEY}\` only give a new server its first values. Once the owner changes one of them in the dashboard, the dashboard holds it, and the server says in its log at every start that the file no longer applies.`,
+          `\`SERVER_SIGN_UPS\`, \`SERVER_PLAN_LIMITS\` and what the server sends with, which is \`${DOCS_HOSTING_PLATFORM_KEY}\`, \`${DOCS_HOSTING_OPEN_EMAIL_KEY}\`, \`${DOCS_HOSTING_CLOUDFLARE_TOKEN}\` or the three \`AWS_SES_\` values, only give a new server its first values. Once the owner changes one of them in the dashboard, the dashboard holds it, and the server says in its log at every start that the file no longer applies.`,
         ),
         docsText(
           'The owner of the server changes them under Settings, Server. Everyone else sees them and changes nothing. Choose a step to see its screen.',
@@ -498,7 +552,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           {
             id: 'sending',
             title: 'Choose how it sends',
-            text: `Choose the engine, or choose ${APP_NAME} or ${OPEN_EMAIL_NAME} with an API key of your account there, and press Save. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is greyed out, since it is coming. The way can change only while the server has no domain.`,
+            text: `Choose the engine, or choose ${siteServices()} with a key or token of your account there, and press Save.${docsServicesSoon()} The way can change only while the server has no domain.`,
             scene: DOCS_SCENES.SERVER_SETTINGS,
             mark: DOCS_SCENE_MARKS.SERVER_SENDING,
           },
@@ -523,7 +577,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
         docsList(
           'Sign-ups are closed, so people come in by invitation. Invite someone under Settings, Team.',
-          'While the server sends no mail, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A password has 8 to 128 characters, with a lowercase and an uppercase letter, a digit and a special character. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it. Someone who has an account on the server signs in and joins on the page of their invitations.',
+          'While the server sends no mail, and when the email with an invitation does not get through, copy the link beside the invitation and send it yourself. The person opens it, chooses a password and joins. A password has 8 to 128 characters, with a lowercase and an uppercase letter, a digit and a special character. A link works once and for seven days, sending the invitation again replaces it, and only the owner of the server is shown it. Someone who has an account on the server signs in and joins on the page of their invitations.',
           'To let anybody make an account, switch on Open sign-ups under Settings, Server. A new person signs in with an emailed code, or with Google or GitHub once their keys are set, so the server needs one of them first.',
           `Everyone changes their own password on their profile page. For a forgotten one, the sign-in page emails a link once the server sends its own mail. Before that, run \`${DOCS_HOSTING_COMMAND} password <email>\` on the server.`,
         ),
@@ -561,17 +615,17 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Send and receive',
       blocks: [
         docsSteps(
-          'Add your domain in the dashboard and publish the DNS records it shows. <domains>Domains</domains> explains each one.',
+          `Add your domain in the dashboard and publish the DNS records it shows. <domains>Domains</domains> explains each one. With ${CLOUDFLARE_EMAIL_NAME}, Cloudflare writes them itself.`,
           `With the engine: give the address of the server a PTR record that names it, and check that port 25 is open both ways.`,
           'Send a first email from the dashboard or the API, and watch it arrive.',
           `Set \`MAIL_FROM\` to an address on that domain, then run \`${DOCS_HOSTING_COMMAND} start\` with Docker, or \`${DOCS_HOSTING_COMMAND} restart\` without it. From then on the server emails sign-in codes and invitations by itself.`,
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_MAIL_FROM),
         docsText(
-          `How the server sends is yours to choose. <selfHostingChoose>Choose how it sends</selfHostingChoose> sets the ways side by side, and <selfHostingPlatform>Sending through ${APP_NAME}</selfHostingPlatform>, <selfHostingEngine>Sending with the engine</selfHostingEngine> and <selfHostingOpenEmail>Sending through ${OPEN_EMAIL_NAME}</selfHostingOpenEmail> take you through each.`,
+          `How the server sends is yours to choose. <selfHostingChoose>Choose how it sends</selfHostingChoose> sets the ways side by side, and <selfHostingPlatform>Sending through ${APP_NAME}</selfHostingPlatform>, <selfHostingEngine>Sending with the engine</selfHostingEngine>, <selfHostingOpenEmail>Sending through ${OPEN_EMAIL_NAME}</selfHostingOpenEmail>, <selfHostingCloudflare>Sending through ${CLOUDFLARE_EMAIL_NAME}</selfHostingCloudflare> and <selfHostingAmazonSes>Sending through ${AMAZON_SES_NAME}</selfHostingAmazonSes> take you through each.`,
         ),
         docsNote(
-          'Choose before you add a domain. A domain is registered with one way of sending and has DNS records of its own, so the way can change only while the server has no domain. To change it later, remove the domains, switch, and add them again. The same holds for a key of another account: a domain belongs to the account that took it.',
+          'Choose before you add a domain. A domain is registered with one way of sending and has DNS records of its own, so the way can change only while the server has no domain. To change it later, remove the domains, switch, and add them again. The same holds for a key of another account: a domain belongs to the account that took it. The suppression list does not move along, and at Amazon SES it is deleted. So before you remove the domains, open Emails, choose Suppressed in the filter and then Export CSV behind the three dots. Do this in every workspace. A file holds the first 10,000 addresses: read a longer list through the API, with `suppressions.list`. Once your domains are back, the script on <migrate>Move from another service</migrate> reads that file and adds its addresses again. With Cloudflare Email, a long list goes faster through <selfHostingCloudflare>the import of Cloudflare</selfHostingCloudflare>.',
         ),
       ],
     },
@@ -583,82 +637,110 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `This choice comes with a server of your own. Our cloud sends through ${APP_NAME}, and no other service can be used there.`,
         ),
         docsText(
-          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. Two take a key, ${APP_NAME} and ${OPEN_EMAIL_NAME}, and the engine sends from the server itself. ${DASHBOARD_SERVER_CLOUDFLARE_NAME} is coming, for transactional email, and the dashboard lists it greyed out until then.`,
+          `Your server keeps the data and the rules either way: the emails, the contacts, the templates, the automations and the logs. What you choose is the service that hands your mail to other mail servers and tells your server what became of it. ${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} and ${AMAZON_SES_NAME} each take a key or a token of your account there, and the engine sends from the server itself.`,
         ),
         docsTable(
-          `${APP_NAME} and ${OPEN_EMAIL_NAME}, side by side`,
-          ['', APP_NAME, OPEN_EMAIL_NAME],
+          'The services, side by side',
+          ['', APP_NAME, OPEN_EMAIL_NAME, CLOUDFLARE_EMAIL_NAME, AMAZON_SES_NAME],
           [
             [
               'What it is',
               `An email API, built by the team behind ${PRODUCT_NAME}`,
               'A mail host: mailboxes on your own domain, which also send',
+              'The email API of Cloudflare, for domains whose DNS is there',
+              'The email service of Amazon Web Services',
             ],
             [
               'In the server',
-              `Since ${SITE_SERVER_FIRST_VERSION}`,
-              `Since ${SITE_SERVER_OPEN_EMAIL_VERSION}`,
+              docsServerSince(SITE_SERVER_FIRST_VERSION),
+              docsServerSince(SITE_SERVER_OPEN_EMAIL_VERSION),
+              docsServerSince(SITE_SERVER_CLOUDFLARE_VERSION),
+              docsServerSince(SITE_SERVER_AMAZON_SES_VERSION),
             ],
             [
               'What you give the server',
-              'An API key of your account',
-              `An account API key with no limits, which starts with \`${OPEN_EMAIL_KEY_PREFIX}\``,
+              'An API key',
+              'An account API key with no limits',
+              'An API token with five permissions',
+              'A Region and an access key, with a policy we print',
             ],
             [
               'What it costs',
               `What ${APP_NAME} charges for the mail you send`,
               `Your ${OPEN_EMAIL_NAME} plan`,
+              'The Workers Paid plan and what Cloudflare charges for the mail you send',
+              'What Amazon charges for the mail you send and receive',
             ],
             [
               'How much it sends',
-              `What your ${APP_NAME} plan allows`,
-              'What one mailbox may send, for each domain: 100 emails a day on its Starter plan and 500 on Pro in December 2026',
+              'What your plan allows',
+              'What one mailbox may send in a day: 100 emails on Starter and 500 on Pro in December 2026',
+              'What your account may send in a day, which grows as it sends',
+              'The daily quota and the rate of your account in that Region',
             ],
             [
-              'Records to publish',
-              `The ones ${APP_NAME} asks for, which <domains>Domains</domains> explains`,
-              'One TXT record that proves the domain is yours, then the return path and two signing records',
+              'Broadcasts',
+              'Sent',
+              'Sent, within what one mailbox may send',
+              'Refused: transactional email only',
+              'Sent, at about half the rate of your account',
             ],
-            ['Opens and clicks', 'Counted, for each domain you switch them on for', 'Not counted'],
+            [
+              'DNS records',
+              'You publish them',
+              'You publish them',
+              'Cloudflare writes them',
+              'You publish them, or approve them at GoDaddy or Cloudflare',
+            ],
+            [
+              'Opens and clicks',
+              'Counted. A new domain starts with opens on and clicks off',
+              'Not counted',
+              'Not counted',
+              'Counted. A new domain starts with opens on and clicks off',
+            ],
             [
               'Scheduled emails',
-              `Kept at ${APP_NAME} until their time`,
-              'Kept on your server until their time',
+              `Kept at ${APP_NAME}`,
+              'Kept on your server',
+              'Kept on your server',
+              'Kept on your server',
             ],
             [
               'Mail that arrives',
-              'Comes to your server once the records of the domain are published',
-              `Stays where the MX record of the domain points. Only a domain that already receives at ${OPEN_EMAIL_NAME} brings mail to your server`,
+              'Comes to your server once the records are published',
+              `Comes only for a domain that already receives at ${OPEN_EMAIL_NAME}`,
+              'Comes to your server once you turn receiving on',
+              'Comes to your server once the MX record is published, in a Region that receives',
             ],
             [
               'Suppression list',
-              `Kept by ${APP_NAME}, with every bounce and complaint on it`,
-              'The do-not-send list of the account and the addresses that complained. A hard bounce is found by searching for it',
+              `Kept by ${APP_NAME}`,
+              'The do-not-send list of the account',
+              'The suppression list of the account',
+              'One for each workspace, kept by Amazon',
             ],
             [
               'Statistics of the service',
-              `On the Metrics page, when each workspace has a ${APP_NAME} profile of its own`,
+              'On the Metrics page, with a profile for each workspace',
+              'Not offered',
+              'Not offered',
               'Not offered',
             ],
             [
               'Several workspaces',
-              `Share the ${APP_NAME} workspace of the key, unless \`${DOCS_HOSTING_PLATFORM_TENANCY}\` is \`own\``,
+              `Share one ${APP_NAME} workspace, or have a profile each`,
               'Share the one account',
-            ],
-            [
-              'A domain',
-              'Belongs to one workspace of the server',
-              'Belongs to one workspace of the server',
-            ],
-            [
-              'What your server needs',
-              'A public `https` address, which both services report back to',
-              'The same',
+              'Share the one account',
+              'Share the one account, with a tenant each',
             ],
           ],
         ),
         docsText(
-          `${APP_NAME} takes whatever volume your plan there allows. ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. Your own engine costs nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn. <selfHostingEngine>Sending with the engine</selfHostingEngine> says what it does and what it needs.`,
+          `Whichever you choose, a domain belongs to one workspace of the server. ${APP_NAME}, ${OPEN_EMAIL_NAME} and ${CLOUDFLARE_EMAIL_NAME} report back to your server, so it needs a public \`https\` address with them. With ${AMAZON_SES_NAME} the server asks for the news itself.`,
+        ),
+        docsText(
+          `${APP_NAME} takes whatever volume your plan there allows. ${OPEN_EMAIL_NAME} suits a server that sends little, or a team that already keeps its mail there. ${CLOUDFLARE_EMAIL_NAME} suits an app whose domain is at Cloudflare already and that sends receipts, codes and answers, and no newsletters. ${AMAZON_SES_NAME} suits a team that is on AWS already, or one that sends a lot and wants to pay by the email. Your own engine costs nothing beyond the server and asks the most of you: port 25, a PTR record and a reputation to earn. <selfHostingEngine>Sending with the engine</selfHostingEngine> says what it does and what it needs.`,
         ),
       ],
     },
@@ -667,7 +749,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: `Sending through ${APP_NAME}`,
       blocks: [
         docsText(
-          `${APP_NAME} is the email infrastructure the team behind ${PRODUCT_NAME} builds and runs, and one of the three ways the server sends. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again.`,
+          `${APP_NAME} is the email infrastructure the team behind ${PRODUCT_NAME} builds and runs, and one of the ways the server sends. The server asks ${APP_NAME} whether the key is good before it keeps it, sealed, and it never shows the key again.`,
         ),
         docsSteps(
           `Make an API key in your ${APP_NAME} account. A key with full access is the simple choice. A narrower one needs these scopes: ${DOCS_HOSTING_PLATFORM_SCOPES}. The image of version ${SITE_SERVER_FIRST_VERSION} also asks for \`account:read\` before it keeps a key. Its package and version ${SITE_SERVER_OPEN_EMAIL_VERSION} do not. Give the key no expiry and no allowlist.`,
@@ -692,11 +774,11 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'A domain',
-              'Belongs to one workspace of the server while the workspaces share the key. A second workspace that adds the same name is refused, since it would send from a domain it never proved. A domain your account has already can be added by you alone, the owner of the server. With open sign-ups, add the domains of your company here before anybody else can',
+              'Belongs to one workspace of the server while the workspaces share the key. A second workspace that adds the same name is refused, since it would send from a domain it never proved. A domain your account has already can be added only by you, the owner of the server, and in a workspace you own by its admins and API keys. With open sign-ups, add the domains of your company here before anybody else can',
             ],
             [
               'Opens and clicks',
-              `${APP_NAME} counts them for each domain you switch them on for`,
+              `${APP_NAME} counts them. A new domain starts with opens on and clicks off, and a broadcast has two switches of its own, both on`,
             ],
             [
               'Scheduled emails',
@@ -855,7 +937,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ],
             [
               'Opens and clicks',
-              'Counted for each domain you switch them on for, with links at the address of your server',
+              'Counted, with links at the address of your server. A new domain starts with opens on and clicks off, and a broadcast has two switches of its own, both on',
             ],
             [
               'Mail that arrives',
@@ -984,7 +1066,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           [
             [
               'Limits',
-              `The sending limits are those of your ${OPEN_EMAIL_NAME} plan, for the account and for each mailbox, by the hour and by the day, and all mail of a domain leaves through its one mailbox. In December 2026 a mailbox sent 100 emails a day on its Starter plan and 500 on Pro, so this way suits a server that sends little. Nothing is lost at a limit: the API answers that the sending service did not take the email, so the request can be repeated, a scheduled email waits, and a broadcast goes out as fast as the limits allow and leaves ${OPEN_EMAIL_ROOM_RESERVE_SHARE * DOCS_HOSTING_PERCENT} percent of each hour to other mail`,
+              `The sending limits are those of your ${OPEN_EMAIL_NAME} plan, for the account and for each mailbox, by the hour and by the day, and all mail of a domain leaves through its one mailbox. In December 2026 a mailbox sent 100 emails a day on its Starter plan and 500 on Pro, so this way suits a server that sends little. At a limit the API answers that the sending service did not take the email, so the request can be repeated. A scheduled email and the step of an automation are tried again for about a day, and then fail. A broadcast goes out as fast as the limits allow and leaves ${OPEN_EMAIL_ROOM_RESERVE_SHARE * DOCS_HOSTING_PERCENT} percent of each hour to other mail`,
             ],
             [
               'The sandbox',
@@ -1042,6 +1124,8 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
         ),
       ],
     },
+    DOCS_HOSTING_CLOUDFLARE,
+    DOCS_HOSTING_AMAZON_SES,
     {
       id: DOCS_HOSTING_SMTP_SECTION,
       title: 'SMTP',
@@ -1099,7 +1183,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           'The envelope decides who gets the email. An address of `To` or `Cc` that the program did not give with `RCPT TO` is left out, and one it gave that is in neither header is sent as a bcc.',
           'When nobody is left in `To`, the addresses of `Cc` take its place. When `Cc` is empty too, each recipient gets an email of their own, addressed to them alone, so nobody sees anybody else.',
           `The subject, the text, the HTML, \`Reply-To\` and the attachments are kept. An image that the HTML shows by its content id stays in place in a server of ${SITE_SERVER_CONTENT_ID_VERSION} or newer, which hands its content id to the API. Version ${SITE_SERVER_OPEN_EMAIL_VERSION} sends such an image as an attachment, so link images by address there.`,
-          `Other headers go along when the API takes them, ${DASHBOARD_EMAIL_HEADERS_MAX} at most. The ones the platform writes itself and the \`Content-\` headers are left out, and so are the names in \`To\` and \`Cc\`.`,
+          `Other headers go along when the API takes them, ${DASHBOARD_EMAIL_HEADERS_MAX} at most. The ones the platform writes itself and the \`Content-\` headers are left out, and so are the names in \`To\` and \`Cc\` and the headers that the service your server sends through does not take.`,
         ),
         docsTable(
           'Two headers are instructions',
@@ -1123,7 +1207,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
             ['`535`', 'The password is not an API key of this server'],
             [
               '`554`',
-              'The API refused the email, and the reply carries its sentence: `5.7.1` for what the key may not do, `5.6.0` for what the message holds',
+              `The API refused the email, and the reply carries its sentence: \`5.7.1\` for what the key may not do, \`5.6.0\` for what the message holds. ${docsServerFrom(SITE_SERVER_CLOUDFLARE_VERSION)}, it is also the reply when the sending service never said whether it took the email, so that no program sends it twice by itself`,
             ],
             [
               '`451`',
@@ -1186,7 +1270,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
           `The examples in these docs name our cloud. On your server the address is your own \`SERVER_URL\`: set \`${DOCS_URL_ENV}\` to it, or give the client \`baseUrl\`.`,
           'An account made at setup, or through an invitation link, signs in with a password. The hosted product has no passwords.',
           'With the engine, delivery is yours to earn: a new address has no reputation with the large mail providers, so start with small volumes.',
-          `What these docs say of sending holds for ${APP_NAME}, which our cloud sends through. With another way of sending a few things differ, such as opens and clicks, mail that arrives and the suppression list: <selfHostingChoose>Choose how it sends</selfHostingChoose> lists them.`,
+          `What these docs say of sending holds for ${APP_NAME}, which our cloud sends through. With another way of sending a few things differ, such as broadcasts, opens and clicks, mail that arrives and the suppression list: <selfHostingChoose>Choose how it sends</selfHostingChoose> lists them.`,
           'SMTP runs on your server only. Our cloud does not offer it yet.',
         ),
       ],

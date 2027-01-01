@@ -2,6 +2,11 @@ import { docsList, docsNote, docsSteps, docsText, docsWalkthrough } from '@/cons
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerNext } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
@@ -32,7 +37,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           {
             id: 'name',
             title: 'Name the domain',
-            text: 'Type the domain, such as `mail.example.com`, choose a region and press Enter. A subdomain keeps the reputation of your sending apart from your main domain.',
+            text: 'Type the domain, such as `mail.example.com`, choose a region where the dialog asks for one, and press Enter. A subdomain keeps the reputation of your sending apart from your main domain.',
             scene: DOCS_SCENES.DOMAIN_ADD,
             mark: DOCS_SCENE_MARKS.CREATE_SUBMIT,
           },
@@ -77,6 +82,9 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'Ask for the records to be checked. DNS can take a while to spread, so a first check may still find nothing.',
           'When the records for sending are found, the domain is `verified` and can send.',
         ),
+        docsText(
+          'A host is written under the domain you added, and `@` is that domain itself. For `mail.example.com` the host `_dmarc` stands for `_dmarc.mail.example.com`, so at a DNS provider that manages `example.com`, enter `_dmarc.mail`.',
+        ),
         docsExample(DOCS_SAMPLE_DOMAINS_VERIFY),
         docsList(
           '`pending`: the records for sending have not been found yet.',
@@ -105,6 +113,8 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           'A domain that only sends does not need that record. Leave it out, and mail to the domain goes on arriving where it does today.',
           'The record takes the mail of every address on its host. When people already read mail at `example.com`, add a subdomain such as `mail.example.com` here and keep the MX records of `example.com` as they are.',
           'On a server of your own that sends through OpenEmail, a domain you add only sends, so it lists no such record. <selfHostingOpenEmail>Self-hosting</selfHostingOpenEmail> says more.',
+          `On a server of your own that sends through Cloudflare Email, Cloudflare writes every record by itself, and this one comes when you press Turn on receiving on the page of the domain. <selfHostingCloudflare>Self-hosting</selfHostingCloudflare> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through Amazon SES, the record is listed in the Regions of AWS that receive mail, and left out for a domain whose mail goes to another service. <selfHostingAmazonSes>Self-hosting</selfHostingAmazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),
       ],
     },
@@ -134,6 +144,12 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
         docsNote(
           'A server that shares one platform workspace between all its workspaces (`PLATFORM_TENANCY=shared`) has no DNS connections, since one would reach the DNS of every workspace. There the methods that change DNS answer `dns_off`, the ones that read it answer `connected: false`, and the records are published by hand.',
         ),
+        docsNote(
+          `A server that sends through Cloudflare Email needs no connection, since its API token already lets Cloudflare write the records. There \`domains.dns\` answers \`connected: true\` with the zone of the domain, \`domains.publish\` turns receiving on, and the methods that make, finish and remove a connection answer \`dns_off\`.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+        ),
+        docsNote(
+          `A server that sends through Amazon SES has no DNS connections either. Where the DNS of a domain is at GoDaddy or Cloudflare, \`domains.dns\` answers \`setupUrl\`, a page there on which you approve the records for sending instead of copying them. The page of the domain links to it. It is \`null\` everywhere else, and once the records are found.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
+        ),
       ],
     },
     {
@@ -162,6 +178,9 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
             mark: DOCS_SCENE_MARKS.CLICK_TRACKING,
           },
         ),
+        docsNote(
+          `On a server of your own that sends through <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail>, neither is counted, and the switches change nothing. The same holds for <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+        ),
       ],
     },
     {
@@ -174,7 +193,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
           '`domain_taken`: the workspace already has that domain.',
           '`domain_refused`: the platform would not take the domain, for example because another account holds it.',
           '`domain_no_provider`: sending is not connected on this server, so there are no records to check.',
-          '`dns_off`: DNS connections are not available here, so the records are published by hand.',
+          '`dns_off`: this server has no DNS connections. Publish the records by hand, unless the message says that the sending service writes them.',
           '`dns_no_zone`: no DNS connection can write the zone of the domain.',
           '`dns_zone_choice`: more than one connection can write it. Name one in `connectionId`.',
           '`dns_refused`: Cloudflare or the sending platform refused. The message says why.',

@@ -4,6 +4,7 @@ import {
   SITE_CHANGELOG_INBOX_DOCS,
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
 } from '@/constants/site-changelog-inboxes'
+import { SITE_CHANGELOG_SERVER_WAYS_CHANGES } from '@/constants/site-changelog-server-ways'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -36,6 +37,7 @@ export const SITE_CHANGELOG_CLI: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.cliPlanConfirmedLine'](),
         to: SITE_CHANGELOG_EXTRA_EMAILS_DOCS,
       },
+      ...SITE_CHANGELOG_SERVER_WAYS_CHANGES,
     ],
   },
   {

@@ -34,6 +34,7 @@ import {
   DASHBOARD_TOOL_TO_REFUSED,
   DASHBOARD_TOOL_WITHHELD_SETTINGS,
   DASHBOARD_TRIGGER_FIELD,
+  dashboardMarketingProblem,
   dashboardStepProblem,
 } from '#api/constants/dashboard-automations'
 import {
@@ -124,6 +125,7 @@ import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import { storedWithRoom } from '#api/lib/dashboard/text-room'
 import { invalidBecause, notFound, refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { inLanes } from '#api/lib/dashboard/lanes'
+import { marketingStepOf } from '#api/lib/dashboard/marketing-steps'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { pageOf, removedOf } from '#api/lib/dashboard/page'
 import {
@@ -359,7 +361,7 @@ const draftSaved = async (
     ),
     flowSaved(context, draft.id, 0, definition.steps, now, null),
   ])
-  return automationViewOf(row, definition.steps, state)
+  return automationViewOf(context, row, definition.steps, state)
 }
 
 export const listAutomations = async (
@@ -391,7 +393,7 @@ export const getAutomation = async (context: DashboardContext, input: z.output<t
     stepsOf(context, input.id, 0),
     stateRowOf(context, input.id),
   ])
-  return automationViewOf(row, steps, state)
+  return automationViewOf(context, row, steps, state)
 }
 
 const draftSteps = (
@@ -509,7 +511,7 @@ export const updateAutomation = async (
     stateRowOf(context, saved.id),
     input.steps ? flowSaved(context, saved.id, 0, steps, now, null) : null,
   ])
-  return automationViewOf(saved, steps, state)
+  return automationViewOf(context, saved, steps, state)
 }
 
 const liveStepsOf = (
@@ -607,7 +609,7 @@ export const restoreAutomation = async (
     stateRowOf(context, saved.id),
     flowSaved(context, saved.id, 0, steps, now, null),
   ])
-  return automationViewOf(saved, steps, state)
+  return automationViewOf(context, saved, steps, state)
 }
 
 const deepProblem = (step: string | null, field: string, message: string): DashboardAutomationProblem => ({
@@ -718,6 +720,19 @@ const ready = async (
   )
 }
 
+const marketingAllowed = (
+  { ports }: DashboardContext,
+  definition: DashboardAutomationDefinition,
+): void => {
+  if (!ports.bulkRefusal) return
+  const step = marketingStepOf(definition)
+  if (step === null) return
+  throw refusedBecause(
+    DASHBOARD_REFUSALS.AUTOMATION_INCOMPLETE,
+    dashboardStepProblem(step, dashboardMarketingProblem(ports.bulkRefusal)),
+  )
+}
+
 export const publishAutomation = async (
   context: DashboardContext,
   input: z.output<typeof byId>,
@@ -729,7 +744,9 @@ export const publishAutomation = async (
     const settings = settingsOf(row.settings)
     const version = row.version + 1
     steps = await draft()
-    await ready(context, { trigger: row.trigger, settings, steps })
+    const definition = { trigger: row.trigger, settings, steps }
+    await ready(context, definition)
+    marketingAllowed(context, definition)
     await flowSaved(context, row.id, version, steps, now, row)
     return {
       ...row,
@@ -753,7 +770,7 @@ export const publishAutomation = async (
     }),
     priorSendsNoted(context.store, saved.workspaceId, saved.live?.settings.frequencyCap, now),
   ])
-  return automationViewOf(saved, steps, state)
+  return automationViewOf(context, saved, steps, state)
 }
 
 const released = async (
@@ -807,7 +824,7 @@ export const pauseAutomation = async (
           { at: now, set: { dueAt: null, sweepCursor: null } },
         )
       : await released(context, saved, now)
-  return automationViewOf(saved, await steps, state)
+  return automationViewOf(context, saved, await steps, state)
 }
 
 export const resumeAutomation = async (context: DashboardContext, input: z.output<typeof byId>) => {
@@ -825,7 +842,7 @@ export const resumeAutomation = async (context: DashboardContext, input: z.outpu
     },
   )
   const state = await released(context, saved, now)
-  return automationViewOf(saved, await steps, state)
+  return automationViewOf(context, saved, await steps, state)
 }
 
 export const removeAutomation = async (context: DashboardContext, input: z.output<typeof byId>) => {
@@ -1254,7 +1271,7 @@ export const backfillAutomation = async (
         backfill: { cursor: 0, checked: 0, entered: 0, total: 0, startedAt: now, finishedAt: null },
         dueAt: now,
       })
-  return automationViewOf(row, await steps, state)
+  return automationViewOf(context, row, await steps, state)
 }
 
 export const automationsBackfill = defineDashboardMethod({

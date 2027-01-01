@@ -139,6 +139,7 @@ export interface DashboardDnsDisconnected {
 }
 
 export interface DashboardDnsPort {
+  writer: string | null
   returnsHere: boolean
   connections: (workspaceId: string) => Promise<DashboardDnsConnection[] | null>
   connect: (workspaceId: string, returnUrl: string) => Promise<string>

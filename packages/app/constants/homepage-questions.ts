@@ -6,7 +6,8 @@ import {
   Sparkle,
   Wrench,
 } from '@phosphor-icons/react'
-import { SITE_PROVIDER_ANSWER, siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { SITE_PROVIDER_ANSWER } from '@/constants/site-services'
 import type {
   HomepageQuestionGroupIds,
   HomepageQuestionGroupMark,

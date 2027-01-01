@@ -875,6 +875,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "message": "The sending platform did not answer. Nothing was sent, so it is safe to try again."
     },
     {
+      "code": "send_unsure",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "The sending service did not answer, so it is not certain whether this email was sent. Sending it again may send it twice."
+    },
+    {
       "code": "send_refused",
       "status": 422,
       "type": "validation_error",
@@ -915,6 +921,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "status": 409,
       "type": "conflict_error",
       "message": "Nobody is subscribed to the audience of this broadcast, so there is no one to send it to."
+    },
+    {
+      "code": "broadcasts_off",
+      "status": 409,
+      "type": "conflict_error",
+      "message": "This server sends no broadcasts."
     },
     {
       "code": "unsubscribe_invalid",
@@ -1526,7 +1538,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "inbox_domain",
       "status": 422,
       "type": "validation_error",
-      "message": "An inbox needs an address on a verified domain of this workspace. Add the domain and publish its records, or turn on forwarding for a domain that only sends."
+      "message": "An inbox needs an address on a verified domain of this workspace. Add the domain and verify it, or turn on forwarding for a domain that only sends."
     },
     {
       "code": "inbox_limit",
@@ -1538,7 +1550,7 @@ export const DOCS_INDEX: DashboardDocsIndex = {
       "code": "forwarding_off",
       "status": 422,
       "type": "validation_error",
-      "message": "There is no address to forward to yet. Add a domain that receives mail here, such as `in.example.com`, publish its records and try again."
+      "message": "There is no address to forward to yet. Add a domain, such as `in.example.com`, set it up to receive mail here and try again."
     },
     {
       "code": "label_taken",

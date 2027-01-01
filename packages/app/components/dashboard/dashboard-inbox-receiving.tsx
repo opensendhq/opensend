@@ -1,4 +1,5 @@
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import type { DashboardInboxReceivingRowProps } from '@/types/interfaces/dashboard-inboxes'
 import { GlobeSimple } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
@@ -10,13 +11,16 @@ import { Link } from 'react-router'
 export function DashboardInboxReceiving({ inbox }: DashboardInboxReceivingRowProps) {
   const forwards = inbox ? inbox.receivingAddress !== null : false
   const arrives = inbox?.receiving ?? true
+  const turnsOn = Boolean(useDashboardServerWay()?.writer)
   const hint = arrives
     ? forwards
       ? m['dashboard.inbox.receivingForwardedHint']()
       : m['dashboard.inbox.receivingHint']()
     : inbox && forwards
       ? m['dashboard.inbox.receivingWaitingHint']({ address: inbox.address })
-      : m['dashboard.inbox.receivingOffHint']()
+      : turnsOn
+        ? m['dashboard.inbox.receivingUnasked']()
+        : m['dashboard.inbox.receivingOffHint']()
 
   return (
     <SettingsRow

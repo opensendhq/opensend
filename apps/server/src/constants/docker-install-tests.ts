@@ -1,4 +1,6 @@
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import {
   PRODUCT_IMAGE,
@@ -98,6 +100,8 @@ export const DOCKER_TEST_PIPED_STDIO: StdioOptions = ['pipe', 'pipe', 'pipe']
 export const DOCKER_TEST_LAST_LINE: string = `commands: ${PRODUCT_SERVER_COMMAND} status`
 
 export const DOCKER_TEST_SEND_LINE: string = `or ${APP_NAME} or ${OPEN_EMAIL_NAME} with an API key`
+
+export const DOCKER_TEST_CLOUDFLARE_LINE: string = `or ${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} or ${AMAZON_SES_NAME} with a key`
 
 export const DOCKER_TEST_UNHEALTHY: string = 'starting'
 

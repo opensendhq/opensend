@@ -23,6 +23,7 @@ import { removeDomain } from '#api/lib/dashboard/domains'
 import { removeImagesOf } from '#api/lib/dashboard/image-rows'
 import { removeInboundFilesOf } from '#api/lib/dashboard/inbound-files'
 import { removeHeldFilesOf } from '#api/lib/dashboard/email-holds'
+import { inboxAddressDropped } from '#api/lib/dashboard/inbox-addresses'
 import { removeInboxFilesOf } from '#api/lib/dashboard/inbox-files'
 import { droppedPicture } from '#api/lib/dashboard/pictures'
 import { removedView } from '#api/lib/dashboard/schemas'
@@ -58,6 +59,13 @@ export const customerForgotten = async (
       : await customerLeaving(store, ports, id, customerId),
   )
 
+const forwardingEnded = async (context: DashboardContext): Promise<void> => {
+  if (!context.ports.addresses) return
+  for (const { receivingAddress } of await everyRow(context, DASHBOARD_COLLECTIONS.INBOXES)) {
+    await inboxAddressDropped(context.ports, receivingAddress)
+  }
+}
+
 export const wipeWorkspace = async (
   context: DashboardContext,
   workspace: DashboardWorkspaceRow,
@@ -66,6 +74,7 @@ export const wipeWorkspace = async (
   for (const domain of await everyRow(context, DASHBOARD_COLLECTIONS.DOMAINS)) {
     await removeDomain(context, { id: domain.id })
   }
+  await forwardingEnded(context)
   await context.ports.release?.(workspace.id)
   await Promise.all([
     removeImagesOf(context.store, context.ports, workspace.id),

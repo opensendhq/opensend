@@ -8,6 +8,7 @@ import {
   DOCS_MOVE_FILE_RUN,
   DOCS_MOVE_LEFT_OUT,
   DOCS_MOVE_PACE,
+  DOCS_MOVE_SERVER,
   DOCS_MOVE_SHARED_FILE,
   docsMoveFile,
   docsMoveInstall,
@@ -76,6 +77,7 @@ export const DOCS_PAGE_MIGRATE: DocsPage = {
         docsText(
           'The suppression list comes first and matters most. An address that bounced for good bounces again, and somebody who marked your mail as spam does it again. Both hurt the domain you are moving.',
         ),
+        docsText(DOCS_MOVE_SERVER),
       ],
     },
     {

@@ -308,7 +308,7 @@ export const inboundFilesFrom = async (
       files.push({ ...file, state: DASHBOARD_INBOUND_FILE_STATES.TOO_LARGE })
     } else if (!ports.files) {
       files.push(inboundNotKept(file, DASHBOARD_INBOUND_FILE_CAUSES.OFF))
-    } else if (textOf(entry.content)) {
+    } else if (entry.content instanceof Uint8Array || textOf(entry.content)) {
       taken += size
       files.push({ ...file, expiresAt })
     } else if (!publicAddressOf(url)) {

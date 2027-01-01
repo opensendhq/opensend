@@ -4,9 +4,11 @@ import {
   DASHBOARD_WORKER_HEADER,
   DASHBOARD_WORKER_NAME,
 } from '#api/constants/dashboard'
+import { amazonSesQueueTurn } from '#api/lib/dashboard/amazon-ses-queue'
 import { dashboardAuthFor } from '#api/lib/dashboard/auth'
 import { advanceAutomations } from '#api/lib/dashboard/automation-engine'
 import { advanceDueBroadcasts } from '#api/lib/dashboard/broadcast-send'
+import { cloudflareEmailLooksBegun } from '#api/lib/dashboard/cloudflare-email-looks'
 import { tellOfFullDatabase } from '#api/lib/dashboard/database-watch'
 import { handOverHeldEmails } from '#api/lib/dashboard/email-holds'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -22,6 +24,8 @@ import {
 import { reportExtraEmails } from '#api/lib/dashboard/extra-emails'
 import { sendDueNotices } from '#api/lib/dashboard/notices'
 import {
+  dashboardAmazonSesFor,
+  dashboardCloudflareEmailFor,
   dashboardOpenEmailFor,
   dashboardPlatformFor,
   dashboardPortsFor,
@@ -34,6 +38,7 @@ import { deliverDueWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import { createLog } from '#api/lib/log'
 import { dashboardGroupApp } from '#api/routes/dashboard-group'
 import type { DashboardEnv, DashboardPorts, DashboardWorker } from '#api/types/interfaces/dashboard'
+import type { DashboardDefer } from '#api/types/types/dashboard'
 import type { ExecutionContext } from 'hono'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -44,6 +49,7 @@ const dashboardApp = dashboardGroupApp({
   auth: dashboardAuthFor,
   platform: dashboardPlatformFor,
   openEmail: dashboardOpenEmailFor,
+  cloudflare: dashboardCloudflareEmailFor,
 })
 
 const stamped = (response: Response): Response => {
@@ -89,6 +95,11 @@ export const handleDashboardSchedule = async (
     advanceDueBroadcasts,
     tellOfFullDatabase,
     askInboxAgents,
+    lookAtDomains: () =>
+      cloudflareEmailLooksBegun(
+        { store, ports: scheduled, platform: null },
+        dashboardCloudflareEmailFor(env, store),
+      ),
   }
   const failures: unknown[] = []
   for (const [name, job] of Object.entries(jobs)) {
@@ -101,6 +112,18 @@ export const handleDashboardSchedule = async (
     await textSettled(store, ports.now())
   }
   if (failures.length > 0) throw failures[0]
+}
+
+export const handleDashboardQueue = async (
+  env: DashboardEnv,
+  signal: AbortSignal,
+  defer: DashboardDefer,
+): Promise<number | null> => {
+  const store = dashboardStoreFor(env)
+  const amazonSes = dashboardAmazonSesFor(env, store)
+  if (!amazonSes) return null
+  const ports: DashboardPorts = { ...dashboardPortsFor(env, store), webhooksAfter: defer }
+  return amazonSesQueueTurn({ store, ports, platform: null }, amazonSes, signal)
 }
 
 const dashboardWorker: DashboardWorker = {

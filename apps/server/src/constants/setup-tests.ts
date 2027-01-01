@@ -1,4 +1,6 @@
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_IMAGE } from '@repo/api/constants/product-config'
 import type { StdioOptions } from 'node:child_process'
@@ -108,9 +110,13 @@ export const SETUP_TEST_STUB_BUSY: string = [
   '',
 ].join('\n')
 
+export const SETUP_TEST_STUB_VERSION: string =
+  'case "$*" in "-e "*version*) printf %s "$SERVES" ;; esac'
+
 export const SETUP_TEST_STUB_RUNTIME: string = [
   '#!/bin/sh',
   'echo "bun HOME=$HOME $*" >>"$CALLS"',
+  SETUP_TEST_STUB_VERSION,
   '',
 ].join('\n')
 
@@ -280,6 +286,10 @@ export const CONTAINER_TEST_TRUSTED: string = '10.0.0.0/8,172.16.0.0/12,192.168.
 export const CONTAINER_TEST_SETTINGS: string[] = [
   'NEXTMAIL_API_KEY',
   'OPENEMAIL_API_KEY',
+  'CLOUDFLARE_EMAIL_TOKEN',
+  'AWS_SES_REGION',
+  'AWS_SES_ACCESS_KEY_ID',
+  'AWS_SES_SECRET_ACCESS_KEY',
   'MAIL_FROM',
   'SUPPORT_EMAIL',
   'FORWARDING_DOMAIN',
@@ -365,3 +375,9 @@ export const SETUP_TEST_ENGINE_SAID: string = 'installed the engine, which sends
 export const SETUP_TEST_ENGINE_LINE: string = 'next: open port 25 both ways'
 
 export const SETUP_TEST_PLATFORM_LINE: string = `to send: choose ${APP_NAME} or ${OPEN_EMAIL_NAME} on the setup page`
+
+export const SETUP_TEST_CLOUDFLARE_LINE: string = `to send: choose ${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} or ${AMAZON_SES_NAME} on the setup page`
+
+export const SETUP_TEST_BEFORE_CLOUDFLARE: string = '0.5.0'
+
+export const SETUP_TEST_SINCE_CLOUDFLARE: string[] = ['0.6.0', '0.10.0', '1.0.0']

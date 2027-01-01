@@ -1,15 +1,18 @@
 import { HomepageMarkCloudflare } from '@/components/homepage/homepage-mark-cloudflare'
 import { HomepageMarkOpenEmail } from '@/components/homepage/homepage-mark-open-email'
 import { HomepageMarkPlatform } from '@/components/homepage/homepage-mark-platform'
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
   SITE_SERVER_ENGINE_VERSION,
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
 } from '@/constants/site-server-versions'
 import type { SiteSendingWay, SiteSendingWayIds } from '@/types/interfaces/site-sending'
-import { Engine } from '@phosphor-icons/react'
+import { Engine, EnvelopeSimple } from '@phosphor-icons/react'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
@@ -22,6 +25,7 @@ export const SITE_SENDING_WAY_IDS: SiteSendingWayIds = {
   ENGINE: 'engine',
   OPENEMAIL: 'openemail',
   CLOUDFLARE: 'cloudflare',
+  AMAZON_SES: 'amazon-ses',
 }
 
 export const SITE_ENGINE_PATH: string = fillPath(APP_PATHS.PROVIDER, {
@@ -34,6 +38,10 @@ export const SITE_OPEN_EMAIL_PATH: string = fillPath(APP_PATHS.PROVIDER, {
 
 export const SITE_CLOUDFLARE_PATH: string = fillPath(APP_PATHS.PROVIDER, {
   provider: SITE_SENDING_WAY_IDS.CLOUDFLARE,
+})
+
+export const SITE_AMAZON_SES_PATH: string = fillPath(APP_PATHS.PROVIDER, {
+  provider: SITE_SENDING_WAY_IDS.AMAZON_SES,
 })
 
 export const SITE_SENDING_WAYS: SiteSendingWay[] = [
@@ -73,14 +81,26 @@ export const SITE_SENDING_WAYS: SiteSendingWay[] = [
   },
   {
     id: SITE_SENDING_WAY_IDS.CLOUDFLARE,
-    name: () => DASHBOARD_SERVER_CLOUDFLARE_NAME,
+    name: () => CLOUDFLARE_EMAIL_NAME,
     title: () =>
-      m['homepage.selfHost.withPlatformTitle']({ platform: DASHBOARD_SERVER_CLOUDFLARE_NAME }),
+      m['homepage.selfHost.withPlatformTitle']({ platform: CLOUDFLARE_EMAIL_NAME }),
     line: () => m['homepage.selfHost.cloudflareLine'](),
     lede: () => m['homepage.pages.cloudflareLede'](),
     menuLine: () => m['homepage.menu.cloudflareLine'](),
     icon: HomepageMarkCloudflare,
+    since: SITE_SERVER_CLOUDFLARE_VERSION,
     to: SITE_CLOUDFLARE_PATH,
+  },
+  {
+    id: SITE_SENDING_WAY_IDS.AMAZON_SES,
+    name: () => AMAZON_SES_NAME,
+    title: () => m['homepage.selfHost.withPlatformTitle']({ platform: AMAZON_SES_NAME }),
+    line: () => m['homepage.selfHost.amazonSesLine'](),
+    lede: () => m['homepage.pages.amazonSesLede'](),
+    menuLine: () => m['homepage.menu.amazonSesLine'](),
+    icon: EnvelopeSimple,
+    since: SITE_SERVER_AMAZON_SES_VERSION,
+    to: SITE_AMAZON_SES_PATH,
   },
 ]
 
@@ -90,9 +110,7 @@ export const siteSendingWayOut = ({ since }: SiteSendingWay): boolean =>
 export const siteSendingWayLink = (way: SiteSendingWay): string => {
   if (way.link) return way.link()
 
-  return siteSendingWayOut(way)
-    ? m['site.selfHost.wayPlatformLink']({ platform: way.name() })
-    : m['site.selfHost.waySoonLink']({ platform: way.name() })
+  return m['site.selfHost.wayPlatformLink']({ platform: way.name() })
 }
 
 export const siteSendingWayLabel = ({ since }: SiteSendingWay): string => {

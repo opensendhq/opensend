@@ -31,6 +31,15 @@ export const DASHBOARD_PLATFORM_KEY_PLACEHOLDER = (): string =>
 export const DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER = (): string =>
   m['dashboard.placeholders.platformKey']({ prefix: OPEN_EMAIL_KEY_PREFIX })
 
+export const DASHBOARD_CLOUDFLARE_TOKEN_PLACEHOLDER = (): string =>
+  m['dashboard.placeholders.cloudflareToken']()
+
+export const DASHBOARD_ACCESS_KEY_ID_PLACEHOLDER = (): string =>
+  m['dashboard.placeholders.accessKeyId']()
+
+export const DASHBOARD_SECRET_ACCESS_KEY_PLACEHOLDER = (): string =>
+  m['dashboard.placeholders.secretAccessKey']()
+
 export const DASHBOARD_UNSUBSCRIBE_TITLE_PLACEHOLDER = (): string =>
   m['dashboard.placeholders.unsubscribeTitle']()
 

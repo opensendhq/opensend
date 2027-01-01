@@ -4,6 +4,13 @@ import type { DashboardOauthParty } from '@repo/api/types/interfaces/dashboard-o
 import type { DashboardSetupValues } from '@/types/types/dashboard-setup'
 import type { DocsScene } from '@/types/types/docs'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+} from '@/constants/site-server-versions'
+import type { DashboardServerSendingBlocked } from '@/types/types/dashboard-server'
+import { siteServerHas } from '@/constants/site-changelog-npm'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DOCS_SCENES: DocsScenes = {
@@ -476,3 +483,15 @@ export const DOCS_WALKTHROUGH_RING_CLASS: string =
 
 export const DOCS_WALKTHROUGH_BADGE_CLASS: string =
   'bg-foreground text-background pointer-events-none absolute -right-3 -top-3 z-10 grid size-5 place-items-center font-mono text-[11px] font-medium tabular-nums motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-50 motion-safe:duration-300'
+
+export const DOCS_SENDINGS_SINCE: DashboardServerSendingBlocked = {
+  [DASHBOARD_SERVER_SENDINGS.CLOUDFLARE]: SITE_SERVER_CLOUDFLARE_VERSION,
+  [DASHBOARD_SERVER_SENDINGS.SES]: SITE_SERVER_AMAZON_SES_VERSION,
+}
+
+export const docsSendingBlocked = (): DashboardServerSendingBlocked =>
+  Object.fromEntries(
+    Object.entries(DOCS_SENDINGS_SINCE)
+      .filter(([, since]) => !siteServerHas(since))
+      .map(([way]) => [way, m['docs.scenes.sendingSoon']()]),
+  )

@@ -14,6 +14,8 @@ import {
   DASHBOARD_REFUSALS,
 } from '@repo/api/constants/dashboard-sets'
 import { pdfFileText } from '@repo/api/constants/pdf-file'
+import { fakeAmazonSes } from '@repo/api/testing/fake-amazon-ses'
+import { fakeCloudflareEmail } from '@repo/api/testing/fake-cloudflare-email'
 import { fakeOpenEmail } from '@repo/api/testing/fake-open-email'
 import { pdfFileOf, swellingPdfOf } from '@repo/api/testing/pdf-file'
 import { afterEach, describe, expect, test } from 'bun:test'
@@ -31,6 +33,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   SERVER_CACHE_ASSETS,
+  SERVER_AMAZON_SES_KEY_ENV,
+  SERVER_CLOUDFLARE_TOKEN_ENV,
   SERVER_DATABASE_FILE,
   SERVER_DEFAULT_DATA_DIR,
   SERVER_DEFAULT_HOST,
@@ -82,6 +86,22 @@ import {
   SERVER_TEST_FONTS_DIR,
   SERVER_TEST_BAD_RANGES,
   SERVER_TEST_BODY_PARTS,
+  SERVER_TEST_AMAZON_SES_ENV,
+  SERVER_TEST_AMAZON_SES_KEY,
+  SERVER_TEST_CLOUDFLARE_HOOKS,
+  SERVER_TEST_CLOUDFLARE_TOKEN,
+  SERVER_TEST_CLOUDFLARE_ZONE,
+  SERVER_TEST_MAIL,
+  SERVER_TEST_MAIL_SUBJECT,
+  SERVER_TEST_HALF_KEY,
+  SERVER_TEST_HALF_KEY_PROBLEMS,
+  SERVER_TEST_OTHER_ACCESS_KEY_ID,
+  SERVER_TEST_OTHER_CLOUDFLARE_TOKEN,
+  SERVER_TEST_QUEUE_LOOK_MS,
+  SERVER_TEST_QUEUE_QUIET_MS,
+  SERVER_TEST_QUEUE_WAIT_MS,
+  SERVER_TEST_RAW,
+  SERVER_TEST_SUPPORT,
   SERVER_TEST_CONTAINER_PEER,
   SERVER_TEST_INSIDE_HOST,
   SERVER_TEST_LAN_PEER,
@@ -181,6 +201,8 @@ import type {
 import type {
   ServerTestAnswer,
   ServerTestBrowser,
+  ServerTestAmazonSes,
+  ServerTestCloudflare,
   ServerTestDomain,
   ServerTestEmail,
   ServerTestEngine,
@@ -339,17 +361,44 @@ const staysOpen = async (server: RunningServer, text: string): Promise<boolean> 
   return open
 }
 
-const openEmailStandIn = (): ServerTestOpenEmail => {
-  const api = fakeOpenEmail(SERVER_TEST_OPEN_EMAIL_KEY, Date.now)
-  const http = Bun.serve({
-    hostname: SERVER_DEFAULT_HOST,
-    port: 0,
-    fetch: (request) => api.fetcher(request),
-  })
+const servedAt = (answers: (request: Request) => Promise<Response>): string => {
+  const http = Bun.serve({ hostname: SERVER_DEFAULT_HOST, port: 0, fetch: answers })
   stoppers.push(async () => {
     await http.stop(true)
   })
-  return { api, url: `http://${SERVER_DEFAULT_HOST}:${http.port}` }
+  return `http://${SERVER_DEFAULT_HOST}:${http.port}`
+}
+
+const openEmailStandIn = (): ServerTestOpenEmail => {
+  const api = fakeOpenEmail(SERVER_TEST_OPEN_EMAIL_KEY, Date.now)
+  return { api, url: servedAt((request) => api.fetcher(request)) }
+}
+
+const cloudflareStandIn = (): ServerTestCloudflare => {
+  const api = fakeCloudflareEmail(SERVER_TEST_CLOUDFLARE_TOKEN, Date.now)
+  return { api, url: servedAt((request) => api.fetcher(request)) }
+}
+
+const amazonSesStandIn = (): ServerTestAmazonSes => {
+  const api = fakeAmazonSes(SERVER_TEST_AMAZON_SES_KEY, Date.now)
+  return { api, url: servedAt((request) => api.fetcher(request)) }
+}
+
+const comes = async (isThere: () => Promise<boolean>): Promise<boolean> => {
+  const until = Date.now() + SERVER_TEST_QUEUE_WAIT_MS
+  while (Date.now() < until) {
+    if (await isThere()) return true
+    await Bun.sleep(SERVER_TEST_QUEUE_LOOK_MS)
+  }
+  return isThere()
+}
+
+const filesKept = (dataDir: string): string[] => {
+  const filesDir = join(dataDir, SERVER_FILES_DIR)
+  return readdirSync(filesDir, { recursive: true, encoding: 'utf8' })
+    .map((name) => join(filesDir, name))
+    .filter((path) => statSync(path).isFile())
+    .map((path) => readFileSync(path, 'utf8'))
 }
 
 afterEach(async () => {
@@ -1335,14 +1384,298 @@ describe('sending', () => {
       state: 'stored',
       size: SERVER_TEST_ARRIVAL_BYTES.length,
     })
-    const filesDir = join(dataDir, SERVER_FILES_DIR)
-    const kept = readdirSync(filesDir, { recursive: true, encoding: 'utf8' })
-      .map((name) => join(filesDir, name))
-      .filter((path) => statSync(path).isFile())
-      .map((path) => readFileSync(path, 'utf8'))
-    expect(kept).toContain(SERVER_TEST_ARRIVAL_BYTES)
+    expect(filesKept(dataDir)).toContain(SERVER_TEST_ARRIVAL_BYTES)
     expect(JSON.stringify(logged)).not.toContain(SERVER_TEST_OPEN_EMAIL_KEY)
   })
+
+  test('uses Cloudflare when it is given its token, and any other service it is given a key for before it', async () => {
+    const engine = engineStandIn()
+    const keyed = await started(
+      settingsFor(join(folder(), 'data'), {
+        [SERVER_ENV.ENGINE]: 'on',
+        [SERVER_CLOUDFLARE_TOKEN_ENV]: SERVER_TEST_CLOUDFLARE_TOKEN,
+      }),
+      engine,
+    )
+    expect(keyed.sending).toBe(SERVER_SENDINGS.CLOUDFLARE)
+    expect(engine.started).toEqual([])
+    const both = await started(
+      settingsFor(join(folder(), 'data'), {
+        OPENEMAIL_API_KEY: SERVER_TEST_OPEN_EMAIL_KEY,
+        [SERVER_CLOUDFLARE_TOKEN_ENV]: SERVER_TEST_CLOUDFLARE_TOKEN,
+      }),
+    )
+    expect(both.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+  })
+
+  test('follows its owner to Cloudflare, keeps that token sealed, and sends with it after a restart', async () => {
+    const dataDir = join(folder(), 'data')
+    const engine = engineStandIn()
+    const settings = settingsFor(dataDir, { [SERVER_ENV.ENGINE]: 'on' })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings, engine)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'cloudflare',
+      cloudflareToken: SERVER_TEST_CLOUDFLARE_TOKEN,
+    })
+    expect(chosen.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.CLOUDFLARE)
+    expect(engine.stops).toHaveLength(1)
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({
+      way: 'cloudflare',
+      running: 'cloudflare',
+      cloudflareToken: true,
+      openEmailKey: false,
+      key: false,
+    })
+    expect(JSON.stringify([shown.body, logged])).not.toContain(SERVER_TEST_CLOUDFLARE_TOKEN)
+    await stopped(server)
+    const database = readFileSync(join(dataDir, SERVER_DATABASE_FILE), SERVER_TEST_RAW)
+    expect(database).not.toContain(SERVER_TEST_CLOUDFLARE_TOKEN)
+
+    const restarted = await started(
+      settingsFor(dataDir, { [SERVER_CLOUDFLARE_TOKEN_ENV]: SERVER_TEST_OTHER_CLOUDFLARE_TOKEN }),
+    )
+    expect(restarted.sending).toBe(SERVER_SENDINGS.CLOUDFLARE)
+    expect(restarted.overruled).toEqual([SERVER_CLOUDFLARE_TOKEN_ENV])
+  })
+
+  test('sends an email through Cloudflare over the wire, hears what became of it, and takes a mail in', async () => {
+    const cloudflare = cloudflareStandIn()
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir, {
+      SERVER_URL: SERVER_TEST_MINIMAL_URL,
+      CLOUDFLARE_EMAIL_TOKEN: SERVER_TEST_CLOUDFLARE_TOKEN,
+      CLOUDFLARE_EMAIL_API_URL: cloudflare.url,
+    })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings)
+    cloudflare.api.reachedBy((request) => {
+      expect(request.url.startsWith(SERVER_TEST_MINIMAL_URL)).toBe(true)
+      return fetch(
+        new Request(request.url.replace(SERVER_TEST_MINIMAL_URL, server.localUrl), request),
+      )
+    })
+    const owner = browserOf(server, SERVER_TEST_MINIMAL_URL)
+    await owner.signIn(SERVER_TEST_EMAIL)
+
+    cloudflare.api.zone(SERVER_TEST_CLOUDFLARE_ZONE)
+    const made = await owner.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
+      name: SERVER_TEST_SENDING_DOMAIN,
+    })
+    expect(made.body).toMatchObject({ status: 'verified' })
+    const { calls, workers, queues } = cloudflare.api.state
+    expect(calls.every(({ token }) => token === SERVER_TEST_CLOUDFLARE_TOKEN)).toBe(true)
+    expect(workers).toHaveLength(1)
+    expect(queues).toHaveLength(1)
+
+    const sent = await owner.call('POST', API_PATHS.DASHBOARD_EMAILS, SERVER_TEST_LETTER)
+    expect(sent.status).toBe(200)
+    const email = sent.body as ServerTestEmail
+    const [handed] = cloudflare.api.state.sends
+    expect(handed?.body).toMatchObject({
+      from: { address: `hello@${SERVER_TEST_SENDING_DOMAIN}`, name: 'Acme' },
+      subject: SERVER_TEST_LETTER.subject,
+      text: SERVER_TEST_LETTER.text,
+    })
+    cloudflare.api.tell('delivered', {
+      messageId: handed?.messageId ?? '',
+      sender: `hello@${SERVER_TEST_SENDING_DOMAIN}`,
+      recipient: SERVER_TEST_LETTER.to ?? '',
+    })
+    expect(await cloudflare.api.pump()).toEqual({ acked: 1, retried: 0 })
+    const shown = await owner.call('GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: email.id }))
+    expect(shown.body).toMatchObject({ id: email.id, status: 'delivered' })
+
+    const { id } = made.body as ServerTestDomain
+    await owner.call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_PUBLISH, { id }), {})
+    const inbox = await owner.call('POST', API_PATHS.DASHBOARD_INBOXES, {
+      address: SERVER_TEST_SUPPORT,
+    })
+    expect(inbox.status).toBe(200)
+    expect(
+      await cloudflare.api.arrive({
+        from: 'bounce@mailer.example.net',
+        to: SERVER_TEST_SUPPORT,
+        raw: SERVER_TEST_MAIL,
+      }),
+    ).toEqual({ taken: true, rejected: null, failed: null })
+    const list = await owner.call('GET', API_PATHS.DASHBOARD_INBOUND)
+    const [received] = (list.body as ServerTestReceivedPage).data
+    expect(received).toMatchObject({
+      from: 'grace@example.net',
+      subject: SERVER_TEST_MAIL_SUBJECT,
+      senderCheck: 'verified',
+    })
+    const opened = await owner.call(
+      'GET',
+      fillPath(API_PATHS.DASHBOARD_INBOUND_EMAIL, { id: received?.id ?? '' }),
+    )
+    const [file] = (opened.body as ServerTestReceived).files
+    expect(file).toMatchObject({
+      filename: SERVER_TEST_ARRIVAL_FILE,
+      state: 'stored',
+      size: SERVER_TEST_ARRIVAL_BYTES.length,
+    })
+    expect(filesKept(dataDir)).toContain(SERVER_TEST_ARRIVAL_BYTES)
+
+    for (const path of SERVER_TEST_CLOUDFLARE_HOOKS) {
+      const stranger = await fetch(`${server.localUrl}${path}`, { method: 'POST', body: '{}' })
+      expect(stranger.status).toBe(401)
+    }
+    expect(JSON.stringify(logged)).not.toContain(SERVER_TEST_CLOUDFLARE_TOKEN)
+  })
+
+  test('uses Amazon SES when it is given an access key, and any other service it is given a key for before it', async () => {
+    const engine = engineStandIn()
+    const keyed = await started(
+      settingsFor(join(folder(), 'data'), {
+        [SERVER_ENV.ENGINE]: 'on',
+        ...SERVER_TEST_AMAZON_SES_ENV,
+      }),
+      engine,
+    )
+    expect(keyed.sending).toBe(SERVER_SENDINGS.SES)
+    expect(engine.started).toEqual([])
+    const both = await started(
+      settingsFor(join(folder(), 'data'), {
+        [SERVER_CLOUDFLARE_TOKEN_ENV]: SERVER_TEST_CLOUDFLARE_TOKEN,
+        ...SERVER_TEST_AMAZON_SES_ENV,
+      }),
+    )
+    expect(both.sending).toBe(SERVER_SENDINGS.CLOUDFLARE)
+  })
+
+  test('does not start with a part of an access key, or with a Region Amazon SES is not in', () => {
+    const { problems, settings } = readServerSettings({
+      ...SERVER_TEST_SETTINGS,
+      ...SERVER_TEST_HALF_KEY,
+    })
+    expect(settings).toBeNull()
+    expect(problems).toEqual(SERVER_TEST_HALF_KEY_PROBLEMS)
+  })
+
+  test('follows its owner to Amazon SES, keeps that key sealed, and sends with it after a restart', async () => {
+    const dataDir = join(folder(), 'data')
+    const engine = engineStandIn()
+    const settings = settingsFor(dataDir, { [SERVER_ENV.ENGINE]: 'on' })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings, engine)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    const chosen = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'ses',
+      amazonSesKey: SERVER_TEST_AMAZON_SES_KEY,
+    })
+    expect(chosen.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.SES)
+    expect(engine.stops).toHaveLength(1)
+    const shown = await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)
+    expect(shown.body).toMatchObject({
+      way: 'ses',
+      running: 'ses',
+      amazonSesKey: true,
+      amazonSesRegion: SERVER_TEST_AMAZON_SES_KEY.region,
+      cloudflareToken: false,
+      key: false,
+    })
+    await stopped(server)
+    const database = readFileSync(join(dataDir, SERVER_DATABASE_FILE), SERVER_TEST_RAW)
+    for (const kept of [JSON.stringify([shown.body, logged]), database]) {
+      expect(kept).not.toContain(SERVER_TEST_AMAZON_SES_KEY.secretAccessKey)
+      expect(kept).not.toContain(SERVER_TEST_AMAZON_SES_KEY.accessKeyId)
+    }
+
+    const restarted = await started(
+      settingsFor(dataDir, {
+        ...SERVER_TEST_AMAZON_SES_ENV,
+        [SERVER_AMAZON_SES_KEY_ENV]: SERVER_TEST_OTHER_ACCESS_KEY_ID,
+      }),
+    )
+    expect(restarted.sending).toBe(SERVER_SENDINGS.SES)
+    expect(restarted.overruled).toEqual([SERVER_AMAZON_SES_KEY_ENV])
+  })
+
+  test('sends an email through Amazon SES over the wire, and reads by itself what became of it and what arrives', async () => {
+    const amazon = amazonSesStandIn()
+    const dataDir = join(folder(), 'data')
+    const settings = settingsFor(dataDir, {
+      ...SERVER_TEST_AMAZON_SES_ENV,
+      AWS_SES_API_URL: amazon.url,
+    })
+    await makeOwner(settings, SERVER_TEST_EMAIL, SERVER_TEST_PASSWORD)
+    const server = await started(settings)
+    const owner = browserOf(server)
+    await owner.signIn(SERVER_TEST_EMAIL)
+    expect((await owner.call('GET', API_PATHS.DASHBOARD_SERVER_SENDING)).body).toMatchObject({
+      way: null,
+      running: 'ses',
+      amazonSesKey: false,
+      amazonSesRegion: SERVER_TEST_AMAZON_SES_KEY.region,
+    })
+    const made = await owner.call('POST', API_PATHS.DASHBOARD_DOMAINS, {
+      name: SERVER_TEST_SENDING_DOMAIN,
+    })
+    expect(made.body).toMatchObject({ status: 'pending' })
+    const { id } = made.body as ServerTestDomain
+    amazon.api.verify(SERVER_TEST_SENDING_DOMAIN)
+    const verified = await owner.call(
+      'POST',
+      fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id }),
+      {},
+    )
+    expect(verified.body).toMatchObject({ status: 'verified' })
+
+    const sent = await owner.call('POST', API_PATHS.DASHBOARD_EMAILS, SERVER_TEST_LETTER)
+    expect(sent.status).toBe(200)
+    const email = sent.body as ServerTestEmail
+    const [handed] = amazon.api.state.sends
+    expect(handed?.recipients).toEqual([SERVER_TEST_LETTER.to ?? ''])
+    const statusOf = async () => {
+      const shown = await owner.call('GET', fillPath(API_PATHS.DASHBOARD_EMAIL, { id: email.id }))
+      return (shown.body as ServerTestEmail).status
+    }
+    expect(await comes(async () => (await statusOf()) === 'sent')).toBe(true)
+    expect(amazon.api.tell(handed?.messageId ?? '', 'Delivery')).toBe(true)
+    expect(await comes(async () => (await statusOf()) === 'delivered')).toBe(true)
+
+    amazon.api.arrive({
+      from: 'bounce@mailer.example.net',
+      to: SERVER_TEST_SUPPORT,
+      raw: SERVER_TEST_MAIL,
+    })
+    const receivedNow = async () => {
+      const list = await owner.call('GET', API_PATHS.DASHBOARD_INBOUND)
+      return (list.body as ServerTestReceivedPage).data
+    }
+    expect(await comes(async () => (await receivedNow()).length === 1)).toBe(true)
+    const [received] = await receivedNow()
+    expect(received).toMatchObject({
+      from: 'grace@example.net',
+      subject: SERVER_TEST_MAIL_SUBJECT,
+      senderCheck: 'verified',
+    })
+    expect(await comes(async () => filesKept(dataDir).includes(SERVER_TEST_ARRIVAL_BYTES))).toBe(
+      true,
+    )
+    expect(await comes(async () => amazon.api.waiting() === 0)).toBe(true)
+
+    await owner.call('DELETE', fillPath(API_PATHS.DASHBOARD_DOMAIN, { id }))
+    const moved = await owner.call('PATCH', API_PATHS.DASHBOARD_SERVER, {
+      sending: 'openemail',
+      openEmailKey: SERVER_TEST_OPEN_EMAIL_KEY,
+    })
+    expect(moved.status).toBe(200)
+    expect(server.sending).toBe(SERVER_SENDINGS.OPENEMAIL)
+    expect(Object.keys(amazon.api.state.queues)).toEqual([])
+    const asked = amazon.api.state.calls.length
+    await Bun.sleep(SERVER_TEST_QUEUE_QUIET_MS)
+    expect(amazon.api.state.calls).toHaveLength(asked)
+    expect(JSON.stringify(logged)).not.toContain(SERVER_TEST_AMAZON_SES_KEY.secretAccessKey)
+  }, SERVER_TEST_QUEUE_WAIT_MS * 3)
 
   test('sends through the key\'s own platform workspace unless its settings ask for one per workspace', () => {
     expect(

@@ -3,8 +3,6 @@ import { SITE_RELEASES } from '@/constants/site-releases.generated'
 import { SITE_SERVER_FIRST_VERSION } from '@/constants/site-server-versions'
 import type { SiteReleaseFact } from '@/types/interfaces/site-changelog'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
-import { APP_NAME } from '@repo/api/constants/app-config'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const siteNpmRelease = (track: SiteChangelogTrack): SiteReleaseFact | null =>
@@ -16,11 +14,6 @@ export const siteServerHas = (version: string): boolean =>
 
 export const siteServerOut = (): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.SERVER)?.version ?? SITE_SERVER_FIRST_VERSION
-
-export const SITE_PROVIDER_ANSWER = (): string =>
-  m['homepage.questions.providerAEngine']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME })
-
-export const SITE_SOON_ANSWER = (): string => m['site.features.soonAEngine']()
 
 export const siteCliNoted = (text: string): string =>
   siteNpmRelease(SITE_CHANGELOG_TRACKS.CLI) ? text : `${text} ${m['homepage.questions.cliSoon']()}`

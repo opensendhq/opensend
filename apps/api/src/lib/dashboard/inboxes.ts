@@ -27,10 +27,21 @@ import {
 import { spentUntil } from '#api/lib/dashboard/auth-throttle'
 import { blockedAfter } from '#api/lib/dashboard/blocked-senders'
 import { changedRow } from '#api/lib/dashboard/changed-row'
-import { invalidBecause, notFound, refused } from '#api/lib/dashboard/errors'
+import {
+  forwardingNever,
+  inboxNever,
+  invalidBecause,
+  notFound,
+  refused,
+} from '#api/lib/dashboard/errors'
 import { refuseSandbox } from '#api/lib/dashboard/inbound'
 import { domainNamed, inboxNamed } from '#api/lib/dashboard/inbox-access'
 import { receivingRecordOf } from '#api/lib/dashboard/receiving-record'
+import {
+  inboxAddressDropped,
+  inboxAddressesDropped,
+  inboxAddressesKept,
+} from '#api/lib/dashboard/inbox-addresses'
 import { inboxTold } from '#api/lib/dashboard/inbox-events'
 import { forwardAddressFor, isForwardedHere } from '#api/lib/dashboard/inbox-forwarding'
 import {
@@ -190,10 +201,12 @@ const refuseForeignNames = async (
 }
 
 const refuseDomain = async (
-  { store, actor }: DashboardContext,
+  { store, actor, ports }: DashboardContext,
   address: string,
   forwarding: boolean,
 ): Promise<void> => {
+  const { sendsOnly } = ports
+  if (sendsOnly) throw forwarding ? forwardingNever(sendsOnly) : inboxNever(sendsOnly)
   const domain = await domainNamed(store, actor.workspaceId, senderDomainName(address))
   const sends = domain?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
   if (!sends || !(forwarding || receivingRecordOf(domain))) {
@@ -268,10 +281,12 @@ export const inboxAdded = async (
     editedAt: now,
     lastReceivedAt: null,
   }
+  await inboxAddressesKept(ports, made)
   await store.insert(DASHBOARD_COLLECTIONS.INBOXES, made)
   const first = await inboxAt(store, workspaceId, input.address)
   if (first && first.id !== made.id) {
     await store.remove(DASHBOARD_COLLECTIONS.INBOXES, workspaceId, made.id)
+    await inboxAddressDropped(ports, receivingAddress)
     throw refused(DASHBOARD_REFUSALS.INBOX_TAKEN)
   }
   const shown = await inboxShown(context, made)
@@ -315,6 +330,7 @@ export const updateInbox = async (
   const opens = forwarding === true && !known.receivingAddress
   if (opens) await refuseDomain(context, known.address, true)
   const opened = opens ? await forwardAddressFor(context, known.domain) : null
+  if (opened) await ports.addresses?.keep(opened)
   const changed = await changedRow(store, DASHBOARD_COLLECTIONS.INBOXES, {
     known,
     read: () => store.get(DASHBOARD_COLLECTIONS.INBOXES, workspaceId, known.id),
@@ -334,6 +350,10 @@ export const updateInbox = async (
       }
     },
   })
+  const open = changed?.after.receivingAddress ?? null
+  for (const address of new Set([opened, changed?.before.receivingAddress ?? null])) {
+    if (address !== open) await inboxAddressDropped(ports, address)
+  }
   if (!changed) throw notFound(DASHBOARD_OBJECTS.INBOX, id)
   const shown = await inboxShown(context, changed.after)
   await inboxTold(
@@ -358,6 +378,7 @@ export const removeInbox = async (context: DashboardContext, input: z.output<typ
   const { store, ports } = context
   const inbox = await inboxNamed(context, input.id)
   if (await inboxErased(store, ports, inbox)) {
+    await inboxAddressesDropped(store, ports, inbox)
     await inboxTold(
       tellerOf(context),
       DASHBOARD_WEBHOOK_EVENTS.INBOX_DELETED,
@@ -435,7 +456,7 @@ export const inboxesRemove = defineDashboardMethod({
   call: DASHBOARD_CALLS.REMOVE,
   title: 'Delete inbox',
   description:
-    'Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received.',
+    'Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. Its emails stay, and new mail to the address still arrives, except on a subdomain of a server of one\'s own with Cloudflare Email.',
   ask: 'Delete the inbox inb_01.',
   effect: DASHBOARD_EFFECTS.DESTROY,
   scope: DASHBOARD_SCOPES.EMAILS_WRITE,

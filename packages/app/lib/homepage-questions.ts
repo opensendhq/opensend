@@ -7,7 +7,8 @@ import {
   dashboardSandboxAddress,
 } from '@repo/api/constants/dashboard-sandbox'
 import type { HomepageQuestionGroup } from '@/types/interfaces/homepage-questions'
-import { SITE_PROVIDER_ANSWER, SITE_SOON_ANSWER, siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { SITE_PROVIDER_ANSWER, SITE_SOON_ANSWER } from '@/constants/site-services'
 import { DASHBOARD_SANDBOX_OUTCOMES } from '@repo/api/constants/dashboard-sets'
 import type { HomepageQuestionGroupId } from '@/types/types/homepage-questions'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'

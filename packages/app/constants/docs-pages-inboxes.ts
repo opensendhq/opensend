@@ -10,7 +10,12 @@ import {
 } from '@/constants/docs'
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
-import { SITE_SERVER_INBOXES_VERSION } from '@/constants/site-server-versions'
+import { docsServerNext } from '@/constants/docs-server-release'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_INBOXES_VERSION,
+} from '@/constants/site-server-versions'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import {
   DOCS_SAMPLE_DRAFTS_CREATE,
@@ -158,6 +163,11 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
         docsText(
           'The domain has to be a verified one of this workspace, or the request is refused with `inbox_domain`. Its MX record is what brings the mail here. Until that record is found, the inbox is there with `receiving` set to `false`. <domains>Domains</domains> says how to publish it.',
         ),
+        docsList(
+          'On a server of your own that sends through OpenEmail, a domain you add only sends until you turn receiving on for it at OpenEmail. <selfHostingOpenEmail>Self-hosting</selfHostingOpenEmail> says how.',
+          `On a server of your own that sends through Cloudflare Email, there is no record to publish: press Turn on receiving on the page of the domain. <selfHostingCloudflare>Self-hosting</selfHostingCloudflare> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through Amazon SES, mail arrives only where Amazon receives it in the Region you chose, and in another Region an inbox is refused with \`inbox_domain\`. <selfHostingAmazonSes>Self-hosting</selfHostingAmazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
+        ),
         docsNote(
           'An MX record brings the mail of every address on its host here. When people already get mail at `example.com`, leave that record alone. Forward one mailbox, as the next section says, or give the inbox a subdomain, as in `support@mail.example.com`.',
         ),
@@ -173,7 +183,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           'When its domain is removed, the inbox stays with its threads. It gets no mail and cannot send until the domain is back.',
         ),
         docsText(
-          'Deleting an inbox deletes its threads, labels, notes and drafts for good, and the files that were sent from it. Every email stays under Emails, and mail to the address is still received.',
+          `Deleting an inbox deletes its threads, labels, notes and drafts for good, and the files that were sent from it. Every email stays under Emails, and mail to the address is still received. On a server of your own that sends through <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>, mail to an address on a subdomain is turned away from then on, and on a main domain with a rule of your own for every address, that rule takes it.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
         ),
         docsExample(DOCS_SAMPLE_INBOXES_REMOVE),
       ],
@@ -201,7 +211,7 @@ export const DOCS_PAGE_INBOXES: DocsPage = {
           '`forwarding` in `inboxes.update` turns it on for an inbox you have, and off. In the dashboard it is in the settings of the inbox. Off closes the address for good, and on again makes a new one.',
         ),
         docsNote(
-          'The address has to be on a domain that receives. When there is none for it, you get `forwarding_off`. Then add a domain with its MX record, such as `in.example.com`. Nobody has to know about it.',
+          'The address has to be on a domain that receives. When there is none for it, you get `forwarding_off`. Then add a domain, such as `in.example.com`, and set it up to receive mail here. Nobody has to know about it. Where the service your own server sends through receives no mail at all, no domain can, and the answer says so.',
         ),
       ],
     },

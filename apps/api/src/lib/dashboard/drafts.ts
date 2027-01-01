@@ -192,10 +192,9 @@ const draftToChange = async (
 ): Promise<DashboardInboxDraftRow> => {
   const { store, ports } = context
   const draft = await draftNamed(context, id)
-  const now = ports.now()
-  if (!draftStuck(draft, now)) return draft
+  if (!draftStuck(ports, draft)) return draft
   const freed = await store.amend(DASHBOARD_COLLECTIONS.INBOX_DRAFTS, draft.workspaceId, id, {
-    at: now,
+    at: ports.now(),
     when: { state: draft.state, updatedAt: draft.updatedAt },
     set: { state: DASHBOARD_DRAFT_STATES.OPEN },
   })

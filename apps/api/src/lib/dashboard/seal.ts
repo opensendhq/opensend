@@ -89,6 +89,9 @@ export const signedWith = async (secret: string, value: string): Promise<string>
   return hexOf(new Uint8Array(await crypto.subtle.sign(DASHBOARD_SEAL_SIGN.name, key, bytesOf(value))))
 }
 
+export const hashOfBytes = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> =>
+  hexOf(new Uint8Array(await crypto.subtle.digest(DASHBOARD_HASH, bytes)))
+
 export const signedCookieValue = (value: string, signature: string): string =>
   encodeURIComponent(
     `${value}${DASHBOARD_COOKIE_SIGN_SPLIT}${btoa(String.fromCharCode(...unhex(signature)))}`,

@@ -34,6 +34,7 @@ import {
   siteSelfHostServer,
   siteSelfHostServices,
 } from '@/constants/site-self-host'
+import { siteServices, siteServicesIn, siteServicesNoted } from '@/constants/site-services'
 import {
   ArrowRight,
   Cloud,
@@ -48,11 +49,9 @@ import {
   PlugsConnected,
   TerminalWindow,
 } from '@phosphor-icons/react'
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { DOCS_HOSTED_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/hosted.generated'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
@@ -170,8 +169,7 @@ export function SiteSelfHost() {
         >
           {m['site.selfHost.installNoteOut']({
             version: PRODUCT_IMAGE_VERSION,
-            platform: APP_NAME,
-            openEmail: OPEN_EMAIL_NAME,
+            services: siteServicesIn(PRODUCT_IMAGE_VERSION),
           })}
         </p>
       </HomepageSection>
@@ -189,11 +187,12 @@ export function SiteSelfHost() {
           icon={PaperPlaneTilt}
           label={m['site.selfHost.waysLabel']()}
           lead={m['site.selfHost.waysLead']()}
-          rest={m['site.selfHost.waysRestOpenEmail']({
-            platform: APP_NAME,
-            openEmail: OPEN_EMAIL_NAME,
-            cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-          })}
+          rest={siteServicesNoted(
+            m['site.selfHost.waysRestServices']({
+              platform: APP_NAME,
+              services: siteServices(),
+            }),
+          )}
         />
         <SiteSendingWays />
       </HomepageSection>

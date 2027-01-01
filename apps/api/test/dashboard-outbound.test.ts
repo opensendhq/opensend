@@ -8,8 +8,14 @@ import { instanceHosted } from '#api/lib/dashboard/instance'
 import { outboundFetch } from '#api/lib/dashboard/outbound'
 import { dashboardPortsFor } from '#api/lib/dashboard/ports'
 import { dashboardStoreFor } from '#api/lib/dashboard/store'
+import { FAKE_AMAZON_ACCOUNT } from '#api/constants/fake-amazon-ses'
+import { FAKE_CLOUDFLARE_ACCOUNT } from '#api/constants/fake-cloudflare-email'
+import { amazonSesPlaceText } from '#api/lib/dashboard/amazon-ses-place'
+import { fakeAmazonSes } from '#api/testing/fake-amazon-ses'
+import { fakeCloudflareEmail } from '#api/testing/fake-cloudflare-email'
 import { fakeOpenEmail } from '#api/testing/fake-open-email'
 import { sqliteD1 } from '#api/testing/sqlite-d1'
+import type { AwsKey } from '#api/types/interfaces/aws'
 import type { DashboardEmailRow, DashboardEnv } from '#api/types/interfaces/dashboard'
 import type { DashboardImageFetch } from '#api/types/types/dashboard-images'
 
@@ -23,7 +29,41 @@ const OWN_FILE = `${OWN}/engine/attachments/att_1?token=abc`
 const OWN_MOVED = `${OWN}/moved`
 const NOW = 1_900_000_000_000
 const HOST = 'https://host.example.org'
+const AMAZON_HOST = 'https://aws.example.org'
 const KEY = `oek_${'a'.repeat(40)}`
+const AWS_KEY: AwsKey = {
+  region: 'us-east-1',
+  accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+  secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+}
+
+const OPEN_EMAIL: Partial<DashboardEnv> = { OPENEMAIL_API_KEY: KEY, OPENEMAIL_API_URL: HOST }
+const CLOUDFLARE: Partial<DashboardEnv> = { CLOUDFLARE_EMAIL_TOKEN: KEY, CLOUDFLARE_EMAIL_API_URL: HOST }
+const AMAZON_SES: Partial<DashboardEnv> = {
+  AWS_SES_REGION: AWS_KEY.region,
+  AWS_SES_ACCESS_KEY_ID: AWS_KEY.accessKeyId,
+  AWS_SES_SECRET_ACCESS_KEY: AWS_KEY.secretAccessKey,
+  AWS_SES_API_URL: AMAZON_HOST,
+}
+const SERVICES = [
+  { service: 'OpenEmail', sending: OPEN_EMAIL, platformDomainId: null, platformRouteId: 'mbx_outbound' },
+  {
+    service: 'Cloudflare',
+    sending: CLOUDFLARE,
+    platformDomainId: `cloudflare:${FAKE_CLOUDFLARE_ACCOUNT}:zone_outbound:tag_outbound`,
+    platformRouteId: 'linked',
+  },
+  {
+    service: 'Amazon SES',
+    sending: AMAZON_SES,
+    platformDomainId: amazonSesPlaceText({
+      region: AWS_KEY.region,
+      accountId: FAKE_AMAZON_ACCOUNT,
+      domain: SENDER,
+    }),
+    platformRouteId: null,
+  },
+]
 
 const PRIVATE = new Set([INSIDE, OWN].map((url) => new URL(url).hostname))
 
@@ -35,15 +75,14 @@ const onlyOutside: DashboardImageFetch = async (url, init) => {
 
 const neverAnswers: DashboardImageFetch = () => new Promise(() => undefined)
 
-const worldOf = (reach: DashboardImageFetch | null) => {
+const worldOf = (reach: DashboardImageFetch | null, sending: Partial<DashboardEnv> = OPEN_EMAIL) => {
   const env: DashboardEnv = {
     DB: sqliteD1(),
     SELF_HOSTED: 'on',
     AUTH_SECRET: 'a-secret-that-is-long-enough-for-tests-0123456789',
     API_URL: OWN,
     APP_URL: OWN,
-    OPENEMAIL_API_KEY: KEY,
-    OPENEMAIL_API_URL: HOST,
+    ...sending,
   }
   instanceHosted(env, { ...DASHBOARD_HOST_NONE, reach })
   const store = dashboardStoreFor(env)
@@ -71,7 +110,11 @@ const letterWith = (path: string): DashboardEmailRow => ({
 
 describe("what a server of one's own asks for at an address somebody typed", () => {
   const real = globalThis.fetch
-  const host = fakeOpenEmail(KEY)
+  const hosts = {
+    OpenEmail: fakeOpenEmail(KEY),
+    Cloudflare: fakeCloudflareEmail(KEY, Date.now),
+    Amazon: fakeAmazonSes(AWS_KEY, Date.now),
+  }
   const asked: string[] = []
 
   beforeEach(() => {
@@ -79,7 +122,9 @@ describe("what a server of one's own asks for at an address somebody typed", () 
     globalThis.fetch = Object.assign(
       async (input: string | URL | Request, init?: RequestInit) => {
         const url = input instanceof Request ? input.url : String(input)
-        if (url.startsWith(HOST)) return host.fetcher(url, init)
+        if (url.startsWith(`${HOST}/client/v4`)) return hosts.Cloudflare.fetcher(url, init)
+        if (url.startsWith(HOST)) return hosts.OpenEmail.fetcher(url, init)
+        if (url.startsWith(AMAZON_HOST)) return hosts.Amazon.fetcher(url, init)
         asked.push(url)
         return url === MOVED || url === OWN_MOVED
           ? new Response(null, { status: 302, headers: { location: INSIDE } })
@@ -149,8 +194,8 @@ describe("what a server of one's own asks for at an address somebody typed", () 
     expect(asked).toEqual([])
   })
 
-  test('mails no file from there to anybody', async () => {
-    const { ports, store } = worldOf(onlyOutside)
+  test.each(SERVICES)('mails no file from there to anybody through $service', async (given) => {
+    const { ports, store } = worldOf(onlyOutside, given.sending)
     await store.put('domains', {
       id: 'dom_outbound',
       workspaceId: WORKSPACE,
@@ -162,8 +207,8 @@ describe("what a server of one's own asks for at an address somebody typed", () 
       openTracking: false,
       clickTracking: false,
       records: [],
-      platformDomainId: null,
-      platformRouteId: 'mbx_outbound',
+      platformDomainId: given.platformDomainId,
+      platformRouteId: given.platformRouteId,
       events: [],
     })
     const sent = async (path: string) =>

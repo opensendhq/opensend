@@ -8,7 +8,16 @@ import {
   DASHBOARD_ROUTE_MISSING_MESSAGE,
   DASHBOARD_UNAUTHORIZED_MESSAGE,
 } from '#api/constants/dashboard'
-import { DASHBOARD_REFUSAL_DETAILS, dashboardRefusalTold } from '#api/constants/dashboard-refusals'
+import {
+  DASHBOARD_DNS_WRITTEN,
+  DASHBOARD_FORWARDING_NEVER,
+  DASHBOARD_INBOX_NEVER,
+  DASHBOARD_PLATFORM_BUSY,
+  DASHBOARD_REFUSAL_DETAILS,
+  DASHBOARD_SENDING_WAITS,
+  dashboardDnsWriter,
+  dashboardRefusalTold,
+} from '#api/constants/dashboard-refusals'
 import { DASHBOARD_ERROR_CODES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import { inputProblemText } from '#api/lib/input-problems'
@@ -72,15 +81,35 @@ export const refused = (refusal: DashboardRefusal): DashboardError =>
 export const refusedWith = (detail: DashboardRefusalDetail): DashboardError =>
   new DashboardError({ ...detail, code: detail.kind })
 
-export const refusedBecause = (refusal: DashboardRefusal, reason: string): DashboardError => {
-  const detail = DASHBOARD_REFUSAL_DETAILS[refusal]
-  return new DashboardError({
+const withReason = (
+  code: DashboardRefusal,
+  detail: DashboardRefusalDetail,
+  reason: string,
+): DashboardError =>
+  new DashboardError({
     ...detail,
-    code: refusal,
+    code,
     message: `${detail.message} ${reason}`.trim(),
     params: { reason },
   })
-}
+
+export const refusedBecause = (refusal: DashboardRefusal, reason: string): DashboardError =>
+  withReason(refusal, DASHBOARD_REFUSAL_DETAILS[refusal], reason)
+
+export const waitsBecause = (reason: string): DashboardError =>
+  withReason(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE, DASHBOARD_SENDING_WAITS, reason)
+
+export const busyBecause = (reason: string): DashboardError =>
+  withReason(DASHBOARD_REFUSALS.PLATFORM_UNREACHABLE, DASHBOARD_PLATFORM_BUSY, reason)
+
+export const dnsWrittenBy = (writer: string): DashboardError =>
+  withReason(DASHBOARD_REFUSALS.DNS_OFF, DASHBOARD_DNS_WRITTEN, dashboardDnsWriter(writer))
+
+export const forwardingNever = (reason: string): DashboardError =>
+  withReason(DASHBOARD_REFUSALS.FORWARDING_OFF, DASHBOARD_FORWARDING_NEVER, reason)
+
+export const inboxNever = (reason: string): DashboardError =>
+  withReason(DASHBOARD_REFUSALS.INBOX_DOMAIN, DASHBOARD_INBOX_NEVER, reason)
 
 export const invalidInput = (error: ZodError): DashboardError => {
   const [first] = error.issues
@@ -101,6 +130,15 @@ export const refusedAt = (cause: DashboardError, label: string, index: number): 
 
 export const invalidBecause = (message: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.VALIDATION_ERROR, message)
+
+export const invalidFor = (messageKey: string, reason: string): DashboardError =>
+  new DashboardError({
+    kind: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    code: DASHBOARD_ERROR_CODES.VALIDATION_ERROR,
+    message: reason,
+    messageKey,
+    params: { reason },
+  })
 
 export const missingBecause = (message: string): DashboardError =>
   plain(DASHBOARD_ERROR_CODES.NOT_FOUND, message)

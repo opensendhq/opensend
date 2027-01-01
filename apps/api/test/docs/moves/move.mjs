@@ -19,14 +19,31 @@ const taken = async (label, call) => {
   }
 }
 
-export const suppress = async (addresses) => {
+const patient = async (call, tries = 0) => {
+  try {
+    return await call()
+  } catch (error) {
+    if (error.code !== 'platform_unreachable' || tries === 20) throw error
+    if (tries === 0) console.log('The sending service is busy. This waits and goes on by itself.')
+    await new Promise((resolve) => setTimeout(resolve, 20_000))
+    return patient(call, tries + 1)
+  }
+}
+
+const suppressed = async () => {
   const here = new Set()
-  for await (const entry of each(opensend.suppressions.list)) here.add(entry.email)
+  for await (const { email } of each(opensend.suppressions.list)) here.add(email)
+  return here
+}
+
+export const suppress = async (addresses) => {
+  const here = await patient(suppressed)
   const wanted = new Set([...addresses].map((address) => address.trim().toLowerCase()))
   let added = 0
   for (const email of wanted) {
     if (here.has(email)) continue
-    if (!(await taken(email, () => opensend.suppressions.create({ email })))) continue
+    const put = () => patient(() => opensend.suppressions.create({ email }))
+    if (!(await taken(email, put))) continue
     added += 1
     if (added % 500 === 0) console.log(`${added} addresses so far`)
   }

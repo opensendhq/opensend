@@ -187,9 +187,16 @@ const NEEDS_THE_BROWSER: Record<string, string[]> = {
 }
 
 const WAITS_FOR_AN_ANSWER: Record<string, string[]> = {
+  '/automations/some_id': ['server.inspect'],
+  '/broadcasts': ['server.inspect'],
+  '/domains': ['server.inspect'],
   '/domains/some_id': ['server.inspect'],
+  '/emails/received': ['server.inspect'],
+  '/inboxes': ['server.inspect'],
+  '/inboxes/some_id?tab=settings': ['server.inspect'],
   '/inboxes/drafts/some_id': ['inboxes.get'],
   '/inboxes/threads/some_id': ['inboxes.get'],
+  '/metrics': ['server.inspect'],
   '/settings': ['metrics.get'],
   '/settings?tab=billing': ['metrics.get'],
 }

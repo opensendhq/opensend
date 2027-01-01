@@ -13,8 +13,12 @@ import {
   DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
   DASHBOARD_DOMAIN_TITLE_CLASS,
   DASHBOARD_DOMAIN_TRACKING_DESCRIPTION,
-  DASHBOARD_DOMAIN_TRACKING_OFF,
   DASHBOARD_DOMAIN_TRACKING_TITLE,
+  DASHBOARD_DNS_RESULT_TITLE,
+  DASHBOARD_RECEIVING_RESULT_TITLE,
+  dashboardDomainRemoval,
+  dashboardOwnRecords,
+  dashboardTrackingOff,
 } from '@/constants/dashboard-domain-copy'
 import {
   DASHBOARD_DOMAIN_LOOKS,
@@ -30,12 +34,20 @@ import { DashboardDomainDns } from '@/components/dashboard/dashboard-domain-dns'
 import { useDashboardDomainActions } from '@/hooks/use-dashboard-domain-actions'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { DASHBOARD_DOMAIN_STATUSES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_DNS_STATES } from '@repo/api/constants/dashboard-dns'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { DashboardApiDomainPublish } from '@/types/types/dashboard-dns'
 import { DashboardMissing } from '@/components/dashboard/dashboard-missing'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { domainEventOf, recordRowOf } from '@/lib/dashboard-domain-rows'
+import {
+  domainEventOf,
+  domainReasonOf,
+  domainReceives,
+  publishStuck,
+  recordRowOf,
+} from '@/lib/dashboard-domain-rows'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { SectionHeading } from '@repo/ui/components/section-heading'
@@ -67,6 +79,9 @@ export function DashboardDomain() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const untracked = useDashboardUntracked()
+  const way = useDashboardServerWay()
+  const writer = way?.writer ?? null
+  const dns = useQuery({ ...api.domains.dns.queryOptions({ id }), enabled: writer !== null })
   const domainTabItems = useMemo(() => dashboardDomainTabItems(id), [id])
   const [chosen] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.TAB,
@@ -115,6 +130,8 @@ export function DashboardDomain() {
   const data = domain.data
   const look = data ? DASHBOARD_DOMAIN_LOOKS()[data.status] : null
   const settled = data?.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
+  const reason = domainReasonOf(way, data?.events)
+  const receives = data !== undefined && domainReceives(data)
 
   return (
     <ShellPage
@@ -161,16 +178,26 @@ export function DashboardDomain() {
           <>
             {data && !settled ? (
               <Notice tone="warn" icon={Info}>
-                {data.records.length === 0
-                  ? DASHBOARD_DOMAIN_NO_RECORDS()
-                  : DASHBOARD_DOMAIN_RECORDS_MISSING()}
+                {reason ||
+                  (data.records.length === 0
+                    ? DASHBOARD_DOMAIN_NO_RECORDS()
+                    : DASHBOARD_DOMAIN_RECORDS_MISSING())}
               </Notice>
+            ) : reason ? (
+              <Notice icon={Info}>{reason}</Notice>
             ) : null}
             {data && !settled ? <DashboardDomainDns domainId={id} /> : null}
             <div data-demo="dns-records">
               <SectionHeading
                 title={DASHBOARD_DOMAIN_RECORDS_TITLE()}
-                description={DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()}
+                description={
+                  writer === null
+                    ? DASHBOARD_DOMAIN_RECORDS_DESCRIPTION()
+                    : dashboardOwnRecords(
+                        writer,
+                        receives || dns.data?.state === DASHBOARD_DNS_STATES.READY,
+                      )
+                }
                 action={<DashboardDomainPublish domainId={id} onPublished={setPublished} />}
               />
               <DataTable
@@ -181,7 +208,14 @@ export function DashboardDomain() {
                 empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
               />
             </div>
-            {published ? <DashboardDomainPublished answer={published} /> : null}
+            {published && (writer === null || publishStuck(published)) ? (
+              <DashboardDomainPublished
+                answer={published}
+                title={
+                  writer === null ? DASHBOARD_DNS_RESULT_TITLE() : DASHBOARD_RECEIVING_RESULT_TITLE()
+                }
+              />
+            ) : null}
           </>
         ) : null}
         {tab === DASHBOARD_DOMAIN_TABS.SETTINGS ? (
@@ -189,9 +223,9 @@ export function DashboardDomain() {
             <SettingsSection
               title={DASHBOARD_DOMAIN_TRACKING_TITLE()}
               description={
-                untracked
-                  ? DASHBOARD_DOMAIN_TRACKING_OFF()
-                  : DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
+                untracked === null
+                  ? DASHBOARD_DOMAIN_TRACKING_DESCRIPTION()
+                  : dashboardTrackingOff(untracked)
               }
               className="mb-0"
             >
@@ -202,7 +236,7 @@ export function DashboardDomain() {
                   <Switch
                     data-demo="open-tracking"
                     checked={wantedValue(update, 'openTracking', data?.openTracking ?? false)}
-                    disabled={!data || update.isPending || untracked}
+                    disabled={!data || update.isPending || untracked !== null}
                     onCheckedChange={(openTracking) => update.mutate({ id, openTracking })}
                     aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
                   />
@@ -215,7 +249,7 @@ export function DashboardDomain() {
                   <Switch
                     data-demo="click-tracking"
                     checked={wantedValue(update, 'clickTracking', data?.clickTracking ?? false)}
-                    disabled={!data || update.isPending || untracked}
+                    disabled={!data || update.isPending || untracked !== null}
                     onCheckedChange={(clickTracking) => update.mutate({ id, clickTracking })}
                     aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
                   />
@@ -255,7 +289,7 @@ export function DashboardDomain() {
         title={m['dashboard.domain.delete']({
           value: data?.name ?? m['dashboard.domain.thisDomain'](),
         })}
-        description={m['dashboard.domain.sendingFromItStops2']()}
+        description={dashboardDomainRemoval(receives)}
         actionLabel={m['dashboard.domain.deleteDomain2']()}
         busy={actions.deleting}
         onConfirm={() => actions.remove(id)}

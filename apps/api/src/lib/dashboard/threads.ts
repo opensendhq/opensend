@@ -279,8 +279,7 @@ const openDraftsOf = async (
     limit: DASHBOARD_THREAD_DRAFTS_SHOWN,
     offset: 0,
   })
-  const now = ports.now()
-  return drafts.filter((draft) => draft.state === OPEN || draftStuck(draft, now))
+  return drafts.filter((draft) => draft.state === OPEN || draftStuck(ports, draft))
 }
 
 export const threadShown = async (

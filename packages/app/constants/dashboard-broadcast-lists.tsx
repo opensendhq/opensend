@@ -4,8 +4,14 @@ import type {
   DashboardStatusLook,
 } from '@/types/interfaces/dashboard-lists'
 import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
-import type { DashboardBroadcastStatus } from '@repo/api/types/types/dashboard-sets'
-import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
+import type {
+  DashboardBroadcastPauseReason,
+  DashboardBroadcastStatus,
+} from '@repo/api/types/types/dashboard-sets'
+import {
+  DASHBOARD_BROADCAST_PAUSE_REASONS,
+  DASHBOARD_BROADCAST_STATUSES,
+} from '@repo/api/constants/dashboard-sets'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import { DASHBOARD_WAITING_LOOK } from '@/constants/dashboard-live'
@@ -37,13 +43,19 @@ export const DASHBOARD_BROADCAST_LOOKS = (): Record<
   },
 })
 
-export const DASHBOARD_BROADCAST_WAITING_HINT = (): string =>
-  m['dashboard.lists.broadcastWaitingHint']()
+export const DASHBOARD_BROADCAST_WAITING_HINTS = (): Record<
+  DashboardBroadcastPauseReason,
+  string
+> => ({
+  [DASHBOARD_BROADCAST_PAUSE_REASONS.LIMIT]: m['dashboard.lists.broadcastWaitingHint'](),
+  [DASHBOARD_BROADCAST_PAUSE_REASONS.SERVICE]: m['dashboard.lists.broadcastWaitingService'](),
+})
 
 export const dashboardBroadcastLook = (
   status: DashboardBroadcastStatus,
-  waiting: boolean | undefined,
-): DashboardStatusLook => (waiting ? DASHBOARD_WAITING_LOOK() : DASHBOARD_BROADCAST_LOOKS()[status])
+  pausedReason: DashboardBroadcastPauseReason | null | undefined,
+): DashboardStatusLook =>
+  pausedReason ? DASHBOARD_WAITING_LOOK() : DASHBOARD_BROADCAST_LOOKS()[status]
 
 export const DASHBOARD_BROADCAST_UNSCHEDULED = (): string =>
   m['dashboard.lists.broadcastUnscheduled']()
@@ -60,14 +72,16 @@ export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] 
     header: m['dashboard.lists.broadcastColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     cell: (row) => (
-      <Hint label={row.waiting ? DASHBOARD_BROADCAST_WAITING_HINT() : undefined}>
+      <Hint
+        label={row.pausedReason ? DASHBOARD_BROADCAST_WAITING_HINTS()[row.pausedReason] : undefined}
+      >
         <Badge
-          variant={dashboardBroadcastLook(row.status, row.waiting).badge}
-          className={row.waiting ? 'relative z-[1] gap-1' : undefined}
-          tabIndex={row.waiting ? 0 : undefined}
+          variant={dashboardBroadcastLook(row.status, row.pausedReason).badge}
+          className={row.pausedReason ? 'relative z-[1] gap-1' : undefined}
+          tabIndex={row.pausedReason ? 0 : undefined}
         >
-          {row.waiting ? <Warning aria-hidden className="size-3" /> : null}
-          {dashboardBroadcastLook(row.status, row.waiting).label}
+          {row.pausedReason ? <Warning aria-hidden className="size-3" /> : null}
+          {dashboardBroadcastLook(row.status, row.pausedReason).label}
         </Badge>
       </Hint>
     ),

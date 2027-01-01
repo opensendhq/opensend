@@ -1,4 +1,5 @@
 import { SERVER_PATHS } from '#server/constants/server-paths'
+import { AMAZON_SES_NAME, AMAZON_SES_REGION_DEFAULT } from '@repo/api/constants/amazon-ses-names'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import {
@@ -49,6 +50,8 @@ export const SERVER_SENDINGS: ServerSendings = {
   ENGINE: 'engine',
   PLATFORM: 'platform',
   OPENEMAIL: 'openemail',
+  CLOUDFLARE: 'cloudflare',
+  SES: 'ses',
   NONE: 'none',
 }
 
@@ -189,6 +192,12 @@ export const SERVER_PASSED_ENV: (keyof DashboardEnv)[] = [
   'PLATFORM_TENANCY',
   'OPENEMAIL_API_KEY',
   'OPENEMAIL_API_URL',
+  'CLOUDFLARE_EMAIL_TOKEN',
+  'CLOUDFLARE_EMAIL_API_URL',
+  'AWS_SES_REGION',
+  'AWS_SES_ACCESS_KEY_ID',
+  'AWS_SES_SECRET_ACCESS_KEY',
+  'AWS_SES_API_URL',
   'MAIL_FROM',
   'SUPPORT_EMAIL',
   'FORWARDING_DOMAIN',
@@ -199,6 +208,34 @@ export const SERVER_PASSED_ENV: (keyof DashboardEnv)[] = [
 export const SERVER_PLATFORM_KEY_ENV: keyof DashboardEnv = 'NEXTMAIL_API_KEY'
 
 export const SERVER_OPEN_EMAIL_KEY_ENV: keyof DashboardEnv = 'OPENEMAIL_API_KEY'
+
+export const SERVER_CLOUDFLARE_TOKEN_ENV: keyof DashboardEnv = 'CLOUDFLARE_EMAIL_TOKEN'
+
+export const SERVER_AMAZON_SES_REGION_ENV: keyof DashboardEnv = 'AWS_SES_REGION'
+
+export const SERVER_AMAZON_SES_KEY_ENV: keyof DashboardEnv = 'AWS_SES_ACCESS_KEY_ID'
+
+export const SERVER_AMAZON_SES_ENV: (keyof DashboardEnv)[] = [
+  SERVER_AMAZON_SES_REGION_ENV,
+  SERVER_AMAZON_SES_KEY_ENV,
+  'AWS_SES_SECRET_ACCESS_KEY',
+]
+
+export const SERVER_OTHERS_OFF: DashboardEnv = {
+  OPENEMAIL_API_KEY: '',
+  CLOUDFLARE_EMAIL_TOKEN: '',
+  AWS_SES_REGION: '',
+  AWS_SES_ACCESS_KEY_ID: '',
+  AWS_SES_SECRET_ACCESS_KEY: '',
+}
+
+export const SERVER_DISCONNECTED: DashboardEnv = {
+  ...SERVER_OTHERS_OFF,
+  NEXTMAIL_API_URL: '',
+  NEXTMAIL_API_KEY: '',
+}
+
+export const SERVER_QUEUE_RETRY_MS: number = 15_000
 
 export const SERVER_ENGINE_ENV_PREFIX: string = 'ENGINE_'
 
@@ -413,6 +450,10 @@ export const SERVER_PROBLEMS: ServerProblems = {
     `${variable} is "${value}", and it must be the address people open, such as https://mail.example.com, with nothing after the host.`,
   shortSecret: (variable, min) =>
     `${variable} must be at least ${min} characters. It signs every session.`,
+  notWhole: (missing, together) =>
+    `${missing.join(' and ')} ${missing.length === 1 ? 'has' : 'have'} no value. ${together.join(', ')} are given together, or not at all.`,
+  notRegion: (variable, value) =>
+    `${variable} is "${value}", which is not an AWS Region this server offers for ${AMAZON_SES_NAME}. Name another one, such as ${AMAZON_SES_REGION_DEFAULT}.`,
   notNumber: (variable, value, min, max) =>
     `${variable} is "${value}", and it must be a whole number from ${min} to ${max}.`,
   notChoice: (variable, value, members) =>

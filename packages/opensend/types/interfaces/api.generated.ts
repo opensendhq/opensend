@@ -2487,7 +2487,7 @@ export interface OpenSendInputs {
   }
   domains: {
     /**
-     * Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send.
+     * Add domain. Adds a domain to the workspace and returns the DNS records it needs to send.
      *
      * Calls `POST /v1/domains`.
      * @see https://opensend.sh/docs/sdk/domains/create
@@ -2602,7 +2602,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place.
+     * Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives.
      *
      * Calls `GET /v1/domains/{id}/dns`.
      * @see https://opensend.sh/docs/sdk/domains/dns
@@ -2613,7 +2613,7 @@ export interface OpenSendInputs {
       id: string
     }
     /**
-     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written.
+     * Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says.
      *
      * Calls `POST /v1/domains/{id}/publish`.
      * @see https://opensend.sh/docs/sdk/domains/publish
@@ -3431,7 +3431,7 @@ export interface OpenSendInputs {
       unblock?: string[]
     }
     /**
-     * Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received.
+     * Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. Its emails stay, and new mail to the address still arrives, except on a subdomain of a server of one's own with Cloudflare Email.
      *
      * Calls `DELETE /v1/inboxes/{id}`.
      * @see https://opensend.sh/docs/sdk/inboxes/remove
@@ -3983,7 +3983,7 @@ export interface OpenSendInputs {
      */
     get: Record<string, never>
     /**
-     * Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.
+     * Inspect how the server sends. How a server a team hosts itself sends email: with the engine on the server, or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail.
      *
      * Calls `GET /v1/server/sending`.
      * @see https://opensend.sh/docs/sdk/server/inspect
@@ -4263,8 +4263,8 @@ export interface OpenSendOutputs {
       topicId: string | null
       /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
       status: 'draft' | 'scheduled' | 'sent' | 'sending'
-      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. */
-      pausedReason: 'limit' | null
+      /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does. */
+      pausedReason: 'limit' | 'service' | null
       /** When it starts sending, or `null` when no time is set. */
       scheduledAt: string | null
       /** When the last message was handed over, or `null`. */
@@ -4341,8 +4341,8 @@ export interface OpenSendOutputs {
           topicId: string | null
           /** `draft` until it is sent or scheduled, `scheduled` until its time, `sending` while it goes out, `sent` after that. */
           status: 'draft' | 'scheduled' | 'sent' | 'sending'
-          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. */
-          pausedReason: 'limit' | null
+          /** Why it is not going on right now, or `null`. `limit` means the plan has no marketing emails left this month. It goes on by itself once the month has turned, the plan is larger or an open invoice for extra emails is paid. `service` means the service that sends takes no more for now, such as at its limit for a day. It goes on by itself once that service does. */
+          pausedReason: 'limit' | 'service' | null
           /** When it starts sending, or `null` when no time is set. */
           scheduledAt: string | null
           /** When the last message was handed over, or `null`. */
@@ -5767,7 +5767,7 @@ export interface OpenSendOutputs {
     }
   }
   domains: {
-    /** Add domain. Adds a domain to the workspace and returns the DNS records to publish before it can send. */
+    /** Add domain. Adds a domain to the workspace and returns the DNS records it needs to send. */
     create: {
       object: 'domain'
       /** The id of the domain. */
@@ -5908,18 +5908,18 @@ export interface OpenSendOutputs {
     update: OpenSendOutputs['domains']['create']
     /** Delete domain. Removes a domain from the workspace. Mail can no longer be sent from it, and an API key limited to it can send nothing, even after the same name is added again. */
     remove: BroadcastsRemoveOutput
-    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. */
+    /** Retrieve the DNS of a domain. Whether a DNS connection can write the zone of a domain, which one, and what the last publish left. When `zone` is `resolved`, `domains.publish` can put its records in place. On a server of your own that sends through Cloudflare Email no connection is needed, and `state` is `ready` once the domain receives. */
     dns: {
       object: 'domain_dns'
       /** The id of the domain. */
       domainId: string
-      /** Whether DNS connections are available here. Without them nothing below is known. */
+      /** Whether the records can be written from here: through a DNS connection, or by Cloudflare itself on a server of your own that sends through Cloudflare Email. Without it nothing below is known. */
       connected: boolean
       /** `resolved` when one connection can write the zone of the domain, `ambiguous` when several can and one has to be chosen, `none` when none can, `unusable` when the one that could must be allowed again. `null` while it is not known. */
       zone: 'resolved' | 'ambiguous' | 'none' | 'unusable' | null
       /** The zone that holds the domain, or `null`. */
       zoneName: string | null
-      /** The connection that writes it, or `null` while none is chosen. */
+      /** The connection that writes it, or `null` while none is chosen or where none is needed. */
       connectionId: string | null
       /** The account at the DNS provider that holds the zone. */
       account: string | null
@@ -5938,8 +5938,10 @@ export interface OpenSendOutputs {
       publishedAt: string | null
       /** What went wrong the last time, or `null`. */
       error: string | null
+      /** The page at the DNS provider where you approve the records for sending, with Amazon SES, or `null`. */
+      setupUrl: string | null
     }
-    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. */
+    /** Publish the records of a domain. Writes the DNS records of a domain into its zone through a DNS connection, then checks the domain again. A record that stands where one of ours goes is never replaced unless `replace` is `true`: without it the answer lists it and nothing is written. On a server of your own that sends through Cloudflare Email, Cloudflare writes the records for sending as soon as the domain is added, and this turns receiving on. It replaces nothing there, whatever `replace` says. */
     publish: {
       object: 'domain_publish'
       /** The id of the domain. */
@@ -5948,7 +5950,7 @@ export interface OpenSendOutputs {
       outcome: 'published' | 'needs_choice'
       /** The zone the records went into, or `null`. */
       zoneName: string | null
-      /** The connection they went through, or `null`. */
+      /** The connection they went through, or `null` where none is needed. */
       connectionId: string | null
       /** The records that were written. */
       written: Array<{
@@ -6605,7 +6607,7 @@ export interface OpenSendOutputs {
     get: OpenSendOutputs['inboxes']['create']
     /** Update inbox. Changes the name, the sender name or the agent of an inbox, turns forwarding to it on or off, and blocks or lets in senders. The address stays: make another inbox for another address. */
     update: OpenSendOutputs['inboxes']['create']
-    /** Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. The emails themselves stay among the sent and the received ones, and new mail to the address is still received. */
+    /** Delete inbox. Deletes an inbox for good, with its threads, labels, notes and drafts and the files that were sent from it. Its emails stay, and new mail to the address still arrives, except on a subdomain of a server of one's own with Cloudflare Email. */
     remove: BroadcastsRemoveOutput
   }
   labels: {
@@ -7205,17 +7207,23 @@ export interface OpenSendOutputs {
           limit: number | null
         }>
     }
-    /** Inspect how the server sends. How a server a team hosts itself sends email: through Nextmail with a key, with the engine on the server, or through OpenEmail with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail. */
+    /** Inspect how the server sends. How a server a team hosts itself sends email: with the engine on the server, or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through Nextmail. */
     inspect: {
       object: 'server_sending'
-      /** What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide. */
-      way: 'platform' | 'engine' | 'openemail' | null
+      /** What the owner chose in the dashboard: `platform` for Nextmail, `engine` for the engine on this server, `openemail` for OpenEmail, `cloudflare` for Cloudflare Email or `ses` for Amazon SES. `null` while nothing was chosen there, and the settings the server started with decide. */
+      way: 'platform' | 'engine' | 'openemail' | 'cloudflare' | 'ses' | null
       /** How the server sends right now, or `null` while it cannot send. On our cloud it is `platform` while Nextmail is connected. */
-      running: 'platform' | 'engine' | 'openemail' | null
-      /** Whether an API key of Nextmail is saved on the server. The key itself is never returned. */
+      running: 'platform' | 'engine' | 'openemail' | 'cloudflare' | 'ses' | null
+      /** Whether an API key of Nextmail is saved. The key is never returned. */
       key: boolean
-      /** Whether an account API key of OpenEmail is saved on the server. The key itself is never returned. */
+      /** Whether an account API key of OpenEmail is saved. The key is never returned. */
       openEmailKey: boolean
+      /** Whether an API token of Cloudflare is saved. The token is never returned. */
+      cloudflareToken: boolean
+      /** Whether an access key for Amazon SES is saved. The key is never returned. */
+      amazonSesKey: boolean
+      /** The AWS Region the server sends from through Amazon SES, or while it sends another way the Region of the access key that is saved. `null` when there is neither. */
+      amazonSesRegion: string | null
       /** Whether the engine is installed on this server, so that it can be chosen. */
       engine: boolean
       /** How many domains the workspaces of this server have. A domain is registered with one way of sending, so the way can change only while this is 0. It counts every workspace, so only the owner of the server is told: anybody else, and every caller on our cloud, gets `null`. */

@@ -945,6 +945,7 @@
   "/migrate/sendgrid",
   "/pricing",
   "/privacy",
+  "/providers/amazon-ses",
   "/providers/cloudflare",
   "/providers/engine",
   "/providers/nextmail",

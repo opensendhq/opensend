@@ -1,11 +1,6 @@
-import { useDashboardServer } from '@/hooks/use-dashboard-server'
-import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
-import { useDashboard } from '@repo/client/providers/dashboard-provider'
-import { useQuery } from '@tanstack/react-query'
+import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 
-export function useDashboardUntracked(): boolean {
-  const api = useDashboard()
-  const selfHosted = useDashboardServer().data?.selfHosted === true
-  const sending = useQuery({ ...api.server.inspect.queryOptions({}), enabled: selfHosted })
-  return sending.data?.running === DASHBOARD_SERVER_SENDINGS.OPENEMAIL
+export function useDashboardUntracked(): string | null {
+  const way = useDashboardServerWay()
+  return way && !way.tracks ? way.name : null
 }

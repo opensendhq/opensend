@@ -1,7 +1,7 @@
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
 import { docsTable } from '@/constants/docs'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_HOSTING_PLATFORM_SECTION } from '@/constants/docs-hosting'
+import { siteOtherServices, siteServicesNoted } from '@/constants/site-services'
 import { docsPagePath } from '@/constants/docs-nav'
 import { SITE_SETTING_SENDER } from '@/constants/site'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
@@ -34,7 +34,6 @@ import {
   DASHBOARD_PLATFORM_OWNER_SCOPES,
 } from '@repo/api/constants/dashboard-platform'
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { TOKEN_KINDS } from '@repo/ui/constants/docs'
@@ -219,12 +218,13 @@ export const sitePlatformQuestions = (): FaqEntry[] => [
   },
   {
     q: m['site.platform.questionOther'](),
-    a: m['site.platform.answerOtherOpenEmail']({
-      platform: APP_NAME,
-      product: PRODUCT_NAME,
-      openEmail: OPEN_EMAIL_NAME,
-      cloudflare: DASHBOARD_SERVER_CLOUDFLARE_NAME,
-    }),
+    a: siteServicesNoted(
+      m['site.platform.answerOtherServices']({
+        platform: APP_NAME,
+        product: PRODUCT_NAME,
+        services: siteOtherServices(),
+      }),
+    ),
   },
   { q: m['site.platform.questionEvents'](), a: m['site.platform.answerEvents']() },
   { q: m['site.platform.questionShared'](), a: m['site.platform.answerShared']() },

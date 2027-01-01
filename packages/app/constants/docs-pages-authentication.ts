@@ -115,7 +115,7 @@ export const DOCS_PAGE_AUTHENTICATION: DocsPage = {
           },
         ),
         docsText(
-          'A program invites with the same method. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet. A withdrawn invitation that was still open is emailed to its address, with who withdrew it. Nobody joins by signing in alone: a person accepts the invitation or declines it, and one that was declined leaves the list.',
+          'A program invites with the same method. When the email with the invitation is refused, nobody is invited and the answer says why. `members.update` changes a role or sends an invitation again, `members.remove` takes a person out or withdraws an invitation, and `members.list` shows who is in and who has not answered yet. A withdrawn invitation that was still open is emailed to its address, with who withdrew it. Nobody joins by signing in alone: a person accepts the invitation or declines it, and one that was declined leaves the list.',
         ),
         docsExample(DOCS_SAMPLE_MEMBERS_INVITE),
         docsText(

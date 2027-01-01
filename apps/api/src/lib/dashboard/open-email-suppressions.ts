@@ -282,6 +282,7 @@ export const openEmailSuppressions = (link: DashboardOpenEmail): DashboardSuppre
   }
 
   return {
+    tellsAdded: false,
     list: (workspaceId, query) =>
       asked(async () => {
         const accountId = await link.accountId(workspaceId)

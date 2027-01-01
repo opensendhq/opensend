@@ -1,25 +1,31 @@
 import {
   DASHBOARD_SERVER_SENDING_FAILED,
-  DASHBOARD_SERVER_SENDING_KEY_MISSING,
-  DASHBOARD_SERVER_SENDING_KEY_REFUSED,
+  DASHBOARD_SERVER_SENDING_KEPT_DESCRIPTION,
   DASHBOARD_SERVER_SENDING_NO_ENGINE,
-  DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED,
+  DASHBOARD_SERVER_SENDING_NOTHING_TYPED,
   DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION,
   DASHBOARD_SERVER_SENDING_SAVED_TITLE,
+  DASHBOARD_SERVER_SENDING_SECRETS,
   dashboardServerSendingLocked,
 } from '@/constants/dashboard-server'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { dashboardListsDropped } from '@/lib/dashboard-server-way'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
   DashboardServerSendingProps,
   DashboardServerSendingState,
+  DashboardServerSendingTyped,
 } from '@/types/interfaces/dashboard-server'
+import type { DashboardServerSendingBlocked } from '@/types/types/dashboard-server'
 import { DASHBOARD_ERROR_KEYS } from '@repo/api/constants/dashboard'
-import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
+import {
+  DASHBOARD_SERVER_KEY_UNFIT,
+  DASHBOARD_SERVER_SENDINGS,
+} from '@repo/api/constants/dashboard-host'
 import { DASHBOARD_ERROR_CODES } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
-import { errorData } from '@repo/client/lib/query-errors'
+import { errorData, keyedMessage } from '@repo/client/lib/query-errors'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { toast } from '@repo/ui/lib/toast'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -34,32 +40,44 @@ export function useDashboardServerSending({
   const owner = useDashboardServer().data?.owner === true
   const read = useQuery(api.server.inspect.queryOptions({}))
   const [picked, setPicked] = useState<DashboardServerSending | null>(null)
-  const [key, setKey] = useState('')
+  const [written, setWritten] = useState<Partial<DashboardServerSendingTyped>>({})
   const [problem, setProblem] = useState('')
+  const [refusals, setRefusals] = useState(0)
   const data = read.data
   const way =
     picked ?? data?.way ?? initial ?? data?.running ?? DASHBOARD_SERVER_SENDINGS.PLATFORM
+  const secret = DASHBOARD_SERVER_SENDING_SECRETS[way] ?? null
+  const typed: DashboardServerSendingTyped = {
+    ...DASHBOARD_SERVER_SENDING_NOTHING_TYPED,
+    region: data?.amazonSesRegion ?? '',
+    ...written,
+  }
+
+  const refuse = (told: string) => {
+    setProblem(told)
+    setRefusals((count) => count + 1)
+  }
 
   const update = useMutation(
     api.server.update.mutationOptions({
       onSuccess: () => {
-        setKey('')
+        setWritten({})
         setPicked(null)
         void queryClient.invalidateQueries()
         toast.success(DASHBOARD_SERVER_SENDING_SAVED_TITLE(), {
-          description: DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION(),
+          description: data?.domains
+            ? DASHBOARD_SERVER_SENDING_KEPT_DESCRIPTION()
+            : DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION(),
         })
         onSaved?.()
       },
       onError: (error, sent) => {
-        const invalid =
-          errorData(error)?.messageKey === DASHBOARD_ERROR_KEYS[DASHBOARD_ERROR_CODES.VALIDATION_ERROR]
-        if (invalid && sent.platformKey) {
-          setProblem(DASHBOARD_SERVER_SENDING_KEY_REFUSED())
-          return
-        }
-        if (invalid && sent.openEmailKey) {
-          setProblem(DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_REFUSED())
+        const tried = sent.sending ? DASHBOARD_SERVER_SENDING_SECRETS[sent.sending] : undefined
+        const told = errorData(error)?.messageKey
+        const unfit = told === DASHBOARD_SERVER_KEY_UNFIT
+        const invalid = told === DASHBOARD_ERROR_KEYS[DASHBOARD_ERROR_CODES.VALIDATION_ERROR]
+        if (tried && sent[tried.field] && (unfit || invalid)) {
+          refuse((unfit && keyedMessage(error)) || tried.refused())
           return
         }
         dashboardFailed(DASHBOARD_SERVER_SENDING_FAILED())(error)
@@ -69,17 +87,16 @@ export function useDashboardServerSending({
 
   const domains = data?.domains ?? 0
   const locked = data && data.running !== null && domains > 0 ? data.running : null
-  const blocked: Partial<Record<DashboardServerSending, string>> = {}
+  const blocked: DashboardServerSendingBlocked = {}
   if (data && !data.engine) blocked[DASHBOARD_SERVER_SENDINGS.ENGINE] = DASHBOARD_SERVER_SENDING_NO_ENGINE()
   for (const other of valuesOf(DASHBOARD_SERVER_SENDINGS)) {
     if (data && locked && other !== locked) blocked[other] ??= dashboardServerSendingLocked(domains)
   }
 
-  const typed = key.trim()
-  const idle = !owner || !data || Boolean(blocked[way]) || (way === data.way && !typed)
-  const viaOpenEmail = way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL
-  const keyed = way === DASHBOARD_SERVER_SENDINGS.PLATFORM || viaOpenEmail
-  const saved = viaOpenEmail ? data?.openEmailKey === true : data?.key === true
+  const dropsLists = dashboardListsDropped(data, way, typed.region)
+  const untouched = Object.values(written).every((part) => part.trim() === '')
+  const idle = !owner || !data || Boolean(blocked[way]) || (way === data.way && untouched)
+  const saved = secret !== null && data !== undefined && secret.saved(data)
 
   return {
     loading: read.isPending,
@@ -88,33 +105,38 @@ export function useDashboardServerSending({
     owner,
     data,
     way,
-    keyed,
+    secret,
     saved,
-    viaOpenEmail,
-    key,
+    typed,
     problem,
+    refusals,
     blocked,
+    dropsLists,
     idle,
     saving: update.isPending,
     choose: (next) => {
       const chosen = valuesOf(DASHBOARD_SERVER_SENDINGS).find((entry) => entry === next)
       if (!chosen || blocked[chosen]) return
       setPicked(chosen)
-      setKey('')
+      setWritten({})
       setProblem('')
     },
-    setKey: (next) => {
-      setKey(next)
+    type: (part) => {
+      setWritten((before) => ({ ...before, ...part }))
       setProblem('')
     },
     save: () => {
       if (idle || update.isPending || !data) return
-      if (keyed && !typed && !saved) {
-        setProblem(DASHBOARD_SERVER_SENDING_KEY_MISSING())
+      const sent = secret?.sent({
+        key: typed.key.trim(),
+        accessKeyId: typed.accessKeyId.trim(),
+        region: typed.region,
+      })
+      if (secret && !sent && !(saved && untouched)) {
+        refuse(secret.missing())
         return
       }
-      const given = viaOpenEmail ? { openEmailKey: typed } : { platformKey: typed }
-      update.mutate({ sending: way, ...(typed && keyed ? given : {}) })
+      update.mutate({ sending: way, ...sent })
     },
   }
 }

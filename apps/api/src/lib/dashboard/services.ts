@@ -27,8 +27,9 @@ export const servicesOf = async (context: DashboardContext): Promise<DashboardSe
     : refused
       ? DASHBOARD_SERVICE_STATES.DOWN
       : DASHBOARD_SERVICE_STATES.OK
-  const receiving =
-    sending === DASHBOARD_SERVICE_STATES.OK && link?.refusal
+  const receiving = ports.sendsOnly
+    ? DASHBOARD_SERVICE_STATES.OFF
+    : sending === DASHBOARD_SERVICE_STATES.OK && link?.refusal
       ? DASHBOARD_SERVICE_STATES.DEGRADED
       : sending
   return [

@@ -1,15 +1,17 @@
+import { DashboardServerSendingAccess } from '@/components/dashboard/dashboard-server-sending-access'
 import { DashboardServerSendingChoices } from '@/components/dashboard/dashboard-server-sending-choices'
+import { DashboardServerSendingPolicy } from '@/components/dashboard/dashboard-server-sending-policy'
+import { DashboardServerSendingToken } from '@/components/dashboard/dashboard-server-sending-token'
 import {
   DASHBOARD_SERVER_ERROR_DESCRIPTION,
   DASHBOARD_SERVER_RETRY,
+  DASHBOARD_SERVER_SENDING_DROPS_LISTS,
   DASHBOARD_SERVER_SENDING_ERROR_TITLE,
   DASHBOARD_SERVER_SENDING_FORM_CLASS,
   DASHBOARD_SERVER_SENDING_FROM_FILE,
-  DASHBOARD_SERVER_SENDING_KEY_LABEL,
   DASHBOARD_SERVER_SENDING_KEY_NEW,
   DASHBOARD_SERVER_SENDING_KEY_SAVED,
   DASHBOARD_SERVER_SENDING_OFF,
-  DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL,
   DASHBOARD_SERVER_SENDING_RUNNING,
   DASHBOARD_SERVER_SENDING_SAVE,
   DASHBOARD_SERVER_SENDING_SAVE_CLASS,
@@ -17,6 +19,7 @@ import {
 import { useDashboardServerSending } from '@/hooks/use-dashboard-server-sending'
 import type { DashboardServerSendingProps } from '@/types/interfaces/dashboard-server'
 import { CheckCircle, Info, Warning } from '@phosphor-icons/react'
+import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import { Button } from '@repo/ui/components/button'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { Field } from '@repo/ui/components/field'
@@ -24,16 +27,15 @@ import { Notice } from '@repo/ui/components/notice'
 import { PasswordInput } from '@repo/ui/components/password-input'
 import { Spinner } from '@repo/ui/components/spinner'
 import { STATUS_TONES } from '@repo/ui/constants/ui'
-import { useId } from 'react'
-import {
-  DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER,
-  DASHBOARD_PLATFORM_KEY_PLACEHOLDER,
-} from '@/constants/dashboard-placeholders'
+import { useInvalidFocus } from '@repo/ui/hooks/use-invalid-focus'
+import { useId, useRef } from 'react'
 
 export function DashboardServerSending({ initial, wide, onSaved }: DashboardServerSendingProps) {
   const keyId = useId()
+  const form = useRef<HTMLFormElement>(null)
   const state = useDashboardServerSending({ initial, onSaved })
-  const { data } = state
+  const { data, secret } = state
+  useInvalidFocus(form, state.refusals)
 
   if (state.failed) {
     return (
@@ -50,6 +52,7 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
 
   return (
     <form
+      ref={form}
       noValidate
       className={DASHBOARD_SERVER_SENDING_FORM_CLASS}
       onSubmit={(event) => {
@@ -72,13 +75,17 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
         disabled={!state.owner}
         onValueChange={state.choose}
       />
-      {state.keyed ? (
+      {state.way === DASHBOARD_SERVER_SENDINGS.SES ? (
+        <DashboardServerSendingAccess
+          typed={state.typed}
+          disabled={!state.owner}
+          invalid={state.problem !== ''}
+          onType={state.type}
+        />
+      ) : null}
+      {secret ? (
         <Field
-          label={
-            state.viaOpenEmail
-              ? DASHBOARD_SERVER_SENDING_OPEN_EMAIL_KEY_LABEL()
-              : DASHBOARD_SERVER_SENDING_KEY_LABEL()
-          }
+          label={secret.label()}
           hint={
             state.saved ? DASHBOARD_SERVER_SENDING_KEY_SAVED() : DASHBOARD_SERVER_SENDING_KEY_NEW()
           }
@@ -87,24 +94,27 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
           collapseError
         >
           <PasswordInput
-            placeholder={
-              state.viaOpenEmail
-                ? DASHBOARD_OPEN_EMAIL_KEY_PLACEHOLDER()
-                : DASHBOARD_PLATFORM_KEY_PLACEHOLDER()
-            }
+            placeholder={secret.placeholder()}
             id={keyId}
-            name={state.viaOpenEmail ? 'open-email-key' : 'platform-key'}
+            name={secret.name}
             autoComplete="off"
             data-demo="server-sending-key"
             disabled={!state.owner}
-            value={state.key}
+            value={state.typed.key}
             aria-invalid={state.problem ? true : undefined}
-            onChange={(event) => state.setKey(event.target.value)}
+            onChange={(event) => state.type({ key: event.target.value })}
           />
         </Field>
       ) : null}
+      {state.way === DASHBOARD_SERVER_SENDINGS.CLOUDFLARE ? <DashboardServerSendingToken /> : null}
+      {state.way === DASHBOARD_SERVER_SENDINGS.SES ? <DashboardServerSendingPolicy /> : null}
       {data.way === null && data.running ? (
         <Notice icon={Info}>{DASHBOARD_SERVER_SENDING_FROM_FILE()}</Notice>
+      ) : null}
+      {state.dropsLists ? (
+        <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+          {DASHBOARD_SERVER_SENDING_DROPS_LISTS()}
+        </Notice>
       ) : null}
       <Button
         type="submit"

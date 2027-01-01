@@ -12,6 +12,7 @@ import {
 import { docsAnswer, docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerNext } from '@/constants/docs-server-release'
 import { DOCS_RESEND_ENV, DOCS_RESEND_NODE, DOCS_RESEND_VERIFY } from '@/constants/docs-snippets'
 import { DOCS_SAMPLE_API_KEYS_ENROLL } from '@/constants/docs-samples/api-keys.generated'
 import {
@@ -19,6 +20,10 @@ import {
   DOCS_SAMPLE_IMPORTS_GET,
   DOCS_SAMPLE_IMPORTS_INSPECT,
 } from '@/constants/docs-samples/imports.generated'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+} from '@/constants/site-server-versions'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -163,7 +168,14 @@ export const DOCS_PAGE_RESEND: DocsPage = {
           'An inbox comes over with its domain, and mail reaches it once the MX record of the domain points here. Bring the domain with it: an inbox whose domain is not in this workspace is left out, and the report says so. An inbox that is here already is left as it is.',
           'The agent of an inbox comes over with its instructions, its tone and what it may do, and is on here when it was on there. It sends nothing by itself, here as there.',
           'What a contact holds and what they chose for a topic take one request for each contact: a few a second while the Import page is open, and about forty a minute once you leave it. So those two parts of a large account take hours. Leave them out with `resources` to finish sooner, and run the import again later for them.',
+          'When Resend or your sending service takes nothing for a while, the import tries again for about ten minutes. Then it ends as `failed` and says why. Run it again, and it goes on with what is missing.',
           'An import that runs longer than a day stops and wipes its key. Run it again: what came over stays. Contacts past the limit of your plan are left out, and the report says so. `imports.cancel` stops one.',
+        ),
+        docsNote(
+          `On a server of your own that sends through <selfHostingCloudflare>Cloudflare Email</selfHostingCloudflare>, a domain comes over when its zone is in your Cloudflare account and the import runs in a workspace that may add domains. It arrives verified, with no DNS records to publish, and only sends until you turn on receiving. The report names every domain that was left out. A broadcast that came over cannot be sent, because Cloudflare takes transactional email only, and an automation can be published once you turn off the setting that respects unsubscribes.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+        ),
+        docsNote(
+          `On a server of your own that sends through <selfHostingAmazonSes>Amazon SES</selfHostingAmazonSes>, a domain your AWS account holds already comes over only when the import runs in a workspace you own as the owner of the server. The suppression list needs an account that is out of the sandbox. It comes over at about 20 addresses a minute, or 40 while the Import page is open, because Amazon takes one a second. Where Amazon receives no mail in your Region, the inboxes come over and stay empty.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),
         docsText(
           'The steps of an automation keep their connections, and each becomes the same step here:',

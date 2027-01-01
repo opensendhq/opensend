@@ -1,13 +1,20 @@
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
 import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
+import { siteServerHas } from '@/constants/site-changelog-npm'
 import { siteMigratePath } from '@/constants/site-migrate-links'
 import {
+  SITE_AMAZON_SES_PATH,
   SITE_CLOUDFLARE_PATH,
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
 } from '@/constants/site-sending'
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_CLOUDFLARE_VERSION,
+} from '@/constants/site-server-versions'
+import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -208,8 +215,24 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
       m['site.meta.openEmail']({ product: PRODUCT_NAME, openEmail: OPEN_EMAIL_NAME }),
   },
   [SITE_CLOUDFLARE_PATH]: {
-    title: () => m['site.meta.providerTitle']({ provider: DASHBOARD_SERVER_CLOUDFLARE_NAME }),
-    description: () => m['site.meta.cloudflare'](),
+    title: () => m['site.meta.providerTitle']({ provider: CLOUDFLARE_EMAIL_NAME }),
+    description: () =>
+      siteServerHas(SITE_SERVER_CLOUDFLARE_VERSION)
+        ? m['site.meta.cloudflare']({ product: PRODUCT_NAME })
+        : m['site.meta.cloudflareNext']({
+            product: PRODUCT_NAME,
+            version: SITE_SERVER_CLOUDFLARE_VERSION,
+          }),
+  },
+  [SITE_AMAZON_SES_PATH]: {
+    title: () => m['site.meta.providerTitle']({ provider: AMAZON_SES_NAME }),
+    description: () =>
+      siteServerHas(SITE_SERVER_AMAZON_SES_VERSION)
+        ? m['site.meta.amazonSes']({ product: PRODUCT_NAME })
+        : m['site.meta.amazonSesNext']({
+            product: PRODUCT_NAME,
+            version: SITE_SERVER_AMAZON_SES_VERSION,
+          }),
   },
   ...eachOf(HOMEPAGE_AGENT_LINKS, agentCopy),
   ...eachOf(HOMEPAGE_BUILDER_LINKS, builderCopy),

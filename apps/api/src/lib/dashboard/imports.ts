@@ -1,12 +1,17 @@
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_FOREIGN_KEY } from '#api/constants/dashboard'
+import { dashboardMarketingProblem } from '#api/constants/dashboard-automations'
 import {
   DASHBOARD_IMPORT_HOW,
   DASHBOARD_IMPORT_INSPECT_CALLS,
   DASHBOARD_IMPORT_NO_PROVIDER_YET,
+  DASHBOARD_IMPORT_NOTE_JOIN,
   DASHBOARD_IMPORT_LEASE_MS,
   DASHBOARD_IMPORT_ORDER,
   DASHBOARD_IMPORT_START,
+  dashboardImportInboxesNever,
+  dashboardImportListLater,
+  dashboardImportWrittenDomains,
 } from '#api/constants/dashboard-imports'
 import {
   DASHBOARD_CALLS,
@@ -35,8 +40,10 @@ import { isoOf, isoOrNull, pageOf } from '#api/lib/dashboard/page'
 import { byId, dashboardTime, listOf, pageInput } from '#api/lib/dashboard/schemas'
 import { resendSource } from '#api/lib/dashboard/source-resend'
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
-import type { DashboardImportRow } from '#api/types/interfaces/dashboard-imports'
-import type { DashboardImportResource } from '#api/types/types/dashboard-sets'
+import type {
+  DashboardImportRow,
+  DashboardSourceFound,
+} from '#api/types/interfaces/dashboard-imports'
 import { z } from 'zod'
 
 const importResource = z.nativeEnum({ ...DASHBOARD_IMPORT_RESOURCES })
@@ -116,10 +123,22 @@ export const importInventoryView = z.object({
 
 const sourceKey = z.string().trim().regex(DASHBOARD_FOREIGN_KEY)
 
-const importNote = (context: DashboardContext, resource: DashboardImportResource): string => {
-  const unconnected =
-    resource === DASHBOARD_IMPORT_RESOURCES.SUPPRESSIONS && !context.ports.suppressions
-  return unconnected ? DASHBOARD_IMPORT_NO_PROVIDER_YET : (DASHBOARD_IMPORT_HOW[resource] ?? '')
+const importNote = async (
+  { ports: { bulkRefusal, dns, sendsOnly, suppressions } }: DashboardContext,
+  { count, resource }: DashboardSourceFound,
+): Promise<string> => {
+  const how = DASHBOARD_IMPORT_HOW[resource] ?? ''
+  const { AUTOMATIONS, BROADCASTS, DOMAINS, INBOXES, SUPPRESSIONS } = DASHBOARD_IMPORT_RESOURCES
+  if (resource === SUPPRESSIONS) {
+    if (!suppressions) return DASHBOARD_IMPORT_NO_PROVIDER_YET
+    const closed = count > 0 ? await suppressions.closed?.() : null
+    return closed ? dashboardImportListLater(closed) : how
+  }
+  if (resource === DOMAINS && dns?.writer) return dashboardImportWrittenDomains(dns.writer)
+  if (resource === INBOXES && sendsOnly) return dashboardImportInboxesNever(how, sendsOnly)
+  if (!bulkRefusal || (resource !== BROADCASTS && resource !== AUTOMATIONS)) return how
+  const off = resource === AUTOMATIONS ? dashboardMarketingProblem(bulkRefusal) : bulkRefusal
+  return [how, off].join(DASHBOARD_IMPORT_NOTE_JOIN)
 }
 
 export const importInspectInput = z.object({
@@ -199,11 +218,13 @@ export const inspectImport = async (
   return {
     object: DASHBOARD_OBJECTS.IMPORT_INVENTORY,
     source: input.source,
-    resources: found.map((entry) => ({
-      ...entry,
-      importable: DASHBOARD_IMPORT_ORDER.includes(entry.resource),
-      note: importNote(context, entry.resource),
-    })),
+    resources: await Promise.all(
+      found.map(async (entry) => ({
+        ...entry,
+        importable: DASHBOARD_IMPORT_ORDER.includes(entry.resource),
+        note: await importNote(context, entry),
+      })),
+    ),
   }
 }
 

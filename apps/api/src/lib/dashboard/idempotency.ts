@@ -12,11 +12,14 @@ import {
 } from '#api/constants/dashboard-sets'
 import { refused } from '#api/lib/dashboard/errors'
 import { retried } from '#api/lib/dashboard/retried'
+import { sendLeaseOf } from '#api/lib/dashboard/send-lease'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardContext,
+  DashboardIdempotencyDoubt,
   DashboardIdempotencyRow,
   DashboardIdempotent,
+  DashboardPorts,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 
@@ -25,9 +28,15 @@ const log = createLog(DASHBOARD_LOG_SCOPE)
 const namespaceOf = (context: DashboardContext): string[] =>
   context.actor.mode === DASHBOARD_MODES.TEST ? [DASHBOARD_MODES.TEST] : []
 
-const isOver = ({ answer, createdAt }: DashboardIdempotencyRow, now: number): boolean =>
+const isOver = (
+  ports: DashboardPorts,
+  { answer, createdAt }: DashboardIdempotencyRow,
+  now: number,
+): boolean =>
   now - createdAt >
-  (answer === null ? DASHBOARD_IDEMPOTENCY_BUSY_MS : DASHBOARD_IDEMPOTENCY_TTL_MS)
+  (answer === null
+    ? sendLeaseOf(ports, DASHBOARD_IDEMPOTENCY_BUSY_MS)
+    : DASHBOARD_IDEMPOTENCY_TTL_MS)
 
 const takenOver = async (
   store: DashboardStore,
@@ -47,10 +56,17 @@ const takenOver = async (
 
 const once = <Answer>(): DashboardIdempotent<Answer> => ({
   replayed: null,
+  again: null,
   keep: () => Promise.resolve(),
+  doubt: () => Promise.resolve(),
   drop: () => Promise.resolve(),
   dedupe: null,
 })
+
+const doubtedIn = (answer: string | null): string | null => {
+  const read = JSON.parse(answer ?? 'null') as Partial<DashboardIdempotencyDoubt> | null
+  return read?.doubted ?? null
+}
 
 export const idempotent = async <Answer>(
   context: DashboardContext,
@@ -79,27 +95,37 @@ export const idempotent = async <Answer>(
     answer: null,
   }
   const collection = DASHBOARD_COLLECTIONS.IDEMPOTENCY
+  let again: string | null = null
   if (!(await store.insert(collection, first))) {
     const held = await store.get(collection, workspaceId, id)
-    if (held && !isOver(held, now)) {
-      if (held.fingerprint !== fingerprint) throw refused(DASHBOARD_REFUSALS.IDEMPOTENCY_MISMATCH)
+    if (held && !isOver(ports, held, now)) {
+      const isSame = held.fingerprint === fingerprint
+      const doubted = doubtedIn(held.answer)
+      if (!isSame && !doubted) throw refused(DASHBOARD_REFUSALS.IDEMPOTENCY_MISMATCH)
       if (held.answer === null) throw refused(DASHBOARD_REFUSALS.IDEMPOTENCY_BUSY)
-      context.replayed?.()
-      return { ...once<Answer>(), replayed: JSON.parse(held.answer) as Answer, dedupe: id }
+      if (!doubted) {
+        context.replayed?.()
+        return { ...once<Answer>(), replayed: JSON.parse(held.answer) as Answer, dedupe: id }
+      }
+      if (isSame) again = doubted
     }
     const mine = held ? await takenOver(store, held, first) : await store.insert(collection, first)
     if (!mine) throw refused(DASHBOARD_REFUSALS.IDEMPOTENCY_BUSY)
   }
 
+  const kept = async (answer: Answer | DashboardIdempotencyDoubt): Promise<void> => {
+    const row = { ...first, updatedAt: ports.now(), answer: JSON.stringify(answer) }
+    await retried(ports, () => store.put(collection, row)).catch((cause: unknown) => {
+      log.error('idempotency_answer_unkept', { workspaceId, call, cause })
+    })
+  }
+
   return {
     replayed: null,
+    again,
     dedupe: id,
-    keep: async (answer) => {
-      const kept = { ...first, updatedAt: ports.now(), answer: JSON.stringify(answer) }
-      await retried(ports, () => store.put(collection, kept)).catch((cause: unknown) => {
-        log.error('idempotency_answer_unkept', { workspaceId, call, cause })
-      })
-    },
+    keep: kept,
+    doubt: (emailId) => kept({ doubted: emailId }),
     drop: async () => {
       await store.remove(collection, workspaceId, id)
     },

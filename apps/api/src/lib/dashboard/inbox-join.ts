@@ -527,13 +527,19 @@ const sentFile = (
   key: null,
 })
 
+const messageIdOfSent = (ports: DashboardPorts, providerId: string | null): string | null => {
+  if (!providerId) return null
+  return messageIdsIn(providerId)[0] ?? ports.messageIdOf?.(providerId) ?? null
+}
+
 const departureOf = (
+  ports: DashboardPorts,
   inbox: DashboardInboxRow,
   email: DashboardEmailRow,
   joining: DashboardInboxJoining,
   thread: DashboardInboxThreadRow | null,
-  now: number,
 ): DashboardInboxEmailRow => {
+  const now = ports.now()
   const people = peopleOfRow(email)
   const files =
     joining.files.length > 0
@@ -549,7 +555,7 @@ const departureOf = (
     threadId: joining.threadId ?? '',
     direction: DASHBOARD_INBOX_DIRECTIONS.OUTBOUND,
     joinedAt: joinedAtOf(thread, now),
-    messageId: null,
+    messageId: messageIdOfSent(ports, email.providerId),
     references: messageIdsIn(
       `${headerIn(email.headers, DASHBOARD_REFERENCES_HEADER)} ${headerIn(email.headers, DASHBOARD_REPLY_HEADER)}`,
     ),
@@ -579,13 +585,13 @@ const departureOf = (
 }
 
 export const departureShown = (
+  ports: DashboardPorts,
   inbox: DashboardInboxRow,
   email: DashboardEmailRow,
   joining: DashboardInboxJoining,
-  now: number,
 ): DashboardInboxJoined => {
-  const link = departureOf(inbox, email, joining, null, now)
-  return { inbox, link, thread: threadFrom(inbox, link, now), opened: false }
+  const link = departureOf(ports, inbox, email, joining, null)
+  return { inbox, link, thread: threadFrom(inbox, link, link.updatedAt), opened: false }
 }
 
 const joinsInbox = (email: DashboardEmailRow, { threadId }: DashboardInboxJoining): boolean =>
@@ -605,7 +611,7 @@ const departureKept = async (
 ): Promise<DashboardInboxEmailRow | null> => {
   const { threadId } = joining
   const thread = threadId ? await threadAt(store, inbox.workspaceId, threadId) : null
-  const link = departureOf(inbox, email, joining, thread, ports.now())
+  const link = departureOf(ports, inbox, email, joining, thread)
   return (await store.insert(DASHBOARD_COLLECTIONS.INBOX_EMAILS, link))
     ? link
     : store.get(DASHBOARD_COLLECTIONS.INBOX_EMAILS, link.workspaceId, link.id)

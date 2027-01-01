@@ -45,6 +45,7 @@ import type {
   DashboardContext,
   DashboardMemberRow,
   DashboardStore,
+  DashboardTransportResult,
 } from '#api/types/interfaces/dashboard'
 import type { DashboardMemberRole } from '#api/types/types/dashboard-sets'
 import { isoOf, isoOrNull, pageOf, removedOf } from '#api/lib/dashboard/page'
@@ -60,7 +61,8 @@ import {
 } from '#api/constants/dashboard'
 import { emailAddress } from '#api/lib/dashboard/email-input'
 import { refuseWhenFull } from '#api/lib/dashboard/workspace'
-import { notFound, rateLimited, refused } from '#api/lib/dashboard/errors'
+import { type DashboardError, notFound, rateLimited, refused } from '#api/lib/dashboard/errors'
+import { sendRefusalOf } from '#api/lib/dashboard/send-refusal'
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
 import { APP_PATHS } from '#api/constants/app-paths'
@@ -121,15 +123,18 @@ const admitInvitationMail = async (context: DashboardContext, email: string): Pr
   }
 }
 
-const mailInvitation = async (context: DashboardContext, email: string): Promise<void> => {
-  if (!context.ports.mail || !context.ports.appUrl) return
+const mailInvitation = async (
+  context: DashboardContext,
+  email: string,
+): Promise<DashboardTransportResult | null> => {
+  if (!context.ports.mail || !context.ports.appUrl) return null
   const workspace = await context.store.recent(
     DASHBOARD_COLLECTIONS.WORKSPACES,
     context.actor.workspaceId,
     context.actor.workspaceId,
   )
   const name = workspace?.name ?? PRODUCT_NAME
-  await context.ports.mail({
+  return context.ports.mail({
     to: email,
     ...(await systemLetterBody(DASHBOARD_INVITATION_LETTER, systemBrandOf(context.ports), {
       [DASHBOARD_INVITATION_SLOTS.WORKSPACE]: name,
@@ -137,6 +142,14 @@ const mailInvitation = async (context: DashboardContext, email: string): Promise
       [DASHBOARD_INVITATION_SLOTS.LINK]: `${context.ports.appUrl}${APP_PATHS.DASHBOARD_INVITATION}`,
     })),
   })
+}
+
+const invitationRefusalOf = async (
+  context: DashboardContext,
+  mailed: DashboardTransportResult | null,
+): Promise<DashboardError | null> => {
+  if (!mailed || mailed.accepted || mailed.doubtful) return null
+  return (await handsOutLinks(context)) ? null : sendRefusalOf(mailed)
 }
 
 export const listMembers = async (context: DashboardContext, input: DashboardMemberListInput) => {
@@ -211,7 +224,11 @@ export const inviteMember = async (
     notices: DASHBOARD_MEMBER_NOTICES_ON,
     byProgram: madeByProgram(context, input.role),
   })
-  await mailInvitation(context, email)
+  const refusal = await invitationRefusalOf(context, await mailInvitation(context, email))
+  if (refusal) {
+    await context.store.remove(DASHBOARD_COLLECTIONS.MEMBERS, invited.workspaceId, invited.id)
+    throw refusal
+  }
   await limitCrossed(context.store, context.ports, {
     workspaceId: context.actor.workspaceId,
     limitId: DASHBOARD_LIMIT_IDS.MEMBERS,
@@ -247,7 +264,11 @@ export const updateMember = async (
     throw refused(DASHBOARD_REFUSALS.OWNER_ROLE)
   }
   const again = input.resend === true && row.status === DASHBOARD_MEMBER_STATUSES.INVITED
-  if (again) await admitInvitationMail(context, row.email)
+  if (again) {
+    await admitInvitationMail(context, row.email)
+    const refusal = await invitationRefusalOf(context, await mailInvitation(context, row.email))
+    if (refusal) throw refusal
+  }
   const now = context.ports.now()
   const saved = await context.store.amend(DASHBOARD_COLLECTIONS.MEMBERS, row.workspaceId, row.id, {
     at: now,
@@ -262,7 +283,6 @@ export const updateMember = async (
   if (saved.userId && !roleMakesKeys(saved.role)) {
     await programKeysRemoved(context.store, saved.workspaceId, saved.userId)
   }
-  if (again) await mailInvitation(context, row.email)
   return memberViewFor(context, saved, await handsOutLinks(context))
 }
 

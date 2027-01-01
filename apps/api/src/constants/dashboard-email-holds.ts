@@ -1,5 +1,9 @@
 export const DASHBOARD_HELD_PER_TICK: number = 100
 
+export const DASHBOARD_HELD_LANES: number = 5
+
+export const DASHBOARD_HELD_ROUNDS_MAX: number = 100
+
 export const DASHBOARD_HELD_LEASE_MS: number = 300_000
 
 export const DASHBOARD_HELD_TICK_MS: number = 30_000

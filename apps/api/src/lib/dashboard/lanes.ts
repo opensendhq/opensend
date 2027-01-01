@@ -1,3 +1,8 @@
+export const inChunks = <Item>(items: readonly Item[], size: number): Item[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, place) =>
+    items.slice(place * size, (place + 1) * size),
+  )
+
 export const inLanes = async <Item, Answer>(
   items: readonly Item[],
   lanes: number,

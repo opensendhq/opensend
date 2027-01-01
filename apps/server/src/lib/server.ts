@@ -5,6 +5,11 @@ import { DASHBOARD_REQUEST_MAX_BYTES } from '@repo/api/constants/dashboard-reque
 import { DASHBOARD_PLATFORM_TENANCIES } from '@repo/api/constants/dashboard-sets'
 import { dashboardPlanLimitsOf } from '@repo/api/constants/dashboard-plans'
 import {
+  amazonSesKeyIn,
+  amazonSesKeyOf,
+  amazonSesKeyText,
+} from '@repo/api/lib/dashboard/amazon-ses-key'
+import {
   instanceSending,
   instanceSendingChanged,
   instanceServer,
@@ -18,14 +23,18 @@ import type {
 import { handleDashboardRequest, handleDashboardSchedule } from '@repo/api/workers/dashboard'
 import type { BlockList } from 'node:net'
 import {
+  SERVER_AMAZON_SES_KEY_ENV,
   SERVER_API_DISCOVERY,
   SERVER_CLIENT_ADDRESS_HEADER,
+  SERVER_CLOUDFLARE_TOKEN_ENV,
   SERVER_DEFAULT_HOST,
+  SERVER_DISCONNECTED,
   SERVER_ENV,
   SERVER_FORWARDED_HEADER,
   SERVER_FORWARDED_SEPARATOR,
   SERVER_IDLE_SECONDS,
   SERVER_OPEN_EMAIL_KEY_ENV,
+  SERVER_OTHERS_OFF,
   SERVER_OVERRULED,
   SERVER_PLATFORM_KEY_ENV,
   SERVER_SCHEDULE_MS,
@@ -43,12 +52,14 @@ import { setupAddress } from '#server/lib/owner'
 import { onceArrived } from '#server/lib/once-arrived'
 import { packedAnswer } from '#server/lib/packed-answer'
 import { forwardedAddress, isTrustedPeer, trustedProxiesOf } from '#server/lib/proxies'
+import { startQueue } from '#server/lib/queue'
 import { builtSiteFolder, siteHandler } from '#server/lib/site'
 import { startSmtpRelay } from '#server/lib/smtp-relay'
 import type {
   EngineModule,
   EngineUnderneath,
   RunningServer,
+  ServerGivenKey,
   ServerInstance,
   ServerLive,
   ServerParts,
@@ -59,6 +70,7 @@ import type {
   ServerHostFacts,
   ServerRequestContext,
   ServerSchedule,
+  ServerSending,
 } from '#server/types/types/server'
 import type { SmtpRelay } from '#server/types/interfaces/smtp'
 import type { SmtpApi } from '#server/types/types/smtp'
@@ -74,55 +86,83 @@ const moduleFor = async (
 export const platformTenancyOf = (settings: ServerSettings): string =>
   settings.passed.PLATFORM_TENANCY?.trim() || DASHBOARD_PLATFORM_TENANCIES.SHARED
 
+const keysGivenIn = (passed: DashboardEnv): ServerGivenKey[] => {
+  const amazonSes = amazonSesKeyIn(passed)
+  return [
+    {
+      sending: SERVER_SENDINGS.PLATFORM,
+      key: passed.NEXTMAIL_API_KEY ?? '',
+      name: SERVER_PLATFORM_KEY_ENV,
+    },
+    {
+      sending: SERVER_SENDINGS.OPENEMAIL,
+      key: passed.OPENEMAIL_API_KEY ?? '',
+      name: SERVER_OPEN_EMAIL_KEY_ENV,
+    },
+    {
+      sending: SERVER_SENDINGS.CLOUDFLARE,
+      key: passed.CLOUDFLARE_EMAIL_TOKEN ?? '',
+      name: SERVER_CLOUDFLARE_TOKEN_ENV,
+    },
+    {
+      sending: SERVER_SENDINGS.SES,
+      key: amazonSes ? amazonSesKeyText(amazonSes) : '',
+      name: SERVER_AMAZON_SES_KEY_ENV,
+    },
+  ].filter(({ key }) => key !== '')
+}
+
 const planOf = (
   settings: ServerSettings,
   chosen: DashboardInstanceSending,
   installed: boolean,
 ): ServerPlan => {
   const underneath = installed ? SERVER_SENDINGS.ENGINE : SERVER_SENDINGS.NONE
-  const platform = (key: string): ServerPlan => ({
-    sending: SERVER_SENDINGS.PLATFORM,
+  const planWith = (sending: ServerSending, key: string): ServerPlan => ({
+    sending,
     key,
-    tenancy: platformTenancyOf(settings),
+    tenancy: sending === SERVER_SENDINGS.PLATFORM ? platformTenancyOf(settings) : '',
   })
-  const openEmail = (key: string): ServerPlan => ({
-    sending: SERVER_SENDINGS.OPENEMAIL,
-    key,
-    tenancy: '',
-  })
-  if (chosen.way === DASHBOARD_SERVER_SENDINGS.PLATFORM && chosen.key) return platform(chosen.key)
-  if (chosen.way === DASHBOARD_SERVER_SENDINGS.OPENEMAIL && chosen.key) {
-    return openEmail(chosen.key)
-  }
-  if (chosen.way === DASHBOARD_SERVER_SENDINGS.ENGINE) {
-    return { sending: underneath, key: '', tenancy: '' }
-  }
-  const given = settings.passed.NEXTMAIL_API_KEY ?? ''
-  if (given) return platform(given)
-  const other = settings.passed.OPENEMAIL_API_KEY ?? ''
-  return other ? openEmail(other) : { sending: underneath, key: '', tenancy: '' }
+  if (chosen.way === DASHBOARD_SERVER_SENDINGS.ENGINE) return planWith(underneath, '')
+  if (chosen.way !== null && chosen.key) return planWith(chosen.way, chosen.key)
+  const [given] = keysGivenIn(settings.passed)
+  return given ? planWith(given.sending, given.key) : planWith(underneath, '')
 }
 
 const connectionOf = (plan: ServerPlan, engine: EngineUnderneath | null): DashboardEnv => {
   if (plan.sending === SERVER_SENDINGS.PLATFORM) {
-    return { NEXTMAIL_API_KEY: plan.key, PLATFORM_TENANCY: plan.tenancy, OPENEMAIL_API_KEY: '' }
+    return { ...SERVER_OTHERS_OFF, NEXTMAIL_API_KEY: plan.key, PLATFORM_TENANCY: plan.tenancy }
   }
   if (plan.sending === SERVER_SENDINGS.OPENEMAIL) {
-    return { OPENEMAIL_API_KEY: plan.key, NEXTMAIL_API_URL: '', NEXTMAIL_API_KEY: '' }
+    return { ...SERVER_DISCONNECTED, OPENEMAIL_API_KEY: plan.key }
+  }
+  if (plan.sending === SERVER_SENDINGS.CLOUDFLARE) {
+    return { ...SERVER_DISCONNECTED, CLOUDFLARE_EMAIL_TOKEN: plan.key }
+  }
+  const amazonSes = plan.sending === SERVER_SENDINGS.SES ? amazonSesKeyOf(plan.key) : null
+  if (amazonSes) {
+    return {
+      ...SERVER_DISCONNECTED,
+      AWS_SES_REGION: amazonSes.region,
+      AWS_SES_ACCESS_KEY_ID: amazonSes.accessKeyId,
+      AWS_SES_SECRET_ACCESS_KEY: amazonSes.secretAccessKey,
+    }
   }
   if (plan.sending === SERVER_SENDINGS.ENGINE && engine) {
     return {
+      ...SERVER_DISCONNECTED,
       NEXTMAIL_API_URL: engine.localUrl,
       NEXTMAIL_API_KEY: engine.ownerKey ?? '',
-      OPENEMAIL_API_KEY: '',
     }
   }
-  return { NEXTMAIL_API_URL: '', NEXTMAIL_API_KEY: '', OPENEMAIL_API_KEY: '' }
+  return SERVER_DISCONNECTED
 }
 
 const hostOf = (plan: ServerPlan, installed: boolean): ServerHostFacts => ({
   engine: installed,
   running: plan.sending === SERVER_SENDINGS.NONE ? null : plan.sending,
+  amazonSesRegion:
+    plan.sending === SERVER_SENDINGS.SES ? (amazonSesKeyOf(plan.key)?.region ?? null) : null,
 })
 
 export const clientAddress = (
@@ -149,15 +189,14 @@ const overruledOf = async (
   const held = await instanceServer(env)
   if (!held.saved) return []
   const given = dashboardPlanLimitsOf(settings.planLimits).limits
-  const key = settings.passed.NEXTMAIL_API_KEY ?? ''
-  const other = settings.passed.OPENEMAIL_API_KEY ?? ''
   return [
     ...(settings.signUpsGiven && settings.signUps !== held.signUps ? [SERVER_ENV.SIGN_UPS] : []),
     ...(settings.planLimits && limitsText(given) !== limitsText(held.limits)
       ? [SERVER_ENV.PLAN_LIMITS]
       : []),
-    ...(key && chosen.way !== null && chosen.key !== key ? [SERVER_PLATFORM_KEY_ENV] : []),
-    ...(other && chosen.way !== null && chosen.key !== other ? [SERVER_OPEN_EMAIL_KEY_ENV] : []),
+    ...keysGivenIn(settings.passed)
+      .filter(({ key }) => chosen.way !== null && chosen.key !== key)
+      .map(({ name }) => name),
   ]
 }
 
@@ -208,8 +247,25 @@ export const startServer = async (
   const live: ServerLive = {
     env: instance.env,
     engine: null,
+    queue: null,
     sending: SERVER_SENDINGS.NONE,
     settled: Promise.resolve(),
+  }
+
+  const waitUntil = (work: Promise<unknown>): void => {
+    const tracked: Promise<void> = Promise.resolve(work)
+      .then(
+        () => undefined,
+        (error: unknown) => log.warn('background_failed', { error: errorText(error) }),
+      )
+      .finally(() => pending.delete(tracked))
+    pending.add(tracked)
+  }
+
+  const queueLeft = (): void => {
+    const { queue } = live
+    live.queue = null
+    if (queue) waitUntil(queue.stop())
   }
 
   try {
@@ -218,6 +274,7 @@ export const startServer = async (
     const installed = module !== null
 
     const applied = async (plan: ServerPlan): Promise<void> => {
+      queueLeft()
       const running = live.engine
       if (plan.sending !== SERVER_SENDINGS.ENGINE && running) {
         live.engine = null
@@ -228,6 +285,7 @@ export const startServer = async (
       }
       live.env = instance.envWith(connectionOf(plan, live.engine), hostOf(plan, installed))
       live.sending = plan.sending
+      live.queue = startQueue(live.env, waitUntil, log)
     }
 
     const switched = async (): Promise<void> => {
@@ -255,19 +313,7 @@ export const startServer = async (
     const overruled = await overruledOf(settings, live.env, chosen)
 
     const contextOf = (): ServerRequestContext =>
-      ({
-        waitUntil: (work: Promise<unknown>) => {
-          const tracked: Promise<void> = Promise.resolve(work)
-            .then(
-              () => undefined,
-              (error: unknown) => log.warn('background_failed', { error: errorText(error) }),
-            )
-            .finally(() => pending.delete(tracked))
-          pending.add(tracked)
-        },
-        passThroughOnException: () => undefined,
-        props: {},
-      }) as ServerRequestContext
+      ({ waitUntil, passThroughOnException: () => undefined, props: {} }) as ServerRequestContext
 
     const toEngine = (request: Request, target: string, base: string): Promise<Response> | Response => {
       if (!SERVER_SITE_METHODS.includes(request.method)) return new Response(null, { status: 405 })
@@ -380,9 +426,12 @@ export const startServer = async (
         await smtp?.stop()
         for (const schedule of schedules) clearInterval(schedule)
         closing.push(Date.now())
+        queueLeft()
         await Promise.race([Promise.allSettled(inFlight), Bun.sleep(SERVER_STOP_GRACE_MS)])
         await http.stop(true)
-        await Promise.allSettled([...runs, ...pending, live.settled])
+        await live.settled
+        queueLeft()
+        await Promise.allSettled([...runs, ...pending])
         await live.engine?.stop()
         instance.close()
       },
@@ -391,6 +440,8 @@ export const startServer = async (
     handed.reject(error)
     await smtp?.stop()
     for (const schedule of schedules) clearInterval(schedule)
+    queueLeft()
+    await Promise.allSettled(pending)
     await live.engine?.stop().catch(() => undefined)
     instance.close()
     throw error

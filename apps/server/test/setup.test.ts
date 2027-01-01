@@ -85,7 +85,10 @@ import {
   SETUP_TEST_ENGINE_SAID,
   SETUP_TEST_ENGINE_VARIABLE,
   SETUP_TEST_ROOT_IN_DATA,
+  SETUP_TEST_BEFORE_CLOUDFLARE,
+  SETUP_TEST_CLOUDFLARE_LINE,
   SETUP_TEST_PLATFORM_LINE,
+  SETUP_TEST_SINCE_CLOUDFLARE,
   SETUP_TEST_CERTIFICATE_LINES,
   SETUP_TEST_STUB_RUNTIME_ENGINE,
   SETUP_TEST_STUB_UNOWNED,
@@ -192,6 +195,7 @@ const walk = (given: SetupWalkInput = {}): Promise<SetupWalk> => {
         BUSY: join(root, SETUP_TEST_BUSY_FILE),
         HEALTH: given.health ?? SETUP_TEST_HEALTHY,
         SAID: join(root, SETUP_TEST_SAID_FILE),
+        SERVES: given.version ?? '',
       },
     })
     if (given.stopped) {
@@ -515,6 +519,15 @@ describe('the install script', () => {
     )
     expect(done.said).toContain(SETUP_TEST_PLATFORM_LINE)
     expect(done.said).not.toContain(SETUP_TEST_ENGINE_LINE)
+  })
+
+  test('names Cloudflare among the services once the server it installed can send through it', async () => {
+    const walks = [SETUP_TEST_BEFORE_CLOUDFLARE, ...SETUP_TEST_SINCE_CLOUDFLARE].map((version) =>
+      walk({ args: [SETUP_TEST_WALK_URL], engine: false, version }),
+    )
+    const [before, ...since] = await Promise.all(walks)
+    expect(before?.said).toContain(SETUP_TEST_PLATFORM_LINE)
+    for (const { said } of since) expect(said).toContain(SETUP_TEST_CLOUDFLARE_LINE)
   })
 
   test('installs the engine by default, as the image carries it', async () => {

@@ -18,6 +18,7 @@ import {
   SITE_CHANGELOG_SERVER_PATH,
 } from '@/constants/site-changelog-sets'
 import {
+  SITE_AMAZON_SES_PATH,
   SITE_CLOUDFLARE_PATH,
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
@@ -90,6 +91,7 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'drafts' }),
   fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'labels' }),
   fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'notes' }),
+  SITE_AMAZON_SES_PATH,
 ]
 
 export const SHARE_CARD_GUIDE_PATHS: string[] = [

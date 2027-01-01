@@ -915,8 +915,8 @@ Marketing teams, Product teams). Three things are drawn from the map:
   the app is another address, a link of the map with a `to` is rendered as a page of the site, and
   an `href` alone opens a new tab. "You host it" holds Self-hosting and the repository. "And
   choose how it sends" goes on from it, with no line between the two (`HOMEPAGE_NAV_JOINED_CLASS`),
-  and lists the four ways a server of one's own sends: the platform, the engine, OpenEmail and
-  Cloudflare Email (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`, which the
+  and lists the five ways a server of one's own sends: the platform, the engine, OpenEmail,
+  Cloudflare Email and Amazon SES (`HOMEPAGE_PROVIDER_LINKS`, built from `SITE_SENDING_WAYS`, which the
   `/self-host` page draws its cards from too). A way that no published version of the server carries
   has the Soon badge. Each has a page of its own since 2026-12-22, the engine last, and one without
   would lead to `/self-host`, where its card is. Until 2026-12-15 the column held the platform alone.
@@ -941,7 +941,7 @@ Marketing teams, Product teams). Three things are drawn from the map:
     things are in no menu of the header and are added here: Legal is a group of the footer alone
     (`HOMEPAGE_FOOTER_LEGAL`: Terms, Privacy and Accessibility), and Pricing is the first link of
     Company (`HOMEPAGE_FOOTER_FIRST`). Our cloud comes after it, out of the Self-host group, and the
-    four ways a server of one's own sends are a group of their own, "Self-host with"
+    five ways a server of one's own sends are a group of their own, "Self-host with"
     (`HOMEPAGE_FOOTER_SENDING`), so that the footer keeps the two versions apart as the menu does.
     `homepageFooterLinks` leaves out a link that has such a place of its own, and it drops a card or
     a strip link whose page a menu already lists, so no link is there twice: Agents stays in the AI cell, and the Features
@@ -1073,12 +1073,11 @@ The rules a page follows, and that a new one has to follow:
   `prerendered` for every figure whose height is not fixed: the samples, the tables of methods, the
   homepage's gallery and the flow on `/marketing` have it. The editor, the sandbox and the attempts
   of a webhook have a fixed height and stay out of the HTML.
-- **It says only what is built.** What is planned carries "Soon" (sending through Cloudflare
-  Email) or is named in the answer about what is not built yet
-  (`site.features.soonAEngine`), and
-  has no host name, port or date. A planned thing may have a page that says what is planned
-  and no more, as Cloudflare Email has since 2026-12-16. A question that would need a fact we
-  do not have is answered with what a visitor can check instead.
+- **It says only what is built.** What no published version has yet carries "Soon" (Cloudflare
+  Email until server 0.6.0 is out) or is named in the answer about what is not built
+  (`SITE_SOON_ANSWER`), and has no host name, port or date. A planned thing may have a page that
+  says what is planned and no more. A question that would need a fact we do not have is answered
+  with what a visitor can check instead.
 - **No limit or count of the API is typed into a sentence.** A limit comes from the API's constant
   and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
   a changed limit shows up by itself. The note under the installers on `/self-host` names the
@@ -1086,8 +1085,8 @@ The rules a page follows, and that a new one has to follow:
   pull the image.
 - **A table about another service comes from the docs.** `/migrate/resend` draws the blocks of the docs
   page `resend`, read from `DOCS_PAGE_RESEND`, the other five migration pages those of their guides,
-  and the pages of the engine and of OpenEmail those of the hosting guide (`docsSectionBlocks` in
-  `lib/docs-sections.ts`), so the site and the docs cannot say two things.
+  and the pages of the engine, of OpenEmail, of Cloudflare Email and of Amazon SES those of the hosting guide
+  (`docsSectionBlocks` in `lib/docs-sections.ts`), so the site and the docs cannot say two things.
 - **Tailwind has to be told where they are.** `apps/web/app/app.css` names
   `components/site` and `constants/site*` as sources. A class written anywhere else for these
   pages is not generated.
@@ -1216,13 +1215,15 @@ What the groups hold:
   the file, and the other three are the homepage's own sentences. Then the three ways to install: one line on any Linux server, one file at
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
-  that names the version of the image, which all three install (`PRODUCT_IMAGE_VERSION`), and how it sends: with its own engine,
-  through the platform or through OpenEmail, since 0.2.0 is out (`installNoteOut`). Next, what
+  that names the version of the image, which all three install (`PRODUCT_IMAGE_VERSION`), and how it sends: with its own engine
+  or through one of the services that version has (`installNoteOut`, `siteServicesIn`). Next, what
   the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
-  ports, and the server's own command), the four ways to send (`SiteSendingWays`, below), what
+  ports, and the server's own command), the five ways to send (`SiteSendingWays`, below), what
   a server needs with the values it reads (`SERVER_URL`,
-  `AUTH_SECRET`, `SERVER_DATA_DIR` and the ones that switch a service on), and the list of
+  `AUTH_SECRET`, `SERVER_DATA_DIR` and the ones that switch a service on, the key of each service it can
+  send through among them: `SITE_SELF_HOST_SENDING_KEYS`, a row for each once a published version has
+  it), and the list of
   services a new server reports, drawn with the dashboard's own labels and states. After that
   list, "How we run it" sets our cloud beside a server of one's own: one Worker with D1, R2 and
   a schedule, and one Bun program with a SQLite file, a folder and a timer. Until
@@ -1230,20 +1231,33 @@ What the groups hold:
   database, which is not how anybody else hosts the product. The platform page lists the scopes
   its key needs from `DASHBOARD_PLATFORM_OWNER_SCOPES`.
   **The ways to send are one list.** `SITE_SENDING_WAYS` (`constants/site-sending.ts`) names
-  the four ways a server of one's own sends, in one order: the platform, the engine, OpenEmail
-  and Cloudflare Email. Each has its name, its mark, its sentences, the version of the
-  server that carries it (`since`, and none for Cloudflare Email, which is not built)
+  the five ways a server of one's own sends, in one order: the platform, the engine, OpenEmail,
+  Cloudflare Email and Amazon SES. Each has its name, its mark, its sentences, the version of the
+  server that carries it (`since`, none for a way that is not built)
   and its page, if it has one. `siteSendingWayOut` says whether a published version carries a
   way (`siteServerHas`), and `siteSendingWayLabel` words that: "First" for the platform, "Since
   0.2.0" for a way that is out, "Soon" for the rest. The rows under "And choose how it sends" in the
   Self-host menu and the cards of `/self-host` (`SiteSendingWays`) are drawn from it, so a way
   is added, renamed or released in one place and the two cannot disagree. A card carries the
-  mark of its way, and its link reads "How it works with ..." for a way that is out and "What
-  we plan with ..." for one that is not (`siteSendingWayLink`), unless the way brings words of
-  its own in `link`, as the engine does, which is no company one works with. `SiteSendingWays`
-  takes the
-  ways to draw, and the Cloudflare page gives it the three that are out. The footer and the
-  phone menu read the same site map and list all four, with Soon beside the one that is not out.
+  mark of its way, and its link reads "How it works with ..." (`siteSendingWayLink`), unless the
+  way brings words of its own in `link`, as the engine does, which is no company one works with.
+  On a wide screen the cards stand in two rows, two and then three (`SITE_SELF_HOST_FIVE_CLASS`).
+  The footer and the phone menu read the same site map and list all five, with Soon beside one that
+  is not out.
+  **The services in a sentence are one list too** (since 2026-12-31). `SITE_SERVICES`
+  (`constants/site-services.ts`) names the services a server sends through with a key or a token,
+  each with the version that brings it, and every sentence of the homepage, the self-host pages,
+  the docs and the blog that names them asks for "the platform, OpenEmail, Cloudflare Email or Amazon
+  SES" from there: `siteServices` for the ones a published version has, `siteServicesIn` for the ones of a
+  version the sentence names, `siteServicesNext` for the ones the
+  next version brings, and `siteServicesNoted` to add those to a sentence. So a service that ships
+  is named everywhere on the day its version is marked published, and a new one is a line in this
+  list, one in `SITE_SENDING_WAYS`, its settings in `SITE_SELF_HOST_SENDING_KEYS` and a page. In the docs, `docsServerSince` and
+  `docsServerSinceNote` (`constants/docs-server-release.ts`) say the same of a version, before it is
+  out and after, `docsServerNext` adds a sentence to what a service of the next version does and is
+  empty once that version is out, and `docsServicesSoon` names every service the next version brings.
+  What a search engine and `llms.txt` say of a service's page names the version too until it is out
+  (`site.meta.cloudflareNext`, `site.meta.amazonSesNext`).
   **`/providers/engine`** (`SiteEngine`, since 2026-12-22) is the engine's page, and our answer to
   Resend's page for dedicated addresses: we sell no such address on our cloud, and a server of
   one's own that sends with the engine has one. It shows a real delivery in its hero: the
@@ -1259,7 +1273,7 @@ What the groups hold:
   change that section and the page together.
   `/providers/openemail`
   (`SiteOpenEmail`, since 2026-12-15) is OpenEmail's page, as `/providers/<platform>` is the
-  platform's: what it is, the table that sets it beside the platform and the steps with their
+  platform's: what it is, the table that sets the services side by side and the steps with their
   records, both read from the hosting page of the docs (`DOCS_PAGE_HOSTING`), so the site and
   the docs cannot say two things, then six differences to know before choosing and four
   questions. Its hero carried Soon until 0.2.0 was published, on 2026-12-15. Both provider pages
@@ -1273,34 +1287,41 @@ What the groups hold:
   and image hosting as connected, since a server of 0.2.0 starts its engine when nothing else
   is chosen and always holds its files folder.
   **The name and the mark of a way.** Since 2026-12-16 the fourth way is shown as "Cloudflare
-  Email" (`DASHBOARD_SERVER_CLOUDFLARE_NAME`), at the owner's word that day ("lets name this
-  Cloudflare Email, dont do the service name"): on the site, in the dashboard's greyed row and
+  Email" (`CLOUDFLARE_EMAIL_NAME`), at the owner's word that day ("lets name this
+  Cloudflare Email, dont do the service name"): on the site, in the dashboard and
   in the docs. Cloudflare's own product is still called Cloudflare Email Service, and a page of
   `docs/` that records a decision about it keeps that name. OpenEmail is shown with its own
   mark wherever it has one (`HomepageMarkOpenEmail`, and on the grey tile of its page's tag).
   He asked for it the same day ("we should use their logo everywhere"). OpenEmail is his own project, and the
-  mark is the file its own site serves (`docs/design-system.md`, The logo).
-  **`/providers/cloudflare`** (`SiteCloudflare`, since 2026-12-16) is the page of the way that
-  is not built. He asked for it with the name: "even the soon has a page, we mentioned there
-  what we want to do, so soon is clickable". Its hero carries Soon while `siteCloudflareSoon`
-  says so, and shows the dashboard's own list of ways (`DashboardServerSendingChoices` in a
-  `SiteWindow`), with the row greyed out. Then four facts, the plan in three cells (a token of
-  one's own account, a domain held there, the server sends), what Cloudflare's service asks of
-  a sender today, the ways that are out and five questions. The plan names no date, no host
-  and no port. The six rules are Cloudflare's own: transactional email only (its FAQ answers
-  "Can I use Email Service for marketing emails?" with "No.", and its terms say the same), the
-  domain on Cloudflare's DNS, a paid Workers plan to reach an address that is not verified, a
-  beta whose daily limit starts low, events of six kinds that name neither opens nor clicks,
-  and a preview of each sent message that Cloudflare stores for about seven days unless it is
-  switched off for the domain. They were read in Cloudflare's documentation on 2026-12-16 and
-  again, page by page, on 2026-12-17 (`SITE_CLOUDFLARE_CHECKED`, which the page prints beside
-  a button to `SITE_CLOUDFLARE_SOURCE`). The second read was the owner's ("fix what is not
-  truth ... do a deep check"). It found the rules as written but for two things: the page had
-  named three kinds of event where Cloudflare publishes six, and it had not said that
-  Cloudflare keeps previews. Since that day every line of the site, the docs and the dashboard
-  that names the way says it is for transactional email, because Cloudflare takes nothing
-  else. Read the rules again before that day is changed and before the way is built: as they
-  stand, a server that sends broadcasts could not send them through it.
+  mark is the file its own site serves (`docs/design-system.md`, The logo). Amazon SES has a plain
+  envelope in every one of these places, and not Amazon's logo: Amazon had its marks taken out of the
+  icon set, and allows its own icons in architecture diagrams alone. Whether its logo is shown is the
+  owner's to decide, as for every such mark (The homepage, The price comparison).
+  **`/providers/cloudflare`** (`SiteCloudflare`) is Cloudflare Email's page. The owner asked for it on
+  2026-12-16, while the way was only planned ("even the soon has a page, we mentioned there what we
+  want to do, so soon is clickable"), and since 2026-12-31 it has the steps, as OpenEmail's has. Its
+  hero shows the settings a server reads and carries Soon until server 0.6.0 is published
+  (`siteCloudflareSoon`), which is also when a question about the day goes away. Then come four facts,
+  the services side by side, the steps with the permissions of the token, the records Cloudflare
+  writes, six rules that are Cloudflare's own and the questions. The table, the steps and the records
+  are the ones of the hosting guide. The rules: transactional email only (its FAQ answers "Can I use
+  Email Service for marketing emails?" with "No."), a paid Workers plan to reach an address that is
+  not verified, a beta whose daily limit starts low, events of six kinds that name neither opens nor
+  clicks, what a subdomain receives, and a preview of each sent message that Cloudflare stores for
+  about seven days unless it is switched off for the domain. The answer on what one pays, and the row on
+  limits and cost in the hosting guide, name Cloudflare's prices with their month (December 2026). They were read in Cloudflare's
+  documentation on 2026-12-30 (`SITE_CLOUDFLARE_CHECKED`, which the page prints beside a button to
+  `SITE_CLOUDFLARE_SOURCE`): read them again before that day is changed. Every line of the site, the
+  docs and the dashboard that names the way says it is for transactional email.
+  **`/providers/amazon-ses`** (`SiteAmazonSes`, since 2026-12-31) is the page of Amazon SES and is made
+  the same way: the settings a server reads in its hero, with Soon until server 0.6.0 is published
+  (`siteAmazonSesSoon`), four facts, the services side by side, the steps with the policy of the access
+  key, the records, six rules that are Amazon's own and the questions. The table, the steps and the
+  records are the ones of the hosting guide. The rules: the sandbox of a new account, its quota and its
+  rate, the review an account with too many bounces or complaints is put under, what Amazon says of
+  opens and clicks, the Regions that receive no mail, and that a domain belongs to one account and one
+  Region. They were read in Amazon's documentation on 2026-12-31 (`SITE_AMAZON_SES_CHECKED`, printed
+  beside a button to `SITE_AMAZON_SES_SOURCE`): read them again before that day is changed.
   **`/cloud-or-self-host`** (`SiteHostingChoice`, `APP_PATHS.HOSTING_CHOICE`, since 2026-12-16)
   says when our cloud fits and when a server of one's own does. The owner asked for it that
   day: "a page where we tell them when they should self host and not, for example using us is
@@ -1360,7 +1381,9 @@ What the groups hold:
   sending" of the home page and of `/self-host` named the platform's key alone, where a server
   chooses among three ways since its 0.2.0. Six blog posts were stale in the same way (The
   blog). After a release, search `en.json` and the posts for "not yet", "not built" and "later
-  version".
+  version". The services a server sends through need no such search since 2026-12-31, because every
+  sentence takes them from one list (`SITE_SERVICES`, above). `test/docs-pages.test.ts` holds the
+  settings on `/self-host` to that list, and each of them to the settings table of the hosting guide.
   **A second check, the same day.** The owner then asked for the same check over the whole
   site ("do one similar check to update everything"). Ten checkers each read one part (the
   homepage and general pages, the feature pages, the self-hosting pages, the docs guides, the
@@ -1573,44 +1596,42 @@ Where the page could say more than the product does, this is what holds:
   0.2.0, cut that day and published on 2026-12-15, carries it in the image and its installer (The
   engine is a build argument, below). Until 0.2.0 was published the page said "Soon", and it
   switched by itself when the entry of that version got its day.
-  No other service is named as a provider. He ruled
+  No other service was named as a provider then. He ruled
   Resend out in so many words, and took Cloudflare Email Service off the page when asked the
-  same day, so neither is built without a new decision from him. On 2026-12-13 he made two such
-  decisions, both built on the branch `openemail-integration`, which was merged into `main`
-  that night. A server of
-  one's own can also send through OpenEmail with its owner's key (OpenEmail, below). And
-  Cloudflare Email Service is listed as coming soon, in his words "we want in this branch to
-  include as coming soon cloudflare emails": a listing and nothing built. So the
-  self-host page of the site shows four ways to send, the platform as the one that is out and
-  the engine, OpenEmail and Cloudflare Email Service each marked Soon (OpenEmail is in the
-  source and in no version of the server that is out, which is what Soon means for the engine
-  too), the two answers
-  that said no other service is ever sent through say "not yet", and the hosting page of the
-  docs sets the platform and OpenEmail side by side (`Choose how it sends`). Until 2026-12-15
+  same day, so nothing beside these is built without a new decision from him. He has made
+  three since, each for a server of one's own only. On 2026-12-13, on the branch
+  `openemail-integration`, which was merged into `main` that night, he had OpenEmail built, with
+  its owner's key (OpenEmail, below), and Cloudflare Email Service listed as coming soon, in his
+  words "we want in this branch to include as coming soon cloudflare emails". On 2026-12-30 he had
+  that one built (Cloudflare Email, below), and Amazon SES after it (Amazon SES, below). So the
+  self-host page of the site shows five ways to send, each marked Soon until a published version
+  of the server carries it, and the hosting page of the
+  docs sets the services side by side (`Choose how it sends`). Until 2026-12-15
   the home page and the header were as they had been. That day the owner asked for OpenEmail
   and the ways that are coming wherever the others are ("include it everywhere how we include
-  the others"): so the same four are the rows of one column in the Self-host menu ("Works on"
+  the others"): so the same ways are the rows of one column in the Self-host menu ("Works on"
   then, "It sends through" from 2026-12-16 and "And choose how it sends" since 2026-12-23), OpenEmail
   has a page of its own (`/providers/openemail`), and the second row of the home page's Hosting
   band names OpenEmail: as coming until 0.2.0 was published, and beside the platform since.
-  Nothing
-  may show Cloudflare Email working: it is a row and a card marked Soon. Until 2026-12-16 both
-  led to `/self-host`. Since that day they lead to a page of its own, `/providers/cloudflare`,
-  which the owner asked for with the shorter name: it says what is planned and what
-  Cloudflare's own service asks of a sender, and it promises no date (The pages behind the
+  Cloudflare Email has a page of its own as well, `/providers/cloudflare`,
+  which the owner asked for with the shorter name (The pages behind the
   menus, above). Since 2026-12-17 every line that names the way says it is for transactional
-  email, which is all Cloudflare's service takes. OpenEmail joins the server in
+  email, which is all Cloudflare's service takes. It joins the server in 0.6.0
+  (`SITE_SERVER_CLOUDFLARE_VERSION`), and until that version is published every page that names it
+  says so. Amazon SES joins it in the same version (`SITE_SERVER_AMAZON_SES_VERSION`), with a page at
+  `/providers/amazon-ses`, and takes broadcasts too. OpenEmail joined the server in
   0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
   (`site-changelog-server.ts`) was cut and published on 2026-12-15. The site and the docs
   switched by themselves when that entry got its `published` day: every sentence about the ways
   to send had a form for before and a form for after. The forms for before were removed the
   same evening, once both registries served the version, with their message keys, at the
   owner's word ("clean anything old"). What is left is general: a way of `SITE_SENDING_WAYS`
-  carries Soon until a published version of the server has it (`siteServerHas`), which is what
-  keeps Cloudflare Email marked, and `siteServerOut` makes the docs name the newest
+  carries Soon until a published version of the server has it (`siteServerHas`), and
+  `siteServerOut` makes the docs name the newest
   published version rather than the one in the code. A way that ships in a later version gets
-  its Soon from that list, and a sentence that names it needs a form for before only until the
-  version is out. The question about keeping
+  its Soon from that list and its place in a sentence from `SITE_SERVICES` (The pages behind the
+  menus, above), so no sentence needs a form for before that somebody has to remove. The question
+  about keeping
   Resend is answered with the move (Coming from Resend, below).
 - **There is no "Local" way.** The page used to name "Local" beside the platform: no provider,
   mail stored on the machine and never sent. The owner took it off on 2026-11-28. "Or locally"
@@ -1687,8 +1708,8 @@ Where the page could say more than the product does, this is what holds:
   guides alone: the Docs menu, the Quickstarts of the docs and the grid of `SiteStacks`.
   Cloudflare's is shown as Cloudflare Workers in the homepage's stack strip and in those lists, and
   beside Cloudflare Email
-  where that is listed as coming: the Self-host menu, its card on `/self-host`, its own page and
-  the greyed row of the dashboard. OpenEmail's own mark stands wherever OpenEmail is shown with
+  where that is listed: the Self-host menu, its card on `/self-host`, its own page and
+  the dashboard's list of ways. OpenEmail's own mark stands wherever OpenEmail is shown with
   one, since the owner's word of 2026-12-16: the menu, its card, the tag of its page and the
   dashboard's list of ways.
 
@@ -2295,6 +2316,11 @@ A person can be in several workspaces. `lib/dashboard/membership.ts` holds the r
   seven days anew. While mail is connected, invitation mail is limited to 3 a day for one address,
   whichever workspace sends it, and 20 a day from one workspace, resends counted; past either,
   `members.invite` and a resend answer 429 `rate_limited`, name the limit and change nothing.
+- Since 2026-12-31 an invitation whose email the sending service refuses is not made, and a resend
+  changes nothing: both answer the reason (`invitationRefusalOf` in `members.ts`), since nobody would
+  ever hear of it. Until then it stood in the list as if it had been sent. The owner of a server of one's
+  own is the exception and keeps it, because they are given its link and can pass that on (An invitation
+  link, above). An email of which nobody knows whether it left counts as sent.
 - An invitation is a member row with an email address and no person. Nobody joins by signing in:
   until 2026-12-23 the row became the person's at their next sign-in, so anyone could put a
   stranger into a workspace of their own, where the people read the stranger's name, address and
@@ -2848,7 +2874,7 @@ export const domainsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Add domain',
   description:
-    'Adds a domain to the workspace and returns the DNS records to publish before it can send.',
+    'Adds a domain to the workspace and returns the DNS records it needs to send.',
   ask: 'Add updates.example.com in us-east-1.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,
@@ -3058,7 +3084,7 @@ it"). Until then it was `/v1/mcp` on the API.
   address, because a sign-in names the address it is for. The changelogs print the old one from
   `SITE_PAST_PATHS`
   (`packages/app/constants/site-past-paths.ts`). A server of one's own still answers it up to 0.5.0,
-  so the changelog of the version after that one has to say that it is gone there too.
+  and the changelog of 0.6.0 says that it is gone there too, as a breaking change.
 - **A server and a command line of different ages.** From 1.5.0 the command line calls `/mcp`,
   which a server of one's own answers from 0.4.0. Against an older one `mcp serve` says that there
   is no MCP server there and that the server needs an update.
@@ -3692,18 +3718,25 @@ environment switches on.
 
 | Port | Connected by | Effect while it is missing |
 | --- | --- | --- |
-| `lookup` | Always: DNS over HTTPS | - |
-| `deliver` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` on a server of one's own (OpenEmail, below) | A sent email is stored, counted and stays `queued` |
-| `domains` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | A new domain has no DNS records to publish, and verifying it answers `domain_no_provider` |
-| `deliverMany` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | A broadcast that is sent is marked `scheduled` and nothing sends it |
-| `scheduling` | `NEXTMAIL_API_KEY` (the platform). Never with OpenEmail, which keeps no schedule for us | A scheduled email is cancelled or moved in our rows only |
-| `heldSchedule` | `true` with `OPENEMAIL_API_KEY` | A scheduled email is handed to the sending service with its time. With it, every scheduled email is held here and handed over at its time (OpenEmail, below) |
-| `room` | `OPENEMAIL_API_KEY` | A broadcast hands over several groups of 25 at once (Contacts, broadcasts and unsubscribing, How a broadcast goes out). With it, a broadcast takes one group at a time, cut to what the sending service has room for, and waits when it has none |
-| `suppressions` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY` | The suppression list is empty and cannot be changed (`platform_not_linked`) |
+| `lookup` | Always: DNS over HTTPS, at `dns.google`. It answers the records of the type that was asked for and leaves out an alias on the way to them. It is empty only when there is no such record (`DASHBOARD_DNS_ANSWERED`), and fails otherwise. `isDnsReached` tells whether the DNS could not be reached at all or said that the name servers of the domain are broken | - |
+| `deliver` | `NEXTMAIL_API_KEY` (the platform), or on a server of one's own `OPENEMAIL_API_KEY` (OpenEmail, below), `CLOUDFLARE_EMAIL_TOKEN` (Cloudflare Email, below) or the Region and the access key in the `AWS_SES_` values (Amazon SES, below) | A sent email is stored, counted and stays `queued` |
+| `domains` | The same four | A new domain has no DNS records to publish, and verifying it answers `domain_no_provider` |
+| `deliverMany` | The same four | A broadcast that is sent is marked `scheduled` and nothing sends it |
+| `bulkRefusal` | A sentence with `CLOUDFLARE_EMAIL_TOKEN`, whose service takes transactional email only | Broadcasts go out. With it, `broadcasts.send` answers `broadcasts_off` with that sentence, a scheduled broadcast waits, and an automation that sends marketing email cannot be published |
+| `scheduling` | `NEXTMAIL_API_KEY` (the platform). Never with the other three, which keep no schedule for us | A scheduled email is cancelled or moved in our rows only |
+| `heldSchedule` | `true` with each of the other three | A scheduled email is handed to the sending service with its time. With it, every scheduled email is held here and handed over at its time (OpenEmail, below) |
+| `room` | `OPENEMAIL_API_KEY`, or an access key of Amazon | A broadcast hands over several groups of 25 at once (Contacts, broadcasts and unsubscribing, How a broadcast goes out). With it, a broadcast takes one group at a time, cut to what the sending service has room for, and waits when it has none |
+| `suppressions` | The same four. With `CLOUDFLARE_EMAIL_TOKEN` or an access key of Amazon it also takes many addresses together (`together`), which the import uses, and with Amazon it says while the list takes nothing by hand (`closed`) | The suppression list is empty and cannot be changed (`platform_not_linked`) |
+| `messageIdOf` | An access key of Amazon, whose id of an email is only the first half of its `Message-ID` | The id a service gives an email is searched for its `Message-ID` as it is, which is how an answer finds its thread (Inboxes) |
+| `headersTaken` | `CLOUDFLARE_EMAIL_TOKEN`, or an access key of Amazon | A mail that came in over SMTP keeps every header. With it, it leaves without the ones the service would refuse (SMTP, Headers a service refuses) |
+| `untracked` | The name of the service with `OPENEMAIL_API_KEY` or `CLOUDFLARE_EMAIL_TOKEN`, which count no opens and no clicks | Opens and clicks are counted. With it, an automation that waits for one carries a warning (Automations, Editing and publishing) |
+| `sendsOnly` | A sentence with an access key of Amazon in a Region where Amazon receives nothing | Mail can arrive. With it, an inbox and an address to forward to are refused with that sentence, `services` of the workspace says `off` for receiving, and an import says that its inboxes stay empty |
 | `statistics` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`, which a server of one's own sending through the platform uses unless told otherwise | `metrics.inspect` answers `connected: false` with every figure at zero (Platform statistics) |
-| `dns` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`. Never with OpenEmail | The two DNS reads answer `connected: false` and the three writes answer `dns_off` (The platform, DNS connections) |
-| `release` | `NEXTMAIL_API_KEY` (the platform), or `OPENEMAIL_API_KEY`, where it takes the link away and nothing at OpenEmail | Closing a workspace releases nothing on the platform |
-| `mail` | `NEXTMAIL_API_KEY` or `OPENEMAIL_API_KEY`, and `MAIL_FROM` | The sign-in code and an invitation cannot be emailed. Locally the sign-in page shows the code |
+| `dns` | `NEXTMAIL_API_KEY` (the platform), and not with `PLATFORM_TENANCY=shared`. With `CLOUDFLARE_EMAIL_TOKEN` it turns receiving on and connects nothing (Cloudflare Email, Receiving). Never with OpenEmail or Amazon SES | The two DNS reads answer `connected: false` and the three writes answer `dns_off` (The platform, DNS connections) |
+| `domainRegions` | `false` with each of the other three | The region of a domain is one of the platform's, and an import says where it chose another one. With `false` a region means nothing, and no import names one |
+| `addresses` | `CLOUDFLARE_EMAIL_TOKEN` | Nothing has to be told when an inbox comes or goes. With it, an address of an inbox gets its routing rule before the inbox is stored, and loses it after (Cloudflare Email, Receiving) |
+| `release` | The same four. With `OPENEMAIL_API_KEY` or `CLOUDFLARE_EMAIL_TOKEN` it takes the link away and nothing at the service, and with Amazon the tenant of the workspace as well | Closing a workspace releases nothing on the platform |
+| `mail` | One of the same four, and `MAIL_FROM` | The sign-in code and an invitation cannot be emailed. Locally the sign-in page shows the code |
 | `support` | `SUPPORT_EMAIL` | The product's own mail names no address to reply to, and the contact form answers `support_off` |
 | `post` | Always: `fetch` with a five second limit and no redirects | - |
 | `read` | Always: a `GET` with a ten second limit and no redirects, used only to ask Resend about a key or an account (Coming from Resend) | - |
@@ -3720,6 +3753,8 @@ environment switches on.
 | `forwardingDomain` | `FORWARDING_DOMAIN` | An inbox gets its address to forward to at a domain of the workspace that receives, and `forwarding_off` answers when there is none (Inboxes) |
 | `webhooksAfter` | Set by the route of the platform's events alone | A webhook is sent at once and waited for, as in the schedule. With it, it is stored first and sent after the answer (A workspace's own webhooks) |
 | `openEmailKeyProblem` | Always: one `GET` that asks OpenEmail who a key is, used by `server.update` before it keeps one | - |
+| `cloudflareTokenProblem` | Always: the same for a token of Cloudflare, with one read for each permission it has to have | - |
+| `amazonSesKeyChecked` | Always: whose an access key of Amazon is, and which rights it lacks | - |
 
 `workspace.get` reports the same thing to the dashboard as `services` (`lib/dashboard/services.ts`):
 `api`, `sending`, `receiving`, `webhooks`, `payments`, `assistant` and `images`, each `ok`, `off`
@@ -3737,7 +3772,12 @@ one to come: `/webhooks/stripe` for billing, `/webhooks/nextmail` for the produc
 product's own mail), and `/webhooks/nextmail/:workspaceId` for the events of a linked workspace
 (The link). OpenEmail has two there, both for a workspace
 and both signed with one secret: `/webhooks/openemail/:workspaceId` for what became of an email
-and `/webhooks/openemail/:workspaceId/mail` for mail that came in (OpenEmail). Each is verified with a secret of its own before anything in it is read. The
+and `/webhooks/openemail/:workspaceId/mail` for mail that came in (OpenEmail). Cloudflare Email has
+two for the whole server, `/webhooks/cloudflare` for what became of emails and
+`/webhooks/cloudflare/mail` for a mail that came in, both signed by the relay this server puts in the
+account (Cloudflare Email, The relay). Amazon SES has none: a server that sends through it fetches what
+happened from a queue of its own at Amazon (Amazon SES, The queue).
+Each is verified with a secret of its own before anything in it is read. The
 address a linked workspace had before, `/v1/platform/events/:workspaceId`, answers the same, so a
 webhook registered earlier keeps
 working. A server of one's own hands `/webhooks/` to the API as it does `/v1` (`isApi` in
@@ -3750,14 +3790,14 @@ Sending, the DNS records of a domain and the delivery events come from the Nextm
 reached through `@repo/sdk` (the infrastructure SDK in `packages/sdk`). The dashboard group has
 its own layer for that in `lib/dashboard/platform*.ts`.
 
-The platform is the one thing the product sends through, and that is a decision (the owner,
-2026-11-28), not a gap. No other service gets a port: not Resend and not Cloudflare Email
-Service. One exception is his own, of 2026-12-13, for a server of one's own only: OpenEmail
-(OpenEmail, below). The values the Worker reads for
-mail are all the platform's (the table
-below). A team that hosts the product sends in one of two ways. With the platform: it puts its
-own key in `NEXTMAIL_API_KEY` and pays the platform for what it sends. With the engine behind
-the platform, later: it runs that engine on a server of its own and pays the platform nothing.
+The platform is the one thing our cloud sends through, and that is a decision (the owner,
+2026-11-28), not a gap. No other service gets a port without a decision of his: he ruled Resend
+out for good. He has made three exceptions, each for a server of one's own only: OpenEmail on
+2026-12-13, and Cloudflare Email and Amazon SES on 2026-12-30. Each has a section of its own below. The
+values the Worker reads for mail are all the platform's (the table
+below). A team that hosts the product and uses none of the three sends in one of two ways. With the platform:
+it puts its own key in `NEXTMAIL_API_KEY` and pays the platform for what it sends. With the engine
+behind the platform: it runs that engine on a server of its own and pays the platform nothing.
 If that server answers the platform's API, it is this same layer at another address, and
 `NEXTMAIL_API_URL` takes one. `test/dashboard-platform.test.ts` holds it to that: with another
 address every call (the link, its key and its hook, a domain, an email, a suppression) goes
@@ -3904,8 +3944,11 @@ verified there with nothing published, its inbound route moved over, and it was 
 both when either removed it. That was found on 2026-12-13. So where the tenancy is shared
 `oneWorkspaceDomains` (`lib/dashboard/domain-sharing.ts`) wraps the `domains` port and refuses
 the name with `domain_refused` and "Another workspace of this server has this domain." while an
-older row of another workspace has it. It asks on `add`, and on `check` for a row that is not
-linked yet, so a row linked before that day is left as it is. Since 2026-12-23 `add` refuses while
+older row of another workspace has it. It asks on `add`, and on `check` for a row the port does not know
+as one of its own (`knows`), so a row linked before that day is left as it is. Until 2026-12-31 a check
+asked only while a row was linked to nothing. A server that had moved to another way through its settings
+file kept rows linked to the way before, and a check of such a row was handed the domain the new account
+held, whoever asked. That was so in 0.5.0 of the server too. Since 2026-12-23 `add` refuses while
 another workspace has any row with the name, older or not. The row is stored before the service is
 asked (Storage), so of two workspaces that add a name at the same moment one gets it or neither
 does, and never both. With a platform workspace for each workspace the platform itself refuses the
@@ -3916,17 +3959,26 @@ A domain the account held before the server knew it is the server owner's. The p
 verified for it with nothing to publish, whoever asks, so until 2026-12-23 anyone with a workspace
 on such a server could add the company's own domain, send as it and be handed its received mail. The
 wrap now asks the service whether the account has the name already (`held` on the port), and when it
-does, only the owner of the server can add it, or a program in a workspace that owner owns. Everyone
-else is refused with "The account this server sends through already has this domain, so only the
-owner of the server can add it here." (`DASHBOARD_DOMAIN_ACCOUNT_DETAIL`). OpenEmail's port has the
-same (below). Anybody else's attempt is noted before the service is asked (`askedNoted`, a row of
-`throttles` in the scope of the workspace), and the note goes with the answer, whether the domain was
-added or refused. So a note that is still there means the answer was lost: for a day that workspace
-can add the domain again, or check its row, and finish what the service had made for it, and nobody
-else can. Without the note it was refused its own domain for good. One order of things stays open: a name that somebody adds here first, unverified, and
-that the owner then sets up at the service itself, belongs to the workspace that added it. So on a
-server with open sign-ups the owner adds the company's domains here first.
-`test/dashboard-held-domains.test.ts` holds it, on both services.
+does, only the owner of the server can add it, or whoever may manage the domains of a workspace that
+owner owns: its admins, and a program with its key (`serverOwnerAsks`). Everyone else is refused with
+"The account this server sends through already has this domain, so only the owner of the server can add
+it here." (`DASHBOARD_DOMAIN_ACCOUNT_DETAIL`). OpenEmail's port has the same, and so has Amazon's.
+Cloudflare's has no `held`: Cloudflare asks nobody for proof, so there nobody but those can add any
+domain, and everyone else is refused before anything is asked (`DASHBOARD_DOMAIN_OWNER_DETAIL`).
+
+With the platform and OpenEmail (`resumes` on the port) anybody else's attempt is noted before the
+service is asked (`askedNoted`, a row of `throttles` in the scope of the workspace, which names the
+account it was asked of, so a note of one service is no answer for another), and the note goes with the
+answer, whether the domain was added or refused. So a note that is still there means the answer was lost:
+for a day that workspace can add the domain again, or check its row, and finish what the service had made
+for it, and nobody else can. Without the note it was refused its own domain for good. Amazon needs none:
+what this server made there and nobody has proved yet is not held.
+
+One order of things stays open with the platform and OpenEmail: a name that somebody adds here first,
+unverified, and that the owner then sets up at the service itself, belongs to the workspace that added
+it. With Amazon it does not (Amazon SES, Who may add one). And with each of them a name belongs to one
+workspace until it is removed there. So on a server with open sign-ups the owner adds the company's
+domains here first. `test/dashboard-held-domains.test.ts` holds it, on all four services.
 
 What a link makes at the platform goes with it. With a workspace of its own that is the
 platform workspace, deleted by `release` when ours is closed, and its webhook goes with it.
@@ -3945,20 +3997,29 @@ platform's id (`providerId`) and its status. Refused: the method answers 422 `se
 the platform's own sentence and stores and counts nothing. Unreachable: 503
 `platform_unreachable`, nothing stored, safe to repeat. A call waits 10 seconds for the platform
 (`DASHBOARD_PLATFORM_TIMEOUT_MS`), and a send that gets no answer is tried once more under the
-same idempotency key (`DASHBOARD_PLATFORM_MAX_RETRIES`). What an email can carry is in "The email
-API", below.
+same idempotency key (`DASHBOARD_PLATFORM_MAX_RETRIES`). The other services answer in the same words
+(`sendRefusalOf` in `send-refusal.ts`), and two of them add `send_unsure`, since they keep no key a
+repeat could go under (The email API, Idempotency). What an email can carry is in "The email API",
+below.
 
 **Domains.** `domains.create` adds the domain on the platform (or adopts it when that platform
 workspace already holds it), stores the platform's records as ours and points the domain's
 inbound mail at the workspace's webhook with a catch-all route. `domains.verify` asks the
-platform to check and mirrors the answer. `domains.remove` deletes it there first. In the
+platform to check and mirrors the answer. `domains.remove` deletes it there first. A domain that was added
+with another way of sending, which only a change in the settings file of a server leaves behind, is just
+forgotten here (`domainWayOf`): nothing of that name is touched at the service in use now, where it may be
+somebody else's. In the
 dashboard both are on the domain's page (Check again, and Delete domain behind its three dots
 and in its Danger zone) and behind the three dots of its row in Domains, from one hook
-(`use-dashboard-domain-actions.ts`), and a delete asks first in either place. The page has
+(`use-dashboard-domain-actions.ts`), and a delete asks first in either place. For a domain that receives it
+says to point the MX record elsewhere first (`domainReceives`), since the service turns its mail away from
+then on. The page has
 three tabs, its view in the address as `?tab=` (`constants/dashboard-domain-tabs.ts`, the
 owner's request of 2026-12-16): DNS, the default, with the records, what is missing and the offer
 to publish them; Settings, with the tracking switches and the Danger zone; and History, with the
-timeline. Check again and the three dots stay in the header on every tab. A domain
+timeline. A line there is titled "Every record verified" once that is so, "Verified for sending" while the
+domain may send and another record, such as the one for receiving, is still missing, and "Some records are
+missing" otherwise (`domainTitleOf` in `domains.ts`). Check again and the three dots stay in the header on every tab. A domain
 another account holds answers 409 `domain_refused`. The refusal carries its reason as a value
 (`refusedBecause`), and the sentence the dashboard shows has a place for it
 (`errors.dashboard.domainRefused`): until 2026-12-13 it had none, so the dashboard said "It may
@@ -3986,7 +4047,7 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
 | `domains.connect` | `POST /v1/domains/connections` | Answers `{ object: "dns_connection_start", url }`: the page where a person signs in to Cloudflare and allows the platform (Connecting, below). `dns_connect_unavailable` where the platform cannot finish a connection started here |
 | `domains.claim` | `POST /v1/domains/connections/claim` | Finishes a connection with the code Cloudflare sent the person back with. A signed-in person only, never a key, and not in the SDK, the command line or the tools |
 | `domains.disconnect` | `DELETE /v1/domains/connections/:id` | Removes one (destroy, `--yes` on the command line) |
-| `domains.dns` | `GET /v1/domains/:id/dns` | Whether a connection can write the zone of a domain (`zone`: `resolved`, `ambiguous`, `none`, `unusable`), which one, and what the last publish left |
+| `domains.dns` | `GET /v1/domains/:id/dns` | Whether a connection can write the zone of a domain (`zone`: `resolved`, `ambiguous`, `none`, `unusable`), which one, and what the last publish left. Also `setupUrl`, which only a server that sends through Amazon SES has (Amazon SES, The page at the DNS provider) |
 | `domains.publish` | `POST /v1/domains/:id/publish` | Writes the records and checks the domain again. `replace` and `connectionId` are optional |
 
 - **Where it is off.** `ports.dns` is `null` without the platform and with
@@ -3995,7 +4056,10 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
   is what the engine answers, `dns_unavailable`, or a list with `configured: false`) reads the
   same way. Then the two reads answer `connected: false` with nothing in them, as the platform
   statistics and the suppression list do, and the three writes refuse with 409 `dns_off`, as a
-  missing port does elsewhere (`images_off`, `billing_off`).
+  missing port does elsewhere (`images_off`, `billing_off`). A service that writes the records by
+  itself names itself in `writer` of the port, which only Cloudflare Email does. There
+  `domains.publish` works, and starting, finishing and removing a connection answer `dns_off` with
+  that reason (`dnsWrittenBy`), so nobody is told to publish records by hand.
 - **Connecting.** Since 2026-12-15, at the owner's word ("let's do those", on the list that
   named DNS connect), a connection started here is finished here. `domains.connect` first puts
   the origin of `APP_URL` on the platform workspace's list of return addresses
@@ -4014,7 +4078,7 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
   `dns_refused` with its sentence (`dns_claim_not_found`, `dns_claim_elsewhere`,
   `dns_claim_expired`, `DASHBOARD_DNS_CLAIM_CODES`). `returnsHere` (`DASHBOARD_DNS_RETURNS_HERE`,
   `true`) and `APP_URL` together make `connectable`; without `APP_URL`, `domains.connect` answers
-  `dns_connect_unavailable`, and without the port `dns_off`.
+  `dns_connect_unavailable`, and without the port, or where the service writes the records, `dns_off`.
 - **Nothing is replaced without a choice.** The platform's own sync replaces a record of another
   value that stands at a name where one of ours goes (it keeps the old value and puts it back when
   the connection is removed); it merges SPF and keeps a DMARC record that is there. So
@@ -4055,7 +4119,8 @@ calls on `domains` (`getDns`, `setDnsZone`, `syncDns`); this side is the port `p
   sits above the records whenever one can (`dashboard-domain-publish.tsx`); records in the way
   open a dialog that lists them with what stands there now and offers Replace and publish, and two
   possible connections open the same dialog with a choice first. The answer stays on the page
-  under the records until it is left (`dashboard-domain-published.tsx`).
+  under the records until it is left (`dashboard-domain-published.tsx`), and a record in the way that
+  cannot be replaced is shown there with what stands in its place.
 - **The stand-in.** `src/testing/fake-platform-dns.ts` gives the stand-in platform connections
   with zones and records, the start address, the zone of a domain (`resolved`, `ambiguous`,
   `none`, `unusable`), the record check from the zone, and a sync that writes, merges SPF, adopts
@@ -4440,20 +4505,23 @@ across the account. `OPENEMAIL_API_URL` names another deployment of OpenEmail. I
 `https` address (or this machine), or no call is made and the key is never sent
 (`address_unsafe`).
 
-**The link.** One row per workspace in `platform_links`, as with the platform, so the services
-of `workspace.get` and a change of way read it as they are. It is `ready` once the key was
-accepted: `keyId` is the word `openemail`,
-`webhookId` stays empty, and `webhookSecret` is a secret made here and sealed, which both
-webhooks of every domain of the workspace are signed with. The account is asked of the key once in each run of the
-server and kept nowhere, so a key of another account, saved later, is not sent
-the ids of the first. `platformWorkspaceId` and `keyToken` are the platform's and are left as
-they are: with the account's id in the first, the platform's layer would ask for a key for a
-workspace it never made, after a change of way made in the settings file. The word is what tells such a row
-from the platform's: a row left by the other way, after such a change, is made again by whichever layer reads it. Nothing is made at OpenEmail for a link. A key that is refused
-leaves the link `refused` with OpenEmail's code, asked again a minute later, and a method then
-answers `platform_link_refused` with the sentence. No answer leaves it `pending`, and the method
-answers `platform_unreachable`. Every workspace of the server shares the one account, as with
-the platform's shared tenancy: one do-not-send list, one set of limits, one reputation.
+**The link.** One row per workspace in `platform_links`, as with the platform, so the services of
+`workspace.get` and a change of way read it as they are. It is `ready` once the key was accepted: `keyId`
+is the word `openemail`, `webhookId` stays empty, and `webhookSecret` is a secret made here and sealed,
+which both webhooks of every domain of the workspace are signed with. The account is asked of the key once
+in each run of the server and kept nowhere, so a key of another account, saved later, is not sent the ids
+of the first. `platformWorkspaceId` and `keyToken` are the platform's and are left as they are: with the
+account's id in the first, the platform's layer would ask for a key for a workspace it never made, after a
+change of way made in the settings file. The word is what tells such a row from the platform's: a row left
+by the other way, after such a change, is made again by whichever layer reads it. Nothing is made at
+OpenEmail for a link. A key that is refused leaves the link `refused` with OpenEmail's code, asked again a
+minute later, and a method then answers `platform_link_refused` with the sentence. No answer leaves it
+`pending`, and the method answers `platform_unreachable`. One set-up runs at a time for a workspace, and
+whoever comes meanwhile gets its result, so a hundred emails sent at once after a change of key make one.
+A server that was started again asks at once, whatever the row says, so a key that was put right works
+from the first request. Both hold for the three services of a server of one's own alike
+(`service-link.ts`). Every workspace of the server shares the one account, as with the platform's shared
+tenancy: one do-not-send list, one set of limits, one reputation.
 
 **A domain.** OpenEmail takes a domain in two steps, and so does the domain page
 (`takenOf` and `claimed` in `open-email-domains.ts`):
@@ -4499,8 +4567,10 @@ The history of the domain says what to publish next. A domain's history gets a l
 status changes, and here the status stays `pending` through both steps. So `claimed` marks its
 answer `noted`, and `domainLinkedTo` then writes a line for a detail that differs from the last
 one, whatever the status: "Publish the ownership record, then verify", then "Publish the other
-records", and the same line is not written twice. The platform's answers are not marked, so
-its history is what it was.
+records", and the same line is not written twice. The platform's answers are not marked, so its
+history is what it was. The first of those lines is written at the moment the domain is added, so
+two entries can have the same time. The second then gets a number behind its id (`domainEventId`),
+because the History tab tells its lines apart by it.
 
 `platformDomainId` is the name of the domain, which is OpenEmail's key for it, and
 `platformRouteId` is the id of its sender mailbox. A domain another account holds, one over the
@@ -4632,13 +4702,15 @@ where the hold could not keep its files.
 
 **Broadcasts.** Two things were added to `advanceBroadcast` for a service with low limits, and
 neither changes anything for the platform. Where the service can make a reader wait
-(`ports.room` is set), one group goes at a time and one broadcast after another.
+(`ports.room` is set), one group goes at a time and one broadcast after another, each with an equal share
+of the half minute the schedule gives them.
 
 - `ports.room(workspaceId, domain)` says how many more emails the service takes now. For
   OpenEmail it reads the send usage of the mailbox and of the account (`/send-usage`), takes
   the smallest room among the limits of both, and leaves a fifth of the smallest hourly limit
   to other mail (`OPEN_EMAIL_ROOM_RESERVE_SHARE`). A group is cut to it, and the broadcast waits,
-  still `sending`, while it is zero. It is zero too while OpenEmail cannot be reached.
+  still `sending` and with `pausedReason: service`, while it is zero. It is zero too while OpenEmail
+  cannot be reached.
 - A result with `deferred` (a limit met in the middle of a group) stops the group there.
   `deliverMany` sends one email at a time and answers every later one as deferred too. Those
   readers stay in the broadcast's `going`, nobody of them is counted as failed, and a later run
@@ -4709,11 +4781,952 @@ the complaints (`complaint:<address>`), in one page where the entries end before
 full, a search for a whole address also finds a hard bounce
 (`bounce:<address>`), `suppressions.create` adds to the do-not-send list, and
 `suppressions.remove` removes an entry or lifts a hard bounce and refuses a complaint with
-`suppression_refused` and the reason. Hard bounces cannot be listed, only looked up.
+`suppression_refused` and the reason. Hard bounces cannot be listed, only looked up. OpenEmail tells
+nobody that an address was added by hand, so since 2026-12-31 `suppressions.create` tells
+`suppression.added` itself.
 
 **Not offered with OpenEmail.** `statistics` and `dns` stay `null`, so `metrics.inspect` and
-the DNS connections answer `connected: false`. The tracking switches of a domain do nothing,
-and the domain page says so and disables them (`useDashboardUntracked`).
+the DNS connections answer `connected: false`, and the dashboard shows neither. The tracking switches of a
+domain do nothing, and the domain page says so and disables them (`useDashboardUntracked`). The open rate
+reads "Not counted", an automation that waits for an open or a click carries a warning, and while every
+domain only sends no inbox can be made in the dashboard (Cloudflare Email, The dashboard).
+
+## Cloudflare Email: a server of one's own on a Cloudflare account
+
+On 2026-12-30 the owner decided that a server of one's own can also send and receive through
+Cloudflare's email service, with an API token of its owner's own Cloudflare account. He had asked
+whether this and Amazon SES were built, was told that neither was and that either would be for a
+server of one's own only, and answered "let's make sure we implement them all", starting with this
+one: "implement it everywhere same as we did with nextmail ... optimizing it for the cloudflare
+email, receiving, sending, all the same, same flow, same everything, documentation, feature
+mentioning everywhere". How it was built was not his words. Our cloud keeps sending through the
+platform: `dashboardCloudflareEmail` answers `null` unless `SELF_HOSTED` is on, and the Worker is
+never sent `CLOUDFLARE_EMAIL_TOKEN` or `CLOUDFLARE_EMAIL_API_URL` (`WORKER_SECRETS`, `never`).
+Those two names stay clear of `CLOUDFLARE_ADMIN_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, which are for
+our own account. The way is in the server from version 0.6.0.
+
+Cloudflare's service differs from the others in two things, and the layer follows from them. The
+zone of the domain is in the account, so Cloudflare writes the DNS records itself and nobody
+publishes any. And it calls nobody back over the web: what became of an email goes into a queue of
+the account, and a mail that arrives goes to a Worker of the account. So the server puts one small
+Worker and one queue there, the relay, and those post to it.
+
+| File in `lib/dashboard` | What it holds |
+| --- | --- |
+| `cloudflare-email-client.ts` | One `fetch` with the token as a bearer, which follows no redirect and waits 20 seconds, or a minute and more for an email, by its size. Every request says which permission it needs, so a refusal names it. `cloudflareEmailFailureOf` reads a 429, a 5xx and a failed connection as "not reached", and says when nobody knows whether Cloudflare took the request |
+| `cloudflare-email-shapes.ts` | The zod shapes of the answers and of what the relay posts |
+| `cloudflare-email.ts` | `dashboardCloudflareEmail`, the link: the row in `platform_links`, the zone of a domain, the sender of a domain and what is remembered while the server runs. Also `cloudflareTokenProblem`, which is asked before a token is kept |
+| `cloudflare-email-place.ts` | The two texts a domain row keeps: where its sender is and what this server made for it |
+| `cloudflare-email-domains.ts`, `cloudflare-email-records.ts` | The `domains` port and the records it shows |
+| `cloudflare-email-looks.ts` | The regular look at every domain, which the schedule starts |
+| `cloudflare-email-dns.ts`, `cloudflare-email-routing.ts` | The `dns` port, which turns receiving on, the `addresses` port, and the routing rules behind both |
+| `cloudflare-email-relay.ts`, `cloudflare-email-relayed.ts` | The Worker, the queue and the event subscriptions, and the check of what the Worker posts |
+| `cloudflare-email-send.ts`, `cloudflare-email-headers.ts` | `deliver`, `deliverMany` and `mail`, and the headers Cloudflare takes |
+| `cloudflare-email-ids.ts` | A Message-ID in the form the rows keep, and the part before its `@`, by which an event finds its email |
+| `cloudflare-email-events.ts`, `cloudflare-email-mail.ts` | The two receivers: what became of an email, and a mail that arrived |
+| `cloudflare-email-found.ts`, `cloudflare-email-notes.ts` | Which email a report is about, and the notes that keep it |
+| `cloudflare-email-suppressions.ts` | The `suppressions` port, for one address and for many at once |
+| `cloudflare-email-ports.ts` | `cloudflareEmailPortsOf`, which `platformPortsOf` answers with when only a Cloudflare token is set |
+
+Its constants are in `constants/cloudflare-email.ts` (every code, sentence and number),
+`constants/cloudflare-relay.ts` (the script of the Worker) and `constants/cloudflare-names.ts`, a small
+file of its own because the web app reads the names and the permissions from it. Its paths are
+`CLOUDFLARE_API_PATHS` in `vendor-paths.ts`. What this layer and OpenEmail's both need is written once:
+the files of a letter (`letter-files.ts`), the address and the answers of a service
+(`service-address.ts`), the row in `platform_links` (`service-link.ts`), one thing at a time by its name
+(`oneByOne` in `turnstile.ts`) and the refused and the put-off result (`transport-result.ts`). With
+Amazon's it also shares when a domain is looked at again (`domain-looks.ts`), which headers a mail over
+SMTP leaves without (`relayed-headers.ts`), the memory of what was handed over (`service-sends.ts`) and how
+long a time counts that is remembered (`lately.ts`): `isLately` and `isStillAhead` measure both ways, so a
+clock that is set back by an hour keeps nothing for an hour longer. `packages/sdk` is not involved.
+
+**What it was read from.** Cloudflare's documentation and its OpenAPI document, both on 2026-12-30,
+and for the bodies the documentation leaves out (an event subscription, a consumer, a rule) the
+source of wrangler 4.173.1, which sends the same ones. It is also where the code of a Worker that is not
+spread yet comes from (2016, which it asks again for 30 seconds, as this layer does). The code of a rule
+that is there already (2014, with a 409) is in neither: it is what other people's projects report. On
+2026-12-31 every call the tests make was held against that OpenAPI document, its permission included. Two
+things in it are to be known: it does not list `email.sending` as a source of events yet, which wrangler
+does, and it calls the `subdomain` of the question for the records of Email Routing deprecated, with an
+answer it does not describe. So the records of a subdomain are read from any of the forms that answer
+has had, and from the records of the zone when it says nothing (`subdomainRecords`). Nothing here has
+been run against the real
+service: that needs a token and a domain in its account. The script of the Worker did run in
+`workerd`, the runtime Cloudflare runs Workers on, against a stand-in for the server: events with
+one to repeat, a server that is away, one that redirects, a mail of 20 MB, and every answer a mail
+can get. The stand-in for Cloudflare (`src/testing/fake-cloudflare-email.ts`) answers the calls the
+way those documents say, and runs the Worker's own script when it is told to deliver an event or a
+mail, so the tests go through the relay and not around it.
+
+One sentence about the events can be read in two ways: they are published "for messages sent from an
+enabled sending domain to verified destination addresses". Its page of limits says that sends to those
+addresses are included, and its own example takes customers off a list with the events, so this layer
+expects them for whoever an email went to. The first emails through a real account show whether that is
+so. If it is not, an email to an address that was never verified there stays `queued` here, and then the
+answer of the send has to count.
+
+**The token.** An API token of a user or of the account, which goes on working after the person who made
+it has left, with five permissions
+(`CLOUDFLARE_EMAIL_PERMISSIONS`), three for the zones of the domains and two for the account:
+
+| Permission | What needs it |
+| --- | --- |
+| `Zone: Read` | Finding the zone of a domain, and the account it is in |
+| `Zone Settings: Edit` | Turning Email Routing on, with its records |
+| `Email Routing Rules: Edit` | The catch-all rule and the rules for single addresses |
+| `Email Sending: Edit` | The sending domains, sending, the limits, the reputation and the suppression list |
+| `Workers Scripts: Edit` | The Worker, the queue, its consumer and the event subscriptions |
+
+No account id is asked for: it is read from the zone. `cloudflareTokenProblem` tries one harmless read
+for each permission before `server.update` keeps a token, and the form then says every permission that is
+missing, that the token sees no zone, or that Cloudflare does not know it. The Global API Key of an
+account, which people take for a token, is refused by Cloudflare too, and the form says that it is one
+(`CLOUDFLARE_GLOBAL_KEY`, the code `global_key`). A token can be limited to certain addresses there, and
+when Cloudflare refuses it from the one of this server, the reason names that address (`place_refused`).
+A token may see zones of several accounts. The reads are then made in each, five at most
+(`CLOUDFLARE_EMAIL_PROBED_ACCOUNTS`), and it is enough that one account gives every permission. While the
+server has domains at Cloudflare only their accounts count, and a token that sees no zone in one of them
+is refused (`OTHER_ACCOUNT`), because those domains could not send with it. A Cloudflare that cannot be
+reached at that moment does not stop the save. `CLOUDFLARE_EMAIL_API_URL` names another address for the
+API, such as a proxy, and has to be `https` or this machine (`address_unsafe`).
+
+**The link.** One row per workspace in `platform_links`, as with the others, marked with the word
+`cloudflare` in `keyId`. It holds no secret: the one the relay signs with is made from `AUTH_SECRET`. It
+is `ready` once the token was accepted, `refused` with a reason while it is not, and asked again a minute
+later, or at once after a start (OpenEmail, The link). Its `refusal` reads `events:<code>` while
+Cloudflare may report nothing to this server, which shows receiving as degraded until every domain of the
+workspace is heard.
+
+**A domain.** `domains.create` does all of it in one step (`claimed` in `cloudflare-email-domains.ts`),
+and `domains.verify` does the same again, so it also repairs:
+
+1. The zone is looked for from the whole name up, so a zone of its own wins over its parent, and among
+   the last ten parts of the name alone, since each is a request. It has to be active. With none in the
+   account the domain is refused with `domain_refused` and the remedy.
+2. The sending domain is taken as it is when it is there already, or made. One this server made is
+   told to leave out suppressed recipients ("Drop suppressed recipients", which Cloudflare leaves off),
+   because otherwise one address on the suppression list stops the whole email. One that somebody else
+   made keeps its setting, and the history says what that means.
+3. Its DNS is read. What is missing Cloudflare is asked to write, once.
+4. The relay and an event subscription for the domain are set up (below).
+5. The limits and the reputation of the account are read, for the sentences below.
+
+The domain is `verified` when Cloudflare calls its DNS `ready`, or `unlocked`, which is somebody's
+own choice there, `failed` while the account's sending is suspended, and `pending` otherwise. The
+history says what is in the way, in words for each problem Cloudflare names
+(`CLOUDFLARE_EMAIL_DNS_PROBLEMS`), that the account sends to verified addresses only, or that
+nothing is reported here. It is marked `noted`, as OpenEmail's is, so a line that changes nothing
+about the status is still written, once.
+
+**One thing at a time.** What is done to one domain goes one after another: a check, a look, setting up
+receiving, the rule of an inbox and the removal (`domainTurn`). So does what is done to the Worker and the
+queue of an account (`relayTurn`). So two domains that are added at the same moment share one queue, and
+one that is added while the last one goes is heard all the same.
+
+**An answer that was lost** is no failure by itself. A sending domain whose making was not answered is
+looked up. When it is there it counts as made here for ten minutes, so it goes with its domain
+(`sendersBegun`). Once it is there, what Cloudflare leaves unanswered about its records or its receiving
+fails nothing: the domain is kept as `pending`, and the next look reads the rest. A domain that cannot be
+added after all takes back what was made for it. And while Cloudflare does not say how the account stands,
+what it said last still counts.
+
+**A domain is looked at by itself.** Cloudflare tells nobody when a record goes or a setting is changed
+there. So the schedule looks at the domains of this way again, beside its jobs and three at a time
+(`cloudflareEmailLooksBegun`, on `domain-looks.ts`). One that is not verified is looked at every 2 minutes
+in the first hour since that began, every 15 minutes in its first day, every hour until its fourth day and
+twice a day after that. A verified one is looked at twice a day, or at the quicker pace while it is to
+receive and a record for that is not there, while its events do not come to a server that has a public
+address, or since a look at it was refused. Every domain is looked at once after a start, and at once when
+an email from it was refused for a reason that is not about the email (Sending, below). A look that lies
+ahead of the clock counts as none, so a clock that is set back delays nothing.
+
+A look reads what a check reads and writes it to the row, its history and the webhooks. It makes no
+sending domain and asks for no DNS record, but it does mend what is this server's own: the event
+subscription and the rules. A zone or a sending domain that is gone makes the domain `failed` with the
+reason, and "Check again" sets it up once more.
+
+A look that is refused, as it is once the token was taken back or lacks a permission, changes neither the
+status nor the records, since the domain itself may be fine. The history says it in an entry of its own,
+"The check was refused", with the reason (`domainRefused` in `domains.ts`, its id ending in `_refused`).
+The same reason is written once. When several take turns, five entries are kept: the first four, by which
+the pace is counted, and the newest (`refusalAdded`). What the last look that went through had read still
+counts: it is what is known of the domain while the service or the DNS is silent (`domainReadOf`, where
+`domainNoteOf` takes a refusal too). While Cloudflare is not reached nothing changes, and a domain in
+doubt stays in doubt until it answers.
+
+A check and a look take some seconds, and somebody can change the domain meanwhile. Then the service is
+asked again with the domain as it is by then, so an older answer never undoes a newer change. A domain
+that was removed meanwhile stays removed, and what was made for it at the service is taken back, also when
+the check itself failed half way, unless another workspace has the name by then (`domainChanged` in
+`domains.ts`). This holds for every way of sending, our own cloud included.
+
+`platformDomainId` is `cloudflare:<account>:<zone>:<tag>` and `platformRouteId` holds what was made
+there, as words after `linked`: `made` for a sending domain this server made, `heard` for one whose
+events come here, `all` or `listed` for how it receives, and `routed` for a subdomain whose zone had
+Email Routing on (Receiving, below).
+
+**Who may add one.** Cloudflare writes the records without asking for proof, so whoever adds a
+domain of the account owns its mail at once. So only the owner of the server can add one, or whoever may
+manage the domains of a workspace that owner owns: its admins, and a program with its key. Everybody
+else is refused before Cloudflare is asked anything. So the refusal does not say which domains the
+account has, and nobody can use up the requests of the account with it. A name belongs to one workspace,
+as with the other services (`oneWorkspaceDomains`). A check of a domain that is not registered at this
+account yet, such as one left from another way of sending, is held to the same, and `domains.dns` names
+no zone for it.
+
+`domains.remove` takes back what this server made and nothing else: the catch-all and the rules that lead
+to the relay, whatever the row says of them, since a set-up can stop half way, the sending domain when it
+was `made`, the event subscription, and with the last domain of the account the Worker and the queue. A
+domain somebody began to add within the last ten minutes counts as one, so it does not lose them half way
+(`CLOUDFLARE_EMAIL_ADDING_MS`). A token Cloudflare no longer accepts does not keep a domain here, and a
+Cloudflare that cannot be reached does, so that nothing is left behind there. A removal that stopped half
+way has the domain looked at within a minute, which puts back what is gone. Two things stay. Its DMARC
+record, since Cloudflare leaves it. And Email Routing with its `MX` records, since other addresses of the
+zone may use it by then: mail to the domain still goes to Cloudflare and no longer comes here. Who moves
+that mail elsewhere switches it off there (Email Routing, Settings, Disable Email Routing), and the docs
+say so.
+
+**The relay.** One Worker and one queue in each account, both named `<slug>-mail-` and ten
+characters made from the secret (`cloudflareRelayNameOf`), so two servers on one account do not
+meet. The Worker has two handlers and keeps nothing. `queue` posts a batch of up to 25 events to
+`/webhooks/cloudflare`. `email` posts one mail as it came to `/webhooks/cloudflare/mail`. Each
+request carries the time, the envelope as facts, the SHA-256 of the body and an HMAC over the three
+with the relay's secret. The server checks that before it reads the body, takes nothing older than
+15 minutes, and then holds the body to the hash (`cloudflareRelaySigned`, `cloudflareRelayBody`).
+So a stranger is turned away before a byte is read, though a mail may be 26 MB.
+
+What the server answers decides what the Worker does, and only an answer of the server's own counts:
+for events a 200 with an `outcome` in it. So the page a proxy shows while the server is away, or
+another program at that address, takes nothing off the queue. An event the server lists in `again`, and
+each one of a batch that got no such answer, goes back into the queue, waiting 30 seconds and then
+twice as long each time, up to an hour, a hundred times. A mail nobody here has a home for is refused
+in words its sender gets to read ("There is no mailbox at this address."), and so is one the server
+finds too large or in too many parts to read. With any other answer the Worker fails, and the sending
+server tries the mail again, for days as mail does. A proxy that turns a large body away with a 413 of
+its own is such an answer, so its limit has to allow 30 MB.
+
+The Worker is uploaded again when its script, the address of the server or the secret is not what
+the server would write now. A fingerprint of the three, kept as a value of the Worker, tells. That is
+looked at with every check of a domain, with every look at one and after a send, at most every twelve
+hours. The server needs a public `https` address for all of this. Without one the domain sends, and the
+history says that nothing is reported here.
+
+Cloudflare takes one event subscription for a domain and refuses a second (405). One that is named for
+this server's own relay is replaced. One of somebody else stays, and the history names it
+(`EVENTS_TAKEN`): then nothing is reported here until it is deleted there.
+
+**Receiving.** A domain only sends until somebody turns receiving on, because its mail may live
+elsewhere. That is `domains.publish`, the method and the dialog that publish records through a DNS
+connection for the platform (DNS connections), so nothing new had to be learned by a program or a
+person: `domains.dns` answers `connected: true` and the zone, and until it is on the `MX` records
+stand as pending. `domains.connect` and its neighbours answer `dns_off` and say that Cloudflare writes
+the records of a domain by itself, since there is no DNS host to connect.
+
+- **No mail that arrives somewhere today is taken away.** When the mail of the domain goes to another
+  service, its `MX` comes back as a conflict that cannot be replaced and nothing is written. The
+  answer names the records that stand there and says how to go on: delete them at Cloudflare, or add
+  a subdomain that receives here, to which mail can be forwarded. Once they are deleted Cloudflare
+  takes the domain, while the public DNS can still answer the old ones for a while. Until it has
+  caught up the records stand as pending, the history says so (`elsewhere`), the toast says that
+  receiving is set up and not that mail comes, and the page looks again every two minutes.
+- **At the domain a zone is named after**, one catch-all rule leads every address to the relay. It is
+  taken when it is free: when it has no action and is off, when it drops mail, or when it led to a
+  relay of ours and is switched off. Any other one stays, each address with an inbox gets a rule
+  instead, and the history says so. When it leads to the relay of another server, the history names
+  that Worker (`cloudflareEmailOtherRelay`).
+- **On a subdomain** Cloudflare has no catch-all, so each address with an inbox gets a rule, 200 for
+  a domain at most, and mail to any other address there is refused by Cloudflare. A rule takes an
+  address of 90 characters at most (`CLOUDFLARE_EMAIL_RULE_ADDRESS_MAX`), so a longer one, the address
+  for forwarded mail included, is refused with that reason before Cloudflare is asked (`ADDRESS_LONG`).
+- **A rule for one address goes before the catch-all**, so one the owner made there keeps the mail of
+  its address, at a main domain too. The history names it, and a new inbox at that address is refused
+  (`ADDRESS_ROUTED`, or `ADDRESS_HELD` for a rule that is switched off and that Cloudflare still counts).
+- **The `addresses` port** keeps those rules in step with the inboxes: `keep` runs before an inbox is
+  stored and before one takes forwarded mail, so an address Cloudflare leads somewhere else is refused
+  with the reason and no inbox is left without its mail. Where the catch-all leads here it only asks and
+  writes no rule. The rule stands before the inbox does, so for five minutes no check and no look takes
+  the rule of a new address away (`addressIsNew`), and one whose inbox was never made goes after that.
+  `drop` runs after an inbox is gone and only logs what fails. An inbox left in a workspace that no longer
+  has the domain drops nothing, since its address may be somebody else's by then. A workspace that closes
+  takes its rules along: those at its own domains go with each domain, and `wipeWorkspace` drops the ones
+  for forwarded mail at the domain of another workspace (`FORWARDING_DOMAIN`). Every check of the domain
+  and every look at it settle what is left.
+- **An SPF record the domain has already stays.** Cloudflare asks for one with
+  `include:_spf.mx.cloudflare.net`, which only mail that is forwarded there needs. So that record is
+  not listed, nothing is written over, and the history says it.
+- **Whether mail still comes is read each time**: whether Email Routing is on, whether the `MX` records
+  are there and whether the rule still leads here. What is not so stands in the history, with the way out,
+  which is "Set up receiving again" on the page of the domain (`domains.publish` once more). The `MX` and
+  the SPF record are looked up in the public DNS, and while that does not answer, what was known of them
+  stays, what the history says of them included. An `MX` record Cloudflare itself names as missing is the
+  exception: it counts as gone. When Cloudflare calls the routing not ready and nothing shows that mail
+  comes all the same, that button has the records written again (`cloudflareRoutingSettled`). Cloudflare
+  says whether Email Routing is on for a zone and not for one subdomain, and nothing it has written says
+  what it answers for a zone that takes mail at a subdomain alone. So on a subdomain it counts only where it
+  was on before: then the history says that somebody switched it off.
+- A new Worker takes a moment to reach all of Cloudflare, and a rule cannot lead to it before. The
+  publish waits for it, 30 seconds in all, and then says to try again.
+
+**Sending.** `deliver` asks `POST /accounts/:accountId/email/sending/send`. From, To, Cc, Bcc, the
+first Reply-To, the subject, both texts, the files and the headers go as Cloudflare's fields. A file
+with a `contentId` is shown in place. A file given by address is fetched here first, 18.75 MB in
+all, since Cloudflare takes 25 MB for the whole message as it is written out. Five things are ours to
+settle:
+
+- **Headers.** Cloudflare takes a list of names (`CLOUDFLARE_EMAIL_HEADERS`) and any that starts with
+  `X-`. Another one is refused before anything leaves, and the refusal names it. `References` is cut
+  to the 2,048 bytes a value may have, its first id and the newest ones kept. The unsubscribe headers
+  are left out where their link is not `https`, which Cloudflare refuses. A mail that came in over SMTP
+  is never refused for a header: it leaves without the ones Cloudflare would not take (SMTP, Headers a
+  service refuses).
+- **The status.** With events coming here an accepted email is `queued` until they move it. Without,
+  the answer of the send is the last word: `delivered`, `bounced` or `sent`.
+- **Suppressed recipients** are left out by Cloudflare where the domain is set that way (A domain, 2),
+  and the others get the email. While no events come here, the email's timeline names who was left out,
+  since nothing else would. When everybody is on the list, or one is and that setting is off (its code
+  10205), nothing leaves. The email is then kept as `failed` with the reason and `email.failed` is told,
+  so a program that sent it finds out in the same place as with the platform. An answer in a thread, a
+  draft and a test email answer `send_refused` with the reason instead, because the person who sends it
+  is looking. A step of an automation is skipped, and its run goes on.
+- **A send that is not answered** is in doubt, as with Amazon SES (An email a service never answered
+  for, below). Cloudflare's own answers 504, 520 and 524 count as none. Whether it is there says the
+  account's limits, and whether it has the email says the first event about it.
+- **A refusal that is not about the email.** The token was not accepted or lacks a permission, the
+  account may not send or was stopped, or the domain is not set up for sending there any more
+  (`CLOUDFLARE_EMAIL_STANDING_CODES`). `emails.send` answers the reason at once. What can wait
+  (`letterCanWait`: a held email and the step of an automation) is put off with the reason
+  (`waitingWith`), because it can leave once somebody has put the account right. A held email is tried
+  again for a day, and so is a step (Automations, A run). After that they fail with the reason
+  Cloudflare gave. The domain is looked at at once, so its page says what is wrong too.
+
+**An email a service never answered for.** Neither Cloudflare nor Amazon takes an idempotency key. So after
+a lost answer a second try could be a second email, and no second try could be no email at all. Both keep
+one memory of what they were handed (`serviceSends` in `service-sends.ts`, its numbers in
+`constants/dashboard-service-sends.ts`). It lives in the server's process and holds the last 10,000
+answers, and for 26 hours every email that is on its way or in doubt. Its rules, since 2026-12-31:
+
+- An email that was taken is not handed over again under the same id. What asks once more gets the first
+  answer.
+- An email is noted before its request leaves. Whoever asks for the same one meanwhile hears that it is not
+  certain, and nothing more leaves.
+- When an answer is lost, the server asks the service whether it is there. While it is, the server waits up
+  to 20 seconds for a report of that email, and a report settles it. Without one the email is in doubt.
+- Whoever asked for the send then gets `send_unsure` (409, The email API) and decides. A repeat under the
+  same key is tried at once, but never while the service is away. When it meets a limit or an outage the
+  answer stays `send_unsure`, since the first try is no more certain for it.
+- What can wait (`letterCanWait`: a held email, a broadcast, a step) is not taken as sent. It is not tried while
+  the service is away, and rests ten minutes after its last try, or after the service came back, because
+  reports come late then. It is tried three times at most and then fails with "The sending service did not
+  answer, so it is not certain that it took this email.". So at worst somebody gets it three times: when the
+  service took each and reported none within ten minutes.
+- After three emails in a row without an answer the service is left alone for half a minute. What can wait
+  waits, and whoever asks hears `platform_unreachable` at once if the service does not answer the question
+  either. So a batch does not hang on a dead line for a minute with each email.
+- Where no report ever comes (Cloudflare and a server with no public address), what can wait is taken as sent
+  once the service says that it is there, and its timeline says that this is not certain.
+
+Until then an unanswered email was taken as sent through Cloudflare when the next question to it was answered,
+or after a second try, so an outage of a few minutes could lose what came due in it without a word. A restart
+empties the memory. Amazon's reports name our email, so they still find it. For Cloudflare a note says which
+email was handed over and when (`cf-left:`, below). So after a restart one without an answer is in doubt as
+before (`resumed`), rests its ten minutes anew, and its report is still looked for.
+
+**How a report of Cloudflare finds its email** (`cloudflareEmailFound` in `cloudflare-email-found.ts`). It
+carries no mark of ours and may write the id another way than the answer did. So its email is looked for
+in this order:
+
+1. By the id, as the answer wrote it or with the domain of the sender behind its `@`, and by the part before
+   the `@` among the ids answered lately. Neither reads more than one row.
+2. By the note of an earlier report under the same id.
+3. Among the emails like it, from the same sender to the same person, in Cc and Bcc too, with the same
+   subject, handed over in the seven days before. The one that left last before the report comes first. One
+   whose person was reported on under another id is left out, and one whose first report had another id comes
+   after those of the last hour.
+4. An email in doubt, when it is the only one and none like it left in the hour before. One that a limit
+   still keeps back never left, so it is never taken for it.
+
+A report without a subject, as a complaint is, reaches an email only when no other can be meant. Of two in
+doubt that both fit neither gets it. A guess could tell one customer what happened to the email of
+another.
+
+Four notes in `platform_events` keep this (`cloudflare-email-notes.ts`). `cf-left:` says that an email was
+handed over, and when. It is written before the request leaves, for what can wait and where reports come
+here, and goes again when Cloudflare refused the email. `cf-told:` holds the id of the first report about
+an email, `cf-heard:` under which id one person of it was reported on, and `cf-named:` which email an id
+stands for. They last seven days, as every row there does. So a restart loses nothing, and each of several
+like emails is reported on once. The reports of one domain are taken one after another (`reportTurn`), so
+two that come at the same moment never take the same email. The time of a report is Cloudflare's, so it is
+moved by what the clock of the Worker and ours are apart, which every request of the relay shows.
+
+A report that finds no email is asked for again for ten minutes, and as long as the email is still tried. The
+emails of the last hour are searched meanwhile and those of the seven days once, in the end, both only when
+the memory does not reach back that far. A report that comes while its email is still on its way is
+remembered and asked for again, since Cloudflare can refuse the email after all.
+
+At a limit (429) the whole account is left alone until the time Cloudflare names, or a minute, and
+`emails.send` answers `platform_unreachable` with that reason. There are two such limits. One is the
+sending limit of the account (code 10004). The other is on requests of any kind: Cloudflare takes 1,200
+in five minutes from one user, its own dashboard counted, or from one token of an account, and refuses
+all of them for the next five minutes past that (read on 2026-12-31). Each email is one request. So the
+server counts its own (`requestPace`, every request the token makes) and stops before Cloudflare would.
+From 900 on the rest is kept for mail (`mail` on a request): adding, checking and setting up a domain,
+its rules and the lists answer `platform_unreachable` with that reason (`cloudflareEmailUnreached`), so
+nobody who checks a domain in a loop stops the mail of a server, and a scheduled email and the step of
+an automation wait. From 1,150 on `emails.send` answers `platform_unreachable`, and the last 40 are for
+the server's own letters, such as a sign-in code (`CLOUDFLARE_REQUESTS_WAITING_MAX`, `_ASKED_MAX` and
+`_OWN_MAX`). The count slides, so mail goes on some seconds later, where a block lasts five minutes. It
+is kept in memory and knows nothing of what else the user does at Cloudflare. `emails.batch` goes five
+emails at a time, since there is no call for many. `mail`, the server's own letters, leaves from the
+verified domain of `MAIL_FROM` with `Auto-Submitted`, and events about those letters change nothing.
+
+**Transactional email only.** Cloudflare's own rules allow nothing else ("Can I use Email Service for
+marketing emails? No."), so the product keeps to it, with one sentence on the ports, `bulkRefusal`:
+
+- `broadcasts.send` answers 409 `broadcasts_off`, and a test of a broadcast still goes to the person
+  who asked for it. A broadcast that was scheduled before the way was changed waits, and nobody in it
+  counts as failed meanwhile. It does not outlast the next change, though: the way changes only while the
+  server has no domain, and a broadcast whose domain is gone gives everybody up at once
+  (`senderAwaited`). So the docs say to copy it first and to send the copy once the domain is back.
+- An automation cannot be published while it sends marketing email, which is a step that writes to
+  the contact while "Respect unsubscribes" is on (`marketingStepOf`). Turning that off says that its
+  emails are transactional, and it publishes. A run of one that was live before the change ends as
+  failed at such a step, with the reason.
+- `deliver` refuses such an email itself, whatever asks for it.
+
+**Scheduled emails** are held here and handed over at their time, as with OpenEmail
+(`ports.heldSchedule`), because Cloudflare keeps no schedule. They leave five at a time, as many as go
+within the half minute the schedule gives them.
+
+**The limits are Cloudflare's.** On the Workers Free plan an account sends only to addresses that
+were verified there. Workers Paid carries 3,000 emails a month and takes 0.35 US dollars for
+every further 1,000, and a new account starts with a low daily limit that grows. A mail that arrives
+costs the Worker CPU time to hash, and a large one can pass the 10 ms of the free plan, so the docs
+ask for the paid plan. Email Sending is a beta at Cloudflare (read on 2026-12-30).
+
+**Events.** The subscription of a domain names six events, and each becomes the platform's, so that
+the status, the timeline, the metrics and the workspace's own webhooks move through
+`platformEventHandled`:
+
+| Cloudflare | Becomes | Note |
+| --- | --- | --- |
+| `message.delivered` | `email.delivered` | With the answer of the receiving server |
+| `message.deferred` | `email.delivery_delayed` | |
+| `message.bounced` | `email.bounced` | A hard one also tells `suppression.added`, once the address stands on Cloudflare's list or two minutes have passed |
+| `message.complained` | `email.complained` | The same |
+| `message.failed` | `email.failed` | |
+| `message.rejected` | `email.suppressed` for an address on the list, and `email.failed` otherwise | The timeline names the address |
+
+Cloudflare has no event for an email that left, so `email.sent` is told before the first of the four upper
+ones. An event names the `Message-ID` Cloudflare gave the email, which is our `providerId`. One that names
+it in another form is matched by its people and its subject (How a report of Cloudflare finds its email,
+above). An event with no email here goes back into the queue for ten minutes, since it can be faster than
+the row, and is then dropped. Events come at least once, and `platform_events` keeps the id of each one
+that was handled.
+
+**A mail that arrives.** `receiveCloudflareMail` finds the domain of the envelope's recipient, reads
+the message and hands it to the code a platform `email.routed` takes: the same rows, the same storage
+rules, the same threads in an inbox. The Worker cannot read a message for us in its time, so the
+server does, with the `mailparser` its SMTP side has (SMTP), handed to the API as `readsMail` of the
+host. Two messages are read at a time and twenty wait, and the next is told to come later. Who wrote
+it is judged by the `Authentication-Results` that Cloudflare itself put first (`mx.cloudflare.net`),
+and by none when a message has more than one author, which is how a forged one hides. `spam` is always
+false, since Cloudflare hands over no verdict: before it reaches us it refuses mail that passes neither
+SPF nor DKIM, and mail that fails its sender's own DMARC policy. The same message is taken once, by its
+id, its date and what it says. The original is not kept.
+
+**Suppressions.** The list is Cloudflare's, one for each account, read through its API and never
+copied. The dashboard shows the entries that hold for the whole account and those for a domain of the
+workspace, with why and until when: Cloudflare lifts a soft bounce after a day, and a hard one after
+seven unless the mailbox does not exist. An address added here holds for the whole account, so for
+every workspace of the server and for the server's own letters (Suppressions, below). An entry only
+Cloudflare can lift is refused with that reason. Without a domain there is no list, and adding an
+address says to add a domain first. No event says that somebody added an address, so
+`suppressions.create` tells `suppression.added` itself.
+
+The list is read 1,000 entries at a time, and 20,000 for one request at most
+(`CLOUDFLARE_EMAIL_LISTED_PAGES_MAX`). Cloudflare finds a whole address and the start of one by itself.
+For any other part of an address the entries are read and compared here, so a search in a longer list can
+answer few or none with `hasMore`, and `next` goes on from there. A page starts after the entry shown
+last, so nothing is shown twice when the list changed in between. `next` carries the cursor of Cloudflare,
+which is why a cursor of the API may have 2,500 characters (`DASHBOARD_CURSOR_MAX`).
+
+**A long list goes in one request.** One address by itself takes two requests, one to add it and one to
+read it, so a list of 1,500 used up the requests of the account several times over: an import of one ran
+for 18 minutes or failed, and mail was refused meanwhile. `together` hands over a whole list in one request
+(`EMAIL_SUPPRESSIONS_BULK`, which takes 1,000 at most), and the import gives it 500
+(`CLOUDFLARE_EMAIL_LISTED_AT_ONCE`). What Cloudflare failed at is asked for once
+more, then one read of the list says which entries are new. An address Cloudflare keeps on the list
+itself counts as added, and one it does not take comes back with its reason. Cloudflare takes ten such
+lists a minute for an account, so `listTurn` leaves 6.5 seconds between two
+(`CLOUDFLARE_EMAIL_LISTED_GAP_MS`). The same 1,500 now take three lists, three reads and under half a
+minute, measured against the stand-in. `suppressions.create` still takes one address and two requests, so
+the script of the migration guides gets about 450 done in five minutes and waits in between: 1,000 in
+eleven minutes and 10,000 in two hours. So the public docs send a long list to Cloudflare's own import, in
+its dashboard, which takes thousands at once.
+
+**Not offered with Cloudflare Email.** Broadcasts and marketing automations (above), opens and
+clicks, statistics (`metrics.inspect` answers `connected: false`) and a schedule at the service. An
+automation that waits for an open or a click carries a warning (Automations, Editing and publishing).
+Cloudflare stores a preview of each sent message for about seven days for a new sending domain, which
+the docs say, with where to switch it off.
+
+**The dashboard.** What a screen says about a way is one table, `DASHBOARD_SERVER_WAYS`
+(`packages/app/constants/dashboard-server.ts`): its name, whether it tracks, whether it takes
+broadcasts, whether it receives and who writes the DNS records. `useDashboardServerWay` reads the way that
+runs (`dashboardServerWayOf`, which also knows a Region of Amazon that receives no mail), and these things
+follow from the table instead of from a name:
+
+- Where nothing counts opens and clicks, the tracking switches are disabled and say why
+  (`useDashboardUntracked`), and Metrics reads "Not counted" for the open rate and leaves opens and clicks
+  out of its charts, its filter and the table by domain (`dashboardMetricsShown`), unless some were counted
+  before.
+- Where no broadcast leaves, the broadcast screens carry a notice and their Send is off
+  (`useDashboardBroadcastRefuser`, `DashboardBroadcastsOff`).
+- Where the service writes the records, the page of a domain says so and offers "Turn on receiving" in
+  place of publishing records, the add dialog tells everybody but the owner of the server who can add
+  one, and deleting an inbox says that new mail to it is turned away on a subdomain.
+- Where a service receives nothing at all, as Amazon in ten of its Regions, the dialog for a new inbox says
+  that no mail arrives, and makes none, and the empty list of received mail says the same
+  (`dashboardNothingArrives`). The API refuses there too (`sendsOnly`). Where a service receives and only
+  the domains here do not, because their mail goes elsewhere or, with OpenEmail, because nobody turned
+  receiving on for them there, the inbox takes forwarded mail, as with the platform. It is given an
+  address at `FORWARDING_DOMAIN` or at a domain that receives, and is refused with `forwarding_off`, which
+  says what to add, while there is neither.
+- What a service answers about a domain is written for people, so the page of a domain and the toast after
+  "Check again" show it (`domainReasonOf`). The platform and the engine answer in the words of a machine
+  (`identity PENDING, DKIM PENDING`), so with them, and in our own cloud, both say that records are missing.
+- With each of them the menu of Domains has no DNS connections and the page Metrics no Statistics tab,
+  since there is neither.
+
+Under the field of the token stand the permissions to give it and a link to the page of Cloudflare where
+tokens are made (`DashboardServerSendingToken`). A domain is added by its name alone, and the list of
+domains shows no region. That holds for every way in the table: the region kept on a domain is one of
+the platform's three, a note that no other service reads, so a server that sends through one never asks
+for it.
+
+**The tests.** `test/dashboard-cloudflare-domains.test.ts`, `-sending`, `-receiving` and `-suppressions`
+in `apps/api` run the layer against the stand-in on both stores. So do `-rules` (the rules somebody else
+made there), `-standing` (the looks and what is wrong at the account), `-unsent` (emails that were
+refused, listed or never answered), `-reports` (which email a report is about), `-doubts` (the same among
+emails that look alike, also after a restart), `-crossings` (two things done to a domain or an account at the
+same moment) and `-import` (an account that comes from Resend, a long suppression list and a Cloudflare that
+takes nothing for a while). Five hold it together with
+Amazon's or OpenEmail's: `test/dashboard-service-headers.test.ts`, `-service-waits`, `-service-unsure` (an
+outage, a lost answer, a request repeated while the first is at work), `-held-domains` and
+`-automation-untracked`, and `test/service-sends.test.ts` holds the memory alone.
+`test/dashboard-service-link.test.ts` and `test/dashboard-domain-crossings.test.ts` hold what every
+service shares: one set-up at a time, and a check or a look that meets a change.
+`test/dashboard-server-sending.test.ts` holds the choice and the token,
+`test/dashboard-server-way.test.ts` when the dialog for a new inbox is held back, and
+`test/server.test.ts` in `apps/server` runs a whole server against the stand-in over HTTP: a domain, an
+email, the event that says it arrived, and a mail with its file.
+
+## Amazon SES: a server of one's own on an AWS account
+
+The owner's decision of 2026-12-30 named this one as well (Cloudflare Email, above): to be built
+after Cloudflare's, the same way and everywhere the others are. How it was built was not his words.
+It is for a server of one's own and never for our cloud: `dashboardAmazonSes` answers `null` unless
+`SELF_HOSTED` is on, and the Worker is never sent `AWS_SES_REGION`, `AWS_SES_ACCESS_KEY_ID`,
+`AWS_SES_SECRET_ACCESS_KEY` or `AWS_SES_API_URL` (`WORKER_SECRETS`, `never`). Those are not the plain
+`AWS_` names that Amazon's own tools read, so a key that lies on the machine for something else is
+never taken for this one, and the role of a machine at Amazon is not used either. The way is in the
+server from version 0.6.0.
+
+Amazon differs from the others in two things, and the layer follows from them. The DNS of a domain is
+its owner's, as with the platform, and three signing records are what proves the domain. And Amazon
+hands over what happened through other services of its own: what became of an email, and the notice of
+a mail that arrived, go through a topic into a queue of the account, and the mail itself goes into a
+bucket. The server fetches both. So Amazon never calls this server, no secret of a webhook is needed,
+and the server needs no public address for any of it.
+
+| File in `lib/dashboard` | What it holds |
+| --- | --- |
+| `aws-signature.ts`, `aws-client.ts`, `aws-turns.ts`, `aws-protocols.ts`, `aws-xml.ts` | What every service of AWS needs, with nothing of email in it. The signature of a request (version 4), one `fetch` that signs it, follows no redirect and waits 20 seconds, the three ways these services are spoken to (JSON, a form that answers XML, and the queue's own JSON) and a small reader of XML. `awsFailureOf` reads a 429, a 5xx and a failed connection as "not reached", and says when nobody knows whether Amazon took the request. A read or a change that meets a 429, a 5xx or a conflict is asked again after 1.1, 2.2 and 4.4 seconds. For SES a 429 is answered by a turn in a line instead (One request a second, below) |
+| `amazon-ses-key.ts`, `amazon-ses-key-check.ts` | The access key as one text and back, and what is asked before one is kept |
+| `amazon-ses.ts` | `dashboardAmazonSes`, the link: the row in `platform_links`, the shared parts, the sender of a domain and what is remembered while the server runs |
+| `amazon-ses-setup.ts`, `amazon-ses-receiving.ts` | What the server makes in the account, and how it takes it away again |
+| `amazon-ses-identity.ts`, `amazon-ses-records.ts`, `amazon-ses-domains.ts` | A domain at Amazon, the records it shows and the `domains` port |
+| `amazon-ses-dns-setup.ts` | The page at the DNS provider that takes the records at once |
+| `amazon-ses-send.ts`, `amazon-ses-headers.ts`, `amazon-ses-pace.ts` | `deliver`, `deliverMany` and `mail`, the headers Amazon takes, and the rate and the quota of the account |
+| `amazon-ses-queue.ts`, `amazon-ses-events.ts`, `amazon-ses-mail.ts` | One turn at the queue with the looks at the domains beside it, and the two things that come out of it: what became of an email, and a mail that arrived |
+| `amazon-ses-suppressions.ts` | The `suppressions` port |
+| `amazon-ses-tenant.ts` | Whether Amazon has paused the sending of one workspace |
+| `amazon-ses-place.ts`, `amazon-ses-shapes.ts`, `amazon-ses-failures.ts` | The names of things at Amazon, the zod shapes of what it answers, and its refusals in our words |
+| `amazon-ses-ports.ts` | `amazonSesPortsOf`, which `platformPortsOf` answers with when only an access key of Amazon is set |
+
+Its constants are in `constants/amazon-ses.ts` (every code, sentence and number), `constants/aws.ts`
+(the same for AWS as a whole) and `constants/amazon-ses-names.ts`, a small file of its own because the
+web app reads the Regions and the policy from it. Its paths are `AMAZON_SES_API_PATHS` in
+`vendor-paths.ts`. What this layer shares with OpenEmail's and Cloudflare's is written once, as above
+(Cloudflare Email). There is no package of Amazon's in the tree, and `packages/sdk` is not involved.
+
+**What it was read from.** Amazon's developer guide and the models of its API in botocore, the library
+behind Amazon's own command line, both on 2026-12-31. Nothing here has been run against the real
+service: that needs an AWS account and a domain. The stand-in for Amazon
+(`src/testing/fake-amazon-ses.ts` and the four files beside it) answers for SES in both versions of its
+API, SNS, SQS, S3 and STS. It checks the signature of every request, holds the key to the policy the
+dashboard hands out, holds SES and the topic to the policies the server writes on the topic, the queue
+and the bucket, and refuses an email past the limits the models name. The signature itself is tested
+against the examples Amazon publishes.
+
+**The access key.** One of a user in AWS IAM, with the policy the form, the docs and the site show
+(`AMAZON_SES_POLICY`): the actions of SES on everything, and those of SNS, SQS and S3 on names that
+start with `<slug>-` alone. A test holds the policy to the actions the code uses. `server.update`
+takes the key as `amazonSesKey`, with `region`, `accessKeyId` and `secretAccessKey`. Before it is kept,
+`ports.amazonSesKeyChecked` asks whose it is and tries one harmless read for each part of the policy
+(the account, the suppression list, the queue and, where the Region receives mail, the receipt rules).
+So the form says that Amazon does not know the key, or names every action that is missing at once. A
+temporary key, whose id starts with `ASIA`, works only together with a token that runs out, so it is
+refused with a sentence of its own (`AWS_KEY_TEMPORARY`). An Amazon that cannot be reached at that
+moment does not stop the save. The three parts are sealed as one text, and the Region stands beside it in
+the clear, for the form.
+
+**The Regions.** `AMAZON_SES_REGIONS` holds 31, read from Amazon's page of endpoints on 2026-12-31, and
+says of each whether Amazon receives mail there, which 21 do. Three things of that page are left out. AWS
+GovCloud is a partition of its own, where everything has other names. And AWS reports Bahrain
+(`me-south-1`) and the United Arab Emirates (`me-central-1`) as disrupted since March 2026, with SES on both
+lists. It asks its customers there to move, and on 2026-12-31 the address of SES answered in neither. Each
+comes back with one line in the list, once https://health.aws.amazon.com/health/status says that it works
+again. Any Region that is not on the list is refused, in the settings file and by `server.update`.
+
+A domain belongs to the account and the Region that took it. So while the server has a domain, a key of
+another account or for another Region is refused (`partedFrom` in `server-sending.ts`), and a new key of
+the same account is taken at any time. `AWS_SES_API_URL` names one address for all five services, such as
+a proxy, and has to be `https` or this machine (`address_unsafe`). The clock of the server need not be
+right: when Amazon refuses a signature for its time, the client sets itself by the `Date` of that answer.
+Each refused request is held against the time it was signed with itself, so of many that leave at once
+every one is asked again, and once only. The pace of sending follows a clock that is set back, so does
+whatever else is remembered for a while (`lately.ts`), and how early a report is shows in how often it was
+taken (Events, below), not in a time.
+
+**The link.** One row per workspace in `platform_links`, as with the others, marked with the Region and
+the id of the key in `keyId`, so another key is linked afresh. It holds no secret. It is `ready` once the
+parts below are there, `refused` with a reason while they are not, and asked again a minute later, or at
+once after a start (OpenEmail, The link). When a part has to be made again and that fails, the row keeps
+its `keyId`, and the server goes on reading the queue (The queue, below).
+
+**What the server makes in the account.** All of it is named `<slug>-` and ten characters made from
+`AUTH_SECRET` (`link.stem`), so two servers on one account do not meet, and one server finds its own
+again after a restart, from nothing but its secret:
+
+| What | How many | What for |
+| --- | --- | --- |
+| A topic in SNS, a queue in SQS and a configuration set in SES | One of each | The configuration set tells the topic what becomes of each email, and the topic the queue |
+| A bucket in S3 | One, where the Region receives | Holds a mail until the server has read it, and drops what nobody fetched after 15 days |
+| A set of receipt rules | One, and only where the account has none that is active | Leads arriving mail to the bucket |
+| A tenant in SES | One for each workspace | A suppression list and a standing of its own |
+| An identity in SES, and a receipt rule | One for each domain | The signing, and the way in |
+
+Nothing about these is remembered beyond the running process. Amazon's calls for making a thing answer
+with the one that is there, so each part is asked for again after a restart and written as it should be.
+What one service of Amazon has just made, the next may not see for some seconds, and its refusal is then
+waited out (`amazonSesSpread`: 1.5, 3, 6 and 10 seconds). When somebody deleted a part, the refusal of
+the next email or an empty answer of the queue shows it: the parts are made again, at most once a minute,
+and the email is tried once more (`repaired`). A bucket, a subscription or a policy that is gone shows
+nowhere, mail and reports just stop. So a check of a domain and every look at one write all the parts
+again as well, at most once a minute (`setupAged`).
+
+**One request a second.** Amazon throttles every operation of SES but sending at one request a second, and
+nobody can have that raised. Its list of quotas can be read as one limit for all of them together, and the
+pages of the operations as one for each. So the layer holds for both. A call of SES that is throttled
+takes a turn in one line (`awsTurns`, 1.1 seconds apart, first come, first served, 60 waiting at most),
+and while anybody waits there, every new call but a send queues behind them. After five turns in vain the
+caller is told `platform_unreachable`: then something else in the account asks as much. The first domain
+of a server takes about fifteen such calls, which is some 4 seconds in the one case and 17 in the other,
+and a check five, or nine with the shared parts. So that nobody fills the line with domains of their own,
+a workspace asks for one domain at a time, a removal included, while ten of its others wait
+(`AMAZON_SES_DOMAINS_WAITING`), and a name of more than ten parts is refused with nothing asked, since
+each part of it is one more call. Before 2026-12-31 a call only waited three times by itself, and in the
+stricter case adding a domain failed. `test/dashboard-amazon-ses-pace.test.ts` runs both, in a time of its
+own (`test/virtual-time.ts`), against the stand-in with its limit on (`state.limit`).
+
+**A domain.** `domains.create` does all of it in one step (`claimed` in `amazon-ses-domains.ts`), and
+`domains.verify` does the same again, so it also repairs:
+
+1. The identity is made, with signing keys of 2,048 bits that Amazon keeps, and a tag that says this
+   server made it. One that is there already is taken as it is, if the workspace may have it (Who may add
+   one, below), and one that signs with keys of its owner's own shows no signing record.
+2. Its return path is `ses-bounce.<domain>`, unless it has one, and until the records of that are found
+   Amazon uses one of its own. The letters Amazon would mail about each bounce are turned off for an
+   identity this server made, since the queue says the same.
+3. Signing that Amazon gave up on, which it does 72 hours after it found no records, is started again.
+4. The identity is tied to the tenant of the workspace, and its receipt rule is written.
+5. The records are looked up here as well, since Amazon says nothing about a single one, so the page
+   marks each as it appears.
+6. A signing record that is not found is looked for once more, as an address (`isProxied` in
+   `amazon-ses-records.ts`). At Cloudflare a `CNAME` can have the proxy on, and then its name answers with
+   addresses in place of its target, so Amazon never finds it. The history then says to switch the proxy
+   off. A name that answers with a target as well is a wrong record and no proxy. A wildcard record answers
+   with addresses too, so a name nobody made is asked beside it, and when that answers as well nothing is
+   said of a proxy.
+
+| Record | What for |
+| --- | --- |
+| Three `CNAME`, `<token>._domainkey` | The signing. These alone verify the domain |
+| `MX` and `TXT` at `ses-bounce` | The return path and its SPF |
+| `TXT` at `_dmarc`, `v=DMARC1; p=none;` | Recommended. A policy that is there counts, and none is asked for on a subdomain whose parent has one |
+| `MX` at the domain, `inbound-smtp.<region>.amazonaws.com` | Brings its mail here. Left out, with the reason, while the mail of the domain goes to another service (`amazonSesForeignMx`, which names this record as the one to put in place of the others once the domain is verified, since Amazon takes in no mail for it before), and in the 10 Regions where Amazon receives nothing |
+
+A DNS that does not answer is no record that is gone. A lookup without an answer keeps what the row knew
+of the DMARC record and of the `MX`, what its history says of them included, and nothing is said of a
+proxy then. What was known of the `MX` of another Region does not count. Where there is nothing to keep, as
+with a new domain, the history says one of two things (`unknownShown`, the sentences in
+`AMAZON_SES_DOMAIN_DETAILS`):
+
+- **The DNS of this domain did not answer just now** (`unanswered`), while some lookup of the server was
+  answered in the last hour (`dns.answeredAt` on the link). The DNS counts as answering too when it says that
+  the name servers of a domain are broken. The record is left off the list, and the domain is looked at at the
+  quicker pace until the answer is there.
+- **No lookup was answered in the last hour** (`unreached`), as behind a firewall that keeps the server from
+  `dns.google`. The records would never show there, and without the `MX` no inbox can be made. So they are
+  listed as pending, with a line that says when not to publish them, and go or stay as soon as the DNS
+  answers again.
+
+The domain is `verified` when Amazon says it may send, `failed` while Amazon has stopped the account's
+sending, and `pending` otherwise. For an identity this server made Amazon's word is not enough: its own
+signing records have to be found as well (`isProved`). Amazon calls a subdomain verified the moment a
+domain above it is, with nothing published, so without that anybody in a workspace could have added a name
+under a verified domain and sent as it. The history says what is in the way: records that are missing or
+that Amazon is still confirming, signing records behind a proxy or that vanished, the sandbox, an account
+under review, a queue that cannot be read, or why the domain only sends. It is marked `noted`, as the
+others are, so a line that changes nothing about the status is still written, once. A domain that cannot
+receive still sends: a rule Amazon refuses, such as the one past the 200 a set may hold, is said in the
+history and stops nothing else.
+
+**Who may add one.** The signing records prove the domain, so an owner or admin of any workspace can add
+one. It is different for a domain the account already holds, verified or made by somebody else, and for
+any name under a domain it holds: Amazon would let that send at once and ask for no proof. Such a domain
+counts as held (`held` on the port, The platform). One this server made and nobody has proved holds up
+nobody, neither for its own name nor for one under it. A held one only the owner of the server can add, or
+whoever may manage the domains of a workspace that owner owns: its admins, and a program with its key. A
+name belongs to one workspace, as with the other services (`oneWorkspaceDomains`).
+
+That holds with every check and every look too, because an identity can be deleted at Amazon and made anew
+by somebody else. `platformRouteId` says by what right a workspace has its domain: `made` while the
+identity is this server's own and waits for its records, `proved` once they were found, and `given` where
+the owner of the server asked for an identity that is not this server's. An identity somebody made at
+Amazon counts for no workspace at `made`, and for none at `proved` either, since what that one proved was
+the identity of this server, which is gone by then. Only `given` keeps it. Otherwise it would be enough to
+add the name of a company here, publish nothing and wait until the company sets the domain up there. The
+domain is taken from that workspace instead (`withheld`): it goes back to `pending` with no records and
+the sentence that only the owner can add it, its rule and its tie to the tenant go, and the identity is
+not touched. The owner of the server gets it with a check. What stays open is that whoever publishes the
+signing records of an identity this server made proves it for the workspace that added it.
+
+A domain that fails half way while it is added takes back what was made for it: the rule, the tie to the
+tenant and the identity this server has just made (`unmade`). What was asked of Amazon at the same time is
+waited for first, so nothing is made after it. When Amazon did not answer at all, what is there stays, and the
+next try finds it. When that try is refused, the identity the first one left goes as well.
+
+`domains.remove` takes away the rule, the tie to the tenant and the identity, the last one only when this
+server made it. The tie of a domain that another account or Region took is not looked for here. Closing a
+workspace takes its tenant, and with the last linked workspace go the configuration set, the topic, the
+queue, the bucket with what is in it, and the set of rules when it is ours and empty
+(`amazonSesReleased`). Each part is tried by itself (`partsGone`), so one that stays takes no other with it,
+and the log names it (`amazon_ses_left`). A key Amazon no longer accepts does not keep a domain here, and an
+Amazon that cannot be reached does, so that nothing is left behind there. Closing a workspace is refused for
+the same reason, with `platform_unreachable`, and the next try takes the rest away. A move of the server to
+another way is not held up by it.
+
+A server whose owner moves it to another way in the dashboard, or to another account or Region, takes all
+of that away as well, since every workspace is unlinked then (`partedFrom` in `server-sending.ts`). The
+suppression list of a workspace goes with its tenant, so the docs and the provider page say to export it
+first. A change made in the settings file unlinks nobody: the tenants and the shared parts stay at Amazon,
+and the owner deletes them there.
+
+**The page at the DNS provider.** `domains.dns` answers `setupUrl`: the address of a page at the provider
+of the domain's DNS on which a person approves the records for sending at once. Amazon makes it
+(`CreateDnsSetupUrl`), and has it for GoDaddy and Cloudflare (read on 2026-12-31). It is asked for while
+one of those records is missing, kept for ten minutes, and never handed on unless it is `https`. The
+record for receiving is not among them. On the page of a domain it is the notice "Approve the records",
+and with every other way of sending `setupUrl` is `null`.
+
+**Sending.** `deliver` asks for `SendEmail` of the second version of the API. From, To, Cc, Bcc, Reply-To,
+the subject, both texts, the files and the headers go as Amazon's fields, with the tenant of the workspace
+and two tags that name the workspace and the email, by which every report finds its row. Opens and clicks
+are switched on each email, by the settings of its domain. A file with a `contentId` is shown in place. Seven
+things are ours to settle:
+
+- **Headers.** Amazon takes 15 of a sender's own, each of at most 996 characters with its name. Words in
+  other letters are encoded as mail does it, and `References` is cut to fit, its first id and the newest
+  ones kept. Amazon writes some headers itself (`AMAZON_SES_OWN_HEADERS` and any that starts with
+  `X-SES-`), and an email that carries one is refused before anything leaves, by name. A mail that came in
+  over SMTP leaves without what Amazon would not take (SMTP, Headers a service refuses).
+- **Files.** One given by address is fetched here first, 29 MB in all, since Amazon takes 40 MB for the
+  whole message as it is written out. A name without an extension gets the one of its type, because
+  Amazon refuses a file without one, and is cut to 255 characters. Amazon also refuses an email with a file
+  that could be a program, by some 90 extensions from `.ade` to `.xnk`, `.exe`, `.js` and `.bat` among them
+  (https://docs.aws.amazon.com/ses/latest/dg/header-fields.html#mime-types). That list is Amazon's to
+  change, so nothing is checked here: what it answers is passed on. A `contentId` over the 78 characters
+  Amazon takes gets a short one in its place, in the file and in the HTML that shows it.
+- **Our own unsubscribe link is not tracked.** Amazon rewrites every link of an email whose clicks are
+  counted, so the one of our own carries `ses:no-track`: whoever opens it should come to our page and
+  nowhere else.
+- **The rate.** The server reads the rate and the quota of the account once a minute (`amazon-ses-pace.ts`)
+  and gives each email its turn, one for each recipient. An email that would wait longer than 15 seconds
+  is told to come later. A broadcast is handed over in groups of at most what 15 seconds of the rate
+  carry (`ports.room`), and leaves five percent of the day for other mail. The schedule gives broadcasts
+  30 seconds of each minute, so at a rate of 14 a second about 420 emails of them leave in a minute. Once
+  Amazon says the quota is used, nothing is tried for ten minutes. At a limit a broadcast waits as
+  long as it lasts, a held email and a step wait for about a day and then fail, and the API answers
+  `platform_unreachable` with the reason.
+- **A send that is not answered** is in doubt, by the rules it shares with Cloudflare Email (An email a
+  service never answered for, there). Any 5xx of Amazon counts as no answer. Whether it is there says the
+  account, and whether it has the email says its own report (`Send`), which names the email. Every try carries
+  the id of the first, and so does a repeat under the same idempotency key, so a report that came meanwhile
+  answers the second try and no second email leaves. A second one is still possible when that report is later
+  than the second try, when a program repeats without a key, and when the server stops in the middle of a send.
+- **The sandbox.** A new account sends 200 emails a day, one a second and only to addresses verified at
+  Amazon, in each Region by itself, until Amazon gives it production access. A refusal for that says so in
+  words (`AMAZON_SES_SANDBOX`), and so does the history of every domain.
+- **A refusal that is not about the email.** As with Cloudflare Email, `emails.send` answers the reason
+  at once, and a held email, a broadcast and the step of an automation wait with it: when the access key
+  was not accepted or lacks a right, when the account was stopped or paused
+  (`AMAZON_SES_STANDING_CODES`), and when Amazon no longer holds the domain of the sender as verified
+  (`AMAZON_SES_SENDER_UNVERIFIED`), because it was deleted there or its records are gone. Such a domain is
+  noted (`link.doubted`) and looked at with the next look, within a minute. That puts a deleted one back at
+  Amazon and the domain here to `pending`, so what is to leave from it waits for its records. An automation
+  waits differently from then on: at the next step that sends from a domain that is not verified here it
+  pauses itself with the reason `sender`, as with every way of sending, and goes on once somebody resumes it.
+- **One workspace can be paused alone.** Amazon watches the bounces and complaints of each tenant and may
+  pause one, and so may a person in the SES console. Its documentation names no code for the refusal that
+  follows, so after a refusal that is not about the domain of the sender the server reads the tenant
+  (`amazonSesPauseFound`, `GetTenant`, once in five seconds at most). When it is paused, `emails.send`
+  answers that (`AMAZON_SES_PAUSED`), a broadcast waits with `pausedReason: service`, and a held email and a
+  step wait a day. The domain is looked at within a minute. It stays `verified`, since nothing about it
+  changed, its history says the same sentence, and while it does the domain is looked at more often, so the
+  sentence goes soon after the pause. The sending is resumed in the SES console under Tenants. A pause that
+  Amazon enforces itself is lifted by Amazon alone, through the case it opened in the AWS Support Center.
+- **The server's own letters** (`mail`) leave from the verified domain of `MAIL_FROM`, with
+  `Auto-Submitted`, and with neither tenant nor configuration set. So nothing is reported about them, and
+  no workspace's list holds for them but the one of the account (Suppressions, below).
+
+`emails.batch` goes several emails at a time, by the rate of the account: 5 to 50. Broadcasts and
+marketing automations go out as with the platform. **Scheduled emails** are held here and handed over at
+their time (`ports.heldSchedule`), because Amazon keeps no schedule.
+
+**The queue.** `amazonSesQueueTurn` is one turn at it: up to ten messages, waiting 20 seconds for the first,
+so that an answer comes the moment something happens and next to nothing is asked while nothing does.
+`apps/server` takes the turns one after another in a loop of its own beside the schedule (`startQueue` in
+`src/lib/queue.ts`, through `handleDashboardQueue` in `workers/dashboard.ts`), and with any other way of
+sending the loop ends at once. While much waits it asks over up to eight connections. What names the same
+email is taken in its order, and five emails are worked on at a time. What was taken is deleted. What
+could not be taken yet comes back after 2 seconds and then twice as long each time, up to an hour, for the
+14 days the queue keeps it. While no workspace is linked, nothing is asked. When the server stops, the turn
+is broken off, a mail that is being fetched included, and nothing is lost: what it had not finished goes
+back into the queue at once.
+
+**What is wrong at the account does not stop the queue.** Setting up the shared parts again can be
+refused, as it is once the access key loses one right. The queue is then read on, by the address it had,
+or after a restart by the one `GetQueueUrl` gives for its name. The set-up is tried again once a minute,
+and the history of the domains says what Amazon refused. When one of several connections fails, what the
+others brought is still worked on. When Amazon refuses to delete what was taken, the history says that
+too. The messages then come back, and `platform_events` keeps each from counting twice. The sentence goes
+with the next message that could be deleted, or once nothing has waited for five minutes
+(`AMAZON_SES_UNDELETED_MS`).
+
+Beside the turns the same loop looks at the domains, so a person who published the records need not press
+anything. The pace is the one of Cloudflare's, the look at every domain after a start and the entry for a
+refused one included (Cloudflare Email, A domain is looked at by itself; `domain-looks.ts`). A verified domain
+keeps the quicker one while any record of it is not there yet or could not be looked up. A domain Amazon has
+just refused as a sender does not wait for its turn.
+
+**Events.** The configuration set reports eight kinds, and each becomes the platform's, so that the status,
+the timeline, the metrics and the workspace's own webhooks move through `platformEventHandled`:
+
+| Amazon | Becomes | Note |
+| --- | --- | --- |
+| `Send` | `email.sent` | With the `Message-ID` the email left under, by which an answer finds its thread |
+| `Delivery` | `email.delivered` | With the answer of the receiving server |
+| `DeliveryDelay` | `email.delivery_delayed` | |
+| `Bounce` | `email.bounced`, or `email.suppressed` for an address on the list | A permanent one also tells `suppression.added`. An out-of-office answer comes as a bounce too, and is nothing |
+| `Complaint` | `email.complained`, or `email.suppressed` for an address on the list | Also tells `suppression.added`. One a reader marked as not spam is nothing |
+| `Reject` | `email.failed` | Amazon found a virus in the email |
+| `Open`, `Click` | `email.opened`, `email.clicked` | None that Amazon calls likely a program's. Amazon does not say which recipient it was |
+
+A report can be faster than the row of its email. One with no email here goes back into the queue and is
+dropped when it is taken for the tenth time, which is after some 17 minutes (`AMAZON_SES_EARLY_TAKES`). It
+is counted and not timed, because the clock of the server can be wrong. Reports come at least once, and
+`platform_events` keeps the id of each one that was handled.
+
+**A mail that arrives.** The rule of the domain puts the message into the bucket and tells the topic. The
+rule stands first in the set of rules the account already had, or in one of ours, and the owner's own rules
+stay as they are. `amazonSesMailTaken` finds for whom here it is, by the recipients of the envelope, reads
+the message, up to 41 MB, and hands it to the code a platform `email.routed` takes, once for each of them:
+the same rows, the same storage rules, the same threads in an inbox. The notice names the object in the
+bucket. Where nothing is there under that name, the server looks in the folder of the domain
+(`<domain>/<messageId>`), and a message that is in neither is written to the log (`amazon_ses_mail_gone`).
+The message is read as with Cloudflare Email (`readsMail` of the host), two at a time with forty waiting.
+Then it is deleted from the bucket. One for nobody here is left there and expires.
+
+A mail for a domain that has not proved itself yet is given to nobody (`proofAwaited`): it waits in the
+bucket, its notice comes back later each time, and a domain that was not looked at for 15 minutes is
+looked at within one. Once the domain is proved the mail arrives, and when it never is, the mail expires
+like the rest.
+
+Amazon judges each message, and we take its word: SPF, DKIM and DMARC become the sender check, and none of
+them when a message has more than one author, which is how a forged one hides. What it takes for spam goes
+to the spam folder, and of a message with a virus no file is kept.
+
+**Suppressions.** Each workspace has a list of its own, the one of its tenant, and Amazon puts bounces and
+complaints on it. Amazon's list has neither a search nor an order, so it is read whole, 50,000 entries at
+most, kept for a minute, or for ten times as long as the reading took, and searched, sorted and paged
+here. A page of it is 1,000 entries and one request of the one a second, so the first look at a list of
+50,000 takes close to a minute. A change made here shows at once and counts for two minutes, whatever
+Amazon's list says meanwhile (`AMAZON_SES_LISTED_CHANGE_MS`). After that Amazon's word counts, so an
+address somebody took off the list there goes here too. One that is gone there already counts as removed.
+An address somebody adds stands at Amazon as a bounce, since it knows no other reason, and a row of ours
+in `suppression_notes` remembers that it was added by hand. Amazon reports nothing about it, so
+`suppressions.create` tells `suppression.added` itself. One that complained cannot be lifted here. In the
+sandbox Amazon takes no address by hand, and the refusal says so.
+
+An email to somebody on the list is taken by Amazon like any other, and the `Bounce` a moment later says who
+was left out. The email is `failed` from then on, the timeline names them (`amazonSesLeftOut`), and whoever
+else it was for got it. The platform says so in its answer, so there an email that reaches nobody is not
+counted (What the plan allows). Here it is: Amazon has taken it by then, and counts it in the quota of the
+day as well.
+
+**A long list takes its time.** Amazon's own bulk import (`CreateImportJob`) fills the list of the account
+and has no field for a tenant, so an address is one request of the one a second. An import hands over
+groups of ten (`together` on the port, `AMAZON_SES_LISTED_AT_ONCE`): the list is read once, whoever is on
+it stays as they are, a complaint above all, and only the others are written. Against the stand-in with its
+limit on, 1,500 addresses take 75 minutes at one slice a minute, 37 while the page of the import is open,
+and no slice more than 34 seconds, or 39 beside 18,000 that are listed already. Larger groups would be
+quicker and hold up the other jobs of the schedule, which run one after another on such a server.
+`suppressions.create` takes two requests, one to look and one to write, so a script gets 25 to 47 addresses
+done in a minute. In the sandbox nothing would come of it. The port says so by itself (`closed`, which asks
+for the account anew and not for what was kept of it): `imports.inspect` tells it before the start, and the
+import counts the list as left out with one note, in place of a refusal for each address.
+
+**Not offered with Amazon SES.** Statistics (`metrics.inspect` answers `connected: false`), DNS records
+written by us (`domains.publish` and its neighbours answer `dns_off`) and a schedule at the service.
+
+**What it costs**, read on 2026-12-31: 0.16 US dollars for every 1,000 emails on Essentials, the plan a
+new account starts on, 0.22 and 105 a month on Pro, and 0.10 without a plan. A gigabyte of attachments is
+0.12 more, whatever the plan. A tenant, which each workspace has, is 0.005 a month and 0.005 for every
+1,000 emails. Mail that arrives is 0.10 for every 1,000 emails, and 0.09 for every 1,000 pieces of 256 KB
+in them. S3 and SNS are billed by themselves, and the turns at an idle queue, about 130,000 requests a
+month, stay within the million SQS gives for free.
+
+**The dashboard.** The form takes the Region from a list, which marks the ones that receive no mail, and
+both parts of the access key (`DashboardServerSendingAccess`). Under them stand the policy in a block
+that unfolds, with a button that copies it, and a link to the page of AWS where users are made
+(`DashboardServerSendingPolicy`). `DASHBOARD_SERVER_WAYS` holds nothing back for this way: it counts
+opens and clicks and sends broadcasts, and a person publishes its records. While the server sends
+through it, the form warns before another way or another Region is saved that this deletes the
+suppression lists at Amazon (`dashboardListsDropped`), and says nothing of it while the server has a
+domain, since nothing can be moved then. A domain is added by its name alone, since its Region is the
+account's. The way is shown with a plain envelope and not with Amazon's logo (What the page promises,
+The name and the mark of a way).
+
+**The tests.** `test/aws-client.test.ts` in `apps/api` holds the signature, the XML and the client.
+`test/dashboard-amazon-ses-domains.test.ts`, `-sending`, `-receiving`, `-key`, `-import` (an account that
+comes from Resend, in the sandbox and out of it, and where no mail arrives) and `-faults` (a right that is
+lacking, a lost answer, a clock that is wrong, a DNS that is silent) run the layer against the stand-in,
+on both stores, and `test/dashboard-service-headers.test.ts`, `-service-waits`, `-service-unsure` and
+`-held-domains` hold it together with the other services. `test/dashboard-server-sending.test.ts` holds
+the choice and the change of a key, and `test/server.test.ts` in `apps/server` runs a whole server against
+the stand-in over HTTP: a domain, an email, the report that says it arrived, and a mail that comes in.
 
 ## The email API
 
@@ -4729,7 +5742,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   in one place, `senderDomainName` in `lib/dashboard/sender.ts`: the text has to be one address,
   bare or in angle brackets at its end, and what stands before the brackets is only a name. So the
   address whose domain is checked is the address the email leaves from, on every path that sends
-  (`emails.send`, broadcasts, automations, the sandbox and OpenEmail). An email takes at most 20 headers
+  (`emails.send`, broadcasts, automations, the sandbox, and each service a server of one's own sends
+  through). An email takes at most 20 headers
   (`DASHBOARD_EMAIL_HEADERS_MAX`) and 10 tags (`DASHBOARD_EMAIL_TAGS_MAX`), and its `html` and its
   `text` hold 200,000 characters each (`DASHBOARD_BODY_MAX`). More than fifty addresses together
   are refused with `email_recipients_many`, and a sender on no verified domain of the workspace
@@ -4781,7 +5795,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   - **Where there is no such call**, as at the engine today, the first 404 or 405 is remembered while
     the process runs, and every letter goes as fields from then on.
   - **In a batch** such letters go one by one, four at a time, and the rest together (`sentApart`).
-  - OpenEmail takes the two as fields of its own (OpenEmail, below).
+  - OpenEmail takes the two as fields of its own (OpenEmail, above), and Cloudflare Email and Amazon SES
+    as headers.
   - `test/dashboard-platform.test.ts` holds it, and `test/dashboard-inbox-letters.test.ts` reads the
     written message back.
 - **A topic on an email.** `emails.send` takes `topicId`, and so does every email of
@@ -4840,8 +5855,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   place as `cid:` and that id. The id is 1 to 128 letters, digits and `. _ - + = $ @`
   (`DASHBOARD_CONTENT_ID` in `constants/dashboard-content-ids.ts`) with no angle brackets, and
   two files of one email cannot share one, case ignored: either is refused naming
-  `attachments.<n>.contentId`. The platform and the engine send such a file inside the message,
-  beside the HTML, as an inline part with that `Content-ID`, and a held email keeps the id until
+  `attachments.<n>.contentId`. The platform, the engine, Cloudflare Email and Amazon SES send such a file inside
+  the message, beside the HTML, as an inline part with that `Content-ID`, and a held email keeps the id until
   its time. OpenEmail shows no file in place, so a server sending through it refuses such an
   email (`no_inline`, OpenEmail). The row keeps no file, so the preview of a sent email does not
   draw such a picture. The thread of an inbox does, since it keeps the files.
@@ -5482,7 +6497,8 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   (`canceled`, and what the plan had counted goes back). Both answer 409 `email_not_scheduled` for anything
   that is not scheduled any more. Endpoints are told with `email.scheduled` and `email.canceled`.
   An email on a topic is the exception: it is held here (below). So is every scheduled email
-  where the sending service keeps no schedule (`ports.heldSchedule`, which is OpenEmail).
+  where the sending service keeps no schedule (`ports.heldSchedule`, which are OpenEmail,
+  Cloudflare Email and Amazon SES).
 - **A scheduled email on a topic.** Since 2026-12-12 an email with `topicId` and `scheduledAt`
   is held by the API, not by the platform, so that its topic is looked at again when its time
   comes: a reader who opts out in between does not get it. `draftOf` checks the topic as for any
@@ -5497,7 +6513,9 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   counts any scheduled one (What the plan allows), and a test email draws on the test allowance at
   once.
   - The schedule claims the holds that are due (`handOverHeldEmails`, 100 a run, with a lease of
-    five minutes), so an email goes out up to a minute after its time. `heldEmailHandedOver`
+    five minutes), so an email goes out up to a minute after its time. Where every scheduled email is
+    held (`ports.heldSchedule`) five leave side by side, and it claims the next hundred until the 30
+    seconds are over, so many emails for one moment do not take hours. `heldEmailHandedOver`
     hands over one, and is the one function that does. It runs the rules of `topicalEmail` again
     (`topicApplied` in `email-topic.ts`) on the recipients the email was accepted with. Who no
     longer gets the topic is left out, and the email turns `queued` with an event that names
@@ -5521,11 +6539,14 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
     the part of it for the people left out at its time goes back when it is sent. `uncountEmail` in
     `plan-usage.ts` takes back part of a count, while the month it was counted in lasts. An email that
     counts only when it goes out is counted then, for who is left.
-  - A platform that cannot be reached, or a workspace that is still being linked to it, is
-    tried again on the next run with the same request and the same idempotency key, so the
-    email is never sent twice. While it is tried the email is `queued`. A day after its time it
+  - A platform that cannot be reached, or a workspace that is still being linked to it or whose link is
+    refused, is tried again on the next run with the same request and the same idempotency key, so the
+    email is never sent twice (the other services are in their own sections). While it is tried the
+    email is `queued`. A day after its time it
     turns `failed` with "Not sent, because the sending platform could not be reached for a day
-    after its time.". A refusal of the platform fails it with the platform's reason. While no
+    after its time.", or with the reason it was put off for (`waitReasonOf`: a limit, an account that may
+    not send, a refused link). A refusal of the platform
+    fails it with the platform's reason. While no
     sending service is connected at all, a real email waits, still `scheduled`, as a broadcast
     page does.
   - The domain it was to come from is looked at again too (`senderVerified` in `sender.ts`). A
@@ -5572,7 +6593,18 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   answers 409 `idempotency_mismatch`, and a repeat that arrives while the first is still being
   handled answers 409 `idempotency_busy`. A send that was refused frees its key, and one that died
   frees it after 60 seconds: of two repeats that then arrive at once, one takes the row over
-  (`takenOver` in `idempotency.ts`) and sends, and the other is answered `idempotency_busy`. A first
+  (`takenOver` in `idempotency.ts`) and sends, and the other is answered `idempotency_busy`. On a server of
+  one's own that sends through another service it is ten minutes and not one (`sendLeaseOf`), because a batch
+  can take minutes there at the rate of the account, and a program whose client gave up asks again
+  meanwhile. Cloudflare Email and Amazon SES keep no such key. When one of them never says whether it took an
+  email, the answer is 409 `send_unsure` since 2026-12-31, and nothing is stored. The key then keeps the id of
+  that email (`doubt`), whatever a repeat is refused for, so a repeat within the 24 hours goes out under the
+  same id, and a report that came meanwhile answers it with no second email (Cloudflare Email, An email a
+  service never answered for). A repeat with another body
+  under that key is a new email. No SDK of ours repeats a 409 by itself. `emails.batch` lists such an email
+  with `send_unsure` and goes on. Its key keeps the whole answer, the refused emails included, so those are
+  sent again in a request with a new key. Only when nothing of a batch was taken or kept is its key free again
+  (`isFruitless`). A first
   result is handed out again only to a caller who could have asked for it: since 2026-12-28 `emails.send`
   and the letters of an inbox look at the key's domain first (`emailWithin`, `onceSent`). `emails.batch`
   answers ids and states alone and does not look. The sending
@@ -5615,7 +6647,9 @@ larger is refused unread (`request-size.ts`): 32 MB with a key or a session
 every address that asks for no sign-in, such as the contact form and the sign-in itself. What the
 platform and OpenEmail post is read up to 8 MB, and what Stripe posts up to 1 MB. Until 2026-12-23
 the whole body was read before anybody was asked who sent it, so a few requests of 100 MB from a
-stranger took a server of one's own over 3 GB of memory. `test/dashboard-request-size.test.ts` walks
+stranger took a server of one's own over 3 GB of memory. The relay of Cloudflare Email posts up to
+8 MB of events and one mail of up to 26 MB, and there the signature is checked before a byte of the
+body is read (Cloudflare Email, The relay). `test/dashboard-request-size.test.ts` walks
 every route with a body, so a new one that is held to nothing fails it.
 
 In the dashboard the Send email dialog covers all of it. From, To, Subject and Message show first,
@@ -5681,8 +6715,9 @@ thread. The two lists leave it out, and so do Resend's shapes, which have no suc
   link `raw` of the event, the first 256 KB of it, up to the first empty line). It is given 1.5
   seconds there, because the platform waits 5 for its answer. When it cannot be read, the row keeps
   the link sealed and the schedule tries after 1 and after 5 minutes, and then joins it by its
-  subject alone. OpenEmail reads the headers itself and posts them with the mail (`headersFrom`), so
-  a server that sends through it asks for nothing more.
+  subject alone. OpenEmail reads the headers itself and posts them with the mail (`headersFrom`), and
+  through Cloudflare Email and Amazon SES the server has the whole message, so none of the three asks for
+  anything more.
 - **What a header may fill.** A stranger writes the headers, so a row takes 100 addresses of To, 100
   of Cc and 10 of Reply-To, and 50 ids. When the people of one field come to more than 5,000
   characters (1,000 for Reply-To), their names go first and then the last of them (`peopleWithin`).
@@ -5732,7 +6767,7 @@ Anybody can write any address into the From line of an email. The platform check
 | `verified` | DMARC passed. Or the domain has no DMARC policy, SPF passed, and the server spoke for the same domain as the From line, for one above it or for one below it |
 | `failed` | DMARC failed: the domain asks receivers not to trust this email |
 | `unknown` | Neither of the two, or DMARC failed on an email that a mailing list or a forwarder vouches for (ARC) |
-| `null` | Nobody checked: a server that sends through OpenEmail, an email from before there was a check, or one that was forwarded here |
+| `null` | Nobody checked: a server that sends through OpenEmail, an email with more than one author on a server that sends through Cloudflare Email or Amazon SES, an email from before there was a check, or one that was forwarded here |
 
 An email that says it is from the inbox itself is `unknown` when nobody checked it, since that is what
 somebody writes who wants to be taken for the team. The field is in `inbound.get`, `inbound.list` and
@@ -5771,7 +6806,10 @@ off later as well (our choice). The code is `inbox-forwarding.ts`.
 - **Where the address is** (`forwardPlaceFor`). At the domain `FORWARDING_DOMAIN` names, which is one
   for everybody. Without it, at a domain of the workspace that receives: one below the inbox's own
   first, and then the oldest. With neither it is refused with `forwarding_off`, and an inbox whose
-  domain only sends cannot be made. An address keeps the domain it was made with.
+  domain only sends cannot be made. Where the service receives nothing at all (`ports.sendsOnly`), an inbox
+  is refused before its domain is looked at, with forwarding (`forwardingNever`) and without
+  (`inboxNever`), and the answer says why: neither another domain nor forwarding would help there. An
+  address keeps the domain it was made with.
 - **What comes through it is filed as if it had come to the inbox** (`arrivalPlaceOf`): under the
   inbox's address, in the inbox's workspace, with its webhooks, its automations, its files and its
   usage. The second address is on no email and no thread, and only the inbox itself names it
@@ -5792,6 +6830,10 @@ off later as well (our choice). The code is `inbox-forwarding.ts`.
   inbox as a thread, and a person follows the link there. Microsoft 365 forwards to other
   organisations only where its administrator allows it.
 - **Turning it off** closes the address for good. Turned on again, the inbox gets another one.
+- **On a server that sends through Cloudflare Email** the second address gets a routing rule of its own
+  before it is handed out, where the domain takes mail for single addresses only (`ports.addresses`,
+  Cloudflare Email, Receiving). The first address of an inbox does too, before the inbox is made, and
+  an address that Cloudflare leads somewhere else is refused with `dns_refused` and the reason.
 
 `FORWARDING_DOMAIN` is set once by whoever runs the product: a domain in a workspace of their own, with
 its MX record found. Ours is `in.opensend.sh`, in the owner's workspace since 2026-12-29. Do not change it later. The addresses that were handed out
@@ -5883,7 +6925,8 @@ and `drafts.send` sends it. All three end in `letterSent` (`thread-letters.ts`),
   id of its email is made from the draft and from what it says (`letterOf`), so a send that was cut off
   can be repeated after two minutes and still goes out once, and a draft that was changed in between is
   another email. While it is being sent its thread does not show the draft, and one whose send was cut
-  off is back there after the two minutes (`draftStuck`).
+  off is back there after the two minutes (`draftStuck`). On a server of one's own that sends through another
+  service it is ten minutes, as for an idempotency key (The email API, Idempotency).
 - **An answer that left is answered as sent**, whatever the database does then. When it cannot be filed
   in its thread the caller still gets the email, and the log says `inbox_letter_unjoined`, because an
   error would make a program send it a second time.
@@ -6016,7 +7059,9 @@ already.
 
 Deleting an inbox deletes its threads, labels, notes, drafts and the files that were sent from it.
 The emails stay under Emails, new mail to the address is still received there, and `email.received`
-still fires. The same files go with a thread that is deleted, and nothing else keeps them, so the
+still fires. There is one exception, on a server that receives through Cloudflare Email: on a subdomain
+the address loses its rule with its inbox, and Cloudflare turns new mail away. The dialog says so
+(`DashboardInboxRemoveLine`). The same files go with a thread that is deleted, and nothing else keeps them, so the
 dialogs, the docs and the methods say it. Deleting a received email (`inbound.remove`) takes it out of
 its thread, and a thread that has no email left goes with it (`emailUnjoined`). An inbox whose domain is
 removed stays: it gets no mail and cannot send, `inboxes.get` answers `receiving: false`, and the
@@ -6342,7 +7387,27 @@ Without a platform the list answers `connected: false`, and `create` and `remove
 refusal `suppression_refused` with the platform's sentence. Two scopes guard it,
 `suppressions:read` and `suppressions:write`, and a sending key has
 neither. The dashboard shows the list under Emails, "Suppressed" (`dashboard-suppressed.tsx`).
-With `PLATFORM_TENANCY=shared` every workspace sees the one shared list.
+With `PLATFORM_TENANCY=shared` every workspace sees the one shared list. A server of one's own that
+sends through OpenEmail or Cloudflare Email shows the list of that account in its place, with what
+that service lets one remove, and one that sends through Amazon SES a list for each workspace
+(Suppressions, in the section of each).
+
+**The own letters of a server of one's own go by such a list too**: the shared one with the shared
+tenancy, OpenEmail and Cloudflare Email. Whoever may add an address there, a member or a key with
+`suppressions:write`, can so keep a sign-in code or an invitation from it. The way back is a person who is
+signed in, or the owner in the account of that service, taking the entry off the list. The refused letter is
+a line of the server's log (`system_mail_refused`, The product's own mail). With Amazon SES such a letter
+leaves with no tenant, so it goes by the list of the AWS account, which no workspace reads or writes. Amazon
+puts an address on it whose mailbox a letter did not find, or whose owner complained. It then takes the next
+letter and does not deliver it, and nothing here learns of that: the owner takes the address off in the SES
+console, under Suppression list, and the docs say so.
+
+**Who tells `suppression.added`** when an address is added by hand: the platform, whose event is passed
+on, and `suppressions.create` itself for the other three, which report nothing about it (`tellsAdded` on
+the port). It tells only an entry that is new, at most a minute old
+(`DASHBOARD_SUPPRESSION_FRESH_MS`), so adding an address that is on the list already tells nothing.
+`addSuppressions` does the same for the many addresses of an import, and leaves the deliveries to the
+schedule, so a long list never waits for a customer's endpoint.
 
 ## Platform statistics
 
@@ -6527,7 +7592,8 @@ Worker has no network behind it to reach.
   and the DNS path), `update`, `publish`, `remove`, and the platform's `domain.verified` and
   `domain.sending_changed` (`platform-events.ts`). The Resend import and closing a workspace tell
   nothing. The suppression list lives at the platform, behind `ports.suppressions`, so
-  `suppression.added` is the platform's own event passed on: the platform announces every real add
+  `suppression.added` is the platform's own event passed on (`suppressions.create` tells it where the
+  service does not, Suppressions): the platform announces every real add
   (by hand, or after a hard bounce or a complaint), `platform-events.ts` finds the entry by its
   address (`list` with `q`, `DASHBOARD_SUPPRESSION_LOOKUP_MAX`) and tells it as `suppressions.list`
   answers it, and an address no longer on the list tells nothing. Its event carries no id, so
@@ -6741,9 +7807,9 @@ on rows in the old shape.
 
 | Thing at Resend | What it becomes here | What stays behind |
 | --- | --- | --- |
-| Domains | A domain with the same name, region and tracking switches, `pending` | Its DNS: the records to publish are on the domain's page, and when a DNS connection can write its zone the report offers to publish them (The offer to publish, below). `sa-east-1` is not a region here, so such a domain is added in `us-east-1` and the report says so |
-| Inboxes | An inbox at the same address with its name, sender name, labels and agent, right after the domains, even while its domain is not verified yet. An agent comes on as it was, since it sends nothing by itself. While no model is connected here it does nothing, and a note says so. An inbox that gets its mail by forwarding there gets an address of its own to forward to here, and a note says to put that one into the mailbox. Where there is no domain for such an address it is made without one, and the note says what to add. The ids of the inbox and its labels at Resend go on working | Threads, drafts and the mail itself. An inbox whose domain is not in this workspace is left out, and one that is here already stays as it is, each with a note |
-| Suppression list | Addresses on the list here, which the platform keeps, through `suppressions.create` | Nothing, when sending is connected. Without it the report says the list was not copied |
+| Domains | A domain with the same name, region and tracking switches, `pending`. Where Cloudflare Email writes the records it arrives verified | Its DNS: the records to publish are on the domain's page, and when a DNS connection can write its zone the report offers to publish them (The offer to publish, below). `sa-east-1` is not a region here, so such a domain is added in `us-east-1` and the report says so where a region counts (`domainRegions`). On a server that sends through Cloudflare Email, one whose zone the account does not hold is left out and named, and so is every one in a workspace that may add none there |
+| Inboxes | An inbox at the same address with its name, sender name, labels and agent, right after the domains, even while its domain is not verified yet. An agent comes on as it was, since it sends nothing by itself. While no model is connected here it does nothing, and a note says so. An inbox that gets its mail by forwarding there gets an address of its own to forward to here, and a note says to put that one into the mailbox. Where there is no domain for such an address it is made without one, and the note says what to add. The ids of the inbox and its labels at Resend go on working | Threads, drafts and the mail itself. An inbox whose domain is not in this workspace is left out, and one that is here already stays as it is, each with a note. Where the service receives nothing (`sendsOnly`), the first note says that the inboxes stay empty |
+| Suppression list | Addresses on the list here, which the sending service keeps, through `suppressions.create`, or many together where the port has `together` (500 with Cloudflare Email, 10 with Amazon SES) | Nothing, when sending is connected. Without it the report says the list was not copied. All of it with Amazon SES while the account is in the sandbox (`closed` on the port), which one note says |
 | Segments | Audiences, by name. One that has the name already is reused | - |
 | Contacts | One contact for a person, in the audience of every segment they are in, or in none: address, names, subscribed or not. The id each had at Resend is kept in `import_refs` | - |
 | Contact properties | The properties with their types and fallbacks, then the values each contact holds | When one of a contact's values does not fit the type of its property here, none of that contact's values come over, and a note names the contact |
@@ -6765,14 +7831,17 @@ on rows in the old shape.
   `waitUntil` (`context.defer`), the schedule claims the rest (`claimDue`, a two minute lease),
   and `imports.get` starts a slice that is due, so an import moves under `wrangler dev`, which
   fires no schedule, while its page is open. One import runs in a workspace at a time
-  (`import_running`).
+  (`import_running`). Each thing that was made is remembered at once and the report is written with it
+  (`remember`), so a slice that stops halfway loses no count, and the next one counts nothing twice.
 - **It is polite.** Resend allows ten requests a second for a whole team, shared with the mail
   that team is sending. The reader (`lib/dashboard/source-resend.ts`) waits 250 ms between
   requests, waits as long as a busy answer asks (20 seconds at most), tries a request three
-  times, and then leaves the slice to be tried again a minute later. After five such slices in a
-  row the import fails with the reason. A key Resend refuses fails it at once. It calls itself
-  `account-import/1` (`DASHBOARD_SOURCE_USER_AGENT`): Resend refuses a request with no user
-  agent, and the name says nothing about this product.
+  times, and then leaves the slice to be tried again: after one minute, then two, three and four
+  (`DASHBOARD_IMPORT_RETRY_MS` for each try so far). That is ten minutes in all, since a service that
+  limits requests can take nothing for five. The fifth such slice in a row ends the import as `failed`
+  with the reason. The sending service that takes nothing is waited for in the same way. A key Resend
+  refuses fails it at once. It calls itself `account-import/1` (`DASHBOARD_SOURCE_USER_AGENT`): Resend
+  refuses a request with no user agent, and the name says nothing about this product.
 - **The key.** It is in the row only sealed, only while the import is queued or running, and is
   wiped when it ends, is canceled or has run for a day. It is never in an answer, a log or a
   report, and the assistant is never shown a field named `apiKey`.
@@ -6786,7 +7855,11 @@ on rows in the old shape.
   Contacts are the exception: the people are written in bulk (`insertMany`) with ids made from
   the workspace and the address, then their memberships a segment at a time, the counts are
   adjusted, and no `contact.created` or `contact.joined` signal is sent, so an import can never
-  start an automation. It stops at the plan's contact limit and says so. What a contact holds
+  start an automation. A suppression list is the other exception, where the port takes many addresses
+  together (`together`): it goes through `addSuppressions`, which `suppressions.create` shares its rules
+  with, in groups of the size the port names. After each group the step looks at its time, and the cursor
+  names the last address that was done, so the next slice goes on in the middle of a page. The import stops
+  at the plan's contact limit and says so. What a contact holds
   and what they chose for a topic take one request for each contact, listed twenty to a
   page, so a large account needs hours for those two steps and can be left to it.
 - **Nothing arrives in a state that sends.** Broadcasts and automations come as drafts, an event
@@ -6802,11 +7875,18 @@ on rows in the old shape.
   `import-refs.ts`), so `template: { id }` in a program written for Resend needs no change.
 - **It says so first.** `imports.inspect` answers each kind of thing with a count and a `note`:
   how it arrives (`DASHBOARD_IMPORT_HOW`), or that no sending provider is connected, so the
-  suppression list cannot be copied yet. The dashboard, the CLI and the assistant show the same
-  sentences, because they are in the answer. Every kind is `importable` since 2026-12-12, when
-  automations and events came over too: the field stays for the programs that read it.
+  suppression list cannot be copied yet. Where the sending service writes the DNS records, the note on
+  domains says that instead of naming records to publish, and where it takes no marketing email
+  (`bulkRefusal`), the notes on broadcasts and automations add it. Where it receives nothing
+  (`sendsOnly`) the note on inboxes adds that no mail arrives in them, and where its suppression list
+  takes nothing by hand for now (`closed`) the note on that list says why, and to run the import again
+  afterwards. The dashboard, the CLI and the
+  assistant show the same sentences, because they are in the answer. Every kind is `importable` since
+  2026-12-12, when automations and events came over too: the field stays for the programs that read it.
 - **The report.** For each thing: `found`, `created`, `reused`, `skipped` and up to 50 notes,
-  each a name and a reason. A person counts once, as in what `imports.inspect` counted.
+  each a name and a reason. A person counts once, as in what `imports.inspect` counted. A note also
+  says what differs on this server: that opens and clicks are not counted, for a domain that had them on
+  (`untracked`), and under "Drafts" that no broadcast can leave (`bulkRefusal`).
 - **The offer to publish.** Since 2026-12-12, after the domain step makes or reuses a domain
   that is not verified, it asks `ports.dns` for its zone (one more outbound call of the slice's
   budget, and a failure there only leaves the offer out). When a DNS connection can write that
@@ -6816,7 +7896,9 @@ on rows in the old shape.
   connection removed since then shows no button. Every other note has `domainId: null`: the field
   is filled in when a note is read, so the notes of earlier imports need no migration (Storage,
   Changing the shape of a row). Nothing is published by the import itself, because a record that
-  stands in the way is replaced only by a person's choice.
+  stands in the way is replaced only by a person's choice. Where the sending service writes the records
+  (`writer` on the port, Cloudflare Email), nothing is offered: there `domains.publish` turns receiving
+  on, which a person chooses on the page of the domain.
 - **In the dashboard.** Settings, Import (`dashboard-settings-import.tsx`, with
   `dashboard-import-pick.tsx` and `dashboard-import-report.tsx`): paste a key, see what is
   there with its notes, choose, start, watch, read the report. While it runs, the step in hand
@@ -6833,7 +7915,9 @@ stand-in, a slice at a time, with a busy source, a full plan, a second run and a
 working, and brings over four automations of the stand-in (every kind of step and connection,
 one `disabled`, one `draining`, one that is left out) and five event definitions.
 `test/dashboard-import-flows.test.ts` maps single automations: every rule that is left out, the
-lengths, the ids, the variables and the graph.
+lengths, the ids, the variables and the graph. `test/dashboard-cloudflare-import.test.ts` and
+`test/dashboard-amazon-ses-import.test.ts` bring the same account to a server that sends through one of
+those two.
 
 #### Automations from Resend
 
@@ -7019,7 +8103,11 @@ that the methods, the automation steps and the import make are in
   properties. A broadcast picks its topic in its studio once a topic exists, and the Send email
   dialog and the email step of an automation offer the same choice.
 
-`broadcasts.send` checks that the broadcast has a subject and a body (`email_no_subject`,
+`broadcasts.send` answers 409 `broadcasts_off` with the reason where the sending service takes
+transactional email only, which is Cloudflare Email on a server of one's own (`ports.bulkRefusal`), and
+the broadcast stays a draft. The dashboard says so above the list and in the studio and disables the
+two buttons that send (`DashboardBroadcastsOff`). Otherwise
+it checks that the broadcast has a subject and a body (`email_no_subject`,
 `email_no_body`), whether or not a provider is connected, so a draft can never be scheduled to go
 out empty. With a provider it also checks that its sender is on a verified domain, that the
 audience has someone subscribed (`broadcast_empty` otherwise) and, on a plan that stops, that the
@@ -7038,7 +8126,7 @@ and not with the switches of its domain, which only emails and automations follo
 asked for that on 2026-12-17: a broadcast counts both by default, each can be switched off in
 its editor or on every surface, and the broadcast says what it counts ("we mark those emails so
 people should know"): its page lists Tracking, which on a server that sends through OpenEmail
-says nothing is counted, where the editor disables the switches. A broadcast is `sending` until
+says nothing is counted, where the editor disables the switches (`useDashboardUntracked`). A broadcast is `sending` until
 everybody had their turn and `sent` after, with counts of what was handed over (`recipients`) and
 what the platform refused or had blocked (`failed`). A date in `scheduledAt` makes the schedule start it then, and
 `broadcasts.send`
@@ -7054,7 +8142,9 @@ plans grew: until then a broadcast moved one group of 25 a minute, which is two 
   (`startBroadcast`), the rest by the schedule (`advanceDueBroadcasts`). A run claims up to five
   broadcasts that are due, for five minutes each. It hands over five groups at once
   (`DASHBOARD_BROADCAST_LANES`) in at most ten rounds, both shared by the broadcasts it claimed, and
-  starts no round after its first 30 seconds. A very long message goes in fewer groups at once, so
+  starts no round after its first 30 seconds. Where the service says how much it takes (`ports.room`),
+  the broadcasts go one after another instead, each with an equal share of what is left of the 30
+  seconds and as many rounds as fit in it. A very long message goes in fewer groups at once, so
   that a run holds no more than about 8,000,000 characters (`DASHBOARD_BROADCAST_CHARS_AT_ONCE`).
 - **The service sets the pace.** The emails of a group go one after another, each as a request of
   its own. At a second an email, what the platform took when it was last measured (2026-12-13), a
@@ -7080,7 +8170,8 @@ plans grew: until then a broadcast moved one group of 25 a minute, which is two 
   that waits for its time), and only once nobody else is left to send to: a service that is away
   for days costs a large broadcast nobody. Somebody whose email was taken but could not be stored here
   is set aside the same way, and the plan counts them once: when their email is stored, or when it is
-  given up.
+  given up. Somebody whose email is in doubt is tried three times at most
+  (Cloudflare Email, An email a service never answered for).
 - **Its sender is looked at again.** A broadcast can wait for weeks, and its domain can leave the
   workspace or be moved to another meanwhile. So before each round hands anything over, the domain
   has to be verified in this workspace still (`senderVerified`). While it is not, the broadcast
@@ -7088,6 +8179,18 @@ plans grew: until then a broadcast moved one group of 25 a minute, which is two 
   `unverifiedSince`. After a day, or at once when the workspace no longer has the domain, whoever is
   left counts in `failed`. An edit that crosses the start of the sending is refused with
   `broadcast_sent`, so the sender cannot be changed under a broadcast that is on its way.
+- **Where the service takes no broadcasts, it waits.** A broadcast that was scheduled before a server
+  of one's own was moved to such a service rests while `ports.bulkRefusal` is set, and nobody in it is
+  counted as failed. Once the server sends another way it goes out only if its domain is there again by
+  the next minute (Cloudflare Email, Transactional email only). One to test addresses alone goes
+  out, since nothing of it reaches a service.
+- **While the service takes nothing it waits too**: with OpenEmail and Amazon SES at a limit that is used
+  up, while the account may not send and while the service cannot be reached, and on every way of sending
+  while the link of the workspace is refused (`waitedOut` in `hand-over.ts` makes a result that waits of
+  that refusal, for whatever can wait). It is then `sending` with `pausedReason: service`, its badge says
+  "Waiting", its page says why, and the server's log has `broadcast_waits_for_service` once with the
+  reason. It goes on by itself, and the next group that leaves takes the reason away. While the platform
+  or the engine cannot be reached it waits and tries again every minute as well, but gives no reason.
 - **A letter that comes out too long** for one reader (The email API, What variables may add to it)
   counts in `failed` for that reader, and everybody else gets theirs. The characters a run may hold
   are counted on the letters as they are filled, and are shared by the broadcasts of that run. A
@@ -7260,7 +8363,18 @@ it (`flowProblems`, then the things only the store knows: a verified sender, a p
 an audience, a webhook and a topic that exist), writes the steps as version `n + 1` and copies the trigger
 and the settings into `live`. A run keeps the version it entered on, so publishing never moves a
 step under somebody. The settings are read from `live` at each step, so sending hours and exit
-events apply to the people already inside.
+events apply to the people already inside. Where the sending service takes transactional email only
+(`ports.bulkRefusal`), one that sends marketing email, which is a step to the contact while
+`respectUnsubscribes` is on (`marketingStepOf`), is refused with `automation_incomplete` and a
+sentence that names the step and the setting. The editor says it before anybody publishes. One that was
+published before a server moved to such a service stays active and keeps that notice, and every run fails
+at its first marketing step with the sentence of the service, until somebody pauses it, turns the setting
+off or moves the server on.
+
+Where the service counts no opens and no clicks (`ports.untracked`), a trigger, an exit event, a wait, a
+condition or a branch that asks for one gets a problem that does not block (`untrackedProblems` in
+`automation-untracked.ts`): it names the service and says that this server never learns of one. The
+automation can be published all the same, since a wait has a way for "it did not happen".
 
 **A run.** `enterRun` makes it and `advanceRun` walks it: one step after another until a step
 waits, the path ends, or 25 steps are done. A step answers with one of five moves:
@@ -7268,8 +8382,14 @@ waits, the path ends, or 25 steps are done. A step answers with one of five move
 - `next`: go on, to the step it names.
 - `wait`: stop with a `dueAt` (a delay, a time of day, the timeout of a wait for an event, or the
   moment the sending hours open).
-- `retry`: the provider could not be reached. Tried again after 5, 15 and 60 minutes, then the run
-  fails.
+- `retry`: the provider could not be reached, or put the email off. Tried again after 5, 15 and 60
+  minutes, then the run fails, and the step and the run both say that the provider could not be
+  reached. A model that an AI step cannot reach goes the same way. When the provider gave a reason
+  (`waitsFor`: a limit, or an account that may not send), it goes on every hour for about a day
+  (`DASHBOARD_RUN_PATIENT_TRIES`) and fails with that reason then. An email in doubt and a workspace
+  whose link is refused count as such a reason too. The step shows as waiting with it meanwhile, once
+  and not once for each try, and while it does, a try that meets a plain fault or breaks costs the run
+  nothing of its day (`waitsToSend`).
 - `end`: the run is over, with a status and a reason.
 - `hold`: something the whole automation depends on is broken (the sender, a template, an
   audience, a webhook, the model of an AI step), or a plan that stops has no emails left this
@@ -7785,7 +8905,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 
 | Job | What one run does at most | Side by side | Begins nothing new after |
 | --- | --- | --- | --- |
-| `handOverHeldEmails` | Hands over 100 emails on a topic whose time came, after a second look at the topic (The email API, A scheduled email on a topic) | 1 | 30 seconds |
+| `handOverHeldEmails` | Hands over 100 emails on a topic whose time came, after a second look at the topic (The email API, A scheduled email on a topic). On a server of one's own whose service keeps no schedule, every email whose time came, in rounds of 100 | 1, or 5 on such a server | 30 seconds |
 | `advanceSandbox` | Plays the events of 200 test emails (The sandbox) | 1 | |
 | `advanceInboxes` | Puts 40 emails of inboxes that still wait for their thread into it (Inboxes) | 4, the emails of one inbox one after another | 25 seconds |
 | `advanceAutomations` | Ten releases of parked runs, backfills or audience sweeps of schedule and date triggers, one after another, then 50 runs (Automations) | 5 runs | 15 seconds for the first ten, then 30 seconds |
@@ -7801,7 +8921,8 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | `tidyOldRows` | Deletes rows that are safe to forget, below | 1 | |
 | `advanceDueBroadcasts` | Moves five broadcasts forward (Contacts, broadcasts and unsubscribing, How a broadcast goes out), this late because that can take half a minute and more | 5 | 30 seconds |
 | `tellOfFullDatabase` | Mails the support address when the database is four fifths full, once a day (What the plan allows, What a free workspace may write) | 1 | |
-| `askInboxAgents` | Has the agents look at 40 emails (Inboxes, The agent), last of all because a model takes its time | 5, the emails of one thread one after another | 40 seconds |
+| `askInboxAgents` | Has the agents look at 40 emails (Inboxes, The agent), so late because a model takes its time | 5, the emails of one thread one after another | 40 seconds |
+| `lookAtDomains` | Starts a look at the domains of a server that sends through Cloudflare Email and does not wait for it (Cloudflare Email, A domain is looked at by itself). Nothing on any other server and on our cloud | 3 | |
 
 A job that fails is logged with its reason (`schedule_job_failed`, What the Workers record)
 and stops none after it, and the run still ends as failed.
@@ -8946,7 +10067,9 @@ refused. When the row cannot be written the mail goes out all the same: keeping 
 holds up a sign-in code. Not kept: the farewell of a deleted account
 (`DASHBOARD_SYSTEM_MAIL_UNKEPT`), the contact form's message, which is no letter and of which the
 privacy policy says no copy is kept, the three letters the admin sends, whose Worker writes no
-product rows, and any letter of a server of one's own.
+product rows, and any letter of a server of one's own. There a letter that was refused is a line of the
+log since 2026-12-31 (`system_mail_refused`, with the letter's id and the reason, its secrets masked),
+because nobody would learn of it otherwise.
 
 **What comes back.** A kept letter goes out with open and click tracking on and a tag holding its
 row's id (`DASHBOARD_SYSTEM_MAIL_TAG`), beside the workspace tag `_` that makes a linked
@@ -10657,15 +11780,20 @@ counterpart and where all of it comes from.
   again and move the day.
 - **The scripts are short on purpose** (`test/docs/moves`, plain JavaScript for Node.js). A reader is
   about to run one with a key of each side, so it can be read first: it reads there and never writes,
-  says what it did and can be run again. `move.mjs` holds what they share: waiting when a limit is
-  reached, on either side, and never subscribing somebody again who left here in between.
+  says what it did and can be run again. `move.mjs` holds what they share: waiting, and never
+  subscribing somebody again who left here in between. The SDK waits when a workspace makes too many
+  requests, and `patient` waits while the sending service takes none (`platform_unreachable`): 20 times
+  20 seconds, which is longer than the five minutes Cloudflare counts over. Without it a long file
+  stopped after 431 addresses on a server that sends through Cloudflare Email.
 - **An unsubscribe keeps its size.** Whoever left one group, stream or topic there leaves the topic
   that stands for it here, and only what stopped all mail there goes on the suppression list, which
   holds for the whole workspace. The first version of the Mailgun script got that wrong: it stopped
   everything for a person who had left one kind of mail.
 - **How they are held.** `test/docs-moves.test.ts` runs every script and the sample of our call against
   our API in memory, with a stand-in for each service that answers as its documentation does
-  (`test/moves/providers.ts`), and reads what arrived. The samples of the other services' calls were
+  (`test/moves/providers.ts`), and reads what arrived. A file of 1,000 addresses also runs against a
+  server that sends through Cloudflare Email, with its limit on requests and a clock that moves on, and
+  `test/moves/redirect.ts` makes the waits of a script short. The samples of the other services' calls were
   run by hand, once, on 2026-12-22, with those services' own libraries against a local server, and
   nothing runs them again: `@sendgrid/mail` 8.1.6, `mailgun.js` 14.1.2, `postmark` 5.1.1,
   `@mailchimp/mailchimp_transactional` 1.4.1 and `customerio-node` 5.14.0 in Node.js, and `sendgrid`
@@ -11710,6 +12838,9 @@ offer to publish a moved domain is made once, when the import moves it. The dial
 its table, and what the import cannot
 bring (the events that were sent, the runs of an automation, an automation that would work
 differently here) is in its own (The import, Automations from Resend).
+Sending through Cloudflare Email and through Amazon SES is built and has not been run against either
+service: the one needs a token of a Cloudflare account with a domain in it, the other an access key of
+an AWS account and a domain (What it was read from, in the section of each).
 Sending through Resend is not on this list, because it is not going to be built (the owner,
 2026-11-28): a moved domain sends from here once its records are published.
 An image of an email is kept in the format it came in, apart from what
@@ -12195,7 +13326,7 @@ in `DashboardEnv` does not typecheck until it has one.
 - **Optional**: everything that switches a service on. Sent while it has a value, and removed
   from the Worker once it is emptied in envless, so switching a service off is emptying its
   value and running the push.
-- **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO`, the four names only `apps/server` sets, and
+- **Never**: `AUTH_DEV_CODES`, `DASHBOARD_DEMO`, the twelve names only `apps/server` sets, and
   `ADMIN_APP_URL`, `ADMIN_API_URL` and `ADMIN_AUTH_SECRET`. They are for a developer's machine,
   a server of one's own or the admin API's Worker. The `prod` environment of envless
   still holds `AUTH_DEV_CODES` (`off`) from a local run on the real database that was removed on
@@ -12520,6 +13651,7 @@ them what Cloudflare gives the Worker:
 | Migrations | `wrangler d1 migrations apply` | The same SQL files, each applied once at start and recorded in `server_migrations`. Each is one transaction that first looks whether somebody else has just applied it (`applyMigrations`), so a command that runs beside the start, as in the installer, applies none twice |
 | File storage (`FILES`) | R2 | A folder, `<data>/files` |
 | The one-minute schedule | A cron trigger | A timer in the process, which never runs twice at once |
+| Turns at the queue of Amazon SES (`handleDashboardQueue`) | Never: our cloud does not send through it | A loop in the process, on a server that sends through Amazon SES (`startQueue`, Amazon SES, The queue) |
 | Work after the answer (`waitUntil`) | The Worker runtime | Kept by the process and finished before it stops |
 | The caller's address | `cf-connecting-ip` | The address that connected, or the one a proxy on the same machine or in `SERVER_TRUSTED_PROXIES` reports |
 | The web app | A static host | The built files, from the same address as the API |
@@ -12579,6 +13711,8 @@ installer hands it over.
 | `SERVER_PLAN_LIMITS` | none | The limits a new server starts with, as `name=number` pairs with the names of `DASHBOARD_LIMIT_IDS` |
 | `SERVER_ENGINE` | `on` | `off` never starts the engine, as on `localhost`, where it cannot start |
 | `OPENEMAIL_API_KEY`, `OPENEMAIL_API_URL` | none, `https://api.open.email` | An account API key of OpenEmail for a server set up without the dashboard, read only where `NEXTMAIL_API_KEY` is not set, and the address of another OpenEmail deployment (OpenEmail, above). The group of containers and Coolify's file pass the key on |
+| `CLOUDFLARE_EMAIL_TOKEN`, `CLOUDFLARE_EMAIL_API_URL` | none, `https://api.cloudflare.com` | An API token of a Cloudflare account for a server set up without the dashboard, read only where neither `NEXTMAIL_API_KEY` nor `OPENEMAIL_API_KEY` is set, and another address for Cloudflare's API, such as a proxy (Cloudflare Email, above). The group of containers and Coolify's file pass both on |
+| `AWS_SES_REGION`, `AWS_SES_ACCESS_KEY_ID`, `AWS_SES_SECRET_ACCESS_KEY`, `AWS_SES_API_URL` | none, Amazon's own addresses | A Region and an access key of an AWS account for a server set up without the dashboard, read only where none of the three above is set, and one other address for Amazon, such as a proxy (Amazon SES, above). The first three are given together: a server does not start with a part of them, or with a Region Amazon SES is not in. The group of containers and Coolify's file pass all four on |
 | `SERVER_TRUSTED_PROXIES` | none | Addresses or ranges, such as `172.16.0.0/12`, whose `X-Forwarded-For` the server believes, besides the machine itself. The group of containers sets the private ranges, because its proxy reaches the server from another container (2026-12-07) |
 | `SERVER_PRIVATE_HOSTS` | `off` | `on` lets webhooks, copied pictures and the files of received mail come from and go to names that lead inside the network of the server. Without it such a request is refused (below) |
 | `SERVER_SETUP_CODE` | made from the secret | The code the setup page asks for, when the person who installs the server wants to choose it: at least 12 letters or digits, with dashes, dots and underscores allowed. A server refuses to start with a shorter one |
@@ -12614,7 +13748,7 @@ passes with no lookup: the scheme, name and port of `API_URL`, for the files of 
 nothing else (`ownOriginOf` in `ports.ts`), because the engine hands its files out at the address of
 the server, which often leads to a private address from inside. A webhook or a picture at that same
 address is looked up like any other. What the owner of the server
-sets (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`) is not looked up. `test/public-host.test.ts` and
+sets (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`, `CLOUDFLARE_EMAIL_API_URL`, `AWS_SES_API_URL`) is not looked up. `test/public-host.test.ts` and
 `test/server.test.ts` in `apps/server` and `test/dashboard-outbound.test.ts` in `apps/api` hold it.
 
 **Codes on the sign-in page.** `AUTH_DEV_CODES=on` shows the sign-in code to whoever asks for one, so
@@ -12677,12 +13811,15 @@ the emails are listed: 0.4 s where it was 1.4 on wifi, 1.1 where it was 4.6 on 4
 A backup is the data folder (the database with its `-wal` file, `files/` and `engine/`) together with
 `AUTH_SECRET`, which seals the saved platform key and signs every session. Copy the folder while the
 server is stopped, since the database is SQLite in WAL mode. The image keeps a secret it made in
-`/data/auth-secret`, so its volume holds both.
+`/data/auth-secret`, so its volume holds both. A copy never runs beside the server it came from. The names of
+the Worker, the queue and the bucket at Cloudflare and Amazon follow from that secret, so the two would work
+the same ones: a copy at Cloudflare puts its own address into the Worker and is given the mail of the live
+server, and at Amazon each takes what the other should have had.
 
-Eight things about the machine reach the API in the process and not as values: a setup code its
+Ten things about the machine reach the API in the process and not as values: a setup code its
 settings give, whether the engine is installed, how the server sends right now, where its
-settings say the platform and OpenEmail are, where it takes mail over SMTP, which addresses it may
-call, and what opens a document (`instanceHosted` in
+settings say the platform, OpenEmail, Cloudflare and Amazon are, where it takes mail over SMTP, which
+addresses it may call, what opens a document, and what reads an email (`instanceHosted` in
 `lib/dashboard/instance.ts`, kept for each store in `lib/dashboard/host.ts`). They are not names of `DashboardEnv`, because no Worker has them, so
 nothing has to be added to envless or to the Worker's secret table for them.
 
@@ -12763,15 +13900,23 @@ five limits that stop something (`DASHBOARD_SERVER_LIMIT_IDS`): `transactional`,
 of mail that arrives are not kept. `received` and `requests` can be given a number in the same place,
 where they are only shown.
 
-**Sending.** There are three ways, and the owner of the server chooses between them in the
+**Sending.** There are five ways, and the owner of the server chooses between them in the
 dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the platform with
-one of its API keys, the engine on the server itself, or, since 2026-12-13, OpenEmail with an
-account API key of it (OpenEmail, above). The order
+one of its API keys, the engine on the server itself, since 2026-12-13 OpenEmail with an
+account API key of it (OpenEmail, above), and since 2026-12-31 Cloudflare Email with an API token
+(Cloudflare Email, above) and Amazon SES with a Region and an access key (Amazon SES, above). The order
 of the first two is his of 2026-12-06: the platform "selected by default", the engine as the
 other choice. Those two carry the platform's mark (`AppMark`, in its own colour) before their
-name, at the owner's request of 2026-12-12, and OpenEmail its own mark (`OpenEmailMark`), in
+name, at the owner's request of 2026-12-12, OpenEmail and Cloudflare a mark of their own, and Amazon SES
+a plain envelope (`DashboardServerSendingMark`), in
 the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
-scene share. Until 2026-12-16 OpenEmail had a paper plane there, on the thought that its mark
+scene share. A way that takes a key or a token has one line in `DASHBOARD_SERVER_SENDING_SECRETS`,
+from which the form draws its field, its placeholder and what it says when it is empty or refused.
+The access key of Amazon has two parts and a Region beside it, so that line also says how the three are
+sent together, and `DashboardServerSendingAccess` draws the two fields before the secret.
+What is missing or refused is said under the secret, and the first field that is wrong takes the focus
+(`useInvalidFocus`), since the policy or the permissions stand between the fields and Save.
+Until 2026-12-16 OpenEmail had a paper plane there, on the thought that its mark
 was not ours to show. That day the owner asked for its logo everywhere it is named: OpenEmail
 is his own project. The engine's choice is greyed out while its package is missing,
 and it reads "Coming soon. An update of this server brings it, with nothing to install.", the
@@ -12783,32 +13928,30 @@ since 0.2.0 the image's argument names the engine (`SERVER_ENGINE_IMAGE_PACKAGE`
 `@nextmail/engine` unless the variable is set empty, so a server from 0.2.0 on offers the engine
 wherever an installer set it up. The engine is on npm since 2026-12-12.
 
-Below the three, the same list shows what is coming (`DASHBOARD_SERVER_SENDING_SOON`): one row
-today, Cloudflare Email (the name the product shows since 2026-12-16 for sending through
-Cloudflare Email Service), with Cloudflare's mark, greyed out, and the line "Coming soon, for
-transactional email. An update of this server brings it." (the words "for transactional
-email" since 2026-12-17, because Cloudflare takes nothing else; a server shows them from its
-next version). The owner asked for the row on 2026-12-13 for this branch
-(What the page promises). It is a row and no more: it is no value of `sending`, the radio it
-shows cannot be chosen, `server.update` knows nothing of it, and no code sends through
-Cloudflare. A way that gets built leaves that list and joins the choices.
+From 0.2.0 to 0.5.0 the same list ended with Cloudflare Email as a greyed row that said it was
+coming, which the owner had asked for on 2026-12-13 (What the page promises). Since 0.6.0 it is one of
+the choices, Amazon SES another, and nothing on the list is a promise any more.
 
 The hosting page of the docs (`docs-pages-hosting.ts`) is where a self-hoster chooses: its
-first table lists the four ways, `Choose how it sends` sets the platform and OpenEmail side by
-side (what each is, what it costs, how much it sends, the records, opens and clicks, the
-schedule, mail that arrives, the suppression list, statistics, several workspaces), and each
-of the two has a section of its own with its steps and a table of how it is. Since 2026-12-22 the
+first table lists the five ways, `Choose how it sends` sets the platform, OpenEmail, Cloudflare Email
+and Amazon SES side by side (what each is, what it costs, how much it sends, broadcasts, the records, opens and
+clicks, the schedule, mail that arrives, the suppression list, statistics, several workspaces), and each
+of the four has a section of its own with its steps and a table of how it is (Cloudflare Email's is in
+`docs-pages-hosting-cloudflare.ts` and Amazon's in `docs-pages-hosting-amazon-ses.ts`). Since 2026-12-22 the
 engine has one too, `/docs/self-hosting#engine`: what it is, how to turn it on, the five records, the
 letter to a host that opens port 25, how it tries again, how it is, and its settings. It says first
 that the engine is new and that nobody has measured yet where its mail lands. `/providers/engine` is
-drawn from that section (The pages behind the menus). A change to any of the three
-layers that a self-hoster would feel is a change to those tables.
+drawn from that section (The pages behind the menus). A change to any of the five
+ways that a self-hoster would feel is a change to those tables.
 
 - **What decides.** A choice saved in the dashboard decides (`sending` in the server's
   settings). While there is none, the settings the server started with do, as before: with
   `NEXTMAIL_API_KEY` it uses the platform, without one and with `OPENEMAIL_API_KEY` it uses
-  OpenEmail, without either and with the engine's package installed it starts the engine, and
-  with none of the three it cannot send and the product says so. A key in the
+  OpenEmail, without either and with `CLOUDFLARE_EMAIL_TOKEN` it uses Cloudflare Email, without the three
+  and with the access key in the `AWS_SES_` values it uses Amazon SES, without any
+  and with the engine's package installed it starts the engine, and
+  with none of the five it cannot send and the product says so (`planOf` in
+  `apps/server/src/lib/server.ts`). A key in the
   settings file that the dashboard has overruled is named in the log at every start
   (`settings_overruled`), like the other two settings.
 - **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
@@ -12823,7 +13966,18 @@ layers that a self-hoster would feel is a change to those tables.
   migration), so each key survives a change to the other way and back. It is asked about with
   `ports.openEmailKeyProblem` (one `GET` of who the key is), and one that is refused is not
   kept: the answer names why, and the form says the key has to be an account key with no
-  limits. `server.inspect` says with `openEmailKey` whether one is saved.
+  limits. `server.inspect` says with `openEmailKey` whether one is saved. Cloudflare's token is
+  `cloudflareToken`, kept, asked about (`ports.cloudflareTokenProblem`) and reported the same way. Its
+  refusal carries a sentence of its own, since it can name the permissions that are missing: such an
+  answer has the key `DASHBOARD_SERVER_KEY_UNFIT`, and the form shows that sentence under the field.
+  Amazon's is `amazonSesKey`, an object of `region`, `accessKeyId` and `secretAccessKey`, asked about with
+  `ports.amazonSesKeyChecked` and refused in the same way. `server.inspect` says with `amazonSesKey` whether
+  one is saved, and with `amazonSesRegion` which Region the server sends from, also when the key came from
+  the settings file (`amazonSesRegion` of the host, which `hostOf` in `apps/server/src/lib/server.ts` fills).
+  While the server sends another way, it is the Region of the key that is saved. The screens read it to know
+  whether mail can arrive at all, and the form to show the Region and to warn before another one is saved.
+  Its account matters, as that of Cloudflare's token
+  does: another account's is refused while the server has a domain (Amazon SES, The access key).
 - **The key's own workspace.** With the platform, the server sends every workspace through the
   platform workspace the key belongs to: it hands the API `PLATFORM_TENANCY=shared` unless its
   settings name a tenancy (`platformTenancyOf` in `apps/server/src/lib/server.ts`). The owner's
@@ -12857,7 +14011,14 @@ layers that a self-hoster would feel is a change to those tables.
   to the owner of the server (anybody else gets `null`), the form says so, and `server.update`
   refuses otherwise. A change frees the links of the way
   that is left, so every workspace is linked again where the mail now goes. A new key for the
-  same way needs none of that.
+  same way needs none of that. Two cases differ. While nothing runs, because the settings file lost its key
+  or a way did not start, the way the domains belong to can be chosen again, and any other is refused with
+  how many there are (`fromAnotherWay`). And with Amazon SES another account or Region is a change too: it
+  is refused while there are domains, and otherwise takes away what the server made in the one that is left
+  (Amazon SES, `domains.remove`).
+- **A list of addresses does not move along.** The suppression list belongs to the service, so the new way
+  starts with its own, which is empty for a workspace that is new there. The docs tell the owner to export
+  the list first and to add its addresses again.
 
 The server's own mail, which is sign-in codes and invitations, needs `MAIL_FROM`. On our cloud
 it leaves with the platform key of the product itself. On a server of one's own the domain of
@@ -12926,8 +14087,25 @@ answers that leave compressed, the installers that wait for less, a server in co
 once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. The package went to npm on
 2026-12-29, from `86746ff0`, at the owner's word, and its image followed that day, from `ba7149f9`
 (Publishing the image, below).
+0.6.0 was cut on 2026-12-31 with Cloudflare Email and Amazon SES (both above). It also stops answering `/v1/mcp`, the
+address of the MCP server before `/mcp`. It is not published yet: until its entry in the server's
+changelog has a `published` day, the site and the docs say that the two ways come with it, and
+`PRODUCT_IMAGE_VERSION` stays 0.5.0. Its image goes out before its package, because the package ships
+`coolify.yaml`, which names an image by its version: a 0.6.0 package with a file that installs 0.5.0 would
+bring neither way. So the cut is pushed first, then comes `bun run image:publish`, then a push that raises
+`PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with the sentence of the root `README.md` that names
+the version of the image and calls 0.6.0 the next one, then the package from that commit, and last the
+`published` day.
+**Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
+started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes
+an email, keeps it as `queued` and never hands it over, and `GET /v1/server/sending` fails with 500 (tried
+on 2026-12-31, without the engine). With the engine beside it, as both installers put it, it starts that
+one, which takes no email from a domain it does not hold (read in its code). So the owner first removes
+the domains and chooses a way the older version has. The package's README and the hosting page of the
+docs say so.
 The package's README, which npm shows, says the server sends with its own engine, or through
-the platform or OpenEmail, and that the installer adds the engine beside the package.
+the platform, OpenEmail, Cloudflare Email or Amazon SES, and that the installer adds the engine beside
+the package.
 
 **A Linux server.** `setup --url https://mail.example.com` writes, and never overwrites the
 first: the settings file with a new secret (`/etc/<product>/server.env`, readable by root only),
@@ -12955,9 +14133,11 @@ that may fail without stopping anything, at the range the installed server's `pe
 asks for (since 2026-12-17; before, it took the newest engine, 0.2.0 from 2026-12-16, while
 server 0.2.0 asks for `^0.1.0` and its image carries 0.1.0; server 0.3.0 asks for `^0.2.0` and
 its image carries 0.2.0), and its last lines follow what is installed: with the
-engine, port 25 and the PTR record, and without it a key of the platform or of OpenEmail on the
-setup page. `install-docker.sh` asks the server it has just started for its version: from 0.2.0
-on, whose image carries the engine, its line names all three ways, and on a 0.1 image, which
+engine, port 25 and the PTR record, and without it a key of one of the services the installed
+version sends through (`WAYS`), Cloudflare Email and Amazon SES among them from 0.6.0. `install-docker.sh` asks the
+server it has just started for its version: from 0.2.0
+on, whose image carries the engine, its line names the engine, the platform and OpenEmail, from 0.6.0
+Cloudflare Email and Amazon SES as well, and on a 0.1 image, which
 has neither the engine nor OpenEmail, the platform alone, so the line is right whichever image
 `latest` or `OPENSEND_VERSION` names. The owner asked for OpenEmail in those lines on 2026-12-15, before 0.2.0 went out: the
 server's package ships both installers and the two first-boot files, so what they say is fixed
@@ -13129,7 +14309,8 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   the same machine, so in containers every visitor had Caddy's address, and every limit per
   address, on sign-in codes, passwords and second steps, was one limit for the whole server.
   Every setting a container can use reaches the server from the `.env` beside the group: the
-  platform's key and addresses, OpenEmail's key, the Google, GitHub and Turnstile values, the assistant's key and
+  platform's key and addresses, OpenEmail's key, Cloudflare's token, Amazon's Region and access key, the
+  Google, GitHub and Turnstile values, the assistant's key and
   model (`OPEN_ROUTER_API_KEY`, `AI_CHAT_MODEL`),
   `SERVER_SIGN_UPS` and `SERVER_PLAN_LIMITS` (`CONTAINER_TEST_SETTINGS`, which a test holds both
   files to, the group and Coolify's). Until 2026-12-13 only the platform's three reached it, so
@@ -13294,8 +14475,9 @@ Checked:
   names the certificate for SMTP, and read back through the server's own settings reader it leaves
   SMTP off.
 - `test/dashboard-setup.test.ts`, `test/dashboard-server-sending.test.ts` and
-  `test/dashboard-invitation-age.test.ts` in `apps/api` (19 tests, two of them OpenEmail's:
-  its key kept beside the platform's, and a key that is asked about and refused): the setup request from a
+  `test/dashboard-invitation-age.test.ts` in `apps/api` (30 tests, among them what each way keeps
+  and asks about: OpenEmail's key beside the platform's, Cloudflare's token with the permissions it
+  lacks, and a key that is refused): the setup request from a
   wrong code to a second try, the limit on guessing, a key that is sealed, asked about at the
   platform and never returned, the engine only where it is installed, no change of way while a
   domain exists, the migration, and an invitation that is seven days old.
@@ -13584,7 +14766,9 @@ the docs and the dashboard show as well are in `apps/api/src/constants/dashboard
 connections but never finishes TLS, neither STARTTLS nor TLS from the first byte: it wraps the
 accepted socket in `tls.TLSSocket`, which hangs. `Bun.listen({ tls })` works, so the relay
 speaks SMTP itself on it, and `mailparser` (3.15.4, a dependency of `apps/server`; nodemailer
-10.6.6 is its test client) reads the message. Bun cannot turn an accepted socket into a TLS one,
+10.6.6 is its test client) reads the message. The same library reads a mail that arrives through
+Cloudflare Email or Amazon SES (`lib/mail-reader.ts`, with settings of its own in `constants/mail-reader.ts`), so
+nothing had to be added for that. Bun cannot turn an accepted socket into a TLS one,
 so STARTTLS is not offered: TLS starts with the first byte, as on port 465.
 
 | Variable | Default | What it is |
@@ -13652,6 +14836,14 @@ they are, an attached message kept as a file and no checksums (`SMTP_PARSER`).
 - Headers go along when `emails.send` takes them (its own name and value patterns and reserved
   list, `DASHBOARD_EMAIL_HEADERS_MAX` at most, the first of a name), and never a `Content-`
   header, which describes a body the platform builds again.
+- **Headers a service refuses.** Cloudflare refuses a whole email for one header it does not take, and
+  Amazon has a list of its own that it writes itself. A mail program sets headers nobody chose
+  (`Thread-Topic`, `User-Agent`, `Importance`), so hardly one could send through either. `emails.send`
+  therefore lets a request of the SMTP door (known by its user agent, `asRelayed` in `emails.ts`) leave
+  without them: another name, a value the service does not read, one that is too long, and what is past
+  its number or its bytes in all, where the headers of a thread are kept before the rest
+  (`headersWithin` in `relayed-headers.ts`). A request over the API is still refused with the name of the
+  header, since a program chose it. `test/dashboard-service-headers.test.ts` holds both.
 - Two headers are instructions, named from the config and taken off the message:
   `<Product>-Idempotency-Key` (`DASHBOARD_SMTP_IDEMPOTENCY_HEADER`), because a client repeats a
   DATA whose answer timed out and a repeat must not send twice, and `<Product>-Topic-Id`
@@ -13660,7 +14852,7 @@ they are, an attached message kept as a file and no checksums (`SMTP_PARSER`).
 **Replies.** `250 2.0.0` names each email with its status and mode, one line each when there are
 several. A refusal of the API carries its sentence and its request id: `554 5.7.1` for a `403`
 (what the key or the plan may not do), `552 5.3.4` for a `413`, and `554 5.6.0` for any other
-`4xx`. `451 4.7.0` answers a `429`, `451 4.3.0` a `5xx` and `idempotency_busy`, and `451 4.4.1`
+`4xx`, `send_unsure` included: the client is not to repeat by itself what may have left. `451 4.7.0` answers a `429`, `451 4.3.0` a `5xx` and `idempotency_busy`, and `451 4.4.1`
 an API that does not answer. A message over the size is `552 5.3.4` and a recipient over the
 count `452 4.5.3`.
 

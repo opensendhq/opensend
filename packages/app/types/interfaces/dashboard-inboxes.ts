@@ -40,6 +40,7 @@ export interface DashboardInboxDomain {
   name: string
   receives: boolean
   sendsOnly: boolean
+  turnsOn?: boolean
 }
 
 export interface DashboardInboxFieldsProps {

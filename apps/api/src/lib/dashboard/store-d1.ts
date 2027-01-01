@@ -21,6 +21,7 @@ import {
 import { DASHBOARD_KEPT_COLLECTION } from '#api/constants/dashboard-trips'
 import { valuesOf } from '#api/constants/sets'
 import { keptRows } from '#api/lib/dashboard/kept-rows'
+import { inChunks } from '#api/lib/dashboard/lanes'
 import {
   changeIsHeavy,
   dashboardSearchText,
@@ -222,11 +223,6 @@ const totalOf = (result: DashboardSqlResult<unknown> | undefined): number =>
 
 const limitOf = (limit: number): number =>
   limit > DASHBOARD_SQL_LIMIT_MAX ? DASHBOARD_SQL_NO_LIMIT : limit
-
-const inChunks = <Item>(items: Item[], size: number): Item[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, place) =>
-    items.slice(place * size, (place + 1) * size),
-  )
 
 const rawStore = (db: DashboardSqlDatabase): DashboardStore => {
   const growth = growthTally()

@@ -97,11 +97,13 @@ export const DOCS_METHODS_SERVER: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "What the owner chose in the dashboard: `platform` to send through Nextmail with a key, `engine` to send with the engine on this server, `openemail` to send through OpenEmail with an account API key. `null` while nothing was chosen there, and the settings the server started with decide.",
+        "description": "What the owner chose in the dashboard: `platform` for Nextmail, `engine` for the engine on this server, `openemail` for OpenEmail, `cloudflare` for Cloudflare Email or `ses` for Amazon SES. `null` while nothing was chosen there, and the settings the server started with decide.",
         "values": [
           "platform",
           "engine",
-          "openemail"
+          "openemail",
+          "cloudflare",
+          "ses"
         ]
       },
       {
@@ -113,7 +115,9 @@ export const DOCS_METHODS_SERVER: DashboardDocsMethod[] = [
         "values": [
           "platform",
           "engine",
-          "openemail"
+          "openemail",
+          "cloudflare",
+          "ses"
         ]
       },
       {
@@ -121,14 +125,35 @@ export const DOCS_METHODS_SERVER: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether an API key of Nextmail is saved on the server. The key itself is never returned."
+        "description": "Whether an API key of Nextmail is saved. The key is never returned."
       },
       {
         "path": "openEmailKey",
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether an account API key of OpenEmail is saved on the server. The key itself is never returned."
+        "description": "Whether an account API key of OpenEmail is saved. The key is never returned."
+      },
+      {
+        "path": "cloudflareToken",
+        "depth": 0,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether an API token of Cloudflare is saved. The token is never returned."
+      },
+      {
+        "path": "amazonSesKey",
+        "depth": 0,
+        "type": "boolean",
+        "required": true,
+        "description": "Whether an access key for Amazon SES is saved. The key is never returned."
+      },
+      {
+        "path": "amazonSesRegion",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The AWS Region the server sends from through Amazon SES, or while it sends another way the Region of the access key that is saved. `null` when there is neither."
       },
       {
         "path": "engine",
@@ -255,11 +280,13 @@ export const DOCS_METHODS_SERVER: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string",
         "required": false,
-        "description": "How the server sends: `platform` through Nextmail with a key, `engine` with the engine on this server, `openemail` through OpenEmail with an account API key. It can change only while the server has no domain, because a domain is registered with one of them.",
+        "description": "How the server sends: `platform` through Nextmail with a key, `engine` with the engine on this server, `openemail` through OpenEmail with an account API key, `cloudflare` through Cloudflare Email with an API token, `ses` through Amazon SES with an access key. It can change only while the server has no domain, because a domain is registered with one of them.",
         "values": [
           "platform",
           "engine",
-          "openemail"
+          "openemail",
+          "cloudflare",
+          "ses"
         ]
       },
       {
@@ -276,6 +303,43 @@ export const DOCS_METHODS_SERVER: DashboardDocsMethod[] = [
         "type": "string",
         "required": false,
         "description": "The account API key of OpenEmail the server sends with, one that is limited to no domain and no right. It is kept sealed on the server and never returned.",
+        "note": "Up to 512 characters."
+      },
+      {
+        "path": "cloudflareToken",
+        "depth": 0,
+        "type": "string",
+        "required": false,
+        "description": "The API token of Cloudflare the server sends with. It needs these permissions: Zone: Read, Zone Settings: Edit, Email Routing Rules: Edit, Email Sending: Edit, Workers Scripts: Edit. It is kept sealed on the server and never returned.",
+        "note": "Up to 512 characters."
+      },
+      {
+        "path": "amazonSesKey",
+        "depth": 0,
+        "type": "object",
+        "required": false,
+        "description": "The access key of an IAM user the server sends with through Amazon SES. The policy that user needs is in the docs. The key is kept sealed on the server and never returned."
+      },
+      {
+        "path": "amazonSesKey.region",
+        "depth": 1,
+        "type": "string",
+        "required": true,
+        "description": "The AWS Region Amazon SES sends from, such as `us-east-1`. It can change only while the server has no domain."
+      },
+      {
+        "path": "amazonSesKey.accessKeyId",
+        "depth": 1,
+        "type": "string",
+        "required": true,
+        "description": "The ID of the access key, which starts with `AKIA`."
+      },
+      {
+        "path": "amazonSesKey.secretAccessKey",
+        "depth": 1,
+        "type": "string",
+        "required": true,
+        "description": "The secret of the access key.",
         "note": "Up to 512 characters."
       }
     ],

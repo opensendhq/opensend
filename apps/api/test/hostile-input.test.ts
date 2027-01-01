@@ -13,6 +13,7 @@ import {
 import { TRAILING_BLANKS } from '#api/constants/generals'
 import { documentText } from '#api/lib/dashboard/ask-documents'
 import { textWithoutSecrets } from '#api/lib/dashboard/ask-secrets'
+import { awsXmlAt, awsXmlOf, awsXmlText } from '#api/lib/dashboard/aws-xml'
 import { compileDesign } from '#api/lib/dashboard/design-render'
 import {
   htmlFontAddresses,
@@ -23,8 +24,10 @@ import {
 } from '#api/lib/dashboard/image-places'
 import { inboundPartsOf } from '#api/lib/dashboard/inbound-parts'
 import { lenientContentIds } from '#api/lib/dashboard/content-ids'
+import { letterAddressOf } from '#api/lib/dashboard/letter-files'
 import { blockedEntryOf, isAddressOf, untaggedAddressOf } from '#api/lib/dashboard/mail-address'
 import { headersIn, peopleIn } from '#api/lib/dashboard/mail-headers'
+import { mailVerdictsIn } from '#api/lib/dashboard/mail-results'
 import { forwardedBody } from '#api/lib/dashboard/forward-body'
 import { harmlessHtml } from '#api/lib/dashboard/forward-html'
 import {
@@ -279,6 +282,25 @@ describe('text the product writes over', () => {
   })
 })
 
+describe('an answer in XML from a service a server sends through', () => {
+  test('is read in time that grows with its length, however it is broken', async () => {
+    for (const piece of ['<', '<a', '<a>', '</a>', '<a/>', '<a ', '<!--', '&', '&#', '&#x1', '&amp', '&amp;', '<a>&lt;', ' ', '>']) {
+      const read = await quickly(() => awsXmlOf(filled(piece, MEGABYTE)))
+      expect(read.name).toBe('')
+      await quickly(() => awsXmlOf(`<Answer>${filled(piece, MEGABYTE)}</Answer>`))
+      await quickly(() => awsXmlOf(`<Answer ${filled(piece, MEGABYTE)}`))
+    }
+  })
+
+  test('is not opened up by what it declares, and keeps its order when a tag is never closed', () => {
+    const bomb = '<!DOCTYPE a [<!ENTITY b "bbbb"><!ENTITY c "&b;&b;&b;">]><Answer><Name>&c;</Name></Answer>'
+    expect(awsXmlText(awsXmlOf(bomb), 'Answer', 'Name')).toBe('&c;')
+    const open = awsXmlOf('<Answer><Name>one<Other>two</Other></Answer><Later>three</Later>')
+    expect(awsXmlText(open, 'Answer', 'Name', 'Other')).toBe('two')
+    expect(awsXmlAt(open, 'Later')).toBeNull()
+  })
+})
+
 describe('a cell of a table that is saved as a file', () => {
   test('starts no formula, whichever sign the reader of the file splits its lines at', () => {
     const cells: [string, string][] = [
@@ -481,6 +503,27 @@ describe('a call in the Resend dialect', () => {
     }
     for (const piece of ['1', '2026-12-10T', '2026-12-10T10:00:00.1', '-']) {
       await quickly(() => DASHBOARD_RESEND_TIMESTAMP.test(filled(piece, MEGABYTE)))
+    }
+  })
+})
+
+describe('what a mail server wrote on a mail, and the name of a sender', () => {
+  const RECEIVER = 'mx.example.net'
+
+  test('is read for its checks once, whatever is left open in it', async () => {
+    for (const piece of ['a', ' ', ';', '(', '"', '\\', '(\\', 'spf ', 'spf=', 'spf/1 ', 'dkim=(', 'spf=pass;', 'dkim=fail "a;']) {
+      await quickly(() => mailVerdictsIn(filled(piece, MEGABYTE), RECEIVER))
+      const read = await quickly(() => mailVerdictsIn(`${RECEIVER}; dmarc=fail; ${filled(piece, MEGABYTE)}`, RECEIVER))
+      expect(read?.dmarc).toBe('fail')
+    }
+  })
+
+  test('is parted from the address once', async () => {
+    for (const piece of [' ', '<', '>', '"', '\\', '\\"', 'a ', '<a> ']) {
+      const name = filled(piece, MEGABYTE)
+      expect((await quickly(() => letterAddressOf(`${name}<ada@example.com>`))).email).toBe('ada@example.com')
+      expect((await quickly(() => letterAddressOf(`"${name}" <ada@example.com>`))).email).toBe('ada@example.com')
+      await quickly(() => letterAddressOf(`a${name}b`))
     }
   })
 })

@@ -57,7 +57,7 @@ const draftErased = async (
 ): Promise<DashboardInboxDraftRow | null> => {
   const ended = await draftEnded({ store, ports }, draft)
   if (!isUnsent(ended)) return ended
-  const over = ended.state === DASHBOARD_DRAFT_STATES.OPEN || draftStuck(ended, ports.now())
+  const over = ended.state === DASHBOARD_DRAFT_STATES.OPEN || draftStuck(ports, ended)
   if (over) await filesFreed(store, ports, inbox, ended.files)
   return null
 }

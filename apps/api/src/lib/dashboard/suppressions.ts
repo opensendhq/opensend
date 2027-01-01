@@ -10,15 +10,21 @@ import {
   DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import {
+  DASHBOARD_CURSOR_MAX,
   DASHBOARD_PAGE_SIZE,
   DASHBOARD_PAGE_SIZE_MAX,
   DASHBOARD_TEXT_MAX,
 } from '#api/constants/dashboard'
-import type { DashboardContext, DashboardSuppression } from '#api/types/interfaces/dashboard'
+import type {
+  DashboardContext,
+  DashboardSuppression,
+  DashboardSuppressionNotAdded,
+} from '#api/types/interfaces/dashboard'
 import { byId, dashboardTime, removedView } from '#api/lib/dashboard/schemas'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf, removedOf } from '#api/lib/dashboard/page'
 import { API_PATHS } from '#api/constants/api-paths'
+import { DASHBOARD_SUPPRESSION_FRESH_MS } from '#api/constants/dashboard-platform'
 import { refused } from '#api/lib/dashboard/errors'
 import { tellerOf, told } from '#api/lib/dashboard/teller'
 import { z } from 'zod'
@@ -70,7 +76,7 @@ export const suppressionListInput = z.object({
     .string()
     .trim()
     .min(1)
-    .max(DASHBOARD_TEXT_MAX)
+    .max(DASHBOARD_CURSOR_MAX)
     .optional()
     .describe('The `next` value of the page before, to read the page after it.'),
 })
@@ -130,7 +136,38 @@ export const addSuppression = async (
 ) => {
   const port = context.ports.suppressions
   if (!port) throw refused(DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED)
-  return suppressionViewOf(await port.add(context.actor.workspaceId, input.email))
+  const { workspaceId } = context.actor
+  const freshFrom = context.ports.now() - DASHBOARD_SUPPRESSION_FRESH_MS
+  const added = await port.add(workspaceId, input.email)
+  const shown = suppressionViewOf(added)
+  if (!port.tellsAdded && added.createdAt >= freshFrom) {
+    await told(tellerOf(context), workspaceId, [
+      { type: DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED, data: { ...shown } },
+    ])
+  }
+  return shown
+}
+
+export const addSuppressions = async (
+  context: DashboardContext,
+  emails: string[],
+): Promise<DashboardSuppressionNotAdded[]> => {
+  const { ports } = context
+  const port = ports.suppressions
+  if (!port?.together) throw refused(DASHBOARD_REFUSALS.PLATFORM_NOT_LINKED)
+  const { workspaceId } = context.actor
+  const freshFrom = ports.now() - DASHBOARD_SUPPRESSION_FRESH_MS
+  const { added, notAdded } = await port.together.add(workspaceId, emails)
+  const fresh = port.tellsAdded ? [] : added.filter(({ createdAt }) => createdAt >= freshFrom)
+  await told(
+    tellerOf({ ...context, ports: { ...ports, queuesWebhooks: true } }),
+    workspaceId,
+    fresh.map((entry) => ({
+      type: DASHBOARD_WEBHOOK_EVENTS.SUPPRESSION_ADDED,
+      data: { ...suppressionViewOf(entry) },
+    })),
+  )
+  return notAdded
 }
 
 export const removeSuppression = async (

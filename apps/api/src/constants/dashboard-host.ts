@@ -1,4 +1,6 @@
+import { AMAZON_SES_NAME } from '#api/constants/amazon-ses-names'
 import { APP_NAME } from '#api/constants/app-config'
+import { CLOUDFLARE_NAME } from '#api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import type {
   DashboardHost,
@@ -22,6 +24,8 @@ export const DASHBOARD_SERVER_SENDINGS: DashboardServerSendings = {
   PLATFORM: 'platform',
   ENGINE: 'engine',
   OPENEMAIL: 'openemail',
+  CLOUDFLARE: 'cloudflare',
+  SES: 'ses',
 }
 
 export const DASHBOARD_HOST_OBJECTS: DashboardHostObjects = {
@@ -30,15 +34,25 @@ export const DASHBOARD_HOST_OBJECTS: DashboardHostObjects = {
 
 export const DASHBOARD_SERVER_KEY_MAX: number = 512
 
+export const DASHBOARD_SERVER_ACCESS_KEY_ID: RegExp = /^\w{16,128}$/
+
 export const DASHBOARD_SERVER_SENDING_PROBLEMS: DashboardServerSendingProblems = {
   noEngine: 'The engine is not installed on this server, so it cannot be chosen.',
   noKey: `Send the API key of ${APP_NAME} as platformKey: this server holds none yet.`,
   noOpenEmailKey: `Send the account API key of ${OPEN_EMAIL_NAME} as openEmailKey: this server holds none yet.`,
+  noCloudflareToken: `Send the API token of ${CLOUDFLARE_NAME} as cloudflareToken: this server holds none yet.`,
+  noAmazonSesKey: `Send the access key of ${AMAZON_SES_NAME} as amazonSesKey: this server holds none yet.`,
   noVault: 'This server cannot keep a key, because its secret is too short.',
   keyRefused: `${APP_NAME} did not accept the key sent as platformKey. Check that it is whole and still active.`,
   domains: (count) =>
     `This server has ${count} ${count === 1 ? 'domain' : 'domains'} registered with the way it sends now. A domain belongs to one way of sending, with DNS records of its own, so remove ${count === 1 ? 'it' : 'them'} first and add ${count === 1 ? 'it' : 'them'} again after the change.`,
+  otherDomains: (count) =>
+    `This server has ${count} ${count === 1 ? 'domain' : 'domains'} from another way of sending. A domain belongs to one way of sending, with DNS records of its own, so remove ${count === 1 ? 'it' : 'them'} first and add ${count === 1 ? 'it' : 'them'} again after the change.`,
+  accountDomains: (count) =>
+    `This server has ${count} ${count === 1 ? 'domain' : 'domains'} registered in the AWS account and Region it sends from now. A domain belongs to one Region of one account, with DNS records of its own, so remove ${count === 1 ? 'it' : 'them'} first and add ${count === 1 ? 'it' : 'them'} again after the change.`,
 }
+
+export const DASHBOARD_SERVER_KEY_UNFIT: string = 'errors.dashboard.sendingKeyUnfit'
 
 export const DASHBOARD_SETUP_SIGNED: string = 'setup'
 

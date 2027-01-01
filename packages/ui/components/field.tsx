@@ -49,7 +49,7 @@ export function Field({
   return (
     <div className={className}>
       {(label || hint) && (
-        <div className="mb-1.5 flex items-baseline justify-between">
+        <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
           {label && (
             <label
               htmlFor={htmlFor}

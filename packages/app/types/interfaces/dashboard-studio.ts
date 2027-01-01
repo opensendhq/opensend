@@ -156,6 +156,10 @@ export interface DashboardTemplateVariablesProps {
   onChange: (defaults: Record<string, string>) => void
 }
 
+export interface DashboardBroadcastsOffProps {
+  name: string
+}
+
 export interface DashboardBroadcastStudioProps {
   broadcast: DashboardApiBroadcast
   audiences: DesignSystemOption[]

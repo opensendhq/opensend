@@ -6,10 +6,12 @@ import {
   DASHBOARD_EMAIL_SENDER_GONE,
   DASHBOARD_EMAIL_TOPIC_GONE,
   DASHBOARD_EMAIL_UNREACHED,
+  DASHBOARD_HELD_PER_TICK,
 } from '#api/constants/dashboard-email-holds'
 import { DASHBOARD_EMAIL_SCHEDULED_DETAIL } from '#api/constants/dashboard-emails'
 import { DASHBOARD_PLATFORM_SEND_KEY } from '#api/constants/dashboard-platform'
 import { dashboardSandboxAddress } from '#api/constants/dashboard-sandbox'
+import { DASHBOARD_EMAIL_STATUSES } from '#api/constants/dashboard-sets'
 import { fillPath } from '#api/constants/paths'
 import { handOverHeldEmails, heldFilesPrefixOf } from '#api/lib/dashboard/email-holds'
 import { memoryFiles } from '#api/lib/dashboard/files'
@@ -517,6 +519,53 @@ describe.each(Object.keys(STORES))('a scheduled email on a topic on the %s store
     expect((await usage()).transactional).toBe((before.transactional ?? 0) + 1)
     expect(await sentCount()).toBe(counted + 1)
     expect((await store.get('emails', WORKSPACE, made.body.id))?.status).toBe('sent')
+  })
+
+  test('lets go of one that was cancelled or failed while it waited, and counts nothing as sent', async () => {
+    for (const status of [DASHBOARD_EMAIL_STATUSES.CANCELED, DASHBOARD_EMAIL_STATUSES.FAILED]) {
+      const { api, store, call, sends, topic, person, sentCount, later } = world()
+      const news = await topic('Product news')
+      await person('ada@example.com')
+      const made = await call('POST', EMAILS, { ...letter, to: 'ada@example.com', topicId: news.id, scheduledAt: AT })
+      const counted = await sentCount()
+      api.state.refuseSend = { status: 503, code: 'unavailable', message: 'Try again later.' }
+      expect(await later(HOUR)).toBe(1)
+      await store.put('emails', { ...(await store.get('emails', WORKSPACE, made.body.id))!, status })
+      api.state.refuseSend = null
+      expect(await later(MINUTE)).toBe(1)
+      expect(sends()).toHaveLength(1)
+      expect(await store.get('held_emails', WORKSPACE, made.body.id)).toBeNull()
+      expect(await sentCount()).toBe(counted)
+      expect((await store.get('emails', WORKSPACE, made.body.id))?.status).toBe(status)
+    }
+  })
+
+  test('counts one the platform took when only its hold was left behind', async () => {
+    const { api, store, call, sends, topic, person, sentCount, later } = world()
+    const news = await topic('Product news')
+    await person('ada@example.com')
+    const made = await call('POST', EMAILS, { ...letter, to: 'ada@example.com', topicId: news.id, scheduledAt: AT })
+    const counted = await sentCount()
+    api.state.refuseSend = { status: 503, code: 'unavailable', message: 'Try again later.' }
+    expect(await later(HOUR)).toBe(1)
+    await store.put('emails', { ...(await store.get('emails', WORKSPACE, made.body.id))!, providerId: 'taken_1' })
+    api.state.refuseSend = null
+    expect(await later(MINUTE)).toBe(1)
+    expect(sends()).toHaveLength(1)
+    expect(await store.get('held_emails', WORKSPACE, made.body.id)).toBeNull()
+    expect(await sentCount()).toBe(counted + 1)
+  })
+
+  test('leaves a hundred at a time, and the rest in the next minute', async () => {
+    const { call, sends, topic, later } = world()
+    const news = await topic('Product news')
+    for (let reader = 0; reader <= DASHBOARD_HELD_PER_TICK; reader += 1) {
+      const made = await call('POST', EMAILS, { ...letter, to: `reader${reader}@example.com`, topicId: news.id, scheduledAt: AT })
+      expect(made.status).toBe(200)
+    }
+    expect(await later(HOUR)).toBe(DASHBOARD_HELD_PER_TICK)
+    expect(await later(MINUTE)).toBe(1)
+    expect(sends()).toHaveLength(DASHBOARD_HELD_PER_TICK + 1)
   })
 
   test('gives up a day after its time, and fails what the platform refuses', async () => {

@@ -18,12 +18,21 @@ import {
   DASHBOARD_DNS_TRAILING_DOT,
   DASHBOARD_DOMAIN_ADDED_TITLE,
   DASHBOARD_DOMAIN_NAME,
+  DASHBOARD_DOMAIN_NAME_FIELD,
   DASHBOARD_DOMAIN_PENDING_TITLE,
+  DASHBOARD_DOMAIN_SENDING_TITLE,
   DASHBOARD_DOMAIN_VERIFIED_TITLE,
   DASHBOARD_EVENT_ID_PREFIX,
   DASHBOARD_LIMIT_IDS,
+  DASHBOARD_LOG_SCOPE,
   DASHBOARD_NAME_MAX,
 } from '#api/constants/dashboard'
+import { DASHBOARD_DNS_EVENT_SUFFIX } from '#api/constants/dashboard-dns'
+import {
+  DASHBOARD_DOMAIN_REFUSALS_MAX,
+  DASHBOARD_DOMAIN_REFUSED_SUFFIX,
+  DASHBOARD_DOMAIN_REFUSED_TITLE,
+} from '#api/constants/dashboard-domain-looks'
 import type {
   DashboardDomainCreateInput,
   DashboardDomainListInput,
@@ -33,22 +42,29 @@ import type {
 import type {
   DashboardContext,
   DashboardDomainAdded,
+  DashboardDomainEventRow,
   DashboardDomainLinked,
+  DashboardDomainPort,
   DashboardDomainRecordRow,
   DashboardDomainRow,
   DashboardQuery,
+  DashboardRowRevision,
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
+import { changedRow } from '#api/lib/dashboard/changed-row'
+import { createLog } from '#api/lib/log'
 import { byId, domainView, listOf, pageInput, removedView } from '#api/lib/dashboard/schemas'
 import { isoOf, pageOf, removedOf } from '#api/lib/dashboard/page'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { refuseWhenFull } from '#api/lib/dashboard/workspace'
 import { limitCrossed } from '#api/lib/dashboard/limit-notices'
-import { tellerOf, told } from '#api/lib/dashboard/teller'
+import { tellerFrom, tellerOf, told } from '#api/lib/dashboard/teller'
 import type { DashboardTeller } from '#api/types/interfaces/dashboard-teller'
 import { notFound, refused } from '#api/lib/dashboard/errors'
 import { API_PATHS } from '#api/constants/api-paths'
 import { z } from 'zod'
+
+const log = createLog(DASHBOARD_LOG_SCOPE)
 
 export const domainViewOf = (row: DashboardDomainRow): DashboardDomainView => ({
   object: DASHBOARD_OBJECTS.DOMAIN,
@@ -63,30 +79,57 @@ export const domainViewOf = (row: DashboardDomainRow): DashboardDomainView => ({
   createdAt: isoOf(row.createdAt),
 })
 
+const notesOf = ({ events }: DashboardDomainRow): DashboardDomainEventRow[] =>
+  events.filter(({ id }) => !id.endsWith(DASHBOARD_DNS_EVENT_SUFFIX))
+
+const isRefusal = ({ id }: DashboardDomainEventRow): boolean =>
+  id.endsWith(DASHBOARD_DOMAIN_REFUSED_SUFFIX)
+
+export const domainNoteOf = (row: DashboardDomainRow): string => notesOf(row).at(-1)?.detail ?? ''
+
+export const domainReadOf = (row: DashboardDomainRow): string =>
+  notesOf(row).findLast((event) => !isRefusal(event))?.detail ?? ''
+
+export const domainRefusalsOf = (row: DashboardDomainRow): DashboardDomainEventRow[] => {
+  const notes = notesOf(row)
+  return notes.slice(notes.findLastIndex((event) => !isRefusal(event)) + 1)
+}
+
+const domainEventId = (row: DashboardDomainRow, now: number): string => {
+  const id = `${DASHBOARD_EVENT_ID_PREFIX}_${now}`
+  const sameMoment = notesOf(row).filter(({ at }) => at === now).length
+  return sameMoment > 0 ? `${id}_${sameMoment}` : id
+}
+
+const domainTitleOf = ({ status, records }: DashboardDomainLinked): string => {
+  if (status !== DASHBOARD_DOMAIN_STATUSES.VERIFIED) return DASHBOARD_DOMAIN_PENDING_TITLE
+  return records.every((record) => record.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED)
+    ? DASHBOARD_DOMAIN_VERIFIED_TITLE
+    : DASHBOARD_DOMAIN_SENDING_TITLE
+}
+
 export const domainLinkedTo = (
   row: DashboardDomainRow,
   linked: DashboardDomainLinked,
   now: number,
 ): DashboardDomainRow => {
   const changed =
-    linked.status !== row.status ||
-    (linked.noted === true && linked.detail !== '' && linked.detail !== row.events.at(-1)?.detail)
+    linked.status !== row.status || (linked.noted === true && linked.detail !== domainNoteOf(row))
   return {
     ...row,
     updatedAt: now,
     status: linked.status,
     records: linked.records,
     platformDomainId: linked.platformDomainId,
-    platformRouteId: linked.platformRouteId ?? row.platformRouteId,
+    platformRouteId:
+      linked.platformRouteId ??
+      (linked.platformDomainId === row.platformDomainId ? row.platformRouteId : null),
     events: changed
       ? [
           ...row.events,
           {
-            id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}`,
-            title:
-              linked.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
-                ? DASHBOARD_DOMAIN_VERIFIED_TITLE
-                : DASHBOARD_DOMAIN_PENDING_TITLE,
+            id: domainEventId(row, now),
+            title: domainTitleOf(linked),
             at: now,
             status: linked.status,
             detail: linked.detail,
@@ -96,7 +139,7 @@ export const domainLinkedTo = (
   }
 }
 
-export const domainMoved = (
+const domainMoved = (
   store: DashboardStore,
   next: DashboardDomainRow,
 ): Promise<DashboardDomainRow | null> =>
@@ -111,7 +154,7 @@ export const domainMoved = (
     },
   })
 
-export const domainKept = async (
+const domainKept = async (
   context: DashboardContext,
   next: DashboardDomainRow,
 ): Promise<DashboardDomainRow> => {
@@ -123,7 +166,7 @@ export const domainKept = async (
 const toldOf = (row: DashboardDomainRow): string =>
   JSON.stringify({ ...domainViewOf(row), events: null })
 
-export const domainTold = async (
+const domainTold = async (
   teller: DashboardTeller | null,
   before: DashboardDomainRow | null,
   after: DashboardDomainRow | null,
@@ -148,6 +191,124 @@ export const domainTold = async (
   }
 }
 
+const domainTakenBack = async (
+  { store, ports }: Pick<DashboardContext, 'store' | 'ports'>,
+  made: DashboardDomainRow,
+): Promise<void> => {
+  const { id: domainId, name, platformDomainId, workspaceId } = made
+  if (!platformDomainId || !ports.domains) return
+  try {
+    const named = await store.findMany(
+      DASHBOARD_COLLECTIONS.DOMAINS,
+      DASHBOARD_DOMAIN_NAME_FIELD,
+      name,
+    )
+    if (named.length === 0) await ports.domains.remove(made)
+  } catch (error) {
+    log.warn('domain_left', {
+      workspaceId,
+      domainId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+}
+
+const domainChanged = async (
+  context: Pick<DashboardContext, 'store' | 'ports'>,
+  known: DashboardDomainRow,
+  change: (row: DashboardDomainRow) => Promise<DashboardDomainRow>,
+): Promise<DashboardRowRevision<DashboardDomainRow> | null> => {
+  const { store } = context
+  const made: DashboardDomainRow[] = []
+  const revision = await changedRow(store, DASHBOARD_COLLECTIONS.DOMAINS, {
+    known,
+    read: () => store.get(DASHBOARD_COLLECTIONS.DOMAINS, known.workspaceId, known.id),
+    change: async (row) => {
+      try {
+        const next = await change(row)
+        made.push(next)
+        return next
+      } catch (error) {
+        await domainTakenBack(context, row)
+        throw error
+      }
+    },
+  })
+  const last = made.at(-1)
+  if (!revision && last) await domainTakenBack(context, last)
+  return revision
+}
+
+export const domainRevised = async (
+  context: DashboardContext,
+  known: DashboardDomainRow,
+  change: (row: DashboardDomainRow) => Promise<DashboardDomainRow>,
+): Promise<DashboardDomainRow> => {
+  const revision = await domainChanged(context, known, change)
+  if (!revision) throw notFound(DASHBOARD_OBJECTS.DOMAIN, known.id)
+  await domainTold(tellerOf(context), revision.before, revision.after)
+  return revision.after
+}
+
+export const domainChecked = (
+  context: DashboardContext,
+  known: DashboardDomainRow,
+  domains: DashboardDomainPort,
+): Promise<DashboardDomainRow> =>
+  domainRevised(context, known, async (row) =>
+    domainLinkedTo(row, await domains.check(row, askedByPerson(context)), context.ports.now()),
+  )
+
+export const domainLooked = async (
+  { store, ports }: Pick<DashboardContext, 'store' | 'ports'>,
+  known: DashboardDomainRow,
+): Promise<DashboardDomainRow | null> => {
+  if (!ports.domains) return null
+  const ask = ports.domains.look ?? ports.domains.check
+  const revision = await domainChanged({ store, ports }, known, async (row) =>
+    domainLinkedTo(row, await ask(row), ports.now()),
+  )
+  if (!revision) return null
+  await domainTold(tellerFrom(store, ports), revision.before, revision.after)
+  return revision.after
+}
+
+const refusalAdded = (
+  row: DashboardDomainRow,
+  detail: string,
+  now: number,
+): DashboardDomainRow => {
+  const refusals = domainRefusalsOf(row)
+  const dropped = refusals.length < DASHBOARD_DOMAIN_REFUSALS_MAX ? null : refusals.at(-1)
+  return {
+    ...row,
+    updatedAt: now,
+    events: [
+      ...row.events.filter((event) => event !== dropped),
+      {
+        id: `${domainEventId(row, now)}${DASHBOARD_DOMAIN_REFUSED_SUFFIX}`,
+        title: DASHBOARD_DOMAIN_REFUSED_TITLE,
+        at: now,
+        status: row.status,
+        detail,
+      },
+    ],
+  }
+}
+
+export const domainRefused = async (
+  { store, ports }: Pick<DashboardContext, 'store' | 'ports'>,
+  known: DashboardDomainRow,
+  detail: string,
+): Promise<void> => {
+  if (detail === domainNoteOf(known)) return
+  await changedRow(store, DASHBOARD_COLLECTIONS.DOMAINS, {
+    known,
+    read: () => store.get(DASHBOARD_COLLECTIONS.DOMAINS, known.workspaceId, known.id),
+    change: async (row) => refusalAdded(row, detail, ports.now()),
+  })
+}
+
 const domainOf = async (context: DashboardContext, id: string): Promise<DashboardDomainRow> => {
   const row = await context.store.get(DASHBOARD_COLLECTIONS.DOMAINS, context.actor.workspaceId, id)
   if (!row) throw notFound(DASHBOARD_OBJECTS.DOMAIN, id)
@@ -166,7 +327,7 @@ export const listDomains = (context: DashboardContext, input: DashboardDomainLis
 export const getDomain = async (context: DashboardContext, input: DashboardIdInput) =>
   domainViewOf(await domainOf(context, input.id))
 
-export const askedByPerson = ({ actor }: DashboardContext): string | null =>
+const askedByPerson = ({ actor }: DashboardContext): string | null =>
   actor.kind === DASHBOARD_ACTOR_KINDS.SESSION ? actor.userId : null
 
 const othersBeside = async (
@@ -200,7 +361,7 @@ const domainLinked = async (
   const linked = domainLinkedTo(row, await domains.add(row, askedByPerson(context)), row.createdAt)
   const saved = await domainMoved(context.store, linked)
   if (saved) return saved
-  await domains.remove(linked)
+  await domainTakenBack(context, linked)
   throw notFound(DASHBOARD_OBJECTS.DOMAIN, row.id)
 }
 
@@ -277,7 +438,10 @@ const checkedRecord = async (
   domain: string,
   record: DashboardDomainRecordRow,
 ): Promise<DashboardDomainRecordRow> => {
-  const answers = await context.ports.lookup(`${record.host}.${domain}`, record.type)
+  const answers = await context.ports
+    .lookup(`${record.host}.${domain}`, record.type)
+    .catch(() => null)
+  if (!answers) return record
   return {
     ...record,
     status: published(record.value, answers)
@@ -288,12 +452,8 @@ const checkedRecord = async (
 
 export const verifyDomain = async (context: DashboardContext, input: DashboardIdInput) => {
   const row = await domainOf(context, input.id)
-  if (context.ports.domains) {
-    const linked = await context.ports.domains.check(row, askedByPerson(context))
-    const checked = await domainKept(context, domainLinkedTo(row, linked, context.ports.now()))
-    await domainTold(tellerOf(context), row, checked)
-    return domainViewOf(checked)
-  }
+  const { domains } = context.ports
+  if (domains) return domainViewOf(await domainChecked(context, row, domains))
   if (row.records.length === 0) throw refused(DASHBOARD_REFUSALS.DOMAIN_NO_PROVIDER)
   const records = await Promise.all(
     row.records.map((record) => checkedRecord(context, row.name, record)),
@@ -309,7 +469,7 @@ export const verifyDomain = async (context: DashboardContext, input: DashboardId
     events: [
       ...row.events,
       {
-        id: `${DASHBOARD_EVENT_ID_PREFIX}_${now}`,
+        id: domainEventId(row, now),
         title: verified ? DASHBOARD_DOMAIN_VERIFIED_TITLE : DASHBOARD_DOMAIN_PENDING_TITLE,
         at: now,
         status,
@@ -399,7 +559,7 @@ export const domainsCreate = defineDashboardMethod({
   call: DASHBOARD_CALLS.CREATE,
   title: 'Add domain',
   description:
-    'Adds a domain to the workspace and returns the DNS records to publish before it can send.',
+    'Adds a domain to the workspace and returns the DNS records it needs to send.',
   ask: 'Add updates.example.com in us-east-1.',
   effect: DASHBOARD_EFFECTS.WRITE,
   scope: DASHBOARD_SCOPES.DOMAINS_WRITE,

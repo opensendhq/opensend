@@ -1,5 +1,6 @@
 import {
   DASHBOARD_COLLECTIONS,
+  DASHBOARD_DNS_TYPES,
   DASHBOARD_EFFECTS,
   DASHBOARD_ERROR_CODES,
   DASHBOARD_HTTP_METHODS,
@@ -19,6 +20,7 @@ import type {
 } from '#api/types/interfaces/dashboard'
 import type {
   DashboardCollection,
+  DashboardDnsType,
   DashboardEffect,
   DashboardErrorCode,
   DashboardHttpMethod,
@@ -53,6 +55,8 @@ export const DASHBOARD_NAME_MAX: number = 120
 export const DASHBOARD_MEMBER_NAME_LONG: string = `A name has at most ${DASHBOARD_NAME_MAX} characters.`
 
 export const DASHBOARD_TEXT_MAX: number = 500
+
+export const DASHBOARD_CURSOR_MAX: number = 2_500
 
 export const DASHBOARD_BODY_MAX: number = 200_000
 
@@ -249,6 +253,7 @@ export const DASHBOARD_SEARCH_FIELDS: Record<DashboardCollection, readonly strin
   [DASHBOARD_COLLECTIONS.HELD_EMAILS]: [],
   [DASHBOARD_COLLECTIONS.SYSTEM_MAILS]: ['to', 'subject', 'letter'],
   [DASHBOARD_COLLECTIONS.SYSTEM_MAIL_EVENTS]: [],
+  [DASHBOARD_COLLECTIONS.SUPPRESSION_NOTES]: [],
   [DASHBOARD_COLLECTIONS.INBOXES]: ['address', 'name'],
   [DASHBOARD_COLLECTIONS.INBOX_THREADS]: ['subject', 'people'],
   [DASHBOARD_COLLECTIONS.INBOX_EMAILS]: [
@@ -322,6 +327,17 @@ export const DASHBOARD_RANGE_DAYS_MAX: number = 3_660
 
 export const DASHBOARD_RANGE_TOO_LONG: string = `A custom period holds at most ${DASHBOARD_RANGE_DAYS_MAX.toLocaleString('en-US')} days.`
 
+export const DASHBOARD_DNS_ANSWERED: readonly number[] = [0, 3]
+
+export const DASHBOARD_DNS_TYPE_NUMBERS: Record<DashboardDnsType, number> = {
+  [DASHBOARD_DNS_TYPES.A]: 1,
+  [DASHBOARD_DNS_TYPES.CNAME]: 5,
+  [DASHBOARD_DNS_TYPES.MX]: 15,
+  [DASHBOARD_DNS_TYPES.TXT]: 16,
+}
+
+export const DASHBOARD_DNS_SILENT: string = 'The DNS did not answer.'
+
 export const DASHBOARD_DNS_ACCEPT: string = 'application/dns-json'
 
 export const DASHBOARD_DNS_SPLIT: RegExp = /"\s+"/g
@@ -335,6 +351,8 @@ export const DASHBOARD_DNS_PRIORITY: RegExp = /^\d+\s+/
 export const DASHBOARD_DOMAIN_ADDED_TITLE: string = 'Domain added'
 
 export const DASHBOARD_DOMAIN_VERIFIED_TITLE: string = 'Every record verified'
+
+export const DASHBOARD_DOMAIN_SENDING_TITLE: string = 'Verified for sending'
 
 export const DASHBOARD_DOMAIN_PENDING_TITLE: string = 'Some records are missing'
 
@@ -646,6 +664,9 @@ export const DASHBOARD_DOMAIN_SHARED_DETAIL: string =
 
 export const DASHBOARD_DOMAIN_ACCOUNT_DETAIL: string =
   'The account this server sends through already has this domain, so only the owner of the server can add it here.'
+
+export const DASHBOARD_DOMAIN_OWNER_DETAIL: string =
+  'Only the owner of this server can add a domain, because the service it sends through asks for no proof that it is yours.'
 
 export const DASHBOARD_DOMAIN_ASKED_MARK: string = 'domain-asked'
 

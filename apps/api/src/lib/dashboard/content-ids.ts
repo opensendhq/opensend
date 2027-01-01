@@ -11,8 +11,8 @@ import {
 import { DASHBOARD_ATTACHMENTS_MAX } from '#api/constants/dashboard-emails'
 import type { DashboardContentIds } from '#api/types/interfaces/dashboard-content-ids'
 
-export const isContentId = (id: string): boolean =>
-  id.length <= DASHBOARD_CONTENT_ID_MAX && DASHBOARD_CONTENT_ID.test(id)
+export const isContentId = (id: string, most: number = DASHBOARD_CONTENT_ID_MAX): boolean =>
+  id.length <= most && DASHBOARD_CONTENT_ID.test(id)
 
 export const givenContentIdOf = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined
@@ -69,17 +69,17 @@ const withReferencesMoved = (html: string, from: string, to: string): string =>
     html,
   )
 
-const contentIdFrom = (id: string, taken: ReadonlySet<string>): string => {
+const contentIdFrom = (id: string, taken: ReadonlySet<string>, most: number): string => {
   const base = [...id]
     .map((character) =>
       DASHBOARD_CONTENT_ID_CHARACTER.test(character) ? character : DASHBOARD_CONTENT_ID_FILLER,
     )
     .join('')
-    .slice(0, DASHBOARD_CONTENT_ID_MAX)
+    .slice(0, most)
   let candidate = base
   for (let attempt = 1; !candidate || taken.has(candidate.toLowerCase()); attempt += 1) {
     const suffix = `${DASHBOARD_CONTENT_ID_FILLER}${attempt}`
-    candidate = `${base.slice(0, DASHBOARD_CONTENT_ID_MAX - suffix.length)}${suffix}`
+    candidate = `${base.slice(0, most - suffix.length)}${suffix}`
   }
   return candidate
 }
@@ -87,19 +87,20 @@ const contentIdFrom = (id: string, taken: ReadonlySet<string>): string => {
 export const lenientContentIds = (
   html: string | undefined,
   given: readonly (string | undefined)[],
+  most: number = DASHBOARD_CONTENT_ID_MAX,
 ): DashboardContentIds => {
   if (given.length > DASHBOARD_ATTACHMENTS_MAX) {
     return { html, ids: given.map(() => undefined) }
   }
   const repeats = repeatedContentIds(given)
   const taken = new Set(
-    given.flatMap((id) => (id !== undefined && isContentId(id) ? [id.toLowerCase()] : [])),
+    given.flatMap((id) => (id !== undefined && isContentId(id, most) ? [id.toLowerCase()] : [])),
   )
   let body = html
   const ids = given.map((id, index) => {
     if (id === undefined || repeats.has(index)) return undefined
-    if (isContentId(id)) return id
-    const valid = contentIdFrom(id, taken)
+    if (isContentId(id, most)) return id
+    const valid = contentIdFrom(id, taken, most)
     taken.add(valid.toLowerCase())
     if (body !== undefined) body = withReferencesMoved(body, id, valid)
     return valid

@@ -3,6 +3,7 @@ import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import { siteMigratePath } from '@/constants/site-migrate-links'
 import {
+  SITE_AMAZON_SES_PATH,
   SITE_CLOUDFLARE_PATH,
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
@@ -100,6 +101,10 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
   [SITE_CLOUDFLARE_PATH]: () =>
     import('@/components/site/pages/site-cloudflare').then((module) => ({
       default: module.SiteCloudflare,
+    })),
+  [SITE_AMAZON_SES_PATH]: () =>
+    import('@/components/site/pages/site-amazon-ses').then((module) => ({
+      default: module.SiteAmazonSes,
     })),
   [APP_PATHS.HOSTING_CHOICE]: () =>
     import('@/components/site/pages/site-hosting-choice').then((module) => ({

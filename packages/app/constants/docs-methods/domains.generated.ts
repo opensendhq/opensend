@@ -1525,7 +1525,7 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether DNS connections are available here. Without them nothing below is known."
+        "description": "Whether the records can be written from here: through a DNS connection, or by Cloudflare itself on a server of your own that sends through Cloudflare Email. Without it nothing below is known."
       },
       {
         "path": "zone",
@@ -1552,7 +1552,7 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "The connection that writes it, or `null` while none is chosen."
+        "description": "The connection that writes it, or `null` while none is chosen or where none is needed."
       },
       {
         "path": "account",
@@ -1617,6 +1617,13 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
         "type": "string | null",
         "required": true,
         "description": "What went wrong the last time, or `null`."
+      },
+      {
+        "path": "setupUrl",
+        "depth": 0,
+        "type": "string | null",
+        "required": true,
+        "description": "The page at the DNS provider where you approve the records for sending, with Amazon SES, or `null`."
       }
     ]
   },
@@ -1694,7 +1701,7 @@ export const DOCS_METHODS_DOMAINS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "string | null",
         "required": true,
-        "description": "The connection they went through, or `null`."
+        "description": "The connection they went through, or `null` where none is needed."
       },
       {
         "path": "written",

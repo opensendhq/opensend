@@ -2,6 +2,8 @@ export const DAY_MS: number = 24 * 60 * 60 * 1000
 
 export { TRAILING_SLASHES } from '#api/constants/urls'
 
+export const SECOND_MS: number = 1000
+
 export const MINUTE_MS: number = 60 * 1000
 
 export const LINE_BREAKS: RegExp = /\r\n?/g

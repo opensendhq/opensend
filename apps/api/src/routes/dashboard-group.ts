@@ -41,7 +41,11 @@ import {
   DASHBOARD_AUTH_HTTP_METHODS,
   DASHBOARD_INVITATION_TOKEN_PARAM,
 } from '#api/constants/dashboard-auth'
-import { DASHBOARD_PLATFORM_OUTCOME_STATUS } from '#api/constants/dashboard-platform'
+import { CLOUDFLARE_EMAIL_MAIL_MAX_BYTES } from '#api/constants/cloudflare-email'
+import {
+  DASHBOARD_PLATFORM_MAX_BYTES,
+  DASHBOARD_PLATFORM_OUTCOME_STATUS,
+} from '#api/constants/dashboard-platform'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_COLLECTIONS,
@@ -97,7 +101,12 @@ import {
   receiveOpenEmailEvents,
   receiveOpenEmailMail,
 } from '#api/lib/dashboard/open-email-events'
+import type { CloudflareRelayAnswer } from '#api/types/interfaces/cloudflare-email'
+import type { CloudflareRelayReceiver } from '#api/types/types/cloudflare-email'
 import type { OpenEmailReceiver } from '#api/types/types/open-email'
+import { bytesWithin } from '#api/lib/dashboard/bytes-within'
+import { receiveCloudflareEvents } from '#api/lib/dashboard/cloudflare-email-events'
+import { receiveCloudflareMail } from '#api/lib/dashboard/cloudflare-email-mail'
 import { receivePlatformEvent } from '#api/lib/dashboard/platform-events'
 import { receiveSystemMailEvent } from '#api/lib/dashboard/system-mail-log'
 import { tellerFrom } from '#api/lib/dashboard/teller'
@@ -271,6 +280,27 @@ const openEmailPost = async (
       store,
       ports: { ...slots.ports(c.env, store), webhooksAfter: deferOf(c) },
       openEmail: slots.openEmail?.(c.env, store) ?? null,
+    },
+  )
+}
+
+const cloudflarePost = async (
+  slots: DashboardGroupSlots,
+  c: Context<DashboardHonoEnv>,
+  receive: CloudflareRelayReceiver,
+  most: number,
+): Promise<CloudflareRelayAnswer> => {
+  const store = slots.store(c.env)
+  const { headers, body } = c.req.raw
+  return receive(
+    {
+      headers,
+      read: async () => (body ? bytesWithin(body, most) : new Uint8Array()),
+    },
+    {
+      store,
+      ports: { ...slots.ports(c.env, store), webhooksAfter: deferOf(c) },
+      cloudflare: slots.cloudflare?.(c.env, store) ?? null,
     },
   )
 }
@@ -641,6 +671,24 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
     .post(API_PATHS.DASHBOARD_HOOK_OPEN_EMAIL_MAIL, platformBody, async (c) => {
       const outcome = await openEmailPost(slots, c, receiveOpenEmailMail)
       return c.json({ outcome }, DASHBOARD_PLATFORM_OUTCOME_STATUS[outcome])
+    })
+    .post(API_PATHS.DASHBOARD_HOOK_CLOUDFLARE, async (c) => {
+      const answer = await cloudflarePost(
+        slots,
+        c,
+        receiveCloudflareEvents,
+        DASHBOARD_PLATFORM_MAX_BYTES,
+      )
+      return c.json(answer, DASHBOARD_PLATFORM_OUTCOME_STATUS[answer.outcome])
+    })
+    .post(API_PATHS.DASHBOARD_HOOK_CLOUDFLARE_MAIL, async (c) => {
+      const answer = await cloudflarePost(
+        slots,
+        c,
+        receiveCloudflareMail,
+        CLOUDFLARE_EMAIL_MAIL_MAX_BYTES,
+      )
+      return c.json(answer, DASHBOARD_PLATFORM_OUTCOME_STATUS[answer.outcome])
     })
     .post(API_PATHS.DASHBOARD_HOOK_STRIPE, billingBody, (c) => billingEvent(slots, c))
     .post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, platformBody, async (c) => {

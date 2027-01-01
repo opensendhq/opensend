@@ -6439,6 +6439,7 @@ type DomainsDNSOutput struct {
 	State        *string                      `json:"state"`
 	PublishedAt  *string                      `json:"publishedAt"`
 	Error        *string                      `json:"error"`
+	SetupURL     *string                      `json:"setupUrl"`
 }
 
 type DomainsDNSOutputCandidates struct {
@@ -8699,14 +8700,17 @@ type ServerGetOutputLimits struct {
 }
 
 type ServerInspectOutput struct {
-	Object       string                   `json:"object"`
-	Way          *string                  `json:"way"`
-	Running      *string                  `json:"running"`
-	Key          bool                     `json:"key"`
-	OpenEmailKey bool                     `json:"openEmailKey"`
-	Engine       bool                     `json:"engine"`
-	Domains      *int64                   `json:"domains"`
-	SMTP         *ServerInspectOutputSMTP `json:"smtp"`
+	Object          string                   `json:"object"`
+	Way             *string                  `json:"way"`
+	Running         *string                  `json:"running"`
+	Key             bool                     `json:"key"`
+	OpenEmailKey    bool                     `json:"openEmailKey"`
+	CloudflareToken bool                     `json:"cloudflareToken"`
+	AmazonSesKey    bool                     `json:"amazonSesKey"`
+	AmazonSesRegion *string                  `json:"amazonSesRegion"`
+	Engine          bool                     `json:"engine"`
+	Domains         *int64                   `json:"domains"`
+	SMTP            *ServerInspectOutputSMTP `json:"smtp"`
 }
 
 type ServerInspectOutputSMTP struct {

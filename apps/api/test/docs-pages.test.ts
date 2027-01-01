@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
+import { AMAZON_SES_NAME } from '#api/constants/amazon-ses-names'
+import { APP_NAME } from '#api/constants/app-config'
+import { CLOUDFLARE_EMAIL_NAME } from '#api/constants/cloudflare-names'
+import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import { PRODUCT_IMAGE_VERSION } from '#api/constants/server-package'
 
 const PRODUCT_CODE = join(resolve(import.meta.dir, '../../..'), 'packages/app')
@@ -19,6 +23,8 @@ import { DOCS_PAGE_LOADERS } from '@/constants/docs-page-loaders'
 import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_STACKS } from '@/constants/docs-stacks.generated'
 import { SITE_RELEASES } from '@/constants/site-releases.generated'
+import { SITE_SELF_HOST_SENDING_KEYS } from '@/constants/site-self-host'
+import { SITE_SERVICES, siteServicesIn } from '@/constants/site-services'
 import { BRANDS_ALL } from '@repo/ui/constants/brands-all'
 import { tokenize } from ${JSON.stringify(HIGHLIGHTER)}
 const loaded = await Promise.all(
@@ -39,6 +45,9 @@ console.log(JSON.stringify({
   guides: DOCS_GUIDE_PAGES.map((head) => ({ slug: head.slug, mark: head.mark, drawn: head.mark in BRANDS_ALL })),
   groups: DOCS_GUIDE_GROUPS.map((group) => group.heads.length),
   moves: DOCS_MOVES,
+  services: ['0.1.0', '0.5.0', '0.6.0', '0.10.0'].map(siteServicesIn),
+  listed: SITE_SERVICES,
+  keys: SITE_SELF_HOST_SENDING_KEYS,
   movers: DOCS_MOVE_GUIDES.map((head) => ({ slug: head.slug, drawn: head.mark in BRANDS_ALL })),
   colours: {
     bash: painted('bash', 'export KEY=re_1\\nnpm install left-pad --save\\ncat a.csv | node list.mjs a.csv'),
@@ -65,6 +74,9 @@ type Read = {
   guides: { slug: string; mark: string; drawn: boolean }[]
   groups: number[]
   moves: Record<string, string>
+  services: string[]
+  listed: { name: string; since: string }[]
+  keys: { service: string; since: string; names: string[] }[]
   movers: { slug: string; drawn: boolean }[]
   colours: { bash: [string, string][]; elixir: [string, string][]; http: [string, string][] }
 }
@@ -110,6 +122,29 @@ describe('the pages of the docs', () => {
         .filter(Boolean)
         .toSorted(),
     )
+  })
+
+  test('a version of the server is said to send through the services it knows, and through no later one', () => {
+    const everyOne = `${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} or ${AMAZON_SES_NAME}`
+    expect(read.services).toEqual([
+      APP_NAME,
+      `${APP_NAME} or ${OPEN_EMAIL_NAME}`,
+      everyOne,
+      everyOne,
+    ])
+  })
+
+  test('the self-host page has the settings of every service the site names, and the docs explain each', () => {
+    const [platform, ...others] = read.listed
+    expect(platform?.name).toBe(APP_NAME)
+    expect(read.keys.map(({ service, since }) => ({ name: service, since }))).toEqual(others)
+    const settings = read.pages
+      .find(({ slug }) => slug === 'self-hosting')
+      ?.sections.find(({ id }) => id === 'settings')
+    const said = proseOf(settings).join(' ')
+    const names = read.keys.flatMap((key) => key.names)
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.filter((name) => !said.includes(`\`${name}\``))).toEqual([])
   })
 
   test('a link in the prose names a page there is', () => {

@@ -7,6 +7,7 @@ export interface SiteSendingWayIds {
   ENGINE: 'engine'
   OPENEMAIL: 'openemail'
   CLOUDFLARE: 'cloudflare'
+  AMAZON_SES: 'amazon-ses'
 }
 
 export interface SiteSendingWay {
@@ -20,6 +21,11 @@ export interface SiteSendingWay {
   since?: string
   to?: string
   link?: () => string
+}
+
+export interface SiteService {
+  name: string
+  since: string
 }
 
 export interface SiteSendingWaysProps {

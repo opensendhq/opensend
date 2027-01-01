@@ -34,11 +34,35 @@ export const DOCS_HOSTING_OPEN_EMAIL_KEY: string = 'OPENEMAIL_API_KEY'
 
 export const DOCS_HOSTING_OPEN_EMAIL_URL: string = 'OPENEMAIL_API_URL'
 
+export const DOCS_HOSTING_CLOUDFLARE_TOKEN: string = 'CLOUDFLARE_EMAIL_TOKEN'
+
+export const DOCS_HOSTING_CLOUDFLARE_URL: string = 'CLOUDFLARE_EMAIL_API_URL'
+
+export const DOCS_HOSTING_AMAZON_SES_REGION: string = 'AWS_SES_REGION'
+
+export const DOCS_HOSTING_AMAZON_SES_KEY_ID: string = 'AWS_SES_ACCESS_KEY_ID'
+
+export const DOCS_HOSTING_AMAZON_SES_SECRET: string = 'AWS_SES_SECRET_ACCESS_KEY'
+
+export const DOCS_HOSTING_AMAZON_SES_URL: string = 'AWS_SES_API_URL'
+
+export const DOCS_HOSTING_AMAZON_SES_REGION_SAMPLE: string = 'eu-central-1'
+
+export const DOCS_HOSTING_AMAZON_SES_PRODUCTION: string =
+  'https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html'
+
+export const DOCS_HOSTING_AMAZON_SES_FILES: string =
+  'https://docs.aws.amazon.com/ses/latest/dg/header-fields.html#mime-types'
+
 export const DOCS_HOSTING_PRIVATE_HOSTS: string = 'SERVER_PRIVATE_HOSTS'
 
 export const DOCS_HOSTING_LAST_OPEN_VERSION: string = '0.3.0'
 
 export const DOCS_HOSTING_OPEN_EMAIL_SECTION: string = 'openemail'
+
+export const DOCS_HOSTING_CLOUDFLARE_SECTION: string = 'cloudflare'
+
+export const DOCS_HOSTING_AMAZON_SES_SECTION: string = 'amazon-ses'
 
 export const DOCS_HOSTING_CHOOSE_SECTION: string = 'choose'
 

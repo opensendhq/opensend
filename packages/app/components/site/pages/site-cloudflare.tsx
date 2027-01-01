@@ -1,31 +1,42 @@
+import { DocsBlocks } from '@/components/docs/docs-blocks'
+import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
 import { HomepageFactList } from '@/components/homepage/homepage-fact-list'
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
+import { HomepageMarkCloudflare } from '@/components/homepage/homepage-mark-cloudflare'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
-import { SiteCloudflareChoices } from '@/components/site/pages/site-cloudflare-choices'
-import { SiteSendingWays } from '@/components/site/pages/site-sending-ways'
+import { SiteSettingValues } from '@/components/site/pages/site-setting-values'
+import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
-import { SiteStepCells } from '@/components/site/site-step-cells'
-import { DASHBOARD_SERVER_CLOUDFLARE_NAME } from '@/constants/dashboard-server'
+import { SITE_CARD_CLASS, SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import {
   SITE_CLOUDFLARE_CHECKED,
+  SITE_CLOUDFLARE_CHECKS,
+  SITE_CLOUDFLARE_COMPARED,
   SITE_CLOUDFLARE_DOCS,
   SITE_CLOUDFLARE_FACTS,
-  SITE_CLOUDFLARE_PLAN,
+  SITE_CLOUDFLARE_RECORDS,
   SITE_CLOUDFLARE_RULES,
+  SITE_CLOUDFLARE_SETUP,
   SITE_CLOUDFLARE_SOURCE,
-  siteCloudflareOutWays,
   siteCloudflareQuestions,
+  siteCloudflareRest,
   siteCloudflareSoon,
+  siteCloudflareValues,
 } from '@/constants/site-cloudflare'
 import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
-import { ArrowSquareOut, Info, PaperPlaneTilt, Path } from '@phosphor-icons/react'
+import {
+  ArrowSquareOut,
+  ArrowsLeftRight,
+  Globe,
+  ListNumbers,
+  NotEquals,
+} from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
-import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
@@ -33,61 +44,87 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SiteCloudflare() {
   return (
-    <SitePage tone={FEATURE_TONES.NEUTRAL}>
+    <SitePage tone={siteCloudflareSoon() ? FEATURE_TONES.NEUTRAL : FEATURE_TONES.BLUE}>
       <SiteHero
         soon={siteCloudflareSoon()}
-        lead={m['site.cloudflare.heroLead']({ name: DASHBOARD_SERVER_CLOUDFLARE_NAME })}
-        rest={m['site.cloudflare.heroRest']()}
+        lead={m['site.cloudflare.heroLead']({ name: CLOUDFLARE_EMAIL_NAME })}
+        rest={siteCloudflareRest()}
         docs={SITE_CLOUDFLARE_DOCS}
         ownServer
-        tag={{ brand: SITE_SENDING_WAY_IDS.CLOUDFLARE, label: DASHBOARD_SERVER_CLOUDFLARE_NAME }}
-        aside={<SiteCloudflareChoices />}
+        tag={{ brand: SITE_SENDING_WAY_IDS.CLOUDFLARE, label: CLOUDFLARE_EMAIL_NAME }}
+        aside={<SiteSettingValues icon={HomepageMarkCloudflare} items={siteCloudflareValues()} />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_CLOUDFLARE_FACTS} />
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
-          icon={Path}
-          label={m['site.cloudflare.planLabel']()}
-          lead={m['site.cloudflare.planLead']()}
-          rest={m['site.cloudflare.planRest']()}
+          icon={ArrowsLeftRight}
+          label={m['site.openEmail.comparedLabel']()}
+          lead={m['site.cloudflare.comparedLead']()}
+          rest={m['site.cloudflare.comparedRest']({
+            name: CLOUDFLARE_EMAIL_NAME,
+            platform: APP_NAME,
+          })}
         />
-        <SiteStepCells steps={SITE_CLOUDFLARE_PLAN} />
+        <SiteFigure>
+          <div className={SITE_CARD_CLASS}>
+            <DocsBlocks blocks={SITE_CLOUDFLARE_COMPARED} />
+          </div>
+        </SiteFigure>
       </HomepageSection>
-      <HomepageSection className="bg-border grid gap-px lg:grid-cols-2">
+      <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
-          icon={Info}
+          icon={ListNumbers}
+          label={m['site.openEmail.setupLabel']()}
+          lead={m['site.cloudflare.setupLead']()}
+          rest={m['site.cloudflare.setupRest']()}
+        />
+        <div className={SITE_STEPS_REVERSED_CLASS}>
+          <SiteFigure>
+            <div className={SITE_CARD_CLASS}>
+              <DocsBlocks blocks={SITE_CLOUDFLARE_SETUP} />
+            </div>
+          </SiteFigure>
+          <HomepageFactList facts={SITE_CLOUDFLARE_CHECKS} />
+        </div>
+      </HomepageSection>
+      <HomepageSection className="bg-border grid gap-px">
+        <SiteIntro
+          icon={Globe}
+          label={m['site.cloudflare.recordsLabel']()}
+          lead={m['site.cloudflare.recordsLead']()}
+          rest={m['site.cloudflare.recordsRest']()}
+        />
+        <SiteFigure>
+          <div className={SITE_CARD_CLASS}>
+            <DocsBlocks blocks={SITE_CLOUDFLARE_RECORDS} />
+          </div>
+        </SiteFigure>
+      </HomepageSection>
+      <HomepageSection className="bg-border grid gap-px">
+        <SiteIntro
+          icon={NotEquals}
           label={m['site.cloudflare.rulesLabel']()}
-          lead={m['site.cloudflare.rulesLead']()}
+          lead={m['site.cloudflare.rulesLead']({ name: CLOUDFLARE_EMAIL_NAME })}
           rest={m['site.cloudflare.rulesRest']({ date: dashboardDay(SITE_CLOUDFLARE_CHECKED) })}
         >
-          <Button asChild variant="outline" className="mt-8">
-            <a
-              href={SITE_CLOUDFLARE_SOURCE}
-              target="_blank"
-              rel="noreferrer"
-              className="no-underline"
-            >
-              {m['site.cloudflare.rulesDocs']()}
-              <ArrowSquareOut />
-            </a>
-          </Button>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <MoreLink to={SITE_CLOUDFLARE_DOCS}>{m['site.openEmail.differLink']()}</MoreLink>
+            <Button asChild variant="outline">
+              <a
+                href={SITE_CLOUDFLARE_SOURCE}
+                target="_blank"
+                rel="noreferrer"
+                className="no-underline"
+              >
+                {m['site.cloudflare.rulesDocs']()}
+                <ArrowSquareOut />
+              </a>
+            </Button>
+          </div>
         </SiteIntro>
-        <HomepageFactList facts={SITE_CLOUDFLARE_RULES} />
-      </HomepageSection>
-      <HomepageSection tone={FEATURE_TONES.BLUE} className="bg-border grid gap-px">
-        <SiteIntro
-          icon={PaperPlaneTilt}
-          label={m['site.cloudflare.untilLabel']()}
-          lead={m['site.cloudflare.untilLead']()}
-          rest={m['site.cloudflare.untilRest']({ platform: APP_NAME, openEmail: OPEN_EMAIL_NAME })}
-        >
-          <MoreLink to={APP_PATHS.SELF_HOST} className="mt-8">
-            {m['site.cloudflare.untilLink']()}
-          </MoreLink>
-        </SiteIntro>
-        <SiteSendingWays ways={siteCloudflareOutWays()} />
+        <HomepageFactCards facts={SITE_CLOUDFLARE_RULES} className="lg:grid-cols-3" />
       </HomepageSection>
       <HomepageQuestions
         lead={m['site.platform.questionsLead']()}

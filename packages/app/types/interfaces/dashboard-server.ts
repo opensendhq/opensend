@@ -1,4 +1,9 @@
 import type { DashboardApiServer, DashboardApiServerSending } from '@/types/types/dashboard-api'
+import type {
+  DashboardServerSendingBlocked,
+  DashboardServerSendingField,
+  DashboardServerSendingSent,
+} from '@/types/types/dashboard-server'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
 import type { FormEvent } from 'react'
 
@@ -18,16 +23,46 @@ export interface DashboardServerSendingChoice {
   description: string
 }
 
-export interface DashboardServerSendingSoon {
-  id: string
-  label: string
-  description: string
-  mark: string
+export interface DashboardServerWay {
+  name: string
+  tracks: boolean
+  broadcasts: boolean
+  receives: boolean
+  writer: string | null
+}
+
+export interface DashboardServerSendingFields {
+  PLATFORM_KEY: 'platformKey'
+  OPEN_EMAIL_KEY: 'openEmailKey'
+  CLOUDFLARE_TOKEN: 'cloudflareToken'
+  AMAZON_SES_KEY: 'amazonSesKey'
+}
+
+export interface DashboardServerSendingTyped {
+  key: string
+  accessKeyId: string
+  region: string
+}
+
+export interface DashboardServerSendingSecret {
+  field: DashboardServerSendingField
+  name: string
+  label: () => string
+  placeholder: () => string
+  missing: () => string
+  refused: () => string
+  saved: (data: DashboardApiServerSending) => boolean
+  sent: (typed: DashboardServerSendingTyped) => DashboardServerSendingSent | null
+}
+
+export interface DashboardServerSendingMarkProps {
+  way: DashboardServerSending
+  className?: string
 }
 
 export interface DashboardServerSendingChoicesProps {
   value: DashboardServerSending
-  blocked: Partial<Record<DashboardServerSending, string>>
+  blocked: DashboardServerSendingBlocked
   disabled: boolean
   onValueChange: (value: string) => void
 }
@@ -45,17 +80,25 @@ export interface DashboardServerSendingState {
   owner: boolean
   data: DashboardApiServerSending | undefined
   way: DashboardServerSending
-  keyed: boolean
+  secret: DashboardServerSendingSecret | null
   saved: boolean
-  viaOpenEmail: boolean
-  key: string
+  typed: DashboardServerSendingTyped
   problem: string
-  blocked: Partial<Record<DashboardServerSending, string>>
+  refusals: number
+  blocked: DashboardServerSendingBlocked
+  dropsLists: boolean
   idle: boolean
   saving: boolean
   choose: (way: string) => void
-  setKey: (key: string) => void
+  type: (part: Partial<DashboardServerSendingTyped>) => void
   save: () => void
+}
+
+export interface DashboardServerSendingAccessProps {
+  typed: DashboardServerSendingTyped
+  disabled: boolean
+  invalid: boolean
+  onType: (part: Partial<DashboardServerSendingTyped>) => void
 }
 
 export interface DashboardServerSmtpProps {

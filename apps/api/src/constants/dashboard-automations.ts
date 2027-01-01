@@ -672,6 +672,10 @@ export const DASHBOARD_RUNS_ADVANCED_WORK: string = 'runs_advanced'
 
 export const DASHBOARD_RUN_RETRY_MS: readonly number[] = [300_000, 900_000, 3_600_000]
 
+export const DASHBOARD_RUN_PATIENT_MS: number = 3_600_000
+
+export const DASHBOARD_RUN_PATIENT_TRIES: number = 26
+
 export const DASHBOARD_RUN_LOG_MAX: number = 400
 
 export const DASHBOARD_RUN_INLINE_MAX: number = 5
@@ -795,11 +799,7 @@ export const DASHBOARD_CONTACTS_FULL: string = 'The plan has no room for another
 
 export const DASHBOARD_STEP_GONE: string = 'The step this run was on is not part of its version.'
 
-export const DASHBOARD_RETRY_LATER: string = 'The sending provider could not be reached. It is tried again.'
-
 export const DASHBOARD_RETRIES_SPENT: string = 'The sending provider could not be reached.'
-
-export const DASHBOARD_AI_RETRY_LATER: string = 'The model could not be reached. It is asked again.'
 
 export const DASHBOARD_AI_UNREACHED: string = 'The model could not be reached.'
 
@@ -1004,6 +1004,23 @@ export const DASHBOARD_DESIGN_STEP_FIELD: string = 'design'
 
 export const DASHBOARD_SETTINGS_CAP_FIELD: string = 'settings.frequencyCap'
 
+export const DASHBOARD_SETTINGS_EXIT_FIELD: string = 'settings.exitOn'
+
+export const DASHBOARD_TRIGGER_EVENT_FIELD: string = 'trigger.event'
+
+export const DASHBOARD_UNTRACKED_EVENTS: readonly string[] = [
+  DASHBOARD_SYSTEM_EVENTS.EMAIL_OPENED,
+  DASHBOARD_SYSTEM_EVENTS.EMAIL_CLICKED,
+]
+
+export const DASHBOARD_UNTRACKED_STATUSES: readonly string[] = [
+  DASHBOARD_CONDITION_EMAIL_STATUSES.OPENED,
+  DASHBOARD_CONDITION_EMAIL_STATUSES.CLICKED,
+]
+
+export const dashboardProblemUntracked = (service: string): string =>
+  `${service} counts no opens and no clicks, so this server never learns of one.`
+
 export const DASHBOARD_BRANCH_TO_FIELD: string = 'to'
 
 export const DASHBOARD_BRANCH_NAME_FIELD: string = 'name'
@@ -1077,6 +1094,9 @@ export const DASHBOARD_HOOK_FINISHED: string = 'finished'
 export const DASHBOARD_AUDIENCE_DATA_KEY: string = 'audience_id'
 
 export const DASHBOARD_CHANGED_DATA_KEY: string = 'changed'
+
+export const dashboardMarketingProblem = (reason: string): string =>
+  `${reason} If these emails are transactional, such as receipts, turn off the setting that respects unsubscribes.`
 
 export const dashboardStepProblem = (step: string, message: string): string =>
   `Step ${step}: ${message}`

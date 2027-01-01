@@ -1,3 +1,4 @@
+import { DASHBOARD_SERVER_SENDINGS } from '#api/constants/dashboard-host'
 import { DASHBOARD_PLATFORM_RECORD_TTL } from '#api/constants/dashboard-platform'
 import { DASHBOARD_DOMAIN_STATUSES, DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import {
@@ -26,11 +27,11 @@ import {
 } from '#api/constants/open-email'
 import { fillPath } from '#api/constants/paths'
 import { OPEN_EMAIL_API_PATHS } from '#api/constants/vendor-paths'
+import { domainWayOf } from '#api/lib/dashboard/domains-held'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import {
   OpenEmailFailure,
   openEmailFailureOf,
-  openEmailObject,
   openEmailReasonOf,
 } from '#api/lib/dashboard/open-email-client'
 import {
@@ -45,6 +46,7 @@ import {
   platformRecordHostOf,
   platformRecordTypeOf,
 } from '#api/lib/dashboard/platform-domains'
+import { serviceObject } from '#api/lib/dashboard/service-address'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardDomainLinked,
@@ -364,7 +366,7 @@ const claimed = async (
   } catch (error) {
     const failure = openEmailFailureOf(error)
     if (failure.code !== OPEN_EMAIL_CODES.DOMAIN_NOT_VERIFIED) throw refusalOf(failure)
-    const record = openEmailRecord.safeParse(openEmailObject(failure.body).record)
+    const record = openEmailRecord.safeParse(serviceObject(failure.body).record)
     return {
       platformDomainId: domain.name,
       platformRouteId: null,
@@ -481,6 +483,9 @@ export const openEmailHooksKept = async (
 }
 
 export const openEmailDomains = (link: DashboardOpenEmail): DashboardAccountDomainPort => ({
+  account: DASHBOARD_SERVER_SENDINGS.OPENEMAIL,
+  resumes: true,
+  knows: async (domain) => domainWayOf(domain) === DASHBOARD_SERVER_SENDINGS.OPENEMAIL,
   held: async (domain) => {
     try {
       return (await heldOf(link, domain.name)) !== null
@@ -491,7 +496,7 @@ export const openEmailDomains = (link: DashboardOpenEmail): DashboardAccountDoma
   add: (domain) => claimed(link, domain),
   check: (domain) => claimed(link, domain),
   remove: async (domain) => {
-    if (!domain.platformDomainId) return
+    if (domainWayOf(domain) !== DASHBOARD_SERVER_SENDINGS.OPENEMAIL) return
     link.senderNoted(domain.workspaceId, domain.name, null)
     try {
       await removed(link, domain)

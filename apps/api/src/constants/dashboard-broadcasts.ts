@@ -38,6 +38,8 @@ export const DASHBOARD_BROADCAST_ROUNDS_PER_TICK: number = 10
 
 export const DASHBOARD_BROADCAST_ROUNDS_MS: number = 30_000
 
+export const DASHBOARD_BROADCAST_ROOM_ROUNDS: number = 500
+
 export const DASHBOARD_BROADCAST_LEASE_MS: number = 5 * 60 * 1000
 
 export const DASHBOARD_BROADCAST_EMAIL_SALT: string = 'broadcast email\n'

@@ -180,7 +180,7 @@ const letterJoined = async (
     const fresh = link ? [] : files.filter(({ id }) => !known.has(id))
     await filesFreed(store, ports, inbox, fresh)
   })
-  return departureShown(inbox, email, joining, ports.now())
+  return departureShown(ports, inbox, email, joining)
 }
 
 export const reachedBy = <Letter extends DashboardLetterShown>(letter: Letter): Letter => {

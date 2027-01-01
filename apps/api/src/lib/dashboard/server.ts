@@ -1,5 +1,15 @@
 import { API_PATHS } from '#api/constants/api-paths'
+import {
+  AMAZON_SES_NAME,
+  AMAZON_SES_REGION_DEFAULT,
+  amazonSesRegionOf,
+} from '#api/constants/amazon-ses-names'
 import { APP_NAME } from '#api/constants/app-config'
+import {
+  CLOUDFLARE_EMAIL_NAME,
+  CLOUDFLARE_EMAIL_PERMISSIONS,
+  CLOUDFLARE_NAME,
+} from '#api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '#api/constants/open-email'
 import {
   DASHBOARD_GLOBAL_SCOPE,
@@ -8,7 +18,11 @@ import {
   DASHBOARD_SERVER_LIMIT_MAX,
   DASHBOARD_SERVER_ROW_ID,
 } from '#api/constants/dashboard'
-import { DASHBOARD_SERVER_KEY_MAX, DASHBOARD_SERVER_SENDINGS } from '#api/constants/dashboard-host'
+import {
+  DASHBOARD_SERVER_ACCESS_KEY_ID,
+  DASHBOARD_SERVER_KEY_MAX,
+  DASHBOARD_SERVER_SENDINGS,
+} from '#api/constants/dashboard-host'
 import {
   DASHBOARD_ACTOR_KINDS,
   DASHBOARD_CALLS,
@@ -21,6 +35,7 @@ import {
   DASHBOARD_SCOPES,
   DASHBOARD_SIGN_UPS,
 } from '#api/constants/dashboard-sets'
+import { valuesOf } from '#api/constants/sets'
 import { changedRow } from '#api/lib/dashboard/changed-row'
 import { refused } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
@@ -50,6 +65,9 @@ export const serverSeed = (ports: DashboardPorts): DashboardServerRow => ({
   sending: null,
   platformKey: null,
   openEmailKey: null,
+  cloudflareToken: null,
+  amazonSesKey: null,
+  amazonSesRegion: null,
 })
 
 export const serverRowOf = async (
@@ -182,7 +200,7 @@ export const serverUpdateInput = z.object({
     .nativeEnum({ ...DASHBOARD_SERVER_SENDINGS })
     .optional()
     .describe(
-      `How the server sends: \`platform\` through ${APP_NAME} with a key, \`engine\` with the engine on this server, \`openemail\` through ${OPEN_EMAIL_NAME} with an account API key. It can change only while the server has no domain, because a domain is registered with one of them.`,
+      `How the server sends: \`platform\` through ${APP_NAME} with a key, \`engine\` with the engine on this server, \`openemail\` through ${OPEN_EMAIL_NAME} with an account API key, \`cloudflare\` through ${CLOUDFLARE_EMAIL_NAME} with an API token, \`ses\` through ${AMAZON_SES_NAME} with an access key. It can change only while the server has no domain, because a domain is registered with one of them.`,
     ),
   platformKey: z
     .string()
@@ -201,6 +219,43 @@ export const serverUpdateInput = z.object({
     .optional()
     .describe(
       `The account API key of ${OPEN_EMAIL_NAME} the server sends with, one that is limited to no domain and no right. It is kept sealed on the server and never returned.`,
+    ),
+  cloudflareToken: z
+    .string()
+    .trim()
+    .min(1)
+    .max(DASHBOARD_SERVER_KEY_MAX)
+    .optional()
+    .describe(
+      `The API token of ${CLOUDFLARE_NAME} the server sends with. It needs these permissions: ${valuesOf(CLOUDFLARE_EMAIL_PERMISSIONS).join(', ')}. It is kept sealed on the server and never returned.`,
+    ),
+  amazonSesKey: z
+    .object({
+      region: z
+        .string()
+        .trim()
+        .refine((id) => amazonSesRegionOf(id) !== null, {
+          message: `Name an AWS Region this server offers for ${AMAZON_SES_NAME}, such as ${AMAZON_SES_REGION_DEFAULT}.`,
+        })
+        .describe(
+          `The AWS Region ${AMAZON_SES_NAME} sends from, such as \`${AMAZON_SES_REGION_DEFAULT}\`. It can change only while the server has no domain.`,
+        ),
+      accessKeyId: z
+        .string()
+        .trim()
+        .regex(DASHBOARD_SERVER_ACCESS_KEY_ID, 'An access key ID is 16 to 128 letters and digits.')
+        .describe('The ID of the access key, which starts with `AKIA`.'),
+      secretAccessKey: z
+        .string()
+        .trim()
+        .min(1)
+        .max(DASHBOARD_SERVER_KEY_MAX)
+        .describe('The secret of the access key.'),
+    })
+    .strict()
+    .optional()
+    .describe(
+      `The access key of an IAM user the server sends with through ${AMAZON_SES_NAME}. The policy that user needs is in the docs. The key is kept sealed on the server and never returned.`,
     ),
 })
 
@@ -269,7 +324,7 @@ export const serverInspect = defineDashboardMethod({
   namespace: DASHBOARD_NAMESPACES.SERVER,
   call: DASHBOARD_CALLS.INSPECT,
   title: 'Inspect how the server sends',
-  description: `How a server a team hosts itself sends email: through ${APP_NAME} with a key, with the engine on the server, or through ${OPEN_EMAIL_NAME} with a key. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through ${APP_NAME}.`,
+  description: `How a server a team hosts itself sends email: with the engine on the server, or through ${APP_NAME}, ${OPEN_EMAIL_NAME}, ${CLOUDFLARE_EMAIL_NAME} or ${AMAZON_SES_NAME}. It says whether a key is saved and never the key. Only the owner of the server, signed in, is told how many domains it holds, and on our cloud it says the email goes through ${APP_NAME}.`,
   ask: 'How does this server send email?',
   effect: DASHBOARD_EFFECTS.READ,
   scope: DASHBOARD_SCOPES.WORKSPACE_READ,

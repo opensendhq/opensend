@@ -29,6 +29,8 @@ export const DASHBOARD_DOMAIN_STATUS_FILTERS = (): DesignSystemOption[] => [
   },
 ]
 
+export const DASHBOARD_REGION_COLUMN: string = 'region'
+
 export const DASHBOARD_REGION_OPTIONS: DesignSystemOption[] = valuesOf(DASHBOARD_REGIONS).map(
   (region) => ({ value: region, label: DASHBOARD_REGION_LABELS[region]?.(), description: '' }),
 )
@@ -42,14 +44,16 @@ export const DASHBOARD_REGION_FILTERS = (): DesignSystemOption[] => [
   ...DASHBOARD_REGION_OPTIONS,
 ]
 
+export const DASHBOARD_DOMAIN_NAME_FIELD = (): DashboardCreateField => ({
+  id: 'domain',
+  label: m['dashboard.lists.domainFields.domain.label'](),
+  kind: DASHBOARD_FIELD_KINDS.TEXT,
+  placeholder: 'mail.example.com',
+  required: true,
+})
+
 export const DASHBOARD_DOMAIN_FIELDS = (): DashboardCreateField[] => [
-  {
-    id: 'domain',
-    label: m['dashboard.lists.domainFields.domain.label'](),
-    kind: DASHBOARD_FIELD_KINDS.TEXT,
-    placeholder: 'mail.example.com',
-    required: true,
-  },
+  DASHBOARD_DOMAIN_NAME_FIELD(),
   {
     id: 'region',
     label: m['dashboard.lists.domainFields.region.label'](),

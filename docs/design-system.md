@@ -781,7 +781,9 @@ shows no tone: all of it is grey.
   `SelectContent` or `SelectGroup`: a `.map`, a condition and a fragment are fine, an item
   wrapped in a component of its own is not counted. The owner asked for this on 2026-11-29, on a
   native `<datalist>` in the automation trigger: "this is not our dropdown ... dropdown
-  everywhere with search when multiple items". The browser's own `<select>`, `<datalist>` and
+  everywhere with search when multiple items". A choice that is missing is marked as an input is:
+  `SearchSelect invalid`, or `aria-invalid` on a `SelectTrigger`, gives it the red border. The
+  browser's own `<select>`, `<datalist>` and
   `<input list>` are refused by `house/dropdowns-are-shared`.
 - Every input shows a placeholder, the owner's rule of 2026-12-12: an example of what goes in it,
   as a message key, from `constants/dashboard-placeholders.ts` when it is one the screens share
@@ -1734,7 +1736,9 @@ own mark, and `BRANDS` has it too, under the product's slug, for a place where i
 such as the two sides of a move on `/migrate/<service>`. The rule: an icon that stands for one product
 or one language is that mark, and one
 that stands for a kind of thing stays a Phosphor icon, such as the terminal of the command line
-and the machine of the server on the changelog, which have no company behind them. Where a page
+and the machine of the server on the changelog, which have no company behind them. Amazon SES is the one
+product with a plain icon, an envelope: Amazon had its marks taken out of the icon set, and showing one
+that was withdrawn is the owner's decision (`docs/dashboard.md`, The pages behind the menus). Where a page
 or a card is about the product itself, its mark is in its own colours instead: the `mark` of a `ToneTag`,
 `IconTile brand` or a `LanguageMark`.
 

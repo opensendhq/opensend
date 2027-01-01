@@ -19,7 +19,6 @@ import {
   DASHBOARD_LIVE_RUN_STATUSES,
   DASHBOARD_OUTCOME_COUNTERS,
   DASHBOARD_PAUSE_MODES,
-  DASHBOARD_RETRIES_SPENT,
   DASHBOARD_RUNS_ADVANCED_MS,
   DASHBOARD_RUNS_ADVANCED_WORK,
   DASHBOARD_RUNS_PER_TICK,
@@ -35,6 +34,8 @@ import {
   DASHBOARD_RUN_PARKED_FIELD,
   DASHBOARD_RUN_REASONS,
   DASHBOARD_RUN_RETRIED,
+  DASHBOARD_RUN_PATIENT_MS,
+  DASHBOARD_RUN_PATIENT_TRIES,
   DASHBOARD_RUN_RETRY_MS,
   DASHBOARD_RUN_SOURCES,
   DASHBOARD_RUN_STATUSES,
@@ -615,9 +616,27 @@ export const retriedRun = async (
   return live
 }
 
+const waitsToSend = ({ log: entries, stepId }: DashboardAutomationRunRow): boolean => {
+  const last = entries.at(-1)
+  return (
+    last?.id === stepId &&
+    last.kind === DASHBOARD_AUTOMATION_STEP_KINDS.SEND_EMAIL &&
+    last.outcome === DASHBOARD_STEP_OUTCOMES.WAITING &&
+    last.detail !== DASHBOARD_RUN_RETRIED
+  )
+}
+
+const retryPauseOf = (run: DashboardAutomationRunRow, patient = false): number | null => {
+  const { attempts } = run
+  const pause = DASHBOARD_RUN_RETRY_MS[attempts]
+  if (pause !== undefined) return pause
+  const goesOn = attempts < DASHBOARD_RUN_PATIENT_TRIES && (patient || waitsToSend(run))
+  return goesOn ? DASHBOARD_RUN_PATIENT_MS : null
+}
+
 const comesBack = (run: DashboardAutomationRunRow, result: DashboardStepResult): boolean =>
   result.move === DASHBOARD_STEP_MOVES.HOLD ||
-  (result.move === DASHBOARD_STEP_MOVES.RETRY && DASHBOARD_RUN_RETRY_MS[run.attempts] !== undefined)
+  (result.move === DASHBOARD_STEP_MOVES.RETRY && retryPauseOf(run, result.patient) !== null)
 
 const stepCounted = (
   session: DashboardAutomationSession,
@@ -766,8 +785,8 @@ export const advanceRun = async (
       return waits
     }
     if (result.move === DASHBOARD_STEP_MOVES.RETRY) {
-      const wait = DASHBOARD_RUN_RETRY_MS[run.attempts]
-      if (wait === undefined) {
+      const wait = retryPauseOf(run, result.patient)
+      if (wait === null) {
         if (!run.test) countStep(session, workspaceId, automationId, step.id, 'failed', 1)
         return finishRun(
           session,
@@ -775,7 +794,7 @@ export const advanceRun = async (
           { ...run, log: entries },
           DASHBOARD_RUN_STATUSES.FAILED,
           result.reason ?? DASHBOARD_RUN_REASONS.SEND_REFUSED,
-          result.spent ?? DASHBOARD_RETRIES_SPENT,
+          result.detail,
         )
       }
       return runWritten(store, {
@@ -784,6 +803,14 @@ export const advanceRun = async (
         attempts: entered.attempts + 1,
         dueAt: now + wait,
         waitKey: null,
+        log: result.patient
+          ? loggedStep(
+              entered.log,
+              step,
+              { ...result, outcome: DASHBOARD_STEP_OUTCOMES.WAITING },
+              now,
+            )
+          : entered.log,
       })
     }
     if (result.move === DASHBOARD_STEP_MOVES.HOLD) {
@@ -855,8 +882,8 @@ const crashedRun = async (
   run: DashboardAutomationRunRow,
 ): Promise<void> => {
   const now = session.ports.now()
-  const wait = DASHBOARD_RUN_RETRY_MS[run.attempts]
-  if (wait === undefined) {
+  const wait = retryPauseOf(run)
+  if (wait === null) {
     const automation = await automationOf(session, run.workspaceId, run.automationId)
     await finishRun(
       session,

@@ -15,7 +15,7 @@ import {
   DASHBOARD_DOMAIN_CLICK_TRACKING_HINT,
   DASHBOARD_DOMAIN_OPEN_TRACKING,
   DASHBOARD_DOMAIN_OPEN_TRACKING_HINT,
-  DASHBOARD_DOMAIN_TRACKING_OFF,
+  dashboardTrackingOff,
 } from '@/constants/dashboard-domain-copy'
 import {
   Select,
@@ -118,11 +118,13 @@ export function DashboardBroadcastFields({
             data-demo="broadcast-open-tracking"
             aria-label={DASHBOARD_DOMAIN_OPEN_TRACKING()}
             checked={draft.openTracking}
-            disabled={untracked}
+            disabled={untracked !== null}
             onCheckedChange={(openTracking) => onChange({ openTracking })}
           />
           <span className="text-muted-foreground text-xs leading-4">
-            {untracked ? DASHBOARD_DOMAIN_TRACKING_OFF() : DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()}
+            {untracked === null
+              ? DASHBOARD_DOMAIN_OPEN_TRACKING_HINT()
+              : dashboardTrackingOff(untracked)}
           </span>
         </span>
       </DashboardStudioRow>
@@ -133,12 +135,14 @@ export function DashboardBroadcastFields({
             data-demo="broadcast-click-tracking"
             aria-label={DASHBOARD_DOMAIN_CLICK_TRACKING()}
             checked={draft.clickTracking}
-            disabled={untracked}
+            disabled={untracked !== null}
             onCheckedChange={(clickTracking) => onChange({ clickTracking })}
           />
-          <span className="text-muted-foreground text-xs leading-4">
-            {DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
-          </span>
+          {untracked === null ? (
+            <span className="text-muted-foreground text-xs leading-4">
+              {DASHBOARD_DOMAIN_CLICK_TRACKING_HINT()}
+            </span>
+          ) : null}
         </span>
       </DashboardStudioRow>
     </>

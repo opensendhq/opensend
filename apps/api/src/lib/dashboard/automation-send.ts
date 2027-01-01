@@ -23,7 +23,7 @@ import {
   DASHBOARD_REFERENCES_HEADER,
   DASHBOARD_REPLY_DATA_KEY,
   DASHBOARD_REPLY_HEADER,
-  DASHBOARD_RETRY_LATER,
+  DASHBOARD_RETRIES_SPENT,
   DASHBOARD_RUN_REASONS,
   DASHBOARD_RUN_STATUSES,
   DASHBOARD_RUN_STEP_SEPARATOR,
@@ -56,6 +56,7 @@ import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_ID_PREFIXES,
   DASHBOARD_MODES,
+  DASHBOARD_WEBHOOK_EVENTS,
 } from '#api/constants/dashboard-sets'
 import {
   fallbacksOf,
@@ -78,7 +79,7 @@ import {
 } from '#api/lib/dashboard/broadcast-send'
 import { contactByEmail } from '#api/lib/dashboard/contact-rows'
 import { publishedTemplateOf } from '#api/lib/dashboard/template-named'
-import { countedOf, emailPlain } from '#api/lib/dashboard/email-shape'
+import { countedOf, emailEventOf, emailPlain } from '#api/lib/dashboard/email-shape'
 import { topicLeaveOf } from '#api/lib/dashboard/email-topic'
 import { handOver, linkAsked } from '#api/lib/dashboard/hand-over'
 import { sentJoined } from '#api/lib/dashboard/inbox-join'
@@ -94,7 +95,8 @@ import {
   slotsIn,
   slotsWithoutValue,
 } from '#api/lib/dashboard/slots'
-import { tellerFrom } from '#api/lib/dashboard/teller'
+import { waitReasonOf } from '#api/lib/dashboard/transport-result'
+import { tellerFrom, told } from '#api/lib/dashboard/teller'
 import { templateBodyOf } from '#api/lib/dashboard/template-body'
 import type {
   DashboardAutomationRunRow,
@@ -254,6 +256,29 @@ const sentStep = (
   to: step.next ?? null,
   emailId,
 })
+
+const listedStep = async (
+  { session: { store, ports }, run, step, now }: DashboardStepFrame,
+  email: DashboardEmailRow,
+  detail: string,
+): Promise<DashboardStepResult> => {
+  const { FAILED } = DASHBOARD_EMAIL_STATUSES
+  const kept = await store.put(DASHBOARD_COLLECTIONS.EMAILS, {
+    ...email,
+    status: FAILED,
+    events: [...email.events, { type: FAILED, at: now, detail }],
+  })
+  await told(tellerFrom(store, ports), run.workspaceId, [
+    { type: DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED, data: emailEventOf(kept, detail) },
+  ])
+  return {
+    move: DASHBOARD_STEP_MOVES.NEXT,
+    outcome: DASHBOARD_STEP_OUTCOMES.SKIPPED,
+    detail,
+    to: step.next ?? null,
+    emailId: kept.id,
+  }
+}
 
 const simulatedFor = (person: string, to: string): boolean =>
   sandboxOutcomeOf(person) !== null || sandboxOutcomeOf(to) !== null
@@ -452,11 +477,14 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
   )
   if (handed && !handed.accepted) {
     if (taking) await settleEmails(store, ports, taking, 0)
+    if (handed.listed) return listedStep(frame, sent.email, handed.detail)
+    const reason = waitReasonOf(handed)
     return handed.unreachable
       ? {
           move: DASHBOARD_STEP_MOVES.RETRY,
           outcome: DASHBOARD_STEP_OUTCOMES.FAILED,
-          detail: DASHBOARD_RETRY_LATER,
+          detail: reason ?? DASHBOARD_RETRIES_SPENT,
+          ...(reason ? { patient: true } : {}),
         }
       : {
           move: DASHBOARD_STEP_MOVES.END,
@@ -474,7 +502,10 @@ export const sendStepEmail = async (frame: DashboardStepFrame): Promise<Dashboar
     events:
       status === email.status
         ? email.events
-        : [...email.events, { type: status, at: now, detail: DASHBOARD_EMAIL_SENT_DETAIL }],
+        : [
+            ...email.events,
+            { type: status, at: now, detail: handed?.detail || DASHBOARD_EMAIL_SENT_DETAIL },
+          ],
   })
   if (taking) {
     await Promise.all([

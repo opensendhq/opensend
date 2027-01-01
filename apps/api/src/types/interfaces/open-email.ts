@@ -202,11 +202,6 @@ export interface OpenEmailLetter {
   autoSubmitted?: string
 }
 
-export interface OpenEmailFilesRead {
-  files: OpenEmailAttachment[]
-  problem: string | null
-}
-
 export interface OpenEmailSenderSetup {
   mailboxId: string
   refusal: string | null

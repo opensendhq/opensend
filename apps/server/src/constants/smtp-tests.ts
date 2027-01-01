@@ -166,6 +166,7 @@ export const SMTP_TEST_REFUSALS: SmtpTestRefusal[] = [
   { status: 422, code: 'validation_error', reply: '554 5.6.0' },
   { status: 409, code: DASHBOARD_REFUSALS.IDEMPOTENCY_MISMATCH, reply: '554 5.6.0' },
   { status: 409, code: DASHBOARD_REFUSALS.IDEMPOTENCY_BUSY, reply: '451 4.3.0' },
+  { status: 409, code: DASHBOARD_REFUSALS.SEND_UNSURE, reply: '554 5.6.0' },
   { status: 429, code: 'rate_limited', reply: '451 4.7.0' },
   { status: 503, code: 'unavailable', reply: '451 4.3.0' },
 ]

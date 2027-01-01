@@ -110,6 +110,7 @@ export interface DashboardSourceDomain {
 }
 
 export interface DashboardSourceSuppression {
+  id: string | null
   email: string
   reason: DashboardSuppressionReason
 }
@@ -277,7 +278,10 @@ export interface DashboardImportSource {
   check: () => Promise<void>
   found: () => Promise<DashboardSourceFound[]>
   domains: () => Promise<DashboardSourceDomain[]>
-  suppressions: (after: string | null) => Promise<DashboardSourcePage<DashboardSourceSuppression>>
+  suppressions: (
+    after: string | null,
+    limit?: number,
+  ) => Promise<DashboardSourcePage<DashboardSourceSuppression>>
   segments: () => Promise<DashboardSourceSegment[]>
   contacts: (
     segmentId: string | null,

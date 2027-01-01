@@ -13,7 +13,7 @@ export type ServerSending = ServerSendings[keyof ServerSendings]
 
 export type ServerHostFacts = Omit<
   DashboardHost,
-  'setupCode' | 'platformUrl' | 'openEmailUrl' | 'smtp'
+  'setupCode' | 'platformUrl' | 'openEmailUrl' | 'cloudflareUrl' | 'amazonSesUrl' | 'smtp'
 >
 
 export type ServerIpFamily = NonNullable<Parameters<BlockList['check']>[1]>

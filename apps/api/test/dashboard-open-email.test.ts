@@ -154,6 +154,7 @@ describe.each(Object.keys(STORES))('sending through OpenEmail on the %s store', 
     const claimed = await call('POST', fillPath(API_PATHS.DASHBOARD_DOMAIN_VERIFY, { id: made.body.id }))
     expect(claimed.body.status).toBe('pending')
     expect(claimed.body.events).toHaveLength(3)
+    expect(new Set(claimed.body.events.map((event: any) => event.id)).size).toBe(3)
     expect(claimed.body.events.at(-1).detail).toContain('Publish the other records')
     expect(api.made('POST /api/v1/domains').at(-1)!.body).toEqual({ domain: DOMAIN, sendOnly: true })
     expect(api.state.domains).toEqual([expect.objectContaining({ domain: DOMAIN, sendOnly: true })])

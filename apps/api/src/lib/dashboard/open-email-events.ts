@@ -29,10 +29,10 @@ import {
   OPEN_EMAIL_SUPPRESSED_ID_SUFFIX,
 } from '#api/constants/open-email'
 import { headersFrom } from '#api/lib/dashboard/mail-headers'
-import { openEmailText } from '#api/lib/dashboard/open-email-client'
 import { openEmailArrival, openEmailBatch } from '#api/lib/dashboard/open-email-shapes'
 import { platformEventHandled } from '#api/lib/dashboard/platform-events'
 import { sameText, signedWith } from '#api/lib/dashboard/seal'
+import { serviceText } from '#api/lib/dashboard/service-address'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardPlatformDelivery,
@@ -127,9 +127,9 @@ const translated = async (
 ): Promise<WebhookPayload<unknown>[]> => {
   const { data } = event
   const createdAt = momentOf(event.ts, deps.ports.now())
-  const leg = legOf(openEmailText(data.deliveryId))
+  const leg = legOf(serviceText(data.deliveryId))
   if (event.type === OPEN_EMAIL_EVENTS.EMAIL_SUBMITTED) {
-    const status = openEmailText(data.status)
+    const status = serviceText(data.status)
     const type = OPEN_EMAIL_SUBMITTED_STATUSES[status]
     if (!leg || !type) return []
     const refusedThen = status === OPEN_EMAIL_RECIPIENT_STATUSES.FAILED
@@ -159,8 +159,8 @@ const translated = async (
   }
   if (event.type === OPEN_EMAIL_EVENTS.EMAIL_FAILED) {
     if (!leg) return []
-    const reason = openEmailText(data.reason)
-    const detail = openEmailText(data.smtpReply) || OPEN_EMAIL_FAILED_DETAILS[reason] || ''
+    const reason = serviceText(data.reason)
+    const detail = serviceText(data.smtpReply) || OPEN_EMAIL_FAILED_DETAILS[reason] || ''
     const type = OPEN_EMAIL_FAILED_TYPES[reason] ?? DASHBOARD_PLATFORM_EVENTS.EMAIL_FAILED
     return [emailPayload(workspaceId, id, type, createdAt, leg, detail)]
   }
@@ -168,7 +168,7 @@ const translated = async (
     event.type === OPEN_EMAIL_EVENTS.EMAIL_BOUNCED ||
     event.type === OPEN_EMAIL_EVENTS.EMAIL_COMPLAINED
   if (!reported) return []
-  const recipient = openEmailText(data.recipient).trim().toLowerCase()
+  const recipient = serviceText(data.recipient).trim().toLowerCase()
   if (!recipient) return []
   const providerId = await newestTo(deps, workspaceId, recipient)
   if (!providerId) {
@@ -184,7 +184,7 @@ const translated = async (
       : DASHBOARD_PLATFORM_EVENTS.EMAIL_COMPLAINED,
     createdAt,
     { deliveryId: providerId, recipient },
-    openEmailText(bounced ? data.status : data.feedbackType),
+    serviceText(bounced ? data.status : data.feedbackType),
   )
   if (data.suppressed !== true) return [report]
   const suppression: WebhookPayload<DashboardPlatformSuppressionData> = {
@@ -201,8 +201,8 @@ const failedAtTheDoor = (
 ): OpenEmailLeg | null => {
   const failed =
     event.type === OPEN_EMAIL_EVENTS.EMAIL_SUBMITTED &&
-    openEmailText(event.data.status) === OPEN_EMAIL_RECIPIENT_STATUSES.FAILED
-  return failed ? legOf(openEmailText(event.data.deliveryId)) : null
+    serviceText(event.data.status) === OPEN_EMAIL_RECIPIENT_STATUSES.FAILED
+  return failed ? legOf(serviceText(event.data.deliveryId)) : null
 }
 
 const stored = async (

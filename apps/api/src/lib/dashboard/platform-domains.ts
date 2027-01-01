@@ -1,3 +1,4 @@
+import { DASHBOARD_SERVER_SENDINGS } from '#api/constants/dashboard-host'
 import {
   DASHBOARD_PLATFORM_APEX,
   DASHBOARD_PLATFORM_CONFLICT_STATUS,
@@ -16,6 +17,7 @@ import {
   DASHBOARD_REFUSALS,
 } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
+import { domainWayOf } from '#api/lib/dashboard/domains-held'
 import { refused, refusedBecause } from '#api/lib/dashboard/errors'
 import { platformFailureOf, platformUnreachable } from '#api/lib/dashboard/platform'
 import type {
@@ -151,6 +153,9 @@ export const platformDomains = (platform: DashboardPlatform): DashboardAccountDo
   }
 
   return {
+    account: DASHBOARD_SERVER_SENDINGS.PLATFORM,
+    resumes: true,
+    knows: async (domain) => domainWayOf(domain) === DASHBOARD_SERVER_SENDINGS.PLATFORM,
     held: async (domain) => {
       const apiKey = await platform.keyFor(domain.workspaceId)
       const api = await platform.client()
@@ -183,11 +188,12 @@ export const platformDomains = (platform: DashboardPlatform): DashboardAccountDo
       }
     },
     remove: async (domain) => {
-      if (!domain.platformDomainId) return
+      const { platformDomainId } = domain
+      if (!platformDomainId || domainWayOf(domain) !== DASHBOARD_SERVER_SENDINGS.PLATFORM) return
       const apiKey = await platform.keyFor(domain.workspaceId)
       const api = await platform.client()
       try {
-        await api.domains.delete(domain.platformDomainId, { apiKey, confirm: domain.name })
+        await api.domains.delete(platformDomainId, { apiKey, confirm: domain.name })
       } catch (error) {
         if (platformFailureOf(error).status === DASHBOARD_PLATFORM_MISSING_STATUS) return
         throw refusalOf(error)

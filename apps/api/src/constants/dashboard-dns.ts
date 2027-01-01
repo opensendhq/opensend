@@ -130,14 +130,19 @@ export const dashboardDnsReplaceDetail = (type: string, name: string, found: str
   return `${held} ${replaced}${mail}`
 }
 
+const placeWritten = (zone: string | null, connected: boolean): string => {
+  if (!connected && zone) return `in the zone ${zone}`
+  return zone ? `through the DNS connection that holds ${zone}` : 'through a DNS connection'
+}
+
 export const dashboardDnsPublishedDetail = (
   zone: string | null,
   written: number,
   conflicts: number,
+  connected: boolean,
 ): string => {
-  const through = zone ? `the DNS connection that holds ${zone}` : 'a DNS connection'
   const counted = written === 1 ? '1 record' : `${written} records`
   const left = conflicts === 1 ? ' 1 needs a change at the DNS provider.' : ''
   const many = conflicts > 1 ? ` ${conflicts} need a change at the DNS provider.` : ''
-  return `${counted} written through ${through}.${left}${many}`
+  return `${counted} written ${placeWritten(zone, connected)}.${left}${many}`
 }

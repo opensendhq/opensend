@@ -3,7 +3,8 @@ import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { docsMethodPath } from '@/constants/docs-nav'
 import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
-import { SITE_SOON_ANSWER, siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
+import { SITE_SOON_ANSWER } from '@/constants/site-services'
 import { homepageCount } from '@/lib/homepage-pricing'
 import type {
   HomepageFact,

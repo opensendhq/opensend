@@ -10,6 +10,8 @@ import { DOCS_VIEWS } from '@/constants/docs-views'
 import { docsExample } from '@/constants/docs-examples'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_SCENE_MARKS, DOCS_SCENES } from '@/constants/docs-scenes'
+import { docsServerFrom } from '@/constants/docs-server-release'
+import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { DASHBOARD_REQUEST_ID_HEADER } from '@repo/api/constants/dashboard'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
@@ -97,6 +99,7 @@ export const DOCS_PAGE_ERRORS: DocsPage = {
           'A `503` means a service behind the API did not answer, or is not connected. When the message says it is safe to try again, nothing was sent or charged.',
           'A `429` and `idempotency_busy` pass by themselves. Wait a little and repeat. The one exception is `writing_limit`, which lasts until the day ends in UTC.',
           'A `422`, `403`, `404` or any other `409` will fail the same way again. Change the request first.',
+          `${docsServerFrom(SITE_SERVER_CLOUDFLARE_VERSION)}, one \`409\` is different: \`send_unsure\`. The service it sends through never said whether it took the email. See whether it arrived before you send it again. A repeat with the same idempotency key answers with that email when the server has learned of it meanwhile, and may send it twice when it has not.`,
           'When a send fails without an answer at all, repeat it with the same idempotency key. <sending>Sending email</sending> explains how.',
         ),
       ],

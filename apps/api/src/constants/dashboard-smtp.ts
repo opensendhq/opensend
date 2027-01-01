@@ -4,6 +4,8 @@ import { PRODUCT_CLASS, PRODUCT_SLUG } from '#api/constants/product-config'
 
 export const DASHBOARD_SMTP_USER: string = PRODUCT_SLUG
 
+export const DASHBOARD_SMTP_AGENT: string = 'smtp-relay/'
+
 export const DASHBOARD_SMTP_IDEMPOTENCY_HEADER: string = `${PRODUCT_CLASS}-Idempotency-Key`
 
 export const DASHBOARD_SMTP_TOPIC_HEADER: string = `${PRODUCT_CLASS}-Topic-Id`

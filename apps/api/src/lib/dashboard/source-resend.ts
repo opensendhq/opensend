@@ -211,17 +211,14 @@ export const resendSource = (
             ]
           : [],
       ),
-    suppressions: async (after) => {
-      const got = await page<ResendSuppressionWire>(
-        RESEND_API_PATHS.SUPPRESSIONS,
-        after,
-        DASHBOARD_IMPORT_SUPPRESSION_PAGE,
-      )
+    suppressions: async (after, limit = DASHBOARD_IMPORT_SUPPRESSION_PAGE) => {
+      const got = await page<ResendSuppressionWire>(RESEND_API_PATHS.SUPPRESSIONS, after, limit)
       return {
         items: got.items.flatMap((entry) =>
           entry.email
             ? [
                 {
+                  id: entry.id ?? null,
                   email: entry.email,
                   reason:
                     RESEND_SUPPRESSION_REASONS[entry.origin ?? ''] ??

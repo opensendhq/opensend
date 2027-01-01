@@ -58,6 +58,7 @@ import { DashboardDesignUndo } from '@/components/dashboard/dashboard-design-und
 import { DASHBOARD_BROADCAST_STATUSES } from '@repo/api/constants/dashboard-sets'
 import { designFromHtml, designTurnedToast } from '@/lib/dashboard-design-studio'
 import { DASHBOARD_RESCHEDULE_FIELDS } from '@/constants/dashboard-email-lists'
+import { useDashboardBroadcastRefuser } from '@/hooks/use-dashboard-broadcast-refuser'
 import { useDashboardSavedFirst } from '@/hooks/use-dashboard-saved-first'
 import { SAVE_INDICATOR_STATES } from '@repo/ui/constants/save-indicator'
 import { DropdownMenuSeparator } from '@repo/ui/components/dropdown-menu'
@@ -73,6 +74,7 @@ import { SubmitButton } from '@repo/ui/components/submit-button'
 import { MoreMenu } from '@repo/ui/components/more-menu'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { dashboardMoment } from '@/lib/dashboard-format'
+import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { toast } from '@repo/ui/lib/toast'
 import { useNavigate } from 'react-router'
@@ -88,6 +90,7 @@ export function DashboardBroadcastActions({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const workspace = useDashboardWorkspace()
+  const refuser = useDashboardBroadcastRefuser()
   const { working, held, after } = useDashboardSavedFirst(editor)
   const [testing, setTesting] = useState(false)
   const [scheduling, setScheduling] = useState(false)
@@ -97,13 +100,15 @@ export function DashboardBroadcastActions({
   const id = broadcast.id
   const draft = editor.draft
   const failed = editor.state === SAVE_INDICATOR_STATES.FAILED
-  const problem = draft
-    ? (broadcastDraftProblem(draft) ??
-      (!draft.from.trim()
-        ? DASHBOARD_BROADCAST_NO_SENDER()
-        : (studioBodyProblem(draft) ??
-          (broadcast.recipients === 0 ? DASHBOARD_BROADCAST_NO_RECIPIENTS() : null))))
-    : null
+  const problem = refuser
+    ? m['dashboard.broadcasts.sendingOff']({ name: refuser })
+    : draft
+      ? (broadcastDraftProblem(draft) ??
+        (!draft.from.trim()
+          ? DASHBOARD_BROADCAST_NO_SENDER()
+          : (studioBodyProblem(draft) ??
+            (broadcast.recipients === 0 ? DASHBOARD_BROADCAST_NO_RECIPIENTS() : null))))
+      : null
   const untestable = draft
     ? !draft.subject.trim()
       ? DASHBOARD_BROADCAST_SUBJECT_PROBLEM()
