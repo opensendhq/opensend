@@ -26,6 +26,7 @@ export interface EmailBodyFrameProps {
   minHeight?: number
   className?: string
   inlineImages?: EmailFrameImages
+  ownImages?: string
 }
 
 export interface EmailFrameHeight {

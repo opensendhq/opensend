@@ -4,9 +4,16 @@ import { RankedBars } from '@repo/ui/components/analytics/ranked-bars'
 import { Panel } from '@repo/ui/components/overview/panel'
 import { Skeleton } from '@repo/ui/components/skeleton'
 
-export function AdminSharePanel({ title, hint, rows, labelOf, loading }: AdminSharePanelProps) {
+export function AdminSharePanel({
+  title,
+  hint,
+  rows,
+  labelOf,
+  loading,
+  action,
+}: AdminSharePanelProps) {
   return (
-    <Panel title={title} hint={hint}>
+    <Panel title={title} hint={hint} action={action}>
       {loading ? (
         <Skeleton className="h-40 w-full" />
       ) : (

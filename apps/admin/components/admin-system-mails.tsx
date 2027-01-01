@@ -71,7 +71,9 @@ export function AdminSystemMails() {
         />
       }
     >
-      {tabs.tab === ADMIN_SYSTEM_MAILS_TABS.OVERVIEW ? <AdminSystemMailsOverview {...part} /> : null}
+      {tabs.tab === ADMIN_SYSTEM_MAILS_TABS.OVERVIEW ? (
+        <AdminSystemMailsOverview {...part} time={time.value} />
+      ) : null}
       {tabs.tab === ADMIN_SYSTEM_MAILS_TABS.EMAILS ? <AdminSystemMailList /> : null}
       {tabs.tab === ADMIN_SYSTEM_MAILS_TABS.EVENTS ? <AdminSystemMailFeed /> : null}
       {tabs.tab === ADMIN_SYSTEM_MAILS_TABS.LETTERS ? <AdminLetters {...part} /> : null}

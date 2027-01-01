@@ -61,6 +61,9 @@ export const adminSystemMailsWaiting = async (
   const where = adminWhere([
     { sql: ADMIN_SQL.SYSTEM_MAIL_WAITING_SCOPE, values: [] },
     { sql: ADMIN_SQL.SYSTEM_MAIL_WAITING_OUTCOME, values: [input.state] },
+    ...(input.state === DASHBOARD_NOTICE_OUTCOMES.SENT
+      ? [{ sql: ADMIN_SQL.SYSTEM_MAIL_WAITING_ADDRESSED, values: [] }]
+      : []),
     ...(input.workspace
       ? [{ sql: ADMIN_SQL.SYSTEM_MAIL_WAITING_WORKSPACE, values: [input.workspace] }]
       : []),

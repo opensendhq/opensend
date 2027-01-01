@@ -17,15 +17,19 @@ import {
   ADMIN_TEST_WAITING,
 } from '@/constants/admin-tests'
 import type { AdminFigure } from '@/types/interfaces/admin-data'
+import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { DASHBOARD_NOTICE_OUTCOMES } from '@repo/api/constants/dashboard-notices'
+import { fillPath } from '@repo/api/constants/paths'
+import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { m } from '@repo/messages/paraglide/messages'
+import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 
 process.env[ADMIN_TEST_ENV] = ADMIN_TEST_API
 
 const { adminLetterFigures, adminMailFigures } = await import('@/lib/admin-figures')
 const { adminLetterFacts } = await import('@/lib/admin-facts')
 const { adminMoment } = await import('@/lib/admin-format')
-const { adminLetterItem, adminSystemMailFeedItem, adminWaitingItem } = await import('@/lib/admin-rows')
+const { adminLetterItem, adminSystemMailFeedItem, adminWaitingItem, adminWaitingPath } = await import('@/lib/admin-rows')
 const mails = await import('@/lib/admin-system-mails')
 const { ADMIN_LETTER_LABELS } = await import('@/constants/admin-labels')
 
@@ -34,7 +38,7 @@ const valuesIn = (figures: AdminFigure[]): string[] => figures.map(({ value }) =
 describe('the figures of our own mail', () => {
   test('a problem is an email that bounced, failed, was held back or was marked as spam', () => {
     expect(mails.adminMailProblemCounts(ADMIN_TEST_MAIL_TOTALS)).toEqual(ADMIN_TEST_MAIL_PROBLEMS)
-    expect(mails.adminMailProblems(ADMIN_TEST_MAIL_TOTALS)).toBe(4)
+    expect(mails.adminMailProblems(ADMIN_TEST_MAIL_TOTALS)).toBe(3)
     expect(mails.adminMailProblemCounts(ADMIN_TEST_MAIL_NONE)).toEqual([])
     expect(mails.adminMailProblems(undefined)).toBe(0)
   })
@@ -91,7 +95,7 @@ describe('the letters', () => {
     const rowOf = (letter: string) => adminLetterItem({ ...ADMIN_TEST_LETTER, letter, lastAt: null })
     expect(rowOf('payment-failed')).toMatchObject({
       known: true,
-      problems: '4',
+      problems: '3',
       last: m['admin.systemMails.notInTime'](),
     })
     expect(rowOf('letter-of-another-time')).toMatchObject({ known: false, name: 'letter-of-another-time' })
@@ -128,6 +132,38 @@ describe('what goes out later and what happened', () => {
     expect(
       adminWaitingItem({ ...ADMIN_TEST_WAITING, workspace: { id: 'ws_closed', name: null } }),
     ).toMatchObject({ workspace: 'ws_closed', closed: true })
+  })
+
+  test('a waiting letter leads to its workspace, and a given-up one to the emails it was', () => {
+    const waiting = adminWaitingItem(ADMIN_TEST_WAITING)
+    expect(adminWaitingPath(waiting)).toBe(fillPath(ADMIN_APP_PATHS.WORKSPACE, { id: waiting.workspaceId }))
+    expect(adminWaitingPath({ ...waiting, closed: true })).toBeUndefined()
+    const given = adminWaitingPath({ ...waiting, closed: true, givenUp: true })
+    expect(given).toBe(mails.adminGivenUpPath(waiting.letterId, waiting.workspaceId))
+    const asked = new URL(given ?? '', ADMIN_TEST_API).searchParams
+    expect(Object.fromEntries(asked)).toEqual({
+      tab: 'emails',
+      happened: 'failed',
+      letter: waiting.letterId,
+      workspace: waiting.workspaceId,
+    })
+  })
+
+  test('the problems of a time lead to the emails behind them, in the same time', () => {
+    const path = (time: TimeFilterValues): Record<string, string> =>
+      Object.fromEntries(new URL(mails.adminMailProblemsPath(time), ADMIN_TEST_API).searchParams)
+    expect(path({ range: TIME_RANGES.WEEK, from: '', to: '' })).toEqual({
+      tab: 'emails',
+      happened: 'problem',
+      range: 'week',
+    })
+    expect(path({ range: TIME_RANGES.CUSTOM, from: '2026-12-01', to: '2026-12-31' })).toEqual({
+      tab: 'emails',
+      happened: 'problem',
+      range: 'custom',
+      from: '2026-12-01',
+      to: '2026-12-31',
+    })
   })
 
   test('an event names its email, its letter and the link that was clicked', () => {

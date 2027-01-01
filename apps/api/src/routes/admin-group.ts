@@ -82,6 +82,7 @@ import { routePath } from 'hono/route'
 import { cors } from 'hono/cors'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { adminEmail, adminEmails } from '#api/lib/admin/sends'
+import { adminEmailsSummary } from '#api/lib/admin/sends-summary'
 import { adminSystemMailFeed } from '#api/lib/admin/system-mail-feed'
 import { adminSystemMailLetter } from '#api/lib/admin/system-mail-letter'
 import { adminSystemMailsSummary } from '#api/lib/admin/system-mail-summary'
@@ -375,6 +376,10 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
     .get(
       ADMIN_API_PATHS.EMAILS,
       reading(slots, ({ db, query, now }) => adminEmails(db, adminEmailsInput(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.EMAILS_SUMMARY,
+      reading(slots, ({ db, query, now }) => adminEmailsSummary(db, adminPeriodOf(query, now))),
     )
     .get(
       ADMIN_API_PATHS.EMAIL,

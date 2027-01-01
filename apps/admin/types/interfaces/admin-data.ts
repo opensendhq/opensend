@@ -5,6 +5,8 @@ import type {
   AdminCount,
   AdminDomainBody,
   AdminEmailBody,
+  AdminEmailsSummary,
+  AdminSender,
   AdminSystemMailBody,
   AdminSystemMailsSummary,
   AdminSendingBody,
@@ -32,6 +34,7 @@ export interface AdminQueryKeys {
   VISITS_SUMMARY: string
   VISIT: string
   EMAILS: string
+  EMAILS_SUMMARY: string
   EMAIL: string
   SYSTEM_MAILS: string
   SYSTEM_MAILS_SUMMARY: string
@@ -140,6 +143,7 @@ export interface AdminSharePanelProps {
   rows: AdminCount[]
   labelOf: (id: string) => string
   loading: boolean
+  action?: ReactNode
 }
 
 export interface AdminUserPartProps {
@@ -179,6 +183,23 @@ export interface AdminSendingProps {
   sending: AdminSendingBody | undefined
   loading: boolean
   description: string
+}
+
+export interface AdminSendingChartProps {
+  sending: AdminSendingBody | undefined
+}
+
+export interface AdminSendersProps {
+  senders: AdminSender[] | undefined
+  loading: boolean
+  wide?: boolean
+}
+
+export interface AdminSendsOverviewProps {
+  summary: AdminEmailsSummary | undefined
+  loading: boolean
+  failure: string
+  onRetry: () => void
 }
 
 export interface AdminFactLinkProps {
@@ -295,6 +316,10 @@ export interface AdminSystemMailListProps {
   letter?: string
 }
 
+export interface AdminSystemMailsOverviewProps extends AdminSystemMailsPartProps {
+  time: TimeFilterValues
+}
+
 export interface AdminSystemMailsPartProps {
   summary: AdminSystemMailsSummary | undefined
   loading: boolean
@@ -315,6 +340,10 @@ export interface AdminMailPart {
 export interface AdminMailPartProps {
   email: AdminMailPart | undefined
   loading: boolean
+}
+
+export interface AdminSendPreviewProps extends AdminMailPartProps {
+  ours?: boolean
 }
 
 export interface AdminSystemMailPartProps {

@@ -15,6 +15,7 @@ import type {
   AdminDoneBody,
   AdminEmailBody,
   AdminEmailRow,
+  AdminEmailsSummary,
   AdminListBody,
   AdminMailboxBody,
   AdminMailboxRow,
@@ -126,6 +127,11 @@ export const adminEmailsRead = (
   query: AdminQuery,
 ): Promise<AdminAnswer<AdminListBody<AdminEmailRow>>> =>
   read<AdminListBody<AdminEmailRow>>(ADMIN_API_PATHS.EMAILS, query)
+
+export const adminEmailsSummaryRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminEmailsSummary>> =>
+  read<AdminEmailsSummary>(ADMIN_API_PATHS.EMAILS_SUMMARY, query)
 
 export const adminEmailRead = (id: string): Promise<AdminAnswer<AdminEmailBody>> =>
   read<AdminEmailBody>(fillPath(ADMIN_API_PATHS.EMAIL, { id }))

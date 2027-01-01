@@ -1876,6 +1876,91 @@ describe('the figures about visits', () => {
   })
 })
 
+const SENDERS = [
+  {
+    workspaceId: 'ws_bulk',
+    name: 'Bulk Senders',
+    sent: 9000,
+    delivered: 8000,
+    opened: 0,
+    clicked: 0,
+    bounced: 900,
+    complained: 100,
+  },
+  {
+    workspaceId: 'ws_acme',
+    name: 'Acme Mail',
+    sent: 170,
+    delivered: 165,
+    opened: 40,
+    clicked: 5,
+    bounced: 4,
+    complained: 1,
+  },
+  {
+    workspaceId: 'ws_solo',
+    name: "Omar's workspace",
+    sent: 7,
+    delivered: 7,
+    opened: 0,
+    clicked: 0,
+    bounced: 0,
+    complained: 0,
+  },
+]
+
+const NOTHING = { sent: 0, delivered: 0, opened: 0, clicked: 0, bounced: 0, complained: 0 }
+
+describe('the figures of what every workspace sent', () => {
+  test('counts what was sent, what became of it, and the same for the time before', async () => {
+    const { ada } = await seeded()
+    const { status, body } = await get(ada, ADMIN_API_PATHS.EMAILS_SUMMARY)
+    expect(status).toBe(200)
+    expect(body.from).toBe(`${dayOf(NOW - 29 * DAY)}T00:00:00.000Z`)
+    expect(body.to).toBe(new Date(NOW).toISOString())
+    expect(body.totals).toEqual({
+      sent: 9177,
+      delivered: 8172,
+      opened: 40,
+      clicked: 5,
+      bounced: 904,
+      complained: 101,
+    })
+    expect(body.before).toEqual({ ...NOTHING, sent: 5700, delivered: 5690, bounced: 10 })
+    expect(body.senders).toEqual(SENDERS)
+  })
+
+  test('gives one row for each day, and the rows add up to the figures', async () => {
+    const { ada } = await seeded()
+    const { body } = await get(ada, ADMIN_API_PATHS.EMAILS_SUMMARY, { range: 'week' })
+    expect(body.days).toHaveLength(7)
+    expect(body.days[6]).toEqual({
+      day: TODAY,
+      sent: 120,
+      delivered: 116,
+      opened: 40,
+      clicked: 5,
+      bounced: 3,
+      complained: 1,
+    })
+    expect(body.days[0]).toEqual({ day: dayOf(NOW - 6 * DAY), ...NOTHING })
+    const summed = (key: string): number =>
+      body.days.reduce((sum: number, entry: Record<string, number>) => sum + (entry[key] ?? 0), 0)
+    for (const [key, total] of Object.entries(body.totals)) expect(summed(key)).toBe(Number(total))
+    expect(body.before).toEqual(NOTHING)
+  })
+
+  test('with nothing sent every figure is zero, and a time nobody can read is refused', async () => {
+    const world = await worldAt()
+    const ada = world.browser()
+    await ada.signIn(ADMIN_WORLD.ADA)
+    const { body } = await get(ada, ADMIN_API_PATHS.EMAILS_SUMMARY, { range: 'today' })
+    expect(body).toMatchObject({ totals: NOTHING, before: NOTHING, senders: [] })
+    expect(body.days).toEqual([{ day: TODAY, ...NOTHING }])
+    expect((await get(ada, ADMIN_API_PATHS.EMAILS_SUMMARY, { range: 'fortnight' })).status).toBe(400)
+  })
+})
+
 describe('the overview', () => {
   test('counts people, workspaces, mail and visits for the time asked and the time before', async () => {
     const { ada } = await seeded()
@@ -1923,11 +2008,7 @@ describe('the overview', () => {
       { id: 'none', count: 1 },
       { id: 'pro', count: 1 },
     ])
-    expect(body.senders).toEqual([
-      { workspaceId: 'ws_bulk', name: 'Bulk Senders', sent: 9000, bounced: 900, complained: 100 },
-      { workspaceId: 'ws_acme', name: 'Acme Mail', sent: 170, bounced: 4, complained: 1 },
-      { workspaceId: 'ws_solo', name: "Omar's workspace", sent: 7, bounced: 0, complained: 0 },
-    ])
+    expect(body.senders).toEqual(SENDERS)
   })
 
   test('follows the time asked for', async () => {
@@ -1959,7 +2040,16 @@ describe('the overview', () => {
     const { world, ada } = await seeded()
     metric(world, 'ws_closed', dayOf(NOW), 'closed.test', { sent: 50_000, delivered: 1, bounced: 49_999 })
     const { body } = await get(ada, ADMIN_API_PATHS.OVERVIEW, { range: 'week' })
-    expect(body.senders[0]).toEqual({ workspaceId: 'ws_closed', name: null, sent: 50_000, bounced: 49_999, complained: 0 })
+    expect(body.senders[0]).toEqual({
+      workspaceId: 'ws_closed',
+      name: null,
+      sent: 50_000,
+      delivered: 1,
+      opened: 0,
+      clicked: 0,
+      bounced: 49_999,
+      complained: 0,
+    })
     expect(body.emails.sent).toBe(59_177)
   })
 

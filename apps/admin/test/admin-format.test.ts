@@ -26,6 +26,10 @@ import {
   ADMIN_TEST_PLAN_NEXT,
   ADMIN_TEST_RECEIVED,
   ADMIN_TEST_RECORD,
+  ADMIN_TEST_SENDING,
+  ADMIN_TEST_SENDING_FIGURES,
+  ADMIN_TEST_SENDING_ROWS,
+  ADMIN_TEST_SENDING_SERIES,
   ADMIN_TEST_SUBSCRIPTION,
   ADMIN_TEST_SUMMARY,
   ADMIN_TEST_USAGE_STATES,
@@ -50,6 +54,7 @@ const format = await import('@/lib/admin-format')
 const rows = await import('@/lib/admin-rows')
 const figures = await import('@/lib/admin-figures')
 const facts = await import('@/lib/admin-facts')
+const sends = await import('@/lib/admin-sends')
 const visits = await import('@/lib/admin-visits')
 const { adminEmpty } = await import('@/lib/admin-empty')
 
@@ -341,12 +346,37 @@ describe('how the panel writes a row', () => {
   })
 
   test('a sender shows its rates, and one that sent nothing shows none', () => {
+    expect(rows.adminSenderItem({ workspaceId: 'ws_1', name: 'Acme', ...ADMIN_TEST_SENDING.totals })).toEqual({
+      id: 'ws_1',
+      name: 'Acme',
+      sent: '200',
+      delivered: '80%',
+      opened: '150%',
+      clicked: '25%',
+      bounced: '5%',
+      complained: '0.5%',
+    })
     expect(
-      rows.adminSenderItem({ workspaceId: 'ws_1', name: 'Acme', sent: 200, bounced: 10, complained: 1 }),
-    ).toEqual({ id: 'ws_1', name: 'Acme', sent: '200', bounced: '5%', complained: '0.5%' })
-    expect(
-      rows.adminSenderItem({ workspaceId: 'ws_2', name: null, sent: 0, bounced: 0, complained: 0 }),
-    ).toEqual({ id: 'ws_2', name: m['admin.home.senderGone'](), sent: '0', bounced: '0%', complained: '0%' })
+      rows.adminSenderItem({
+        workspaceId: 'ws_2',
+        name: null,
+        sent: 0,
+        delivered: 0,
+        opened: 0,
+        clicked: 0,
+        bounced: 0,
+        complained: 0,
+      }),
+    ).toEqual({
+      id: 'ws_2',
+      name: m['admin.home.senderGone'](),
+      sent: '0',
+      delivered: '0%',
+      opened: '0%',
+      clicked: '0%',
+      bounced: '0%',
+      complained: '0%',
+    })
   })
 })
 
@@ -376,8 +406,44 @@ describe('how the panel writes its figures', () => {
     expect(sent?.value).toBe('5,000')
     expect(sent?.detail).toContain('4,000')
     expect(delivered?.value).toBe('98%')
+    expect(delivered?.detail).toContain('2,000')
+    expect(delivered?.detail).toContain('300')
     expect(visited?.value).toBe('12')
     expect(visited?.detail).toContain('9')
+  })
+
+  test('the figures of sending count opens and clicks of what was delivered, and the rest of what was sent', () => {
+    const shown = figures.adminSendingFigures(ADMIN_TEST_SENDING.totals)
+    expect<unknown>(shown.map((figure) => [figure.id, figure.value])).toEqual(ADMIN_TEST_SENDING_FIGURES)
+    const [sent, delivered, opened, clicked, bounced] = shown
+    expect(sent?.detail).toBe('')
+    expect(delivered?.detail).toBe(m['admin.workspace.rateOfSent']({ share: '80%' }))
+    expect(opened?.detail).toBe(m['admin.workspace.rateOfDelivered']({ share: '150%' }))
+    expect(clicked?.detail).toBe(m['admin.workspace.rateOfDelivered']({ share: '25%' }))
+    expect(bounced?.detail).toBe(m['admin.workspace.rateOfSent']({ share: '5%' }))
+  })
+
+  test('beside the time before, every figure of sending says what it was then', () => {
+    const shown = figures.adminSendingFigures(ADMIN_TEST_SENDING.totals, ADMIN_TEST_SENDING.before)
+    expect(shown.map((figure) => figure.detail)).toEqual([
+      m['admin.systemMails.beforeDetail']({ before: '90' }),
+      m['admin.systemMails.shareDetail']({ share: '80%', before: '88' }),
+      m['admin.sends.engagedDetail']({ share: '150%', before: '70' }),
+      m['admin.sends.engagedDetail']({ share: '25%', before: '6' }),
+      m['admin.systemMails.shareDetail']({ share: '5%', before: '2' }),
+      m['admin.systemMails.shareDetail']({ share: '0.5%', before: '0' }),
+    ])
+  })
+
+  test('the lines of the sending chart hold one row for each day', () => {
+    expect<unknown>(
+      sends.adminSendingRows(ADMIN_TEST_SENDING).map((row) => [row.sent, row.opened, row.clicked]),
+    ).toEqual(ADMIN_TEST_SENDING_ROWS)
+    expect(sends.adminSendingRows(undefined)).toEqual([])
+    expect<unknown>(
+      sends.adminSendingSeries(ADMIN_TEST_SENDING).map((series) => [series.id, series.total]),
+    ).toEqual(ADMIN_TEST_SENDING_SERIES)
+    expect(sends.adminSendingSeries(undefined).every((series) => series.total === 0)).toBe(true)
   })
 
   test('the figures of visits count visitors, signed-in visits and bots, and nobody visiting is zero', () => {

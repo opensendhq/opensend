@@ -70,6 +70,7 @@ export interface AdminWaitingItem {
   workspaceId: string
   workspace: string
   closed: boolean
+  givenUp: boolean
   to: string
   state: string
   stateBadge: BadgeProps['variant']
@@ -229,6 +230,9 @@ export interface AdminSenderItem {
   id: string
   name: string
   sent: string
+  delivered: string
+  opened: string
+  clicked: string
   bounced: string
   complained: string
 }

@@ -15,6 +15,7 @@ import type {
   AdminDomainRecord,
   AdminDomainRow,
   AdminEmailRow,
+  AdminEmailsSummary,
   AdminMailboxRow,
   AdminReceivedRow,
   AdminSystemMailFeedRow,
@@ -297,6 +298,7 @@ export const ADMIN_TEST_MAIL_TOTALS: AdminSystemMailTotals = {
   complained: 1,
   suppressed: 0,
   failed: 1,
+  problem: 3,
 }
 
 export const ADMIN_TEST_MAIL_NONE: AdminSystemMailTotals = {
@@ -309,6 +311,7 @@ export const ADMIN_TEST_MAIL_NONE: AdminSystemMailTotals = {
   complained: 0,
   suppressed: 0,
   failed: 0,
+  problem: 0,
 }
 
 export const ADMIN_TEST_MAIL_SUMMARY: AdminSystemMailsSummary = {
@@ -404,9 +407,9 @@ export const ADMIN_TEST_MAIL_PROBLEMS: AdminCount[] = [
   { id: 'complained', count: 1 },
 ]
 
-export const ADMIN_TEST_MAIL_FIGURES: string[] = ['40', '36', '20', '10', '4', '7']
+export const ADMIN_TEST_MAIL_FIGURES: string[] = ['40', '36', '20', '10', '3', '7']
 
-export const ADMIN_TEST_LETTER_FIGURES: string[] = ['40', '20', '10', '4']
+export const ADMIN_TEST_LETTER_FIGURES: string[] = ['40', '20', '10', '3']
 
 export const ADMIN_TEST_MAIL_DAYS: number[][] = [
   [25, 12, 6],
@@ -451,6 +454,54 @@ export const ADMIN_TEST_OVERVIEW: AdminOverviewBody = {
   plans: [],
   senders: [],
 }
+
+export const ADMIN_TEST_SENDING: AdminEmailsSummary = {
+  from: `${ADMIN_TEST_EARLIER_DAY}T00:00:00.000Z`,
+  to: `${ADMIN_TEST_DAY}T12:00:00.000Z`,
+  totals: { sent: 200, delivered: 160, opened: 240, clicked: 40, bounced: 10, complained: 1 },
+  before: { sent: 90, delivered: 88, opened: 70, clicked: 6, bounced: 2, complained: 0 },
+  days: [
+    {
+      day: ADMIN_TEST_EARLIER_DAY,
+      sent: 150,
+      delivered: 120,
+      opened: 200,
+      clicked: 30,
+      bounced: 10,
+      complained: 0,
+    },
+    {
+      day: ADMIN_TEST_DAY,
+      sent: 50,
+      delivered: 40,
+      opened: 40,
+      clicked: 10,
+      bounced: 0,
+      complained: 1,
+    },
+  ],
+  senders: [],
+}
+
+export const ADMIN_TEST_SENDING_FIGURES: string[][] = [
+  ['sent', '200'],
+  ['delivered', '160'],
+  ['opened', '240'],
+  ['clicked', '40'],
+  ['bounced', '10'],
+  ['complained', '1'],
+]
+
+export const ADMIN_TEST_SENDING_ROWS: number[][] = [
+  [150, 200, 30],
+  [50, 40, 10],
+]
+
+export const ADMIN_TEST_SENDING_SERIES: (string | number)[][] = [
+  ['sent', 200],
+  ['opened', 240],
+  ['clicked', 40],
+]
 
 export const ADMIN_TEST_VISIT_ROWS: number[][] = [
   [5, 2],

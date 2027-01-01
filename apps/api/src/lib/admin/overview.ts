@@ -1,5 +1,5 @@
 import { ADMIN_UNKNOWN } from '#api/constants/admin-contract'
-import { ADMIN_SENDERS_MAX, ADMIN_SQL } from '#api/constants/admin-data'
+import { ADMIN_SQL } from '#api/constants/admin-data'
 import { dashboardPlanOffer } from '#api/constants/dashboard-plans'
 import {
   adminIso,
@@ -10,18 +10,13 @@ import {
   adminWhere,
 } from '#api/lib/admin/reads'
 import { adminSendingOf } from '#api/lib/admin/sending'
+import { adminSenders } from '#api/lib/admin/sends-summary'
 import { adminVisitDays, adminVisitTotals } from '#api/lib/admin/visits'
-import { adminWorkspaceNames } from '#api/lib/admin/workspaces'
-import type {
-  AdminCount,
-  AdminOverviewBody,
-  AdminSender,
-} from '#api/types/interfaces/admin-contract'
+import type { AdminCount, AdminOverviewBody } from '#api/types/interfaces/admin-contract'
 import type {
   AdminClause,
   AdminCountRecord,
   AdminDayRecord,
-  AdminSenderRecord,
   AdminSendingRecord,
   AdminWindow,
 } from '#api/types/interfaces/admin-data'
@@ -51,23 +46,6 @@ const paidAmong = (plans: AdminCount[]): number =>
     (sum, plan) => sum + ((dashboardPlanOffer(plan.id)?.priceCents ?? 0) > 0 ? plan.count : 0),
     0,
   )
-
-const sendersOf = async (
-  db: DashboardSqlDatabase,
-  records: AdminSenderRecord[],
-): Promise<AdminSender[]> => {
-  const names = await adminWorkspaceNames(
-    db,
-    records.map((record) => record.id),
-  )
-  return records.map((record) => ({
-    workspaceId: record.id,
-    name: names.get(record.id) ?? null,
-    sent: adminNumber(record.sent),
-    bounced: adminNumber(record.bounced),
-    complained: adminNumber(record.complained),
-  }))
-}
 
 export const adminOverview = async (
   db: DashboardSqlDatabase,
@@ -106,7 +84,7 @@ export const adminOverview = async (
     adminRows<AdminCountRecord>(db, ADMIN_SQL.WORKSPACE_PLANS),
     adminRows<AdminSendingRecord>(db, ADMIN_SQL.SENDING_DAYS, range),
     adminTotal(db, ADMIN_SQL.SENDING_TOTAL, earlier),
-    adminRows<AdminSenderRecord>(db, ADMIN_SQL.SENDERS, [...range, ADMIN_SENDERS_MAX]),
+    adminSenders(db, window),
     adminVisitTotals(db, window.from, window.to),
     adminVisitTotals(db, window.earlier.from, window.earlier.to),
     adminVisitDays(db, window),
@@ -140,6 +118,6 @@ export const adminOverview = async (
       visits: visitDays[index]?.visits ?? 0,
     })),
     plans: mix,
-    senders: await sendersOf(db, senders),
+    senders,
   }
 }

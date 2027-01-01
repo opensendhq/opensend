@@ -9,12 +9,10 @@ import { useAdminList } from '@/hooks/use-admin-list'
 import { adminSystemMailsWaitingRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminEmpty } from '@/lib/admin-empty'
-import { adminWaitingItem } from '@/lib/admin-rows'
+import { adminWaitingItem, adminWaitingPath } from '@/lib/admin-rows'
 import type { AdminQuery } from '@/types/types/admin-data'
 import { CalendarDots, MagnifyingGlass, X } from '@phosphor-icons/react'
-import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_QUERY } from '@repo/api/constants/admin-contract'
-import { fillPath } from '@repo/api/constants/paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
@@ -77,9 +75,7 @@ export function AdminSystemMailWaiting() {
         isLoading={letters.isPending}
         isError={letters.isError}
         onRetry={() => void letters.refetch()}
-        rowHref={(row) =>
-          row.closed ? undefined : fillPath(ADMIN_APP_PATHS.WORKSPACE, { id: row.workspaceId })
-        }
+        rowHref={adminWaitingPath}
         rowLabel={(row) => row.workspace}
         empty={adminEmpty(
           rows.narrowed,

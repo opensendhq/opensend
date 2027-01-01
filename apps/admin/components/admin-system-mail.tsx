@@ -104,7 +104,7 @@ export function AdminSystemMail() {
       overview={ADMIN_SYSTEM_MAIL_TABS.OVERVIEW}
     >
       {tabs.tab === ADMIN_SYSTEM_MAIL_TABS.PREVIEW ? (
-        <AdminSendPreview email={data} loading={loading} />
+        <AdminSendPreview ours email={data} loading={loading} />
       ) : null}
       {tabs.tab === ADMIN_SYSTEM_MAIL_TABS.TEXT ? (
         <AdminSendText email={data} loading={loading} />

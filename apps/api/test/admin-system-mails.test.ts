@@ -109,7 +109,7 @@ const notice = (world: World, id: string, data: Record<string, unknown>, workspa
   row(world, 'notices', workspaceId, id, NOW - HOUR, {
     kind: 'renewal_ahead',
     to: '',
-    values: {},
+    values: { at: String(NOW + 9 * DAY) },
     dueAt: null,
     tries: 0,
     outcome: 'waiting',
@@ -163,6 +163,7 @@ describe('the platform’s own mail in the admin', () => {
     expect(ids(await listOf(ada, { happened: 'clicked' }))).toEqual(['sml_1'])
     expect(ids(await listOf(ada, { happened: 'delivered' }))).toEqual(['sml_1', 'sml_2'])
     expect(ids(await listOf(ada, { happened: 'failed' }))).toEqual(['sml_4'])
+    expect(ids(await listOf(ada, { happened: 'problem' }))).toEqual(['sml_3', 'sml_4'])
     expect(ids(await listOf(ada, { recipient: 'Grace@Example.com' }))).toEqual(['sml_2'])
     expect(ids(await listOf(ada, { workspace: 'ws_engines' }))).toEqual(['sml_2'])
     expect(ids(await listOf(ada, { workspace: 'ws_other' }))).toEqual([])
@@ -173,6 +174,64 @@ describe('the platform’s own mail in the admin', () => {
     const refused = await listOf(ada, { happened: 'nothing' })
     expect(refused.status).toBe(400)
     expect(refused.body.error.field).toBe('happened')
+  })
+
+  test('is found by a word of its subject, however it is written', async () => {
+    const { world, ada } = await seeded()
+    mail(world, 'sml_eclair', NOW - 10 * HOUR, { subject: 'Your invitation to Éclair Österreich' })
+    row(world, 'system_mail_events', 'sml_eclair', 'evt_eclair', NOW - 9 * HOUR, { type: 'email.opened', at: NOW - 9 * HOUR })
+    for (const q of ['éclair', 'Éclair', 'ÉCLAIR', 'österreich']) {
+      expect([q, ids(await listOf(ada, { q }))]).toEqual([q, ['sml_eclair']])
+      expect([q, ids(await get(ada, ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS, { q }))]).toEqual([q, ['evt_eclair']])
+    }
+  })
+
+  test('an email the platform took is not refused, even when its answer never came', async () => {
+    const { world, ada } = await seeded()
+    const late = { outcome: 'refused', failure: 'The operation timed out.', providerId: null, lastEventAt: NOW - HOUR }
+    mail(world, 'sml_late', NOW - 6 * HOUR, { ...late, sent: 1 })
+    mail(world, 'sml_read', NOW - 7 * HOUR, { ...late, sent: 1, delivered: 1, opens: 2 })
+    mail(world, 'sml_lost', NOW - 8 * HOUR, { ...late, sent: 0, lastEventAt: null })
+    const held = Object.fromEntries(
+      (await listOf(ada)).body.data.map((entry: { id: string; status: string }) => [entry.id, entry.status]),
+    )
+    expect(held).toMatchObject({ sml_late: 'sent', sml_read: 'opened', sml_lost: 'refused', sml_4: 'refused' })
+    const reasonOf = async (id: string) =>
+      (await get(ada, fillPath(ADMIN_API_PATHS.SYSTEM_MAIL, { id }))).body.failure
+    expect(await reasonOf('sml_read')).toBeNull()
+    expect(await reasonOf('sml_lost')).toBe('The operation timed out.')
+    expect(ids(await listOf(ada, { happened: 'failed' }))).toEqual(['sml_4', 'sml_lost'])
+    const { totals } = (await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, { range: 'week' })).body
+    expect(totals).toMatchObject({ emails: 6, opened: 2, failed: 2, problem: 3 })
+  })
+
+  test('counts an email with two problems once, and a try that never left as no email sent', async () => {
+    const { world, ada } = await seeded()
+    mail(world, 'sml_twice', NOW - 6 * HOUR, { bounced: 1, suppressed: 1, letter: 'payment-failed' })
+    for (const turn of [1, 2, 3, 4, 5]) {
+      mail(world, `sml_try_${turn}`, NOW - 7 * HOUR, { outcome: 'refused', letter: 'plan-ended', sent: 0, providerId: null })
+    }
+    const { body } = await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, { range: 'week' })
+    expect(body.totals).toMatchObject({ emails: 5, bounced: 2, suppressed: 1, failed: 6, problem: 8 })
+    expect(body.letters.find((entry: { letter: string }) => entry.letter === 'payment-failed')).toMatchObject({ emails: 1, problem: 1 })
+    expect(body.letters.find((entry: { letter: string }) => entry.letter === 'plan-ended')).toMatchObject({ emails: 0, problem: 5, lastAt: null })
+  })
+
+  test('names a link by the words most people clicked', async () => {
+    const { world, ada } = await seeded()
+    const click = (id: string, label: string | null): void =>
+      row(world, 'system_mail_events', 'sml_2', id, NOW - 2 * HOUR, {
+        type: 'email.clicked',
+        at: NOW - 2 * HOUR,
+        url: 'https://invoice.stripe.com/••••••',
+        label,
+      })
+    click('evt_a', 'KL7QH2-0005')
+    click('evt_b', 'Confirm the payment')
+    click('evt_c', 'Confirm the payment')
+    for (const id of ['evt_d', 'evt_e', 'evt_f']) click(id, null)
+    const { clicks } = (await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, { range: 'week' })).body
+    expect(clicks[0]).toMatchObject({ letter: 'invitation', label: 'Confirm the payment', clicks: 6 })
   })
 
   test('opens one email with the copy that was kept, its counts, its events and its links', async () => {
@@ -222,12 +281,13 @@ describe('the platform’s own mail in the admin', () => {
     notice(world, 'ntc_2', { dueAt: NOW + 2 * DAY })
     notice(world, 'ntc_3', { outcome: 'given_up', tries: 5 })
     notice(world, 'ntc_4', { outcome: 'sent', tries: 1 })
+    notice(world, 'ntc_look', { kind: 'card_expiring', values: {}, dueAt: NOW + 300_000 })
 
     const answer = await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, { range: 'week' })
     expect(answer.status).toBe(200)
     const { body } = answer
     expect(body.totals).toEqual({
-      emails: 7,
+      emails: 6,
       delivered: 3,
       opened: 2,
       clicked: 1,
@@ -236,14 +296,15 @@ describe('the platform’s own mail in the admin', () => {
       complained: 1,
       suppressed: 0,
       failed: 1,
+      problem: 3,
     })
     expect(body.before).toMatchObject({ emails: 1, delivered: 1, opened: 1, clicked: 0 })
     expect(body.days).toHaveLength(7)
-    expect(body.days.at(-1)).toMatchObject({ day: '2026-12-13', emails: 5, delivered: 2, clicked: 1 })
+    expect(body.days.at(-1)).toMatchObject({ day: '2026-12-13', emails: 4, delivered: 2, clicked: 1, problem: 2 })
     expect(body.days.at(-4)).toMatchObject({ day: '2026-12-10', emails: 1, complained: 1 })
     expect(body.days[0]).toMatchObject({ day: '2026-12-07', emails: 0, opened: 0 })
     expect(body.letters).toEqual([
-      expect.objectContaining({ letter: 'sign-in-code', emails: 5, opened: 2, clicked: 1, lastAt: new Date(NOW - HOUR).toISOString() }),
+      expect.objectContaining({ letter: 'sign-in-code', emails: 4, opened: 2, clicked: 1, lastAt: new Date(NOW - HOUR).toISOString() }),
       expect.objectContaining({ letter: 'access-ended', emails: 1, delivered: 0 }),
       expect.objectContaining({ letter: 'invitation', emails: 1, delivered: 1, opened: 0 }),
     ])
@@ -268,7 +329,9 @@ describe('the platform’s own mail in the admin', () => {
     const { ada } = await seeded()
     const time = { range: 'year' }
     const { totals } = (await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, time)).body
-    expect(totals.emails).toBe((await listOf(ada, time)).body.total)
+    const all = await listOf(ada, time)
+    const refused = all.body.data.filter((entry: { status: string }) => entry.status === 'refused')
+    expect(totals.emails).toBe(all.body.total - refused.length)
     for (const happened of Object.values(ADMIN_SYSTEM_MAIL_HAPPENINGS)) {
       const list = await listOf(ada, { ...time, happened })
       expect([happened, totals[happened]]).toEqual([happened, list.body.total])
@@ -299,6 +362,7 @@ describe('the platform’s own mail in the admin', () => {
       mail: { id: 'sml_1', to: 'ada@example.com', letter: 'sign-in-code', subject: '•••••• is your code' },
     })
     expect(ids(await feed({ happened: 'clicked' }))).toEqual(['evt_4', 'evt_3'])
+    expect(ids(await feed({ happened: 'problem' }))).toEqual([])
     expect(ids(await feed({ q: 'GRACE@' }))).toEqual(['evt_other'])
     expect(ids(await feed({ q: '/reset' }))).toEqual(['evt_4', 'evt_3'])
     expect(ids(await feed({ q: 'sml_2' }))).toEqual(['evt_other'])
@@ -331,6 +395,10 @@ describe('the platform’s own mail in the admin', () => {
     notice(world, 'ntc_closed', { kind: 'card_expiring', dueAt: NOW + 3 * DAY }, 'ws_closed')
     notice(world, 'ntc_failed', { kind: 'plan_started', to: 'grace@example.com', outcome: 'given_up', tries: 5 })
     notice(world, 'ntc_passed', { outcome: 'passed', tries: 1 })
+    notice(world, 'ntc_sent', { to: 'ada@example.com', outcome: 'sent', tries: 1 })
+    notice(world, 'ntc_told', { outcome: 'sent', tries: 1 })
+    notice(world, 'ntc_look', { kind: 'card_expiring', values: {}, dueAt: NOW + 300_000 })
+    notice(world, 'ntc_looked', { kind: 'card_expiring', values: {}, outcome: 'passed', tries: 1 })
     const waiting = (query: Record<string, string> = {}) =>
       get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_WAITING, query)
     const next = await waiting()
@@ -343,6 +411,7 @@ describe('the platform’s own mail in the admin', () => {
     ])
     expect(ids(await waiting({ status: 'given_up' }))).toEqual(['ntc_failed'])
     expect(ids(await waiting({ status: 'passed' }))).toEqual(['ntc_passed'])
+    expect(ids(await waiting({ status: 'sent' }))).toEqual(['ntc_sent'])
     expect(ids(await waiting({ workspace: 'ws_closed' }))).toEqual(['ntc_closed'])
     expect(ids(await waiting({ q: 'ANALYTICAL' }))).toEqual(['ntc_soon', 'ntc_late'])
     expect(ids(await waiting({ q: 'ADA@example' }))).toEqual(['ntc_soon'])

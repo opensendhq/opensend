@@ -199,7 +199,12 @@ export const ADMIN_LETTER_OPTIONS = (): DesignSystemOption[] => [
 export const ADMIN_HAPPENED_OPTIONS = (): DesignSystemOption[] => [
   optionOf(ADMIN_FILTER_ANY, m['admin.systemMails.happenedAny']()),
   ...valuesOf(ADMIN_SYSTEM_MAIL_HAPPENINGS).map((happened) =>
-    optionOf(happened, ADMIN_SYSTEM_MAIL_STATUS_LOOKS[happened].label()),
+    optionOf(
+      happened,
+      happened === ADMIN_SYSTEM_MAIL_HAPPENINGS.PROBLEM
+        ? m['admin.systemMails.happenedProblem']()
+        : ADMIN_SYSTEM_MAIL_STATUS_LOOKS[happened].label(),
+    ),
   ),
 ]
 

@@ -82,11 +82,22 @@ export const emailFrameShownImage = (
     ? emailFrameSourceOf(images(value))
     : null
 
+export const emailFrameOwnImage = (
+  name: string,
+  value: string,
+  own: string | undefined,
+): string | null => {
+  if (!own || !EMAIL_FRAME_IMAGE_ATTRIBUTES.includes(name)) return null
+  const address = emailFrameSourceOf(value)
+  return address?.startsWith(own) ? address : null
+}
+
 const lockAttribute = (
   element: Element,
   written: string,
   images: EmailFrameImages | undefined,
   allowed: Set<string>,
+  own: string | undefined,
 ): void => {
   const name = written.toLowerCase()
   const value = attributeOf(element, written).trim()
@@ -102,6 +113,11 @@ const lockAttribute = (
   if (shown) {
     setAttribute(element, written, shown)
     allowed.add(shown)
+    return
+  }
+  const ours = emailFrameOwnImage(name, value, own)
+  if (ours) {
+    setAttribute(element, written, ours)
     return
   }
   const isShownImage = EMAIL_FRAME_IMAGE_ATTRIBUTES.includes(name) && allowed.has(value)
@@ -176,13 +192,14 @@ const lockedOnce = (
   scheme: EmailFrameScheme | undefined,
   images: EmailFrameImages | undefined,
   allowed: Set<string>,
+  own: string | undefined,
 ): string => {
   const parsed = parsedEmail(html)
   if (scheme) setEmailScheme(parsed, scheme)
   elementsOf(parsed, EMAIL_FRAME_DROPPED_TAGS).forEach((element) => element.remove())
   elementsOf(parsed, '*').forEach((element) => {
     const names = Element.prototype.getAttributeNames.call(element)
-    names.forEach((name) => lockAttribute(element, name, images, allowed))
+    names.forEach((name) => lockAttribute(element, name, images, allowed, own))
   })
   elementsOf(parsed, EMAIL_FRAME_FIRST_BREAK_TAGS)
     .filter((element) => element instanceof HTMLElement)
@@ -203,13 +220,14 @@ export const lockedEmailDocument = (
   html: string,
   scheme?: EmailFrameScheme,
   images?: EmailFrameImages,
+  own?: string,
 ): string => {
   if (typeof DOMParser === 'undefined') return ''
   const schemeStyle = scheme ? emailSchemeStyle(parsedEmail(html), scheme) : ''
-  const allowed = new Set<string>()
+  const allowed = new Set<string>(own ? [own] : [])
   let page = html
   for (let reading = 0; reading < EMAIL_FRAME_READINGS; reading += 1) {
-    const locked = lockedOnce(page, scheme, images, allowed)
+    const locked = lockedOnce(page, scheme, images, allowed, own)
     if (locked === page) {
       return EMAIL_FRAME_DOCTYPE + emailFrameHead(allowed, schemeStyle) + page
     }

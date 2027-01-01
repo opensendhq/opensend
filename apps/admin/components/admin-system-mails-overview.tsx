@@ -13,23 +13,28 @@ import { adminCount, adminLabel, adminLook } from '@/lib/admin-format'
 import { adminSystemMailClickItem } from '@/lib/admin-rows'
 import {
   adminMailProblemCounts,
+  adminMailProblems,
+  adminMailProblemsPath,
   adminMailRows,
   adminMailSeries,
   adminTopLetters,
 } from '@/lib/admin-system-mails'
-import type { AdminSystemMailsPartProps } from '@/types/interfaces/admin-data'
+import type { AdminSystemMailsOverviewProps } from '@/types/interfaces/admin-data'
 import { CursorClick } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { EntityStack } from '@repo/ui/components/analytics/entity-stack'
+import { Button } from '@repo/ui/components/button'
 import { DataTable } from '@repo/ui/components/data-table'
 import { Panel } from '@repo/ui/components/overview/panel'
+import { PageLink } from '@repo/ui/components/page-link'
 
 export function AdminSystemMailsOverview({
   summary,
   loading,
   failure,
   onRetry,
-}: AdminSystemMailsPartProps) {
+  time,
+}: AdminSystemMailsOverviewProps) {
   if (failure) return <AdminLoadFailed message={failure} onRetry={onRetry} />
 
   const days = adminMailRows(summary)
@@ -78,6 +83,15 @@ export function AdminSystemMailsOverview({
           rows={adminMailProblemCounts(summary?.totals)}
           labelOf={(id) => adminLook(ADMIN_SYSTEM_MAIL_STATUS_LOOKS, id).label()}
           loading={loading}
+          action={
+            adminMailProblems(summary?.totals) > 0 ? (
+              <Button asChild variant="outline" size="sm">
+                <PageLink to={adminMailProblemsPath(time)}>
+                  {m['admin.systemMails.problemsAll']()}
+                </PageLink>
+              </Button>
+            ) : null
+          }
         />
       </div>
       <Panel

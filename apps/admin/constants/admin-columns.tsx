@@ -50,6 +50,7 @@ export const adminSystemMailColumns = (scoped: boolean): DataColumn<AdminSystemM
           id: 'letter',
           header: m['admin.systemMails.columnLetter'](),
           kind: DATA_CELL_KINDS.TEXT,
+          hideBelow: DATA_HIDE_BELOWS.XL2,
           className: 'max-w-[190px]',
           cell: (row: AdminSystemMailItem) => row.letter,
         },
@@ -65,7 +66,6 @@ export const adminSystemMailColumns = (scoped: boolean): DataColumn<AdminSystemM
     id: 'status',
     header: m['admin.emails.columnStatus'](),
     kind: DATA_CELL_KINDS.BADGE,
-    hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => <Badge variant={row.statusBadge}>{row.status}</Badge>,
   },
   {
@@ -205,7 +205,7 @@ export const ADMIN_SYSTEM_MAIL_CLICK_COLUMNS = (): DataColumn<AdminSystemMailCli
     id: 'url',
     header: m['admin.systemMail.columnLink'](),
     kind: DATA_CELL_KINDS.PRIMARY,
-    className: 'max-w-[360px]',
+    className: 'max-w-[calc(100cqw-5rem)] @md:max-w-[360px]',
     cell: (row) => row.url,
   },
   {
@@ -248,7 +248,7 @@ export const ADMIN_LETTER_COLUMNS = (): DataColumn<AdminLetterItem>[] => [
     id: 'moment',
     header: m['admin.systemMails.columnMoment'](),
     kind: DATA_CELL_KINDS.TEXT,
-    hideBelow: DATA_HIDE_BELOWS.XL4,
+    hideBelow: DATA_HIDE_BELOWS.XL5,
     className: 'max-w-[300px]',
     cell: (row) => row.moment,
   },
@@ -276,7 +276,7 @@ export const ADMIN_LETTER_COLUMNS = (): DataColumn<AdminLetterItem>[] => [
     id: 'problems',
     header: m['admin.systemMails.problems'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    hideBelow: DATA_HIDE_BELOWS.XL5,
+    hideBelow: DATA_HIDE_BELOWS.XL3,
     cell: (row) => row.problems,
   },
   {
@@ -1020,11 +1020,39 @@ export const ADMIN_RECEIVED_COLUMNS = (): DataColumn<AdminReceivedItem>[] => [
   },
 ]
 
-export const ADMIN_SENDER_COLUMNS = (): DataColumn<AdminSenderItem>[] => [
+const ADMIN_SENDER_RATE_COLUMNS = (): DataColumn<AdminSenderItem>[] => [
+  {
+    id: 'delivered',
+    header: m['admin.home.delivered'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
+    cell: (row) => row.delivered,
+  },
+  {
+    id: 'opened',
+    header: m['admin.home.columnOpened'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    hideBelow: DATA_HIDE_BELOWS.XL3,
+    cell: (row) => row.opened,
+  },
+  {
+    id: 'clicked',
+    header: m['admin.home.columnClicked'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    align: DATA_COLUMN_ALIGNS.END,
+    hideBelow: DATA_HIDE_BELOWS.XL3,
+    cell: (row) => row.clicked,
+  },
+]
+
+export const adminSenderColumns = (wide: boolean): DataColumn<AdminSenderItem>[] => [
   {
     id: 'name',
     header: m['admin.home.columnWorkspace'](),
     kind: DATA_CELL_KINDS.PRIMARY,
+    className: 'max-w-[180px] @4xl:max-w-[235px]',
     cell: (row) => row.name,
   },
   {
@@ -1034,6 +1062,7 @@ export const ADMIN_SENDER_COLUMNS = (): DataColumn<AdminSenderItem>[] => [
     align: DATA_COLUMN_ALIGNS.END,
     cell: (row) => row.sent,
   },
+  ...(wide ? ADMIN_SENDER_RATE_COLUMNS() : []),
   {
     id: 'bounced',
     header: m['admin.home.columnBounced'](),

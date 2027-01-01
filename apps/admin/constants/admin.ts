@@ -5,10 +5,18 @@ import type {
   AdminSignInSteps,
 } from '@/types/interfaces/admin'
 import type { AdminHeaders, AdminKeyedMessages } from '@/types/types/admin'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ADMIN_API_ORIGIN: string = String(
   import.meta.env.VITE_PUBLIC_ADMIN_BACKEND_URL ?? '',
+)
+
+export const adminBrandPictures = (appUrl: string): string =>
+  URL.canParse(appUrl) ? new URL('.', new URL(APP_PATHS.BRAND_LOGO, appUrl)).href : ''
+
+export const ADMIN_BRAND_PICTURES: string = adminBrandPictures(
+  String(import.meta.env.VITE_PUBLIC_APP_URL ?? ''),
 )
 
 export const ADMIN_SESSION_QUERY: string[] = ['admin', 'session']
@@ -75,7 +83,6 @@ export const ADMIN_CONTENT_POLICY_FIXED: string[] = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "manifest-src 'self'",
   "form-action 'self'",
@@ -85,7 +92,11 @@ export const ADMIN_CONTENT_POLICY_FIXED: string[] = [
 
 export const ADMIN_CONTENT_POLICY_JOIN: string = '; '
 
-export const adminContentPolicy = (apiOrigin: string): string =>
-  [...ADMIN_CONTENT_POLICY_FIXED, `connect-src 'self' ${new URL(apiOrigin).origin}`].join(
-    ADMIN_CONTENT_POLICY_JOIN,
-  )
+export const ADMIN_CONTENT_POLICY_IMAGES: string = "img-src 'self' data: blob:"
+
+export const adminContentPolicy = (apiOrigin: string, brandPictures: string): string =>
+  [
+    ...ADMIN_CONTENT_POLICY_FIXED,
+    brandPictures ? `${ADMIN_CONTENT_POLICY_IMAGES} ${brandPictures}` : ADMIN_CONTENT_POLICY_IMAGES,
+    `connect-src 'self' ${new URL(apiOrigin).origin}`,
+  ].join(ADMIN_CONTENT_POLICY_JOIN)

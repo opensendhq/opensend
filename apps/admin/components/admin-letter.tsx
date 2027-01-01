@@ -108,7 +108,7 @@ export function AdminLetter() {
             title={m['admin.send.tabPreview']()}
             description={m['admin.letter.sample']()}
           />
-          <AdminSendPreview email={data} loading={loading} />
+          <AdminSendPreview ours email={data} loading={loading} />
         </div>
       ) : null}
       {tabs.tab === ADMIN_LETTER_TABS.TEXT ? (

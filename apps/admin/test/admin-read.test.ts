@@ -105,6 +105,8 @@ describe('what the panel asks the admin API for', () => {
       ],
       [ADMIN_API_PATHS.VISITS, () => api.adminVisitsRead({})],
       [ADMIN_API_PATHS.VISITS_SUMMARY, () => api.adminVisitsSummaryRead({})],
+      [ADMIN_API_PATHS.EMAILS, () => api.adminEmailsRead({})],
+      [ADMIN_API_PATHS.EMAILS_SUMMARY, () => api.adminEmailsSummaryRead({})],
       [ADMIN_API_PATHS.SYSTEM_MAILS, () => api.adminSystemMailsRead({})],
       [ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, () => api.adminSystemMailsSummaryRead({})],
       [ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS, () => api.adminSystemMailEventsRead({})],

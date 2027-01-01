@@ -72,6 +72,11 @@ export interface AdminVisitsTabs {
   LIST: 'list'
 }
 
+export interface AdminSendsTabs {
+  OVERVIEW: 'overview'
+  LIST: 'list'
+}
+
 export interface AdminVisitTabs {
   OVERVIEW: 'overview'
   PLACE: 'place'

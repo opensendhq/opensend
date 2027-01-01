@@ -1,6 +1,7 @@
 import {
   ADMIN_DOMAIN_TABS,
   ADMIN_LETTER_TABS,
+  ADMIN_SENDS_TABS,
   ADMIN_SEND_TABS,
   ADMIN_SYSTEM_MAIL_TABS,
   ADMIN_SYSTEM_MAILS_TABS,
@@ -16,6 +17,7 @@ import type {
   AdminVisitTab,
   AdminVisitsTab,
   AdminSendTab,
+  AdminSendsTab,
   AdminSystemMailTab,
   AdminSystemMailsTab,
   AdminWorkspaceTab,
@@ -148,6 +150,11 @@ export const ADMIN_VISIT_TAB_ITEMS: PageTabItem<AdminVisitTab>[] = [
 export const ADMIN_VISITS_TAB_ITEMS: PageTabItem<AdminVisitsTab>[] = [
   { value: ADMIN_VISITS_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: ChartBar },
   { value: ADMIN_VISITS_TABS.LIST, label: () => m['admin.visits.tabList'](), icon: ListBullets },
+]
+
+export const ADMIN_SENDS_TAB_ITEMS: PageTabItem<AdminSendsTab>[] = [
+  { value: ADMIN_SENDS_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: ChartBar },
+  { value: ADMIN_SENDS_TABS.LIST, label: () => m['admin.sends.tabList'](), icon: ListBullets },
 ]
 
 export const ADMIN_SYSTEM_MAIL_TAB_ITEMS: PageTabItem<AdminSystemMailTab>[] = [

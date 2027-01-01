@@ -48,6 +48,7 @@ export const adminSystemMailTotals = (
     complained: sum('complained'),
     suppressed: sum('suppressed'),
     failed: sum('failed'),
+    problem: sum('problem'),
   }
 }
 

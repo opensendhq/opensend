@@ -2,6 +2,7 @@ import type {
   AdminDomainTabs,
   AdminLetterTabs,
   AdminSendTabs,
+  AdminSendsTabs,
   AdminSystemMailTabs,
   AdminSystemMailsTabs,
   AdminUserTabs,
@@ -19,6 +20,8 @@ export type AdminVisitTab = AdminVisitTabs[keyof AdminVisitTabs]
 export type AdminVisitsTab = AdminVisitsTabs[keyof AdminVisitsTabs]
 
 export type AdminSendTab = AdminSendTabs[keyof AdminSendTabs]
+
+export type AdminSendsTab = AdminSendsTabs[keyof AdminSendsTabs]
 
 export type AdminSystemMailTab = AdminSystemMailTabs[keyof AdminSystemMailTabs]
 

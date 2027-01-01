@@ -1,5 +1,12 @@
 import { ADMIN_SQL, ADMIN_SYSTEM_MAIL_HAPPENED_EVENTS } from '#api/constants/admin-data'
-import { adminRows, adminText, adminTotal, adminWhere } from '#api/lib/admin/reads'
+import {
+  adminMarks,
+  adminRows,
+  adminSpellings,
+  adminText,
+  adminTotal,
+  adminWhere,
+} from '#api/lib/admin/reads'
 import { adminSystemMailEventOf } from '#api/lib/admin/system-mails'
 import type { AdminListBody, AdminSystemMailFeedRow } from '#api/types/interfaces/admin-contract'
 import type {
@@ -9,19 +16,17 @@ import type {
 } from '#api/types/interfaces/admin-data'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 
+const typesClause = (types: string[]): AdminClause => ({
+  sql: `${ADMIN_SQL.SYSTEM_MAIL_FEED_TYPES}${adminMarks(types.length)}${ADMIN_SQL.CLOSE}`,
+  values: types,
+})
+
 export const adminSystemMailEventClauses = ({
   happened,
   window,
 }: Pick<AdminSystemMailFeedInput, 'happened' | 'window'>): AdminClause[] => [
   { sql: ADMIN_SQL.SYSTEM_MAIL_FEED_SCOPE, values: [] },
-  ...(happened
-    ? [
-        {
-          sql: ADMIN_SQL.SYSTEM_MAIL_FEED_TYPE,
-          values: [ADMIN_SYSTEM_MAIL_HAPPENED_EVENTS[happened]],
-        },
-      ]
-    : []),
+  ...(happened ? [typesClause(ADMIN_SYSTEM_MAIL_HAPPENED_EVENTS[happened])] : []),
   ...(window
     ? [
         { sql: ADMIN_SQL.SYSTEM_MAIL_FEED_SINCE, values: [window.from] },
@@ -32,8 +37,13 @@ export const adminSystemMailEventClauses = ({
 
 const searchClauses = (search: string): AdminClause[] => {
   if (!search) return []
-  const lowered = search.toLowerCase()
-  return [{ sql: ADMIN_SQL.SYSTEM_MAIL_FEED_SEARCH, values: [search, lowered, lowered, lowered] }]
+  const [lowered, typed, raised, titled] = adminSpellings(search)
+  return [
+    {
+      sql: ADMIN_SQL.SYSTEM_MAIL_FEED_SEARCH,
+      values: [typed, lowered, lowered, lowered, typed, raised, titled],
+    },
+  ]
 }
 
 const feedRowOf = (record: AdminSystemMailFeedRecord): AdminSystemMailFeedRow => ({

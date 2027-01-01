@@ -57,35 +57,48 @@ const SYSTEM_MAIL_COUNTS_SQL: string = valuesOf(DASHBOARD_SYSTEM_MAIL_COUNTS)
   .map((count) => `${numberAt('m', `$.${count}`)} AS ${count}`)
   .join(', ')
 
+const mailHad = (count: string): string => `${numberAt('m', `$.${count}`)} > 0`
+
+const MAIL_UNTAKEN_SQL: string = `(json_extract(m.data, '$.outcome') = '${DASHBOARD_SYSTEM_MAIL_OUTCOMES.REFUSED}' AND json_extract(m.data, '$.lastEventAt') IS NULL)`
+
+const MAIL_FAILED_SQL: string = `(${mailHad('failed')} OR ${MAIL_UNTAKEN_SQL})`
+
 export const ADMIN_SYSTEM_MAIL_HAPPENED_SQL: Record<AdminSystemMailHappening, string> = {
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELIVERED]: `${numberAt('m', '$.delivered')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.OPENED]: `${numberAt('m', '$.opens')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.CLICKED]: `${numberAt('m', '$.clicks')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELAYED]: `${numberAt('m', '$.delayed')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.BOUNCED]: `${numberAt('m', '$.bounced')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.COMPLAINED]: `${numberAt('m', '$.complained')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.SUPPRESSED]: `${numberAt('m', '$.suppressed')} > 0`,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.FAILED]: `(${numberAt('m', '$.failed')} > 0 OR json_extract(m.data, '$.outcome') = '${DASHBOARD_SYSTEM_MAIL_OUTCOMES.REFUSED}')`,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELIVERED]: mailHad('delivered'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.OPENED]: mailHad('opens'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.CLICKED]: mailHad('clicks'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELAYED]: mailHad('delayed'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.BOUNCED]: mailHad('bounced'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.COMPLAINED]: mailHad('complained'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.SUPPRESSED]: mailHad('suppressed'),
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.FAILED]: MAIL_FAILED_SQL,
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.PROBLEM]: `(${mailHad('bounced')} OR ${mailHad('complained')} OR ${mailHad('suppressed')} OR ${MAIL_FAILED_SQL})`,
 }
 
-export const ADMIN_SYSTEM_MAIL_HAPPENED_EVENTS: Record<AdminSystemMailHappening, string> = {
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELIVERED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.OPENED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_OPENED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.CLICKED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_CLICKED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELAYED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERY_DELAYED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.BOUNCED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_BOUNCED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.COMPLAINED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_COMPLAINED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.SUPPRESSED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_SUPPRESSED,
-  [ADMIN_SYSTEM_MAIL_HAPPENINGS.FAILED]: DASHBOARD_PLATFORM_EVENTS.EMAIL_FAILED,
+export const ADMIN_SYSTEM_MAIL_HAPPENED_EVENTS: Record<AdminSystemMailHappening, string[]> = {
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELIVERED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.OPENED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_OPENED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.CLICKED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_CLICKED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.DELAYED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_DELIVERY_DELAYED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.BOUNCED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_BOUNCED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.COMPLAINED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_COMPLAINED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.SUPPRESSED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_SUPPRESSED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.FAILED]: [DASHBOARD_PLATFORM_EVENTS.EMAIL_FAILED],
+  [ADMIN_SYSTEM_MAIL_HAPPENINGS.PROBLEM]: [
+    DASHBOARD_PLATFORM_EVENTS.EMAIL_BOUNCED,
+    DASHBOARD_PLATFORM_EVENTS.EMAIL_COMPLAINED,
+    DASHBOARD_PLATFORM_EVENTS.EMAIL_SUPPRESSED,
+    DASHBOARD_PLATFORM_EVENTS.EMAIL_FAILED,
+  ],
 }
 
 const SYSTEM_MAIL_TOTALS_SQL: string = [
-  'COUNT(*) AS emails',
+  `SUM(CASE WHEN ${MAIL_UNTAKEN_SQL} THEN 0 ELSE 1 END) AS emails`,
   ...valuesOf(ADMIN_SYSTEM_MAIL_HAPPENINGS).map(
     (happened) =>
       `SUM(CASE WHEN ${ADMIN_SYSTEM_MAIL_HAPPENED_SQL[happened]} THEN 1 ELSE 0 END) AS ${happened}`,
   ),
-  'MAX(m.created_at) AS lastAt',
+  `MAX(CASE WHEN ${MAIL_UNTAKEN_SQL} THEN NULL ELSE m.created_at END) AS lastAt`,
 ].join(', ')
 
 const SYSTEM_MAIL_OF_EVENT_SQL: string =
@@ -198,7 +211,7 @@ export const ADMIN_SQL: AdminSqlStatements = {
   SENDING_TOTAL:
     "SELECT COALESCE(SUM(json_extract(s.data, '$.sent')), 0) AS total FROM dashboard_rows s WHERE s.collection IN ('workspaces', 'metric_days') AND s.collection = 'metric_days' AND s.created_at >= ? AND s.created_at <= ?",
   SENDERS:
-    "SELECT s.workspace_id AS id, SUM(json_extract(s.data, '$.sent')) AS sent, SUM(json_extract(s.data, '$.bounced')) AS bounced, SUM(json_extract(s.data, '$.complained')) AS complained FROM dashboard_rows s WHERE s.collection IN ('workspaces', 'metric_days') AND s.collection = 'metric_days' AND s.created_at >= ? AND s.created_at <= ? GROUP BY s.workspace_id HAVING SUM(json_extract(s.data, '$.sent')) > 0 ORDER BY 2 DESC, 1 ASC LIMIT ?",
+    "SELECT s.workspace_id AS id, SUM(json_extract(s.data, '$.sent')) AS sent, SUM(json_extract(s.data, '$.delivered')) AS delivered, SUM(json_extract(s.data, '$.opened')) AS opened, SUM(json_extract(s.data, '$.clicked')) AS clicked, SUM(json_extract(s.data, '$.bounced')) AS bounced, SUM(json_extract(s.data, '$.complained')) AS complained FROM dashboard_rows s WHERE s.collection IN ('workspaces', 'metric_days') AND s.collection = 'metric_days' AND s.created_at >= ? AND s.created_at <= ? GROUP BY s.workspace_id HAVING SUM(json_extract(s.data, '$.sent')) > 0 ORDER BY 2 DESC, 1 ASC LIMIT ?",
   EMAILS: `SELECT e.id, e.workspace_id AS workspaceId, ${textAt('w', '$.name')} AS workspaceName, e.created_at AS createdAt, ${textAt('e', '$.from')} AS sender, CASE WHEN json_type(e.data, '$.to') = 'array' THEN json_extract(e.data, '$.to') END AS recipients, ${countAt('e', '$.to')} + ${countAt('e', '$.cc')} + ${countAt('e', '$.bcc')} AS recipientCount, ${textAt('e', '$.subject')} AS subject, ${textAt('e', '$.status')} AS status, ${textAt('e', '$.mode')} AS mode, ${textAt('e', '$.domain')} AS domain, ${textAt('e', '$.broadcastId')} AS broadcastId, CASE WHEN json_type(e.data, '$.automation') = 'object' THEN 1 ELSE 0 END AS automated, CASE WHEN json_type(e.data, '$.scheduledAt') IN ('integer', 'real') THEN json_extract(e.data, '$.scheduledAt') END AS scheduledAt FROM dashboard_rows e LEFT JOIN dashboard_rows w ON w.collection = 'workspaces' AND w.workspace_id = e.workspace_id AND w.id = e.workspace_id`,
   EMAIL: `SELECT e.id, e.workspace_id AS workspaceId, e.created_at AS createdAt, e.updated_at AS updatedAt, e.data, ${textAt('w', '$.name')} AS workspaceName, ${textAt('w', '$.plan.id')} AS plan FROM dashboard_rows e LEFT JOIN dashboard_rows w ON w.collection = 'workspaces' AND w.workspace_id = e.workspace_id AND w.id = e.workspace_id WHERE e.collection = 'emails' AND e.id = ?`,
   EMAILS_COUNT: 'SELECT COUNT(*) AS total FROM dashboard_rows e',
@@ -221,7 +234,7 @@ export const ADMIN_SQL: AdminSqlStatements = {
   SYSTEM_MAILS_ORDER: ' ORDER BY m.created_at DESC, m.rowid DESC LIMIT ? OFFSET ?',
   SYSTEM_MAIL_SCOPE: "m.collection = 'system_mails' AND m.workspace_id = '_'",
   SYSTEM_MAIL_SEARCH:
-    "(m.id = ? OR json_extract(m.data, '$.providerId') = ? OR instr(lower(json_extract(m.data, '$.to')), ?) > 0 OR instr(lower(json_extract(m.data, '$.subject')), ?) > 0)",
+    "(m.id = ? OR json_extract(m.data, '$.providerId') = ? OR instr(lower(json_extract(m.data, '$.to')), ?) > 0 OR instr(lower(json_extract(m.data, '$.subject')), ?) > 0 OR instr(json_extract(m.data, '$.subject'), ?) > 0 OR instr(json_extract(m.data, '$.subject'), ?) > 0 OR instr(json_extract(m.data, '$.subject'), ?) > 0)",
   SYSTEM_MAIL_LETTER: "json_extract(m.data, '$.letter') = ?",
   SYSTEM_MAIL_RECIPIENT: "json_extract(m.data, '$.to') = ?",
   SYSTEM_MAIL_WORKSPACE: "json_extract(m.data, '$.aboutWorkspaceId') = ?",
@@ -240,19 +253,22 @@ export const ADMIN_SQL: AdminSqlStatements = {
   SYSTEM_MAIL_FEED_COUNT: `SELECT COUNT(*) AS total FROM dashboard_rows v ${SYSTEM_MAIL_OF_EVENT_SQL}`,
   SYSTEM_MAIL_FEED_ORDER: ' ORDER BY v.created_at DESC, v.rowid DESC LIMIT ? OFFSET ?',
   SYSTEM_MAIL_FEED_SCOPE: `v.${DASHBOARD_SQL_AGED_ROWS} AND v.collection = 'system_mail_events'`,
-  SYSTEM_MAIL_FEED_TYPE: "json_extract(v.data, '$.type') = ?",
+  SYSTEM_MAIL_FEED_TYPES: "json_extract(v.data, '$.type') IN (",
   SYSTEM_MAIL_FEED_SEARCH:
-    "(v.workspace_id = ? OR instr(lower(json_extract(m.data, '$.to')), ?) > 0 OR instr(lower(json_extract(m.data, '$.subject')), ?) > 0 OR instr(lower(json_extract(v.data, '$.url')), ?) > 0)",
+    "(v.workspace_id = ? OR instr(lower(json_extract(m.data, '$.to')), ?) > 0 OR instr(lower(json_extract(v.data, '$.url')), ?) > 0 OR instr(lower(json_extract(m.data, '$.subject')), ?) > 0 OR instr(json_extract(m.data, '$.subject'), ?) > 0 OR instr(json_extract(m.data, '$.subject'), ?) > 0 OR instr(json_extract(m.data, '$.subject'), ?) > 0)",
   SYSTEM_MAIL_FEED_SINCE: 'v.created_at >= ?',
   SYSTEM_MAIL_FEED_UNTIL: 'v.created_at <= ?',
-  SYSTEM_MAIL_CLICKS: `SELECT ${textAt('m', '$.letter')} AS letter, substr(json_extract(v.data, '$.url'), 1, instr(json_extract(v.data, '$.url') || '?', '?') - 1) AS url, MAX(${textAt('v', '$.label')}) AS label, COUNT(*) AS clicks, MAX(v.created_at) AS lastAt FROM dashboard_rows v ${SYSTEM_MAIL_OF_EVENT_SQL}`,
+  SYSTEM_MAIL_CLICKS: `SELECT letter, url, label, clicks, lastAt FROM (SELECT letter, url, label, SUM(held) OVER link AS clicks, MAX(at) OVER link AS lastAt, ROW_NUMBER() OVER (PARTITION BY letter, url ORDER BY label IS NULL, held DESC, at DESC) AS place FROM (SELECT ${textAt('m', '$.letter')} AS letter, substr(json_extract(v.data, '$.url'), 1, instr(json_extract(v.data, '$.url') || '?', '?') - 1) AS url, ${textAt('v', '$.label')} AS label, COUNT(*) AS held, MAX(v.created_at) AS at FROM dashboard_rows v ${SYSTEM_MAIL_OF_EVENT_SQL}`,
   SYSTEM_MAIL_CLICKS_LINKED: "json_type(v.data, '$.url') = 'text'",
-  SYSTEM_MAIL_CLICKS_BY: ' GROUP BY 1, 2 ORDER BY 4 DESC, 5 DESC, 2 ASC LIMIT ?',
+  SYSTEM_MAIL_CLICKS_BY:
+    ' GROUP BY 1, 2, 3) WINDOW link AS (PARTITION BY letter, url)) WHERE place = 1 ORDER BY clicks DESC, lastAt DESC, url ASC LIMIT ?',
   SYSTEM_MAIL_READERS: `SELECT ${textAt('v', '$.client')} AS id, COUNT(DISTINCT v.workspace_id) AS count FROM dashboard_rows v`,
   SYSTEM_MAIL_READERS_BY: ' GROUP BY 1 ORDER BY 2 DESC, 1 ASC LIMIT ?',
   SYSTEM_MAIL_WAITING: `SELECT n.id, n.workspace_id AS workspaceId, n.updated_at AS updatedAt, ${textAt('w', '$.name')} AS workspaceName, ${textAt('n', '$.kind')} AS kind, ${textAt('n', '$.to')} AS recipient, json_extract(n.data, '$.dueAt') AS dueAt, ${numberAt('n', '$.tries')} AS tries FROM dashboard_rows n ${WORKSPACE_OF_NOTICE_SQL}`,
   SYSTEM_MAIL_WAITING_COUNT: `SELECT COUNT(*) AS total FROM dashboard_rows n ${WORKSPACE_OF_NOTICE_SQL}`,
-  SYSTEM_MAIL_WAITING_SCOPE: "n.collection = 'notices'",
+  SYSTEM_MAIL_WAITING_SCOPE:
+    "n.collection = 'notices' AND NOT (json_extract(n.data, '$.to') IS '' AND json_extract(n.data, '$.values') IS '{}')",
+  SYSTEM_MAIL_WAITING_ADDRESSED: "json_extract(n.data, '$.to') <> ''",
   SYSTEM_MAIL_WAITING_OUTCOME: "json_extract(n.data, '$.outcome') = ?",
   SYSTEM_MAIL_WAITING_WORKSPACE: 'n.workspace_id = ?',
   SYSTEM_MAIL_WAITING_SEARCH:

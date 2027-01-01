@@ -6,6 +6,7 @@ import type {
   AdminDomainTabs,
   AdminLetterTabs,
   AdminSendTabs,
+  AdminSendsTabs,
   AdminSystemMailTabs,
   AdminSystemMailsTabs,
   AdminTimeKinds,
@@ -17,6 +18,7 @@ import type {
 import { ADMIN_SPAN_PRESETS, ADMIN_TIME_DEFAULT } from '@repo/api/constants/admin-ranges'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { ADMIN_QUERY, ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
+import type { AdminSendingCounts } from '@repo/api/types/interfaces/admin-contract'
 import type { ListTimeNames } from '@repo/app/types/interfaces/list-params'
 import { DASHBOARD_VISIT_BROWSERS } from '@repo/api/constants/dashboard-visits'
 import type { TimePreset } from '@repo/api/types/types/ranges'
@@ -35,6 +37,7 @@ export const ADMIN_QUERY_KEYS: AdminQueryKeys = {
   VISITS_SUMMARY: 'visits-summary',
   VISIT: 'visit',
   EMAILS: 'emails',
+  EMAILS_SUMMARY: 'emails-summary',
   EMAIL: 'email',
   SYSTEM_MAILS: 'system-mails',
   SYSTEM_MAILS_SUMMARY: 'system-mails-summary',
@@ -165,6 +168,11 @@ export const ADMIN_VISITS_TABS: AdminVisitsTabs = {
   LIST: 'list',
 }
 
+export const ADMIN_SENDS_TABS: AdminSendsTabs = {
+  OVERVIEW: 'overview',
+  LIST: 'list',
+}
+
 export const ADMIN_VISIT_TABS: AdminVisitTabs = {
   OVERVIEW: 'overview',
   PLACE: 'place',
@@ -220,7 +228,7 @@ export const ADMIN_NO_KINDS: string[] = [DASHBOARD_VISIT_BROWSERS.OTHER, ADMIN_U
 
 export const ADMIN_REGION_TYPE: Intl.DisplayNamesOptions = { type: 'region' }
 
-export const ADMIN_STACK_CLASS: string = 'grid gap-6'
+export const ADMIN_STACK_CLASS: string = 'grid grid-cols-1 gap-6'
 
 export const ADMIN_FORM_WAIT_CLASS: string = 'rounded-surface h-96 w-full'
 
@@ -242,6 +250,8 @@ export const ADMIN_FACTS_COLUMNS: number = 4
 
 export const ADMIN_CHART_HEIGHT: number = 220
 
+export const ADMIN_ENGAGEMENTS: (keyof AdminSendingCounts)[] = ['opened', 'clicked']
+
 export const ADMIN_FACTS_WAIT_CLASS: string = 'rounded-surface h-44 w-full'
 
 export const ADMIN_PART_WAIT_CLASS: string = 'rounded-surface h-64 w-full'
@@ -252,7 +262,7 @@ export const ADMIN_CHART_ACCENT: string | null = null
 
 export const ADMIN_UNEVEN_PANELS_CLASS: string = 'grid items-start gap-4 lg:grid-cols-2'
 
-export const ADMIN_TIGHT_STACK_CLASS: string = 'grid gap-4'
+export const ADMIN_TIGHT_STACK_CLASS: string = 'grid grid-cols-1 gap-4'
 
 export const ADMIN_MONEY_FORMAT: Intl.NumberFormatOptions = { style: 'currency' }
 

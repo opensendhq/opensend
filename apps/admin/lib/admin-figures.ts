@@ -1,3 +1,4 @@
+import { ADMIN_ENGAGEMENTS } from '@/constants/admin-data'
 import { adminCount, adminShare } from '@/lib/admin-format'
 import { adminMailProblems } from '@/lib/admin-system-mails'
 import type { AdminFigure } from '@/types/interfaces/admin-data'
@@ -60,7 +61,8 @@ export const adminOverviewFigures = (data: AdminOverviewBody | undefined): Admin
     detail: data
       ? m['admin.home.deliveredDetail']({
           delivered: adminCount(data.emails.delivered),
-          sent: adminCount(data.emails.sent),
+          opened: adminCount(data.emails.opened),
+          clicked: adminCount(data.emails.clicked),
         })
       : '',
   },
@@ -198,35 +200,43 @@ export const adminLetterFigures = (data: AdminSystemMailTotals | undefined): Adm
   },
 ]
 
-export const adminSendingFigures = (totals: AdminSendingCounts | undefined): AdminFigure[] => [
-  {
-    id: 'sent',
-    label: m['admin.workspace.sent'](),
-    value: totals ? adminCount(totals.sent) : '',
-    detail: '',
-  },
-  {
-    id: 'delivered',
-    label: m['admin.workspace.delivered'](),
-    value: totals ? adminCount(totals.delivered) : '',
-    detail: totals
-      ? m['admin.workspace.rateOfSent']({ share: adminShare(totals.delivered, totals.sent) })
-      : '',
-  },
-  {
-    id: 'bounced',
-    label: m['admin.workspace.bounced'](),
-    value: totals ? adminCount(totals.bounced) : '',
-    detail: totals
-      ? m['admin.workspace.rateOfSent']({ share: adminShare(totals.bounced, totals.sent) })
-      : '',
-  },
-  {
-    id: 'complained',
-    label: m['admin.workspace.complained'](),
-    value: totals ? adminCount(totals.complained) : '',
-    detail: totals
-      ? m['admin.workspace.rateOfSent']({ share: adminShare(totals.complained, totals.sent) })
-      : '',
-  },
-]
+const sendingDetail = (
+  happened: keyof AdminSendingCounts,
+  totals: AdminSendingCounts,
+  before: AdminSendingCounts | undefined,
+): string => {
+  const earlier = before ? adminCount(before[happened]) : ''
+  if (happened === 'sent') {
+    return before ? m['admin.systemMails.beforeDetail']({ before: earlier }) : ''
+  }
+  const engaged = ADMIN_ENGAGEMENTS.includes(happened)
+  const share = adminShare(totals[happened], engaged ? totals.delivered : totals.sent)
+  if (engaged) {
+    return before
+      ? m['admin.sends.engagedDetail']({ share, before: earlier })
+      : m['admin.workspace.rateOfDelivered']({ share })
+  }
+  return before
+    ? m['admin.systemMails.shareDetail']({ share, before: earlier })
+    : m['admin.workspace.rateOfSent']({ share })
+}
+
+export const adminSendingFigures = (
+  totals: AdminSendingCounts | undefined,
+  before?: AdminSendingCounts,
+): AdminFigure[] => {
+  const figure = (id: keyof AdminSendingCounts, label: string): AdminFigure => ({
+    id,
+    label,
+    value: totals ? adminCount(totals[id]) : '',
+    detail: totals ? sendingDetail(id, totals, before) : '',
+  })
+  return [
+    figure('sent', m['admin.workspace.sent']()),
+    figure('delivered', m['admin.workspace.delivered']()),
+    figure('opened', m['admin.workspace.opened']()),
+    figure('clicked', m['admin.workspace.clicked']()),
+    figure('bounced', m['admin.workspace.bounced']()),
+    figure('complained', m['admin.workspace.complained']()),
+  ]
+}

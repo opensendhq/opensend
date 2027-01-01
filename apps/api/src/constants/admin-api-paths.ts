@@ -22,6 +22,7 @@ export const ADMIN_API_PATHS: AdminApiPaths = {
   WORKSPACE_SETTINGS: '/workspaces/:id/settings',
   WORKSPACE_BILLING: '/workspaces/:id/billing',
   EMAILS: '/emails',
+  EMAILS_SUMMARY: '/emails/summary',
   EMAIL: '/emails/:id',
   SYSTEM_MAILS: '/system-mails',
   SYSTEM_MAILS_SUMMARY: '/system-mails/summary',

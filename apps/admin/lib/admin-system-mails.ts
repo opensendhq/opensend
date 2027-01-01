@@ -1,7 +1,10 @@
-import { ADMIN_LETTERS_TOP } from '@/constants/admin-data'
+import { ADMIN_LETTERS_TOP, ADMIN_PAGE_PARAMS, ADMIN_SYSTEM_MAILS_TABS } from '@/constants/admin-data'
 import { ADMIN_LETTER_LABELS, ADMIN_LETTER_MOMENTS } from '@/constants/admin-labels'
 import { adminLabel, adminTimePoints } from '@/lib/admin-format'
-import { ADMIN_SYSTEM_MAIL_HAPPENINGS } from '@repo/api/constants/admin-contract'
+import { adminTimeQuery } from '@/lib/admin-params'
+import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
+import { ADMIN_QUERY, ADMIN_SYSTEM_MAIL_HAPPENINGS } from '@repo/api/constants/admin-contract'
+import type { AdminQuery } from '@/types/types/admin-data'
 import type {
   AdminCount,
   AdminSystemMailLetter,
@@ -9,6 +12,7 @@ import type {
   AdminSystemMailsSummary,
 } from '@repo/api/types/interfaces/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
+import type { TimeFilterValues } from '@repo/ui/types/interfaces/analytics'
 import type { StackRow, StackSeries } from '@repo/ui/types/types/analytics'
 
 export const adminMailProblemCounts = (
@@ -22,7 +26,28 @@ export const adminMailProblemCounts = (
   ].filter(({ count }) => count > 0)
 
 export const adminMailProblems = (totals: AdminSystemMailTotals | undefined): number =>
-  adminMailProblemCounts(totals).reduce((sum, { count }) => sum + count, 0)
+  totals?.problem ?? 0
+
+const mailsPath = (query: AdminQuery): string => {
+  const given = Object.entries({
+    [ADMIN_PAGE_PARAMS.TAB]: ADMIN_SYSTEM_MAILS_TABS.EMAILS,
+    ...query,
+  }).flatMap(([name, value]): string[][] => (value ? [[name, String(value)]] : []))
+  return `${ADMIN_APP_PATHS.SYSTEM_MAILS}?${new URLSearchParams(given)}`
+}
+
+export const adminMailProblemsPath = (time: TimeFilterValues): string =>
+  mailsPath({
+    [ADMIN_QUERY.HAPPENED]: ADMIN_SYSTEM_MAIL_HAPPENINGS.PROBLEM,
+    ...adminTimeQuery(time),
+  })
+
+export const adminGivenUpPath = (letter: string, workspaceId: string): string =>
+  mailsPath({
+    [ADMIN_QUERY.HAPPENED]: ADMIN_SYSTEM_MAIL_HAPPENINGS.FAILED,
+    [ADMIN_QUERY.LETTER]: letter,
+    [ADMIN_QUERY.WORKSPACE]: workspaceId,
+  })
 
 export const adminMailSeries = (summary: AdminSystemMailsSummary | undefined): StackSeries[] => [
   {
@@ -74,6 +99,7 @@ const unsent = (letter: string): AdminSystemMailLetter => ({
   complained: 0,
   suppressed: 0,
   failed: 0,
+  problem: 0,
 })
 
 export const adminLetters = (

@@ -29,7 +29,7 @@ import { valuesOf } from '@repo/api/constants/sets'
 
 process.env[ADMIN_TEST_ENV] = ADMIN_TEST_API
 
-const { adminContentPolicy } = await import('@/constants/admin')
+const { adminBrandPictures, adminContentPolicy } = await import('@/constants/admin')
 
 const fetched: string[] = []
 
@@ -208,11 +208,21 @@ describe('what the panel Worker answers', () => {
 
 describe('the policy the built page carries', () => {
   test('calls go to the page itself and the admin API address it was built with, nowhere else', () => {
-    const policy = adminContentPolicy(`${ADMIN_TEST_API}${ADMIN_APP_PATHS.HOME}`)
+    const policy = adminContentPolicy(`${ADMIN_TEST_API}${ADMIN_APP_PATHS.HOME}`, '')
     expect(policy).toContain("default-src 'self'")
     expect(policy).toContain(`connect-src 'self' ${ADMIN_TEST_API}`)
     expect(policy.match(/connect-src/g)).toHaveLength(1)
     expect(policy).toContain("object-src 'none'")
     expect(policy).toContain("base-uri 'none'")
+    expect(policy).toContain("img-src 'self' data: blob:;")
+  })
+
+  test('the only pictures of another address are our own logo and its neighbours on the app', () => {
+    const brand = adminBrandPictures('https://app.example.test')
+    expect(brand).toBe('https://app.example.test/brand/')
+    expect(adminBrandPictures('')).toBe('')
+    const policy = adminContentPolicy(ADMIN_TEST_API, brand)
+    expect(policy).toContain("img-src 'self' data: blob: https://app.example.test/brand/;")
+    expect(policy.match(/img-src/g)).toHaveLength(1)
   })
 })

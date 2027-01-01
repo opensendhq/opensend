@@ -22,11 +22,12 @@ export function EmailBodyFrame({
   minHeight = EMAIL_FRAME_MIN_HEIGHT,
   className,
   inlineImages,
+  ownImages,
 }: EmailBodyFrameProps) {
   const hydrated = useHydrated()
   const page = useMemo(
-    () => (hydrated ? lockedEmailDocument(html, scheme, inlineImages) : ''),
-    [html, scheme, hydrated, inlineImages],
+    () => (hydrated ? lockedEmailDocument(html, scheme, inlineImages, ownImages) : ''),
+    [html, scheme, hydrated, inlineImages, ownImages],
   )
   const { ref, height, drawn, onLoad } = useEmailFrameHeight(minHeight)
 

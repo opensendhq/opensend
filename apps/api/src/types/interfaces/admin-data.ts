@@ -122,7 +122,7 @@ export interface AdminSqlStatements {
   SYSTEM_MAIL_FEED_COUNT: string
   SYSTEM_MAIL_FEED_ORDER: string
   SYSTEM_MAIL_FEED_SCOPE: string
-  SYSTEM_MAIL_FEED_TYPE: string
+  SYSTEM_MAIL_FEED_TYPES: string
   SYSTEM_MAIL_FEED_SEARCH: string
   SYSTEM_MAIL_FEED_SINCE: string
   SYSTEM_MAIL_FEED_UNTIL: string
@@ -134,6 +134,7 @@ export interface AdminSqlStatements {
   SYSTEM_MAIL_WAITING: string
   SYSTEM_MAIL_WAITING_COUNT: string
   SYSTEM_MAIL_WAITING_SCOPE: string
+  SYSTEM_MAIL_WAITING_ADDRESSED: string
   SYSTEM_MAIL_WAITING_OUTCOME: string
   SYSTEM_MAIL_WAITING_WORKSPACE: string
   SYSTEM_MAIL_WAITING_SEARCH: string
@@ -413,8 +414,7 @@ export interface AdminCountRecord {
   count: unknown
 }
 
-export interface AdminSendingRecord {
-  day: string | null
+export interface AdminSendingCountsRecord {
   sent: number | null
   delivered: number | null
   opened: number | null
@@ -423,11 +423,12 @@ export interface AdminSendingRecord {
   complained: number | null
 }
 
-export interface AdminSenderRecord {
+export interface AdminSendingRecord extends AdminSendingCountsRecord {
+  day: string | null
+}
+
+export interface AdminSenderRecord extends AdminSendingCountsRecord {
   id: string
-  sent: number | null
-  bounced: number | null
-  complained: number | null
 }
 
 export interface AdminUsageReportRecord {
@@ -557,6 +558,7 @@ export interface AdminSystemMailTotalsRecord {
   complained: unknown
   suppressed: unknown
   failed: unknown
+  problem: unknown
   lastAt: unknown
 }
 

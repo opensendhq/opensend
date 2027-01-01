@@ -139,6 +139,7 @@ export interface AdminSystemMailHappenings {
   COMPLAINED: 'complained'
   SUPPRESSED: 'suppressed'
   FAILED: 'failed'
+  PROBLEM: 'problem'
 }
 
 export interface AdminEmailOrigins {
@@ -243,6 +244,7 @@ export interface AdminSystemMailTotals {
   complained: number
   suppressed: number
   failed: number
+  problem: number
 }
 
 export interface AdminSystemMailDay extends AdminSystemMailTotals {
@@ -858,12 +860,16 @@ export interface AdminOverviewDay {
   visits: number
 }
 
-export interface AdminSender {
+export interface AdminSender extends AdminSendingCounts {
   workspaceId: string
   name: string | null
-  sent: number
-  bounced: number
-  complained: number
+}
+
+export interface AdminEmailsSummary extends AdminSendingBody {
+  from: string
+  to: string
+  before: AdminSendingCounts
+  senders: AdminSender[]
 }
 
 export interface AdminOverviewBody {

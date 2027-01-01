@@ -38,14 +38,8 @@ export function RankedBar({
           className="text-muted-foreground flex items-center gap-1.5 truncate text-[11px]"
           style={{ height: rowHeight }}
         >
-          {row.icon ? (
-            <>
-              <row.icon className="size-3.5 shrink-0" />
-              <span className="min-w-0 truncate">{row.label}</span>
-            </>
-          ) : (
-            row.label
-          )}
+          {row.icon ? <row.icon className="size-3.5 shrink-0" /> : null}
+          <span className="min-w-0 truncate">{row.label}</span>
         </span>
       </Hint>
       <div

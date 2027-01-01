@@ -1,6 +1,6 @@
-import { AdminDayChart } from '@/components/admin-day-chart'
 import { AdminFigures } from '@/components/admin-figures'
-import { ADMIN_SHARES_CLASS, ADMIN_STACK_CLASS } from '@/constants/admin-data'
+import { AdminSendingChart } from '@/components/admin-sending-chart'
+import { ADMIN_STACK_CLASS, ADMIN_TILES_CLASS } from '@/constants/admin-data'
 import { adminSendingFigures } from '@/lib/admin-figures'
 import type { AdminSendingProps } from '@/types/interfaces/admin-data'
 import { m } from '@repo/messages/paraglide/messages'
@@ -14,13 +14,9 @@ export function AdminSending({ sending, loading, description }: AdminSendingProp
         <AdminFigures
           figures={adminSendingFigures(sending?.totals)}
           loading={loading}
-          className={ADMIN_SHARES_CLASS}
+          className={ADMIN_TILES_CLASS}
         />
-        <AdminDayChart
-          title={m['admin.workspace.sentChart']()}
-          hint={m['admin.workspace.sentChartHint']()}
-          days={(sending?.days ?? []).map((entry) => ({ day: entry.day, value: entry.sent }))}
-        />
+        <AdminSendingChart sending={sending} />
       </div>
     </div>
   )

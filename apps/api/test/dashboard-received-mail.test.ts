@@ -886,7 +886,8 @@ describe('the migration that measures storage again, for the text and HTML of re
 describe('the frame that draws a received message', () => {
   test('loads exactly the links it was given for cid: images, and nothing else', () => {
     const code = [
-      "import { emailFramePolicyOf, emailFrameShownImage, emailFrameSourceOf } from '#ui/lib/email-body-frame'",
+      "import { emailFrameOwnImage, emailFramePolicyOf, emailFrameShownImage, emailFrameSourceOf } from '#ui/lib/email-body-frame'",
+      "const brand = 'https://app.test/brand/'",
       "const images = (source) => (source === 'cid:logo@acme' ? 'https://api.test/v1/inline/logo' : source === 'cid:bad' ? 'javascript:alert(1)' : null)",
       'console.log(JSON.stringify({',
       "  swapped: emailFrameShownImage('src', 'cid:logo@acme', images),",
@@ -903,6 +904,12 @@ describe('the frame that draws a received message', () => {
       "  user: emailFrameSourceOf('https://u:p@api.test/v1/inline/x'),",
       "  split: emailFrameSourceOf('https://api.test/v1/inline/x;y'),",
       "  none: emailFrameSourceOf(null),",
+      "  logo: emailFrameOwnImage('src', 'https://app.test/brand/logo.png', brand),",
+      "  elsewhere: emailFrameOwnImage('src', 'https://app.test/v1/files/a.png', brand),",
+      "  alike: emailFrameOwnImage('src', 'https://app.test.evil.example/brand/logo.png', brand),",
+      "  climbs: emailFrameOwnImage('src', 'https://app.test/brand/../v1/inline/x', brand),",
+      "  linked: emailFrameOwnImage('href', 'https://app.test/brand/logo.png', brand),",
+      "  received: emailFrameOwnImage('src', 'https://app.test/brand/logo.png', undefined),",
       '  bare: emailFramePolicyOf([]),',
       "  shown: emailFramePolicyOf(['https://api.test/v1/inline/a', 'https://api.test/v1/inline/b']),",
       '}))',
@@ -928,6 +935,12 @@ describe('the frame that draws a received message', () => {
       user: null,
       split: null,
       none: null,
+      logo: 'https://app.test/brand/logo.png',
+      elsewhere: null,
+      alike: null,
+      climbs: null,
+      linked: null,
+      received: null,
       bare: "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'",
       shown:
         "default-src 'none'; img-src data: https://api.test/v1/inline/a https://api.test/v1/inline/b; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'",

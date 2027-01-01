@@ -179,6 +179,7 @@ sessions.
 | GET | `/domains/:id/mailboxes/:address` | one of those addresses, with how much it received |
 | GET | `/domains/:id/received` | a page of the mail the domain received, newest first, `mailbox` narrowing it to one address |
 | GET | `/emails` | a page of the emails every workspace sent, newest first, or one workspace's with `workspace` |
+| GET | `/emails/summary` | what every workspace sent in a time and what became of it, by day, with the time before and the ten workspaces that sent the most |
 | GET | `/emails/:id` | one sent email whole: its content, every address, headers, tags, files' names and the platform's events |
 | GET | `/system-mails` | a page of the platform's own mail, newest first, narrowed by a search, `letter`, `happened`, `recipient`, `workspace` and a time |
 | GET | `/system-mails/summary` | what was sent, delivered, opened, clicked and went wrong in a time, by day and by letter, the clicked links, the mail apps, and how many letters wait |
@@ -231,8 +232,8 @@ An id nothing has answers 404 `admin_missing`, which is not `admin_not_found`: t
 "No such user" for the first and "out of reach" for the second, so an API that lacks a route is
 never mistaken for a user that is gone.
 
-**Time.** Days are UTC days. Figures (`/overview`, `/visits`, `/visits/summary`, `/system-mails/summary`,
-`/system-mails/letters/:id`) cover the last
+**Time.** Days are UTC days. Figures (`/overview`, `/visits`, `/visits/summary`, `/emails/summary`,
+`/system-mails/summary`, `/system-mails/letters/:id`) cover the last
 30 days unless `range` says `today`, `week`, `month`, `year`, `all`, or `custom` with `from` and
 `to` as `YYYY-MM-DD`, 3660 days at most. `all` runs from 2026-12-05, the day production's database
 was made (`ADMIN_ALL_TIME_FROM_DAY`), so its earlier figures are all zero. The panel always names
@@ -251,7 +252,7 @@ until today is over.
 ## What it reads
 
 The admin API reads what the product stores. The code is `apps/api/src/lib/admin/` (`people.ts`,
-`workspaces.ts`, `domains.ts`, `mailboxes.ts`, `sends.ts`, `system-mails.ts` with its neighbours
+`workspaces.ts`, `domains.ts`, `mailboxes.ts`, `sends.ts`, `sends-summary.ts`, `system-mails.ts` with its neighbours
 `system-mail-summary.ts`, `-feed.ts`, `-waiting.ts` and `-letter.ts`, `visits.ts`,
 `activity.ts`, `billing.ts`, `overview.ts`), every statement is a constant
 in `ADMIN_SQL` (`constants/admin-data.ts`), and every value is bound: no text an admin types is
@@ -290,7 +291,9 @@ picture
 is never sent either: the panel's content policy loads no image from elsewhere, and an email's
 HTML is drawn locked (`EmailBodyFrame`): no script runs, no image from elsewhere loads, so its open
 tracking never fires, and a link is only shown, never followed, so no click is counted and nothing
-a link would do happens.
+a link would do happens. The one exception is the logo and the pattern that the platform's own letters
+carry: the policy names the folder they are served from (`ADMIN_BRAND_PICTURES`, `/brand/` of the app),
+and only the previews of those letters draw them.
 
 The rules a read follows:
 
@@ -417,7 +420,7 @@ nothing; an address of another domain is 404.
   plan, the region, open and click tracking, the inbound route, the platform's id, the keys that
   may send only from it, what it received) in its Overview tab and five more: DNS records (type, name, value with a
   copy button, priority, TTL, state), Mailboxes, Received, Sending (thirty days of its own
-  `metric_days`) and Events (the platform's timeline, newest first).
+  `metric_days`, with the same six figures and the same chart as Sends) and Events (the platform's timeline, newest first).
 - `/domains/:id/mailboxes/:address` is one address: its facts and the mail it received, with the
   same search and filters as the Received tab. The address is a path segment, encoded.
 - Received mail is never opened in the panel: a row is who sent it, to which address, the subject,
@@ -430,9 +433,20 @@ nothing; an address of another domain is 404.
 Every email a workspace sent, from every workspace, in one list: the owner asked for it on
 2026-12-12 ("emails that are sent list from all workspaces in a page, on activity before visits
 ... click in, see the content, the statuses, who sent and everything that nextmail sends us").
+Since 2027-01-01 the figures of all that mail stand before the list, with what was opened and clicked.
 
-- `/sends` is the first entry of the Activity group of the sidebar. Its list is
-  `AdminEmailList`: the search first (subject in any case, an address, the sender, an id), one
+- `/sends` is the first entry of the Activity group of the sidebar. It has two tabs, Overview first
+  and All emails (`tab=list`) after it.
+- **Overview** (`GET /emails/summary`, `AdminSendsOverview`) has six figures for the time chosen in its
+  header, each beside the time before: what was sent, delivered, opened, clicked and bounced, and the
+  complaints. Below them a chart a day of what was sent, opened and clicked (left out for a single
+  day), and the ten workspaces that sent the most, with their rates. It asks again every minute.
+- **What counts as opened.** These figures are the product's own counts by the day (`metric_days`),
+  the ones a customer reads on the Metrics page, and both take the share of opened and clicked from what was
+  delivered. An email counts as opened once for each person it went to, on the day of the first time
+  (`docs/dashboard.md`, Platform statistics). Platform mail puts an email that was opened on the day it was
+  sent instead.
+- **All emails** is `AdminEmailList`: the search first (subject in any case, an address, the sender, an id), one
   Filters menu (status, mode, and Sent by: the API, a broadcast or an automation), the time it was
   sent at the end, and a table of the subject, the workspace, the first readers, the sender, the
   status with a Test badge for the sandbox, who sent it and when. `workspace` in the address
@@ -480,20 +494,22 @@ the email system that we have". The page had been one list until then. What it i
 
 | Tab | What it shows | Reads |
 | --- | --- | --- |
-| Overview | How many emails were sent, delivered, opened and clicked and how many had a problem (bounced, refused, held back or marked as spam), each as a share of what was sent and beside the time before, and how many go out later. A chart by the day an email was sent, left out for a single day. The most sent letters, the mail apps they were opened in, the problems by kind, and every clicked link with its words, its letter and its clicks | `/system-mails/summary` |
-| Emails | The list: the search first (the address, the subject, an id or the platform's id), one Filters menu (the letter, by its name, and what happened: delivered, opened, clicked, delayed, bounced, complained, suppressed or failed, where failed takes in the letters the platform refused), the time it was sent, and a table of the address, the letter, the subject, the status, the opens, the clicks and the time | `/system-mails` |
+| Overview | How many emails were sent, delivered, opened and clicked and how many had a problem (bounced, refused, held back or marked as spam), each as a share of what was sent and beside the time before, and how many go out later. A chart by the day an email was sent, left out for a single day. The most sent letters, the mail apps they were opened in, the problems by kind with a button that lists the emails behind them, and every clicked link with the words that were clicked most, its letter and its clicks | `/system-mails/summary` |
+| Emails | The list: the search first (the address, the subject, an id or the platform's id), one Filters menu (the letter, by its name, and what happened: delivered, opened, clicked, delayed, bounced, complained, suppressed or failed, where failed takes in the letters the platform refused, and Any problem for the last four at once), the time it was sent, and a table of the address, the letter, the subject, the status, the opens, the clicks and the time | `/system-mails` |
 | Events | Everything that happened to any of them, newest first: what, to whom, which letter, the link or the reason, the mail app with the device, and when. A row leads to its email. It has a search, a filter by what happened, and a time | `/system-mails/events` |
 | Letters | Every letter the platform can send, with when it goes out and what came of it in the time: sent, opened, clicked, problems and when last. So a letter nobody was ever sent is seen too. The search runs in the browser | `/system-mails/summary` |
-| Scheduled | The outbox of the letters about plans, payments and limits: the workspace, the letter, to whom, how often it was tried and when it is due. Shown are the ones that wait, and with the filter the ones that were sent, that had nothing left to say, or that were given up. To whom a reminder goes is decided when it is due, and the row says so | `/system-mails/waiting` |
+| Scheduled | The outbox of the letters about plans, payments and limits: the workspace, the letter, to whom, how often it was tried and when it is due. Shown are the ones that wait, and with the filter the ones that were sent, that had nothing left to say, or that were given up. To whom a reminder goes is decided when it is due, and the row says so. A look at a card is left out, since it writes to nobody, and so is a reminder among the ones that were sent: its letters are there. A row leads to its workspace, and one that was given up to the emails that failed | `/system-mails/waiting` |
 
 - `recipient` and `workspace` in the address narrow Emails to one person or one workspace, and `workspace`
   Scheduled, each shown as a chip that clears it.
 - The figures count an email under the day it was sent, whatever happened to it later, so the shares of a
   time are of the same emails. An open or a click counts once for each email there, and every one of them in
-  Events and under Clicked links.
+  Events and under Clicked links. An email the platform did not take is a problem and not one that was sent,
+  and an email with two problems is one.
 - The status is read from what happened, not from one stored word: complained, bounced, failed,
-  suppressed, refused, clicked, opened, delivered, delayed, sent or sending, the first that holds,
-  so two events that arrive together never leave it wrong (`statusOf` in
+  suppressed, clicked, opened, delivered, delayed, sent, refused or sending, the first that holds.
+  Refused comes late because an answer that never reached us looks like a refusal: once an event
+  tells of the email, it was taken. So two events that arrive together never leave it wrong (`statusOf` in
   `lib/admin/system-mails.ts`).
 - `/platform-mail/letters/:id` is one letter: when it goes out and its figures in the time, Preview and
   Plain text, drawn by the code that sends it and filled in with example values, and Emails, the list of
@@ -503,7 +519,7 @@ the email system that we have". The page had been one list until then. What it i
 - `/platform-mail/:id` is one email: Overview (its id, the letter and the workspace it is about as links, the
   address, the reply-to, the
   status, why it was refused, its opens and clicks, the platform's id, when it was sent and the
-  last event), Preview (the kept HTML, locked as in Sends), Plain text, Events (every event with its
+  last event), Preview (the kept HTML, locked as in Sends, with our own logo and pattern), Plain text, Events (every event with its
   link or detail, the mail app and device, the place and network address), Clicks (each link with
   how many times it was clicked and when last) and JSON. Codes, link tokens, the address of an invoice and
   the digits of a card read ••••••: that is
@@ -512,8 +528,8 @@ the email system that we have". The page had been one list until then. What it i
   with now. Mail to an address it had before is found by searching for that address. The tab of the same
   name on a workspace's page shows what goes out next to that workspace and everything it was sent. An
   email sent before 2027-01-01 names no workspace, and is found by the person.
-- The page of one email asks again every 15 seconds, and so does the list of one person, one workspace or one
-  letter. The five tabs and the figures of a letter, which count many rows, ask every 60.
+- The page of one email asks again every 15 seconds, and so does the list of one person or one workspace.
+  The five tabs, and the figures and the list of one letter, which count many rows, ask every 60.
 - **The admin's own letters are in it** since 2027-01-01: its sign-in code, an address it moved, a
   two-factor it reset. Its Worker notes them with the same code as the product (`mailKeptBy`), and writes
   the row with SQL of its own (`SYSTEM_MAIL_KEEP`, `SYSTEM_MAIL_SETTLE`).
@@ -644,11 +660,11 @@ the same parts: the sign-in frame and code input of the product's sign-in, its s
 
 - `/auth` signs in: the address, then the code, with the product's wait before a new code. When
   the API says sign-in is off (no mail service and no local codes), the page says so.
-- `/` is the overview: six figures, a chart a day for new users, new workspaces, mail and visits,
+- `/` is the overview: six figures, with how many emails were opened and clicked under Deliverability, a chart a day for new users, new workspaces, mail and visits,
   the workspaces on each plan and the ten workspaces that sent the most, with their bounce and
   complaint rates.
 - `/users` and `/workspaces` are lists, and `/users/:id` and `/workspaces/:id` the page of one
-  (Adding a page). `/sends` lists the emails of every workspace and `/sends/:id` is one of them
+  (Adding a page). `/sends` has the figures of everybody's emails and the list of them, and `/sends/:id` is one of them
   (Sends). `/platform-mail` has the emails the platform sends for itself in five tabs, `/platform-mail/:id`
   is one of them and `/platform-mail/letters/:id` one letter (Platform mail); the pages of a person and of a
   workspace have theirs as the tab Platform mail.
@@ -824,7 +840,7 @@ https. The panel's Worker holds no secret.
   answer only through Cloudflare Access for this application, forged tokens are stopped the same
   way, and the panel's preflight reaches the Worker with the headers the panel needs. While neither
   address has a DNS answer it says "NOTHING CHECKED", sends nothing and passes; once one resolves,
-  both must, and every check must pass. Its 99 probes (`SMOKE_PROBE_COUNT`) include every data
+  both must, and every check must pass. Its 100 probes (`SMOKE_PROBE_COUNT`) include every data
   route, the three changes and twelve of the panel's pages (home, sign-in, users, a user, a visit,
   sends and one email, platform mail with one of it and one letter, domains, a mailbox), signed out, and `/users`
   with forged tokens and without Access.

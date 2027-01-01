@@ -43,7 +43,7 @@ import {
   adminMoney,
   adminShare,
 } from '@/lib/admin-format'
-import { adminMailProblems } from '@/lib/admin-system-mails'
+import { adminGivenUpPath, adminMailProblems } from '@/lib/admin-system-mails'
 import type {
   AdminActivityItem,
   AdminChangeItem,
@@ -75,11 +75,14 @@ import type {
   AdminWaitingItem,
   AdminWorkspaceItem,
 } from '@/types/interfaces/admin-rows'
+import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
 import { ADMIN_NO_SOURCE, ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_NOTICE_OUTCOMES } from '@repo/api/constants/dashboard-notices'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { DASHBOARD_SENDING_LIMITS, dashboardPlanOffer } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_SYSTEM_MAIL_UNKEPT } from '@repo/api/constants/dashboard-system-mail-log'
+import { fillPath } from '@repo/api/constants/paths'
 import type {
   AdminActivityRow,
   AdminBillingOrder,
@@ -370,12 +373,18 @@ export const adminWaitingItem = (row: AdminSystemMailWaiting): AdminWaitingItem 
     workspaceId: row.workspace.id,
     workspace: adminMailWorkspace(row.workspace),
     closed: row.workspace.name === null,
+    givenUp: row.state === DASHBOARD_NOTICE_OUTCOMES.GIVEN_UP,
     to: row.to || m['admin.systemMails.toLater'](),
     state: look.label(),
     stateBadge: look.badge,
     when: adminMoment(row.dueAt ?? row.updatedAt),
     tries: adminCount(row.tries),
   }
+}
+
+export const adminWaitingPath = (row: AdminWaitingItem): string | undefined => {
+  if (row.givenUp) return adminGivenUpPath(row.letterId, row.workspaceId)
+  return row.closed ? undefined : fillPath(ADMIN_APP_PATHS.WORKSPACE, { id: row.workspaceId })
 }
 
 export const adminEmailItem = (row: AdminEmailRow): AdminEmailItem => {
@@ -465,6 +474,9 @@ export const adminSenderItem = (row: AdminSender): AdminSenderItem => ({
   id: row.workspaceId,
   name: row.name ?? m['admin.home.senderGone'](),
   sent: adminCount(row.sent),
+  delivered: adminShare(row.delivered, row.sent),
+  opened: adminShare(row.opened, row.delivered),
+  clicked: adminShare(row.clicked, row.delivered),
   bounced: adminShare(row.bounced, row.sent),
   complained: adminShare(row.complained, row.sent),
 })

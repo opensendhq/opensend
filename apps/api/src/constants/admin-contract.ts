@@ -136,6 +136,7 @@ export const ADMIN_SYSTEM_MAIL_HAPPENINGS: AdminSystemMailHappenings = {
   COMPLAINED: 'complained',
   SUPPRESSED: 'suppressed',
   FAILED: 'failed',
+  PROBLEM: 'problem',
 }
 
 export const ADMIN_EMAIL_ORIGINS: AdminEmailOrigins = {

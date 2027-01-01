@@ -1,10 +1,10 @@
 import { AdminDayChart } from '@/components/admin-day-chart'
 import { AdminFigures } from '@/components/admin-figures'
 import { AdminLoadFailed } from '@/components/admin-load-failed'
+import { AdminSenders } from '@/components/admin-senders'
 import { AdminSharePanel } from '@/components/admin-share-panel'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_SLOW_POLL_MS } from '@/constants/admin'
-import { ADMIN_SENDER_COLUMNS } from '@/constants/admin-columns'
 import {
   ADMIN_PANELS_CLASS,
   ADMIN_QUERY_KEYS,
@@ -19,12 +19,8 @@ import { adminOverviewRead } from '@/lib/admin-api'
 import { adminDataOf } from '@/lib/admin-data'
 import { adminOverviewFigures } from '@/lib/admin-figures'
 import { adminReachText } from '@/lib/admin-out-of-reach'
-import { adminPlanLabel, adminSenderItem } from '@/lib/admin-rows'
-import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
-import { fillPath } from '@repo/api/constants/paths'
+import { adminPlanLabel } from '@/lib/admin-rows'
 import { m } from '@repo/messages/paraglide/messages'
-import { DataTable } from '@repo/ui/components/data-table'
-import { Panel } from '@repo/ui/components/overview/panel'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
@@ -38,9 +34,6 @@ export function AdminHome() {
   })
   const data = overview.data
   const days = data?.days ?? []
-  const named = new Set(
-    (data?.senders ?? []).flatMap((sender) => (sender.name === null ? [] : [sender.workspaceId])),
-  )
 
   return (
     <ShellPage
@@ -93,19 +86,7 @@ export function AdminHome() {
               labelOf={adminPlanLabel}
               loading={overview.isPending}
             />
-            <Panel title={m['admin.home.senders']()} hint={m['admin.home.sendersHint']()}>
-              <DataTable
-                items={data?.senders.map(adminSenderItem)}
-                columns={ADMIN_SENDER_COLUMNS()}
-                itemKey={(row) => row.id}
-                isLoading={overview.isPending}
-                rowHref={(row) =>
-                  named.has(row.id) ? fillPath(ADMIN_APP_PATHS.WORKSPACE, { id: row.id }) : undefined
-                }
-                rowLabel={(row) => row.name}
-                empty={{ title: m['admin.home.sendersEmpty']() }}
-              />
-            </Panel>
+            <AdminSenders senders={data?.senders} loading={overview.isPending} />
           </div>
         </div>
       )}

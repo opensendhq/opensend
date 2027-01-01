@@ -14,6 +14,7 @@ import {
   adminNumber,
   adminRow,
   adminRows,
+  adminSpellings,
   adminText,
   adminTextOrNull,
   adminTotal,
@@ -56,7 +57,6 @@ const statusOf = (outcome: string, counts: AdminSystemMailCounts): AdminSystemMa
   if (counts.bounced > 0) return ADMIN_SYSTEM_MAIL_STATUSES.BOUNCED
   if (counts.failed > 0) return ADMIN_SYSTEM_MAIL_STATUSES.FAILED
   if (counts.suppressed > 0) return ADMIN_SYSTEM_MAIL_STATUSES.SUPPRESSED
-  if (outcome === DASHBOARD_SYSTEM_MAIL_OUTCOMES.REFUSED) return ADMIN_SYSTEM_MAIL_STATUSES.REFUSED
   if (counts.clicks > 0) return ADMIN_SYSTEM_MAIL_STATUSES.CLICKED
   if (counts.opens > 0) return ADMIN_SYSTEM_MAIL_STATUSES.OPENED
   if (counts.delivered > 0) return ADMIN_SYSTEM_MAIL_STATUSES.DELIVERED
@@ -64,7 +64,9 @@ const statusOf = (outcome: string, counts: AdminSystemMailCounts): AdminSystemMa
   if (counts.sent > 0 || outcome === DASHBOARD_SYSTEM_MAIL_OUTCOMES.SENT) {
     return ADMIN_SYSTEM_MAIL_STATUSES.SENT
   }
-  return ADMIN_SYSTEM_MAIL_STATUSES.SENDING
+  return outcome === DASHBOARD_SYSTEM_MAIL_OUTCOMES.REFUSED
+    ? ADMIN_SYSTEM_MAIL_STATUSES.REFUSED
+    : ADMIN_SYSTEM_MAIL_STATUSES.SENDING
 }
 
 const workspaceOf = (id: unknown, name: unknown): AdminSystemMailWorkspace | null => {
@@ -91,11 +93,10 @@ const rowOf = (record: AdminSystemMailRecord): AdminSystemMailRow => {
 const clausesOf = (input: AdminSystemMailsInput): AdminClause[] => {
   const clauses: AdminClause[] = [{ sql: ADMIN_SQL.SYSTEM_MAIL_SCOPE, values: [] }]
   if (input.search) {
-    const typed = input.search.trim()
-    const lowered = typed.toLowerCase()
+    const [lowered, typed, raised, titled] = adminSpellings(input.search.trim())
     clauses.push({
       sql: ADMIN_SQL.SYSTEM_MAIL_SEARCH,
-      values: [typed, typed, lowered, lowered],
+      values: [typed, typed, lowered, lowered, typed, raised, titled],
     })
   }
   if (input.letter) clauses.push({ sql: ADMIN_SQL.SYSTEM_MAIL_LETTER, values: [input.letter] })
@@ -187,6 +188,7 @@ export const adminSystemMail = async (
   if (!record) throw adminMissing()
   const data = adminJson(record.data)
   const counts = countsOf(data)
+  const status = statusOf(adminText(adminField(data, 'outcome')), counts)
   const events = (
     await adminRows<AdminSystemMailEventRecord>(db, ADMIN_SQL.SYSTEM_MAIL_EVENTS, [
       id,
@@ -202,9 +204,12 @@ export const adminSystemMail = async (
     to: adminText(adminField(data, 'to')),
     replyTo: adminTextOrNull(adminField(data, 'replyTo')),
     subject: adminText(adminField(data, 'subject')),
-    status: statusOf(adminText(adminField(data, 'outcome')), counts),
+    status,
     providerId: adminTextOrNull(adminField(data, 'providerId')),
-    failure: adminTextOrNull(adminField(data, 'failure')),
+    failure:
+      status === ADMIN_SYSTEM_MAIL_STATUSES.REFUSED
+        ? adminTextOrNull(adminField(data, 'failure'))
+        : null,
     html: adminText(adminField(data, 'html')),
     text: adminText(adminField(data, 'text')),
     opens: counts.opens,
