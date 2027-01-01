@@ -1,4 +1,4 @@
-import { siteServerHas } from '@/constants/site-changelog-npm'
+import { siteServerHas, siteServerOut } from '@/constants/site-changelog-npm'
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
   SITE_SERVER_CLOUDFLARE_VERSION,
@@ -10,7 +10,9 @@ import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
+import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { m } from '@repo/messages/paraglide/messages'
+import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_SERVICES_LOCALE: string = 'en-GB'
 
@@ -29,17 +31,43 @@ export const SITE_SERVICES: SiteService[] = [
 
 const isOut = ({ since }: SiteService): boolean => siteServerHas(since)
 
+const isReached = (since: string, version: string): boolean =>
+  new Intl.Collator(SITE_SERVICES_LOCALE, SITE_SERVICES_ORDER).compare(since, version) <= 0
+
+export const siteImageBehind = (version: string): boolean =>
+  siteServerHas(version) && !isReached(version, PRODUCT_IMAGE_VERSION)
+
+export const siteImageNoted = (text: string, version: string): string =>
+  siteImageBehind(version) ? `${text} ${m['site.selfHost.imageBehind']()}` : text
+
 const named = (services: SiteService[], format: Intl.ListFormatOptions): string =>
   new Intl.ListFormat(SITE_SERVICES_LOCALE, format).format(services.map(({ name }) => name))
 
 export const siteServices = (): string => named(SITE_SERVICES.filter(isOut), SITE_SERVICES_ANY)
 
-export const siteServicesIn = (version: string): string => {
-  const order = new Intl.Collator(SITE_SERVICES_LOCALE, SITE_SERVICES_ORDER)
-  return named(
-    SITE_SERVICES.filter(({ since }) => order.compare(since, version) <= 0),
+export const siteServerWhen = (version: string): FaqEntry[] => {
+  const q = m['site.cloudflare.questionWhen']()
+  if (!siteServerHas(version)) {
+    return [{ q, a: m['site.cloudflare.answerWhen']({ version }) }]
+  }
+  return siteImageBehind(version)
+    ? [{ q, a: m['site.cloudflare.answerImage']({ version, image: PRODUCT_IMAGE_VERSION }) }]
+    : []
+}
+
+export const siteServicesIn = (version: string): string =>
+  named(
+    SITE_SERVICES.filter(({ since }) => isReached(since, version)),
     SITE_SERVICES_ANY,
   )
+
+export const siteInstallNote = (): string => {
+  const note = m['site.selfHost.installNoteOut']({
+    version: PRODUCT_IMAGE_VERSION,
+    services: siteServicesIn(PRODUCT_IMAGE_VERSION),
+  })
+  const version = siteServerOut()
+  return siteImageBehind(version) ? `${note} ${m['site.selfHost.imageNext']({ version })}` : note
 }
 
 export const siteOtherServices = (): string =>

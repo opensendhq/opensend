@@ -1090,8 +1090,8 @@ The rules a page follows, and that a new one has to follow:
 - **No limit or count of the API is typed into a sentence.** A limit comes from the API's constant
   and a count from `DOCS_INDEX`, through a placeholder. So the pages follow the API: a new method or
   a changed limit shows up by itself. The note under the installers on `/self-host` names the
-  version they install by itself too (`installNoteOut`, `PRODUCT_IMAGE_VERSION`), since all three
-  pull the image.
+  version they install by itself too (`siteInstallNote`, `PRODUCT_IMAGE_VERSION`), since all three
+  pull the image, and adds the newest version while that one's image still follows.
 - **A table about another service comes from the docs.** `/migrate/resend` draws the blocks of the docs
   page `resend`, read from `DOCS_PAGE_RESEND`, the other five migration pages those of their guides,
   and the pages of the engine, of OpenEmail, of Cloudflare Email and of Amazon SES those of the hosting guide
@@ -1225,7 +1225,7 @@ What the groups hold:
   the first boot of a new cloud server, and our compose file for Coolify or another platform that
   runs containers, with a link to `/contribute` for running it from the source, under a note
   that names the version of the image, which all three install (`PRODUCT_IMAGE_VERSION`), and how it sends: with its built-in engine
-  or through one of the services that version has (`installNoteOut`, `siteServicesIn`). Next, what
+  or through one of the services that version has (`siteInstallNote`, `siteServicesIn`). Next, what
   the line sets
   up (`SITE_SELF_HOST_SETUP_FACTS`: Docker when the server has none, Caddy for https, the mail
   ports, and the server's own command), the five ways to send (`SiteSendingWays`, below), what
@@ -1275,6 +1275,11 @@ What the groups hold:
   `docsServerSinceNote` (`constants/docs-server-release.ts`) say the same of a version, before it is
   out and after, `docsServerNext` adds a sentence to what a service of the next version does and is
   empty once that version is out, and `docsServicesSoon` names every service the next version brings.
+  A version can be on npm while its image still follows (The package, below). `siteImageBehind` is true
+  for as long as that lasts, and the page of each way the version brings then says that it takes the
+  installer without Docker: in its hero (`siteImageNoted`), in the answer to "When can I use it?"
+  (`siteServerWhen`) and in the note of its docs page (`docsServerSinceNote`). All of it goes away by
+  itself once `PRODUCT_IMAGE_VERSION` names that version.
   What a search engine and `llms.txt` say of a service's page names the version too until it is out
   (`site.meta.cloudflareNext`, `site.meta.amazonSesNext`).
   **`/providers/engine`** (`SiteEngine`, since 2026-12-22) is the engine's page, and our answer to
@@ -14514,13 +14519,13 @@ once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. T
 (Publishing the image, below).
 0.6.0 was cut on 2026-12-31 with Cloudflare Email and Amazon SES (both above). It also stops answering `/v1/mcp`, the
 address of the MCP server before `/mcp`. It is not published yet: until its entry in the server's
-changelog has a `published` day, the site and the docs say that the two ways come with it, and
-`PRODUCT_IMAGE_VERSION` stays 0.5.0. Its image goes out before its package, because the package ships
-`coolify.yaml`, which names an image by its version: a 0.6.0 package with a file that installs 0.5.0 would
-bring neither way. So the cut is pushed first, then comes `bun run image:publish`, then a push that raises
-`PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with the two sentences of the root `README.md` that name
-the version of the image and the ways a server sends, which do not name Cloudflare Email and Amazon SES before they are out, then the package from that commit, and last the
-`published` day.
+changelog has a `published` day, the site and the docs say that the two ways come with it. Its package goes
+out first and its image after it, as with 0.4.0 and 0.5.0, since the image waits for the owner's sign-in to
+the registry. Between the two the site names which installer has the new ways (`siteImageBehind`, above).
+With the image comes a push that raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with the two
+sentences of the root `README.md` that name the version of the image and the ways a server sends.
+The package ships a copy of `coolify.yaml` too, which names the image of the day it was packed. So since
+2027-01-01 its README leads to the file in the repository, which names the newest one.
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
 started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes
 an email, keeps it as `queued` and never hands it over, and `GET /v1/server/sending` fails with 500 (tried

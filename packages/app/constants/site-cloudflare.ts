@@ -14,6 +14,7 @@ import { SITE_SETTING_SENDER } from '@/constants/site'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import { siteImageNoted, siteServerWhen } from '@/constants/site-services'
 import { docsSectionBlocks } from '@/lib/docs-sections'
 import { homepageCount } from '@/lib/homepage-pricing'
 import { sendingPrice } from '@/lib/sending-prices'
@@ -57,7 +58,7 @@ export const siteCloudflareRest = (): string => {
   const rest = m['site.cloudflare.heroRest']()
   return siteCloudflareSoon()
     ? `${rest} ${m['site.cloudflare.heroNext']({ version: SITE_SERVER_CLOUDFLARE_VERSION })}`
-    : rest
+    : siteImageNoted(rest, SITE_SERVER_CLOUDFLARE_VERSION)
 }
 
 export const siteCloudflareValues = (): PropertyListItem[] => [
@@ -195,14 +196,7 @@ export const SITE_CLOUDFLARE_RULES: HomepageFact[] = [
 ]
 
 export const siteCloudflareQuestions = (): FaqEntry[] => [
-  ...(siteCloudflareSoon()
-    ? [
-        {
-          q: m['site.cloudflare.questionWhen'](),
-          a: m['site.cloudflare.answerWhen']({ version: SITE_SERVER_CLOUDFLARE_VERSION }),
-        },
-      ]
-    : []),
+  ...siteServerWhen(SITE_SERVER_CLOUDFLARE_VERSION),
   {
     q: m['site.openEmail.questionDashboard']({ name: CLOUDFLARE_EMAIL_NAME }),
     a: m['site.cloudflare.answerDashboard'](),

@@ -34,7 +34,7 @@ import {
   siteSelfHostServer,
   siteSelfHostServices,
 } from '@/constants/site-self-host'
-import { siteServices, siteServicesIn, siteServicesNoted } from '@/constants/site-services'
+import { siteInstallNote, siteServices, siteServicesNoted } from '@/constants/site-services'
 import {
   ArrowRight,
   Cloud,
@@ -53,7 +53,6 @@ import { DOCS_HOSTED_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/hoste
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_ENGINE_NAME } from '@repo/api/constants/product-config'
-import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
 import { MoreLink } from '@repo/ui/components/more-link'
@@ -168,10 +167,7 @@ export function SiteSelfHost() {
             'bg-background text-muted-foreground py-5 text-[13px] leading-5',
           )}
         >
-          {m['site.selfHost.installNoteOut']({
-            version: PRODUCT_IMAGE_VERSION,
-            services: siteServicesIn(PRODUCT_IMAGE_VERSION),
-          })}
+          {siteInstallNote()}
         </p>
       </HomepageSection>
       <HomepageSection className="bg-border grid gap-px">

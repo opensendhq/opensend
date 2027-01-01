@@ -24,7 +24,16 @@ import { DOCS_PAGES } from '@/constants/docs-pages'
 import { DOCS_STACKS } from '@/constants/docs-stacks.generated'
 import { SITE_RELEASES } from '@/constants/site-releases.generated'
 import { SITE_SELF_HOST_SENDING_KEYS } from '@/constants/site-self-host'
-import { SITE_SERVICES, siteServicesIn } from '@/constants/site-services'
+import {
+  SITE_SERVICES,
+  siteImageBehind,
+  siteImageNoted,
+  siteInstallNote,
+  siteServerWhen,
+  siteServicesIn,
+} from '@/constants/site-services'
+import { docsServerSinceNote } from '@/constants/docs-server-release'
+import { PRODUCT_IMAGE_VERSION } from '@repo/api/constants/server-package'
 import { BRANDS_ALL } from '@repo/ui/constants/brands-all'
 import { tokenize } from ${JSON.stringify(HIGHLIGHTER)}
 const loaded = await Promise.all(
@@ -34,6 +43,16 @@ const loaded = await Promise.all(
     answers: (await load()).slug,
   })),
 )
+const imageOf = (version, published) => {
+  SITE_RELEASES.server = published.map((each) => ({ version: each }))
+  return {
+    behind: siteImageBehind(version),
+    hero: siteImageNoted('What it does.', version),
+    when: siteServerWhen(version).map(({ a }) => a),
+    install: siteInstallNote(),
+    note: docsServerSinceNote(version).text,
+  }
+}
 const painted = (language, code) =>
   tokenize(code, language).flat().map(({ text, kind }) => [text.trim(), kind]).filter(([text]) => text)
 console.log(JSON.stringify({
@@ -54,6 +73,11 @@ console.log(JSON.stringify({
     elixir: painted('elixir', 'def send(order), do: Req.post!(url, json: %{to: "a@b.co", kind: :receipt})'),
     http: painted('http', 'POST /v1/emails HTTP/1.1\\nauthorization: Bearer re_1'),
   },
+  images: {
+    planned: imageOf('99.1.0', [PRODUCT_IMAGE_VERSION]),
+    follows: imageOf('99.1.0', ['99.1.0', PRODUCT_IMAGE_VERSION]),
+    out: imageOf(PRODUCT_IMAGE_VERSION, [PRODUCT_IMAGE_VERSION]),
+  },
 }))`
 
 type Block = { kind: string; code?: string; samples?: { code: string }[] } & Record<string, unknown>
@@ -65,6 +89,7 @@ type Page = {
   sections: Section[]
   links?: Record<string, string>
 }
+type ImageCopy = { behind: boolean; hero: string; when: string[]; install: string; note: string }
 type Read = {
   loaded: { slug: string; same: boolean; answers: string }[]
   pages: Page[]
@@ -78,6 +103,7 @@ type Read = {
   listed: { name: string; since: string }[]
   keys: { service: string; since: string; names: string[] }[]
   movers: { slug: string; drawn: boolean }[]
+  images: { planned: ImageCopy; follows: ImageCopy; out: ImageCopy }
   colours: { bash: [string, string][]; elixir: [string, string][]; http: [string, string][] }
 }
 
@@ -191,6 +217,27 @@ describe('the pages of the docs', () => {
     expect(named.map(({ page }) => page)).toEqual(['self-hosting'])
     expect(named[0]?.text).toContain(`installs, is at ${PRODUCT_IMAGE_VERSION}.`)
     expect(prose.filter(({ text }) => text.includes('is out as an image'))).toEqual([])
+  })
+
+  test('a version whose image follows is said to need the installer without Docker, until it is out', () => {
+    const { planned, follows, out } = read.images
+    expect([planned.behind, follows.behind, out.behind]).toEqual([false, true, false])
+    expect(planned.when[0]).toContain('99.1.0 of the server, which is not out yet')
+    expect(planned.note).toContain('99.1.0 of the server, which is not out yet')
+    expect(planned.install).not.toContain('99.1.0')
+
+    expect(follows.hero).toMatch(/^What it does\. .*installer without Docker/)
+    expect(follows.when).toHaveLength(1)
+    for (const text of [follows.when[0], follows.note, follows.install]) {
+      expect(text).toContain('99.1.0')
+      expect(text).toContain(PRODUCT_IMAGE_VERSION)
+      expect(text).toContain('without Docker')
+    }
+
+    expect(out.hero).toBe('What it does.')
+    expect(out.when).toEqual([])
+    expect(out.note).toBe(`This way is in the server since ${PRODUCT_IMAGE_VERSION}.`)
+    expect(out.install).not.toContain('without Docker')
   })
 
   test('the parts of a page have an id each, and no code block is empty', () => {

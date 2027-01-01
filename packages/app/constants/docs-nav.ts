@@ -3,7 +3,11 @@ import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
-import { DOCS_HOSTING_CHOOSE_SECTION, DOCS_WAY_SECTIONS } from '@/constants/docs-hosting'
+import {
+  DOCS_HOSTING_CHOOSE_SECTION,
+  DOCS_HOSTING_INSTALL_SECTION,
+  DOCS_WAY_SECTIONS,
+} from '@/constants/docs-hosting'
 import { DOCS_WAY_HEADS, DOCS_WAY_PAGES } from '@/constants/docs-way-heads'
 import { DOCS_WAY_ICONS } from '@/constants/docs-way-icons'
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
@@ -386,6 +390,7 @@ export const DOCS_LINKS: Record<string, string> = {
   changelogRust: SITE_CHANGELOG_RUST_PATH,
   changelogServer: SITE_CHANGELOG_SERVER_PATH,
   selfHostingChoose: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_CHOOSE_SECTION}`,
+  selfHostingInstall: `${docsPagePath(DOCS_HEADS.HOSTING.slug)}#${DOCS_HOSTING_INSTALL_SECTION}`,
   cloudflareImport: `${docsPagePath(DOCS_WAY_HEADS.CLOUDFLARE.slug)}#${DOCS_WAY_SECTIONS.SUPPRESSIONS}`,
   amazonSandbox: `${docsPagePath(DOCS_WAY_HEADS.AMAZON_SES.slug)}#${DOCS_WAY_SECTIONS.PRODUCTION}`,
   agentClaude: fillPath(APP_PATHS.AGENT_CLIENT, { client: AGENT_INSTALL_CLAUDE_SECTION }),

@@ -257,9 +257,10 @@ values of the AWS key, the address of each service (`NEXTMAIL_API_URL`, `OPENEMA
 `MAIL_FROM`, `SUPPORT_EMAIL`, `FORWARDING_DOMAIN`, the Google, GitHub, OpenRouter and Turnstile
 values, `SERVER_SIGN_UPS`, `SERVER_PLAN_LIMITS` and `SERVER_PRIVATE_HOSTS`.
 
-On Coolify, create a Docker Compose Empty service and paste `coolify.yaml`. Coolify gives it an
-address and its certificate, and the setup code is the `SERVICE_PASSWORD_SETUPCODE` value among
-the service's variables.
+On Coolify, create a Docker Compose Empty service and paste
+[`coolify.yaml` from the repository](https://github.com/opensendhq/opensend/blob/main/apps/server/deploy/coolify.yaml),
+which names the newest image by its version. Coolify gives it an address and its certificate, and the
+setup code is the `SERVICE_PASSWORD_SETUPCODE` value among the service's variables.
 
 On any other platform that runs a container, give it the image, port 3000, a volume that lasts
 on `/data`, and `SERVER_URL` set to the address it serves. Behind its proxy, also set
@@ -276,7 +277,8 @@ Without the `127.0.0.1` Docker would open it to everybody, whatever the firewall
 says.
 
 The image carries the engine, so it sends on its own once port 25 is open, or through the hosted
-platform, OpenEmail, Cloudflare Email or Amazon SES with a key.
+platform or OpenEmail with a key, and from 0.6.0 through Cloudflare Email or Amazon SES too. The image
+of a version can follow this package by a while: until then `latest` is the version before it.
 `install-docker.sh`, `cloud-init-docker.sh`, `compose.yaml` and `coolify.yaml` are in this package
 and in the repository under `apps/server/deploy`.
 

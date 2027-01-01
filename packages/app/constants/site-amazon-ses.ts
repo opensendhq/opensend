@@ -24,6 +24,7 @@ import { SITE_SETTING_SENDER } from '@/constants/site'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import { SITE_SERVER_AMAZON_SES_VERSION } from '@/constants/site-server-versions'
+import { siteImageNoted, siteServerWhen } from '@/constants/site-services'
 import { docsSectionBlocks } from '@/lib/docs-sections'
 import { sendingPrice } from '@/lib/sending-prices'
 import { siteSettingTokens } from '@/lib/site-setting-tokens'
@@ -75,7 +76,7 @@ export const siteAmazonSesRest = (): string => {
   const rest = m['site.amazonSes.heroRest']()
   return siteAmazonSesSoon()
     ? `${rest} ${m['site.cloudflare.heroNext']({ version: SITE_SERVER_AMAZON_SES_VERSION })}`
-    : rest
+    : siteImageNoted(rest, SITE_SERVER_AMAZON_SES_VERSION)
 }
 
 export const siteAmazonSesValues = (): PropertyListItem[] => [
@@ -226,14 +227,7 @@ export const SITE_AMAZON_SES_RULES: HomepageFact[] = [
 ]
 
 export const siteAmazonSesQuestions = (): FaqEntry[] => [
-  ...(siteAmazonSesSoon()
-    ? [
-        {
-          q: m['site.cloudflare.questionWhen'](),
-          a: m['site.cloudflare.answerWhen']({ version: SITE_SERVER_AMAZON_SES_VERSION }),
-        },
-      ]
-    : []),
+  ...siteServerWhen(SITE_SERVER_AMAZON_SES_VERSION),
   {
     q: m['site.openEmail.questionDashboard']({ name: AMAZON_SES_NAME }),
     a: m['site.amazonSes.answerDashboard'](),
