@@ -98,7 +98,7 @@ const heldOf = (
   open: StripeInvoice[],
   older: StripeInvoice[] = [],
   paying: string[] = [],
-): StripeHeld => ({ subscription: subscriptionOf({ status }), open, older, paying })
+): StripeHeld => ({ subscription: subscriptionOf({ status }), open, older, paying, confirming: [] })
 
 describe('what a subscription and its open bills say of a plan', () => {
   const untried = { attempted: false }
@@ -148,7 +148,7 @@ describe('what a subscription and its open bills say of a plan', () => {
 
 describe('what an event about a subscription changes', () => {
   const changeOf = (extra: object) =>
-    stripeChangeOf({ subscription: subscriptionOf(extra), open: [], older: [], paying: [] }, 7)
+    stripeChangeOf({ subscription: subscriptionOf(extra), open: [], older: [], paying: [], confirming: [] }, 7)
   const waiting = { billing_reason: 'subscription_create', status: 'open', lines: { data: [PLAN] } }
   const phases = [
     { start_date: START, end_date: END },
@@ -181,6 +181,7 @@ describe('what an event about a subscription changes', () => {
       cancelsAt: null,
       next: null,
       renewsAt: END * 1_000,
+      billsAt: END * 1_000,
     })
   })
 

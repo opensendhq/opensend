@@ -47,6 +47,7 @@ const ENV: DashboardEnv = {
   NEXTMAIL_WEBHOOK_SECRET: SECRET,
   MAIL_FROM: 'OpenSend <no-reply@opensend.test>',
   API_URL: 'https://api.opensend.test',
+  APP_URL: 'https://app.opensend.test/',
   AUTH_SECRET: 'a secret that is long enough to seal with',
 }
 
@@ -268,6 +269,34 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
     const kept = JSON.stringify(await Promise.all(['evt_1', 'evt_2', 'evt_3', 'evt_4'].map((event) => store.get('system_mail_events', id, event))))
     expect(kept).not.toContain('usr_1.1765.abcdef')
     expect(kept).not.toContain('Reset your password')
+  })
+
+  test('keeps a link of ours as it was clicked, and of any other site no more than where it leads', async () => {
+    const world = worldOf(store)
+    await world.mail(await letterTo(DASHBOARD_CODE_LETTER, { [DASHBOARD_CODE_SLOT]: '481920' }))
+    const id = world.sent[0]!.tags![DASHBOARD_PLATFORM_TAG_LETTER]!
+    const clicked = async (event: string, url: string): Promise<string | null> => {
+      const data = { tags: { [DASHBOARD_PLATFORM_TAG_LETTER]: id }, url }
+      await world.post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, eventOf(event, 'email.clicked', data))
+      return (await store.get('system_mail_events', id, event))!.url
+    }
+    const billing = 'https://app.opensend.test/settings/billing?from=mail'
+    expect(await clicked('evt_ours', billing)).toBe(billing)
+    const invoice = await clicked('evt_invoice', 'https://invoice.stripe.com/i/acct_1/live_c2VjcmV0?s=em')
+    expect(invoice).toBe(`https://invoice.stripe.com/${DASHBOARD_SYSTEM_SECRET_MASK}`)
+    const alike = await clicked('evt_alike', 'https://app.opensend.test.evil.example/settings')
+    expect(alike).toBe(`https://app.opensend.test.evil.example/${DASHBOARD_SYSTEM_SECRET_MASK}`)
+    expect(await clicked('evt_mail', 'mailto:support@opensend.test')).toBe('mailto:support@opensend.test')
+  })
+
+  test('says which workspace a letter is about, when it is about one', async () => {
+    const world = worldOf(store)
+    const letter = await letterTo(DASHBOARD_INVITATION_LETTER, { workspace: 'Engines', inviter: 'Ada', link: 'https://app.opensend.test/auth' })
+    await world.mail({ ...letter, aboutWorkspaceId: 'ws_engines' })
+    await world.mail(letter)
+    const rows = await world.rows()
+    expect(new Set(rows.map((row) => row.aboutWorkspaceId))).toEqual(new Set(['ws_engines', null]))
+    expect(rows.map((row) => row.workspaceId)).toEqual([DASHBOARD_GLOBAL_SCOPE, DASHBOARD_GLOBAL_SCOPE])
   })
 
   test('refuses a wrong signature and a missing secret, and leaves the mail of others alone', async () => {

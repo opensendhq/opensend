@@ -60,6 +60,7 @@ import { valuesOf } from '#api/constants/sets'
 import { OPENAI_DOMAIN_PROOF } from '#api/constants/openai-domain'
 import { SECURITY_TXT_TYPE, securityTxt } from '#api/constants/security-txt'
 import { afterwards } from '#api/lib/dashboard/afterwards'
+import { cardNoticed, refundNoticed } from '#api/lib/dashboard/billing-notices'
 import { dashboardWebOrigins } from '#api/lib/dashboard/auth'
 import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
 import {
@@ -260,7 +261,10 @@ const billingEvent = async (
   if (!ports.billing) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
   const reading = await ports.billing.read(raw, c.req.raw.headers)
   if (!reading.verified) return c.json({ outcome: DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED }, 401)
-  const applied = reading.change ? await settleBillingChange(store, ports, reading.change) : false
+  const { change, refund, card } = reading
+  const settled = change ? await settleBillingChange(store, ports, change) : false
+  const applied = refund ? await refundNoticed(store, ports, refund) : settled
+  if (card) await cardNoticed(store, ports, card)
   await reading.tend?.()
   return c.json({
     outcome: applied ? DASHBOARD_PLATFORM_OUTCOMES.ACCEPTED : DASHBOARD_PLATFORM_OUTCOMES.IGNORED,

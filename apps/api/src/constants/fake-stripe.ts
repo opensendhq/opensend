@@ -1,8 +1,30 @@
-import type { FakeStripeError } from '#api/types/interfaces/fake-stripe'
+import type {
+  FakeStripeCard,
+  FakeStripeError,
+  FakeStripeTurns,
+} from '#api/types/interfaces/fake-stripe'
 
 export const FAKE_STRIPE_PAY_URL: string = 'https://checkout.stripe.test/pay/'
 
 export const FAKE_STRIPE_PORTAL_URL: string = 'https://billing.stripe.test/session/'
+
+export const FAKE_STRIPE_INVOICE_URL: string = 'https://invoice.stripe.test/i/'
+
+export const FAKE_STRIPE_INVOICE_SECRET: string = 'live_secret'
+
+export const FAKE_STRIPE_NO_TURNS: FakeStripeTurns = { finalized_at: null, paid_at: null }
+
+export const FAKE_STRIPE_CARD: FakeStripeCard = {
+  brand: 'visa',
+  display_brand: 'visa',
+  last4: '4242',
+  exp_month: 12,
+  exp_year: 2099,
+}
+
+export const FAKE_STRIPE_RETRY_SECONDS: number = 2 * 86_400
+
+export const FAKE_STRIPE_LEAST_CENTS: number = 50
 
 export const FAKE_STRIPE_BRACKETS: RegExp = /[[\]]+/
 
@@ -79,6 +101,13 @@ export const FAKE_STRIPE_KEY_REUSED: FakeStripeError = {
   type: 'idempotency_error',
   code: 'idempotency_key_in_use',
   message: 'Keys for idempotent requests can only be used with the same parameters.',
+}
+
+export const FAKE_STRIPE_NOTHING_AHEAD: FakeStripeError = {
+  status: 404,
+  type: 'invalid_request_error',
+  code: 'invoice_upcoming_none',
+  message: 'No upcoming invoices.',
 }
 
 export const FAKE_STRIPE_DECLINED: FakeStripeError = {

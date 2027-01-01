@@ -684,6 +684,59 @@ export interface DashboardInvoice {
   product: string
 }
 
+export interface DashboardBillingAmount {
+  cents: number
+  currency: string
+}
+
+export interface DashboardBillingBalance {
+  creditCents: number
+  broughtCents: number
+  movedCents: number
+}
+
+export interface DashboardBillingInvoice extends DashboardBillingBalance {
+  id: string
+  number: string
+  product: string
+  currency: string
+  totalCents: number
+  taxCents: number
+  dueCents: number
+  charged: DashboardBillingAmount | null
+  extras: boolean
+  paid: boolean
+  open: boolean
+  going: boolean
+  nextTryAt: number | null
+  link: string | null
+}
+
+export interface DashboardBillingCard {
+  brand: string
+  last4: string
+  expiresAt: number
+}
+
+export interface DashboardBillingInvoices {
+  plan: string | null
+  extras: string | null
+  told: string | null
+  unpaid: string | null
+  confirm: boolean
+}
+
+export interface DashboardBillingRefund extends DashboardBillingAmount {
+  id: string
+  workspaceId: string
+  invoiceId: string
+}
+
+export interface DashboardBillingCardChange {
+  id: string
+  workspaceId: string
+}
+
 export interface DashboardBillingOrder {
   userId: string
   memberId: string
@@ -704,12 +757,16 @@ export interface DashboardBillingChange {
   cancelsAt?: number | null
   next?: DashboardPlanNext | null
   renewsAt: number | null
+  billsAt?: number | null
+  invoices?: DashboardBillingInvoices
   order?: DashboardBillingOrder
 }
 
 export interface DashboardBillingReading {
   verified: boolean
   change: DashboardBillingChange | null
+  refund?: DashboardBillingRefund
+  card?: DashboardBillingCardChange
   tend?: () => Promise<void>
 }
 
@@ -776,6 +833,9 @@ export interface DashboardBillingPort {
   checkout: (request: DashboardCheckoutRequest) => Promise<string | null>
   portal: (customerId: string, returnUrl: string) => Promise<string>
   invoices: (customerId: string) => Promise<DashboardInvoice[]>
+  invoice: (invoiceId: string) => Promise<DashboardBillingInvoice | null>
+  upcoming: (subscriptionId: string) => Promise<DashboardBillingInvoice | null>
+  card: (subscriptionId: string) => Promise<DashboardBillingCard | null>
   preview: (request: DashboardPlanMoveRequest) => Promise<DashboardPlanMove>
   move: (request: DashboardPlanMoveRequest, shownCents: number | null) => Promise<DashboardPlanMove>
   report: (usage: DashboardUsageTold) => Promise<void>
@@ -1225,6 +1285,7 @@ export interface DashboardSystemMail {
   html?: string
   replyTo?: string
   letter?: string
+  aboutWorkspaceId?: string
   kept?: DashboardSystemMailCopy
   tags?: Record<string, string>
   tracking?: DashboardSendTracking

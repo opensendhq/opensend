@@ -7,6 +7,9 @@ export const DASHBOARD_CLAIMED_FROM: string = 'claimedFrom'
 const DASHBOARD_SQL_DUE_ROWS: string =
   "collection IN ('automation_states', 'automation_runs', 'usage_reports', 'imports', 'images', 'sandbox_runs', 'notices', 'inbound', 'held_emails', 'broadcasts', 'inbox_threads', 'inbox_emails')"
 
+export const DASHBOARD_SQL_AGED_ROWS: string =
+  "collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders', 'system_mails', 'system_mail_events')"
+
 const dashboardClaim = (rows: string, path: string, only = ''): string => {
   const due = `json_extract(data, '$.${path}')`
   const held = `json_extract(held.data, '$.${path}')`
@@ -50,8 +53,7 @@ export const DASHBOARD_SQL: DashboardSqlStatements = {
   REMOVE_WORKSPACE: 'DELETE FROM dashboard_rows WHERE workspace_id = ?',
   REMOVE_WHERE: 'DELETE FROM dashboard_rows WHERE ',
   REMOVE_MATCHING: 'DELETE FROM dashboard_rows WHERE collection = ? AND ',
-  REMOVE_OLD:
-    "DELETE FROM dashboard_rows WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE collection IN ('idempotency', 'throttles', 'platform_events', 'webhook_deliveries', 'event_logs', 'usage_reports', 'notices', 'visits', 'workspace_orders', 'system_mails', 'system_mail_events') AND collection = ? AND created_at < ? LIMIT ?)",
+  REMOVE_OLD: `DELETE FROM dashboard_rows WHERE rowid IN (SELECT rowid FROM dashboard_rows WHERE ${DASHBOARD_SQL_AGED_ROWS} AND collection = ? AND created_at < ? LIMIT ?)`,
   ROWS: 'SELECT data FROM dashboard_rows WHERE ',
   ROWS_WITHOUT: 'SELECT json_replace(data',
   ROWS_WITHOUT_FROM: ') AS data FROM dashboard_rows WHERE ',

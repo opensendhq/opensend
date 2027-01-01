@@ -3,7 +3,7 @@ import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_COLLECTIONS, DASHBOARD_MEMBER_ROLES } from '#api/constants/dashboard-sets'
 import { changeBilling } from '#api/lib/dashboard/billing'
 import { limitWaitsWoken } from '#api/lib/dashboard/limit-waits'
-import { billingNoticed } from '#api/lib/dashboard/notices'
+import { billingNoticed, invoiceNoticed } from '#api/lib/dashboard/billing-notices'
 import {
   membershipsOf,
   openedWorkspace,
@@ -150,6 +150,7 @@ export const settleBillingChange = async (
 ): Promise<boolean> => {
   const opened = await openOrderedWorkspace(store, ports, change)
   const outcome = await changeBilling(store, ports.now(), change)
+  await invoiceNoticed(store, ports, change)
   if (!outcome) {
     await strayPaymentTold(store, change)
     return opened

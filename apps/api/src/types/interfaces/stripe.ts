@@ -54,8 +54,10 @@ export interface StripeEvents {
   INVOICE_FINALIZATION_FAILED: 'invoice.finalization_failed'
   INVOICE_PAID: 'invoice.paid'
   INVOICE_PAYMENT_FAILED: 'invoice.payment_failed'
+  INVOICE_PAYMENT_ACTION_REQUIRED: 'invoice.payment_action_required'
   INVOICE_VOIDED: 'invoice.voided'
   INVOICE_MARKED_UNCOLLECTIBLE: 'invoice.marked_uncollectible'
+  CHARGE_REFUNDED: 'charge.refunded'
   SUBSCRIPTION_SCHEDULE_UPDATED: 'subscription_schedule.updated'
   SUBSCRIPTION_SCHEDULE_RELEASED: 'subscription_schedule.released'
   SUBSCRIPTION_SCHEDULE_CANCELED: 'subscription_schedule.canceled'
@@ -91,6 +93,13 @@ export interface StripeToldObject {
   released_subscription?: unknown
   parent?: StripeToldParent | null
   last_finalization_error?: StripeToldError | null
+  metadata?: Record<string, string> | null
+  invoice_settings?: StripeToldPayment | null
+  default_payment_method?: unknown
+  payment_intent?: unknown
+  currency?: unknown
+  total?: unknown
+  amount_refunded?: unknown
 }
 
 export interface StripeToldPayment {
@@ -99,6 +108,17 @@ export interface StripeToldPayment {
 
 export interface StripeToldBefore {
   invoice_settings?: StripeToldPayment | null
+  default_payment_method?: unknown
+  amount_refunded?: unknown
+}
+
+export interface StripeRefundTold {
+  chargeId: string
+  customerId: string
+  paymentIntentId: string
+  currency: string
+  cents: number
+  refundedCents: number
 }
 
 export interface StripeToldError {
@@ -148,6 +168,7 @@ export interface StripeHeld {
   open: StripeInvoice[]
   older: StripeInvoice[]
   paying: string[]
+  confirming: string[]
 }
 
 export interface StripeItems {

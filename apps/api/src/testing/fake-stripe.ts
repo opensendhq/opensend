@@ -1,5 +1,6 @@
 import {
   FAKE_STRIPE_BROKEN,
+  FAKE_STRIPE_CARD,
   FAKE_STRIPE_HASH,
   FAKE_STRIPE_HOOK_SECRET,
   FAKE_STRIPE_ID_PAD,
@@ -79,6 +80,7 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     undelivered: false,
     frozen: null,
     declines: false,
+    asks: false,
     givesUp: false,
     processes: false,
     delays: false,
@@ -87,6 +89,9 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     breaks: [],
     charges_enabled: true,
     tax: 'active',
+    taxed: 0,
+    shows: null,
+    wallet: {},
   }
   const now = (): number => (state.frozen === null ? time() : state.frozen * 1000)
   const kept = new Map<string, FakeStripeKept>()
@@ -161,24 +166,15 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     cancels: (id) => life.cancelled(subscriptionIn(id), { cancel_at: FAKE_STRIPE_LAST_END }),
     cuts: (id) => life.cancelled(subscriptionIn(id), { cancel_at_period_end: 'true' }),
     keeps: (id) => life.cancelled(subscriptionIn(id), { cancel_at: '' }),
-    settles: (id) => {
-      const invoice = invoiceIn(id)
-      state.charges.push({
-        id: next('ch'),
-        object: 'charge',
-        customer: invoice.customer,
-        payment_intent: next('pi'),
-        amount: invoice.amount_due,
-        amount_refunded: 0,
-      })
-      invoice.status = STRIPE_INVOICE_STATUSES.PAID
-      life.tell(STRIPE_EVENTS.INVOICE_PAID, invoice)
-      life.settled(invoice)
-    },
+    settles: (id) => life.paid(invoiceIn(id)),
     voids: (id) => life.voided(invoiceIn(id)),
     writesOff: (id) => life.writtenOff(invoiceIn(id)),
     inProcess: life.inProcess,
     tries: (id) => life.slowly(invoiceIn(id)),
+    again: (id) => life.tried(invoiceIn(id)),
+    expires: (card, exp_month, exp_year) => {
+      state.wallet[card] = { ...FAKE_STRIPE_CARD, ...state.wallet[card], exp_month, exp_year }
+    },
     tell: life.tell,
     bills: (id, amount, status = STRIPE_INVOICE_STATUSES.OPEN) => life.byHand(id, amount, status),
     cards: (id, card) => life.carded(found(state.customers.find((held) => held.id === id)), card),
@@ -192,7 +188,10 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
       life.tell(STRIPE_EVENTS.CUSTOMER_SUBSCRIPTION_UPDATED, subscription)
     },
     refunds: (id, amount) => {
-      found(state.charges.find((charge) => charge.id === id)).amount_refunded += amount
+      const charge = found(state.charges.find((held) => held.id === id))
+      const { amount_refunded } = charge
+      charge.amount_refunded += amount
+      life.tell(STRIPE_EVENTS.CHARGE_REFUNDED, charge, { amount_refunded })
     },
     nextAt: () => {
       const at = life.nextAt()

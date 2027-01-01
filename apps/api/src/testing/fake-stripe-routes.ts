@@ -1,4 +1,5 @@
 import {
+  FAKE_STRIPE_CARD,
   FAKE_STRIPE_CLOCK_READY,
   FAKE_STRIPE_FLEXIBLE,
   FAKE_STRIPE_HOOK_SECRET,
@@ -16,6 +17,8 @@ import {
   STRIPE_INVOICE_STATUSES,
   STRIPE_METER_CUSTOMER,
   STRIPE_METER_VALUE,
+  STRIPE_PAYMENT_ASKS,
+  STRIPE_PAYMENT_DONE,
   STRIPE_PAYMENT_GOES,
   STRIPE_SUBSCRIPTION_STATUSES,
   STRIPE_USAGE_TYPES,
@@ -90,8 +93,25 @@ export const fakeStripeRoutes = (
     return {
       ...shown,
       amount_remaining: shown.status === STRIPE_INVOICE_STATUSES.PAID ? 0 : shown.amount_due,
+      total: shown.total,
       lines: { ...lines, data },
       ...(expand.includes('data.payments') ? { payments } : {}),
+    }
+  }
+
+  const cardShown = (id: string): object => ({
+    id,
+    object: 'payment_method',
+    type: 'card',
+    card: state.wallet[id] ?? FAKE_STRIPE_CARD,
+  })
+
+  const customerCarded = (id: string): object => {
+    const customer = found(state.customers.find((held) => held.id === id))
+    const { default_payment_method: card } = customer.invoice_settings
+    return {
+      ...customer,
+      invoice_settings: { default_payment_method: card && cardShown(card) },
     }
   }
 
@@ -100,6 +120,12 @@ export const fakeStripeRoutes = (
     expand: string[] = [],
   ): object => ({
     ...subscription,
+    ...(expand.includes('default_payment_method') && subscription.default_payment_method
+      ? { default_payment_method: cardShown(subscription.default_payment_method) }
+      : {}),
+    ...(expand.includes('customer.invoice_settings.default_payment_method')
+      ? { customer: customerCarded(subscription.customer) }
+      : {}),
     ...(expand.includes('schedule')
       ? { schedule: state.schedules.find(({ id }) => id === subscription.schedule) ?? null }
       : {}),
@@ -373,14 +399,37 @@ export const fakeStripeRoutes = (
     return { id: next('cn'), object: 'credit_note', invoice: invoice.id }
   }
 
+  const invoicePaidBy = (intent: string): FakeStripeInvoice[] =>
+    state.invoices.filter(({ payments }) =>
+      payments.data.some(({ payment }) => payment.payment_intent === intent),
+    )
+
+  const openStateOf = (id: string): string => {
+    if (life.inProcess(id)) return STRIPE_PAYMENT_GOES
+    return life.asksFor(id) ? STRIPE_PAYMENT_ASKS : 'requires_payment_method'
+  }
+
   const paymentsOf = (ask: FakeStripeAsk): object => {
-    const { id, status, payments } = invoiceIn(formText(ask.form.invoice))
+    const asked = formText(formNode(ask.form.payment).payment_intent)
+    const [match] = asked ? invoicePaidBy(asked) : [invoiceIn(formText(ask.form.invoice))]
+    if (!match) return listed([], ask)
+    const { id, status, payments, amount_due: amount } = match
     const isOpen = status === STRIPE_INVOICE_STATUSES.OPEN
     const made: FakeStripePaid = { type: 'payment_intent', payment_intent: `pi_of_${id}` }
+    const { shows } = state
     const intentOf = (intent: string): object => ({
       id: intent,
       object: 'payment_intent',
-      status: life.inProcess(id) ? STRIPE_PAYMENT_GOES : isOpen ? 'requires_payment_method' : 'succeeded',
+      amount,
+      status: isOpen ? openStateOf(id) : STRIPE_PAYMENT_DONE,
+      ...(shows
+        ? {
+            presentment_details: {
+              presentment_amount: Math.round(amount * shows.rate),
+              presentment_currency: shows.currency,
+            },
+          }
+        : {}),
     })
     const shown = (isOpen ? [{ payment: made }] : payments.data).map(({ payment }) => ({
       id: `inpay_of_${payment.payment_intent}`,

@@ -11,6 +11,7 @@ import {
   STRIPE_METADATA,
   STRIPE_MISSING_CODE,
   STRIPE_MS_PER_SECOND,
+  STRIPE_PLAN_MARK,
   STRIPE_PLAN_PREFIX,
   STRIPE_RETRIES,
   STRIPE_TIMEOUT_MS,
@@ -117,6 +118,15 @@ const labelOf = (line: StripeInvoiceLine): string[] => {
   const plan = prefix === STRIPE_PLAN_PREFIX ? dashboardPlanOffer(rest.join(STRIPE_KEY_JOIN)) : null
   return plan ? [plan.name] : []
 }
+
+export const isPlanLine = ({ pricing }: StripeInvoiceLine): boolean =>
+  pricing?.price_details?.product.startsWith(STRIPE_PLAN_MARK) ?? false
+
+export const billsPlan = ({ lines }: StripeInvoice): boolean =>
+  lines.data.some((line) => line.amount > 0 && isPlanLine(line))
+
+export const billsMore = ({ lines }: StripeInvoice): boolean =>
+  lines.data.some((line) => line.amount > 0 && !isPlanLine(line))
 
 export const stripeInvoiceLabel = ({ lines }: StripeInvoice): string => {
   const charged = lines.data.filter(({ amount }) => amount > 0)

@@ -11,6 +11,7 @@ import {
   DASHBOARD_DATABASE_SHARE_SLOT,
 } from '#api/constants/dashboard-text'
 import { APP_PATHS } from '#api/constants/app-paths'
+import { DASHBOARD_DESIGN_ALIGNS } from '#api/constants/dashboard-design'
 import { fillPath } from '#api/constants/paths'
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
 import type {
@@ -20,6 +21,7 @@ import type {
   DashboardSystemLetterSample,
   DashboardSystemShades,
 } from '#api/types/interfaces/dashboard-system-mail'
+import type { DashboardDesignStyle } from '#api/types/types/dashboard-design'
 
 export const DASHBOARD_SYSTEM_LIGHT: DashboardSystemShades = {
   page: '#fafafa',
@@ -43,6 +45,15 @@ export const DASHBOARD_SYSTEM_DARK: DashboardSystemShades = {
   well: '#18191b',
   button: '#ffffff',
   buttonInk: '#000000',
+}
+
+export const DASHBOARD_SYSTEM_FACT_STYLE: DashboardDesignStyle = {
+  margin: '0',
+  color: DASHBOARD_SYSTEM_LIGHT.ink,
+  fontSize: '13px',
+  lineHeight: '20px',
+  fontWeight: '600',
+  textAlign: DASHBOARD_DESIGN_ALIGNS.RIGHT,
 }
 
 export const DASHBOARD_SYSTEM_FONT: string = 'Geist'
@@ -86,8 +97,6 @@ export const DASHBOARD_SYSTEM_PASTE: string = 'Or paste this link into your brow
 export const DASHBOARD_SYSTEM_TEXT_RULE: string = '--'
 
 export const DASHBOARD_SYSTEM_TEXT_JOIN: string = ' · '
-
-export const DASHBOARD_SYSTEM_CACHE_JOIN: string = '\n'
 
 export const DASHBOARD_CODE_SLOT: string = 'code'
 

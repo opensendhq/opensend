@@ -4,10 +4,15 @@ import {
   FAKE_STRIPE_DISCOUNT,
   FAKE_STRIPE_DRAFT_SECONDS,
   FAKE_STRIPE_FLEXIBLE,
+  FAKE_STRIPE_INVOICE_SECRET,
+  FAKE_STRIPE_INVOICE_URL,
   FAKE_STRIPE_LAST_END,
   FAKE_STRIPE_MISSING,
+  FAKE_STRIPE_NO_TURNS,
+  FAKE_STRIPE_NOTHING_AHEAD,
   FAKE_STRIPE_PROCESS_SECONDS,
   FAKE_STRIPE_REFUSED,
+  FAKE_STRIPE_RETRY_SECONDS,
 } from '#api/constants/fake-stripe'
 import {
   STRIPE_EVENTS,
@@ -92,6 +97,7 @@ export const fakeStripeLife = (
   const ledger = fakeStripeLedger(state, next)
   const waiting = new Map<string, FakeStripeLine[]>()
   const processing = new Map<string, number>()
+  const asking = new Set<string>()
   let playing: number | null = null
 
   const seconds = (): number => playing ?? Math.floor(now() / 1000)
@@ -148,8 +154,14 @@ export const fakeStripeLife = (
       auto_advance: true,
       total: 0,
       amount_due: 0,
+      amount_paid: 0,
       applied: 0,
       pre_payment_credit_notes_amount: 0,
+      starting_balance: 0,
+      ending_balance: null,
+      next_payment_attempt: null,
+      hosted_invoice_url: null,
+      status_transitions: FAKE_STRIPE_NO_TURNS,
       total_taxes: null,
       metadata: {},
       parent: { subscription_details: { subscription: id, metadata: { ...metadata } } },
@@ -180,10 +192,15 @@ export const fakeStripeLife = (
   }
 
   const closed = (invoice: FakeStripeInvoice): FakeStripeInvoice => {
+    const holder = customerBy(invoice.customer)
     ledger.summed(invoice)
     invoice.number = next('INV')
     invoice.applied = invoice.total - invoice.amount_due
-    customerBy(invoice.customer).balance += invoice.applied
+    invoice.starting_balance = holder.balance
+    holder.balance += invoice.applied
+    invoice.ending_balance = holder.balance
+    invoice.hosted_invoice_url = `${FAKE_STRIPE_INVOICE_URL}${invoice.id}/${FAKE_STRIPE_INVOICE_SECRET}?s=ap`
+    invoice.status_transitions = { finalized_at: seconds(), paid_at: null }
     return invoice
   }
 
@@ -201,8 +218,14 @@ export const fakeStripeLife = (
       auto_advance: false,
       total: amount,
       amount_due: amount,
+      amount_paid: 0,
       applied: 0,
       pre_payment_credit_notes_amount: 0,
+      starting_balance: 0,
+      ending_balance: null,
+      next_payment_attempt: null,
+      hosted_invoice_url: null,
+      status_transitions: FAKE_STRIPE_NO_TURNS,
       total_taxes: null,
       metadata: {},
       parent: null,
@@ -236,6 +259,7 @@ export const fakeStripeLife = (
 
   const settled = (invoice: FakeStripeInvoice): void => {
     processing.delete(invoice.id)
+    asking.delete(invoice.id)
     if (!invoice.parent) return
     const subscription = subscriptionBy(subscriptionIdOf(invoice))
     if (!STRIPE_LATE_STATUSES.includes(subscription.status)) return
@@ -257,6 +281,7 @@ export const fakeStripeLife = (
         object: 'charge',
         customer,
         payment_intent,
+        currency: invoice.currency,
         amount,
         amount_refunded: 0,
       })
@@ -264,6 +289,9 @@ export const fakeStripeLife = (
     }
     invoice.attempted = true
     invoice.status = STRIPE_INVOICE_STATUSES.PAID
+    invoice.amount_paid = amount
+    invoice.next_payment_attempt = null
+    invoice.status_transitions = { ...invoice.status_transitions, paid_at: seconds() }
     tell(STRIPE_EVENTS.INVOICE_PAID, invoice)
     settled(invoice)
   }
@@ -273,6 +301,11 @@ export const fakeStripeLife = (
     const { UNPAID, PAST_DUE } = STRIPE_SUBSCRIPTION_STATUSES
     const status = state.givesUp ? UNPAID : PAST_DUE
     processing.delete(invoice.id)
+    invoice.next_payment_attempt = state.givesUp ? null : seconds() + FAKE_STRIPE_RETRY_SECONDS
+    if (state.asks) {
+      asking.add(invoice.id)
+      tell(STRIPE_EVENTS.INVOICE_PAYMENT_ACTION_REQUIRED, invoice)
+    }
     tell(STRIPE_EVENTS.INVOICE_PAYMENT_FAILED, invoice)
     if (!isLive(subscription) || subscription.status === UNPAID) return
     if (subscription.status === status) return
@@ -281,11 +314,13 @@ export const fakeStripeLife = (
   }
 
   const tried = (invoice: FakeStripeInvoice): void => {
-    if (isDeclined(subscriptionBy(subscriptionIdOf(invoice)))) paymentRefused(invoice)
+    const isHeldUp = state.asks || isDeclined(subscriptionBy(subscriptionIdOf(invoice)))
+    if (isHeldUp) paymentRefused(invoice)
     else paid(invoice)
   }
 
   const slowly = ({ id }: FakeStripeInvoice): void => {
+    asking.delete(id)
     processing.set(id, seconds() + FAKE_STRIPE_PROCESS_SECONDS)
   }
 
@@ -386,8 +421,24 @@ export const fakeStripeLife = (
     return ledger.changeOf(subscription, form, at)
   }
 
+  const ahead = (subscription: FakeStripeSubscription): FakeStripeInvoice => {
+    if (!isLive(subscription)) throw new FakeStripeFault(FAKE_STRIPE_NOTHING_AHEAD)
+    const { id, customer, items, cancel_at } = subscription
+    const at = Math.min(...items.data.map((item) => item.current_period_end))
+    const goesOn = cancel_at === null || cancel_at > at
+    const due = items.data.filter((item) => item.current_period_end === at)
+    const used = due
+      .filter(({ price }) => isMetered(price))
+      .map((item) => ledger.left(customer, item, item.current_period_end))
+    const plans = due
+      .filter(({ price }) => goesOn && !isMetered(price))
+      .map(({ price }) => ledger.lineOf(price, Number(price.unit_amount), 1))
+    return invoiceOf(subscription, 'upcoming', [...(waiting.get(id) ?? []), ...used, ...plans])
+  }
+
   const previewed = (form: FakeStripeForm): FakeStripeInvoice => {
     const subscription = subscriptionBy(formText(form.subscription))
+    if (form.subscription_details === undefined) return ahead(subscription)
     const details = formNode(form.subscription_details)
     if (details.cancel_at !== undefined && subscription.schedule) {
       throw refused('The subscription is managed by a schedule.')
@@ -788,6 +839,8 @@ export const fakeStripeLife = (
 
   const inProcess = (invoiceId: string): boolean => processing.has(invoiceId)
 
+  const asksFor = (invoiceId: string): boolean => asking.has(invoiceId)
+
   const credited = (invoice: FakeStripeInvoice, form: FakeStripeForm): void => {
     if (invoice.status !== STRIPE_INVOICE_STATUSES.OPEN) throw refused('The invoice is not open.')
     const amount = formNodes(form.lines).reduce((sum, { invoice_line_item, amount: part }) => {
@@ -878,7 +931,9 @@ export const fakeStripeLife = (
     voided,
     writtenOff,
     inProcess,
+    asksFor,
     slowly,
+    tried,
     byHand,
     previewed,
     changed,
@@ -894,7 +949,7 @@ export const fakeStripeLife = (
     scheduleMade,
     scheduleChanged,
     scheduleReleased,
-    settled,
+    paid,
     nextAt,
     turns,
   }

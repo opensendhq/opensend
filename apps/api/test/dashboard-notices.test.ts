@@ -11,7 +11,7 @@ import {
 import { valuesOf } from '#api/constants/sets'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
 import { openedWorkspace, ownerOf } from '#api/lib/dashboard/membership'
-import { sendDueNotices } from '#api/lib/dashboard/notices'
+import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import { countEmails, settleEmails, takeEmails } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { slotsIn } from '#api/lib/dashboard/slots'
@@ -111,7 +111,9 @@ const worldOf = (kind: string) => {
   const queued = async (workspaceId: string) =>
     (await store.list('notices', { workspaceId, limit: 100, offset: 0 })).rows
 
-  return { store, ports, clock, state, sent, workspace, teammate, change, told, queued }
+  const letters = async (workspaceId: string) => (await queued(workspaceId)).filter(({ to }) => to !== '')
+
+  return { store, ports, clock, state, sent, workspace, teammate, change, told, queued, letters }
 }
 
 const sentFrom = async (
@@ -538,7 +540,7 @@ for (const kind of ['memory', 'd1']) {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
       await world.change('ws_a')
-      expect(await world.queued('ws_a')).toHaveLength(1)
+      expect(await world.letters('ws_a')).toHaveLength(1)
       const mail = world.ports.mail!
       world.ports.mail = async (letter) => {
         await world.store.removeWorkspace('ws_a')
@@ -575,9 +577,10 @@ for (const kind of ['memory', 'd1']) {
       world.state.accepts = false
       for (let attempt = 1; attempt <= DASHBOARD_NOTICE_TRIES; attempt += 1) {
         expect(await world.told()).toEqual([])
-        const [row] = await world.queued('ws_a')
+        const [row] = await world.letters('ws_a')
         expect(row?.tries).toBe(attempt)
         expect(row?.dueAt).toBe(attempt < DASHBOARD_NOTICE_TRIES ? world.clock.now + DASHBOARD_NOTICE_LEASE_MS : null)
+        expect(row?.outcome).toBe(attempt < DASHBOARD_NOTICE_TRIES ? 'waiting' : 'given_up')
         expect(await world.told()).toEqual([])
         world.clock.now += DASHBOARD_NOTICE_LEASE_MS
       }
@@ -590,10 +593,11 @@ for (const kind of ['memory', 'd1']) {
       world.state.accepts = true
       world.clock.now += DASHBOARD_NOTICE_LEASE_MS
       expect((await world.told()).map((mail) => mail.subject)).toEqual(['Acme is now on the Max plan'])
+      expect((await world.letters('ws_a')).map(({ outcome }) => outcome).toSorted()).toEqual(['given_up', 'sent'])
 
-      expect(await world.queued('ws_a')).toHaveLength(2)
+      expect(await world.letters('ws_a')).toHaveLength(2)
       await tidyOldRows(world.store, world.clock.now + 39 * DAY)
-      expect(await world.queued('ws_a')).toHaveLength(2)
+      expect(await world.letters('ws_a')).toHaveLength(2)
       await tidyOldRows(world.store, world.clock.now + 41 * DAY)
       expect(await world.queued('ws_a')).toEqual([])
     })

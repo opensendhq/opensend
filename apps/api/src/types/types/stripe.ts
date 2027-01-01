@@ -23,6 +23,12 @@ export type StripeInvoice = Stripe.Invoice
 
 export type StripeInvoiceLine = Stripe.InvoiceLineItem
 
+export type StripeInvoicePayment = Stripe.InvoicePayment
+
+export type StripePaymentIntent = Stripe.PaymentIntent
+
+export type StripeCard = Stripe.PaymentMethod
+
 export type StripeInvoiceStatus = StripeInvoiceStatuses[keyof StripeInvoiceStatuses]
 
 export type StripeCheckoutParams = Stripe.Checkout.SessionCreateParams

@@ -1,6 +1,6 @@
 import {
-  DASHBOARD_SYSTEM_CACHE_JOIN,
   DASHBOARD_SYSTEM_DARK,
+  DASHBOARD_SYSTEM_FACT_STYLE,
   DASHBOARD_SYSTEM_FONT,
   DASHBOARD_SYSTEM_FONT_FALLBACK,
   DASHBOARD_SYSTEM_FONT_WEIGHTS,
@@ -38,6 +38,7 @@ import type {
   DashboardSystemBrand,
   DashboardSystemLetter,
   DashboardSystemLetterBody,
+  DashboardSystemLetterFact,
   DashboardSystemMailPreview,
 } from '#api/types/interfaces/dashboard-system-mail'
 import type {
@@ -193,6 +194,80 @@ const headOf = (brand: DashboardSystemBrand): DashboardDesignBlock => ({
   ],
 })
 
+const factValueOf = (
+  { value, href }: DashboardSystemLetterFact,
+  id: string,
+): DashboardDesignBlock =>
+  href
+    ? {
+        kind: DASHBOARD_DESIGN_KINDS.LINK,
+        id,
+        text: value,
+        href,
+        style: {
+          ...DASHBOARD_SYSTEM_FACT_STYLE,
+          display: 'block',
+          textDecoration: 'underline',
+        },
+        dark: { color: dark.ink },
+      }
+    : text(id, value, DASHBOARD_SYSTEM_FACT_STYLE, dark.ink)
+
+const factOf = (fact: DashboardSystemLetterFact, index: number): DashboardDesignBlock => {
+  const id = `fact-${index + 1}`
+  return {
+    kind: DASHBOARD_DESIGN_KINDS.ROW,
+    id,
+    ...(index === 0
+      ? {}
+      : { style: { borderTop: `1px solid ${light.rule}` }, dark: { borderColor: dark.rule } }),
+    children: [
+      {
+        kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+        id: `${id}-label`,
+        valign: DASHBOARD_DESIGN_VALIGNS.TOP,
+        style: { width: '40%', padding: '9px 12px 9px 0' },
+        children: [
+          text(
+            `${id}-name`,
+            fact.label,
+            { color: light.muted, fontSize: '13px', lineHeight: '20px' },
+            dark.muted,
+          ),
+        ],
+      },
+      {
+        kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+        id: `${id}-cell`,
+        valign: DASHBOARD_DESIGN_VALIGNS.TOP,
+        align: DASHBOARD_DESIGN_ALIGNS.RIGHT,
+        style: { padding: '9px 0', textAlign: DASHBOARD_DESIGN_ALIGNS.RIGHT },
+        children: [factValueOf(fact, `${id}-value`)],
+      },
+    ],
+  }
+}
+
+const factsOf = (facts: DashboardSystemLetterFact[]): DashboardDesignBlock => ({
+  kind: DASHBOARD_DESIGN_KINDS.ROW,
+  id: 'facts',
+  style: { margin: '8px 0 20px' },
+  children: [
+    {
+      kind: DASHBOARD_DESIGN_KINDS.COLUMN,
+      id: 'facts-cell',
+      style: {
+        backgroundColor: light.well,
+        border: `1px solid ${light.rule}`,
+        borderRadius: '6px',
+        padding: '4px 16px',
+      },
+      dark: { backgroundColor: dark.well, borderColor: dark.rule },
+      children: facts.map(factOf),
+    },
+  ],
+})
+
 const codeOf = (code: string): DashboardDesignBlock => ({
   kind: DASHBOARD_DESIGN_KINDS.ROW,
   id: 'code',
@@ -309,6 +384,7 @@ const mainOf = (letter: DashboardSystemLetter): DashboardDesignBlock => ({
             dark.ink,
           ),
         ),
+        ...(letter.facts?.length ? [factsOf(letter.facts)] : []),
         ...(letter.code ? [codeOf(letter.code)] : []),
         ...(letter.action ? actionOf(letter.action.label, letter.action.href) : []),
         ...letter.notes.map((note, index) =>
@@ -414,6 +490,9 @@ export const systemLetterDesign = (
   }
 }
 
+const factTextOf = ({ label, value, href }: DashboardSystemLetterFact): string =>
+  href ? `${label}: ${value} (${href})` : `${label}: ${value}`
+
 export const systemLetterText = (
   letter: DashboardSystemLetter,
   brand: DashboardSystemBrand,
@@ -422,6 +501,7 @@ export const systemLetterText = (
     letter.title,
     '',
     ...letter.lines,
+    ...(letter.facts?.length ? ['', ...letter.facts.map(factTextOf)] : []),
     ...(letter.code ? ['', letter.code] : []),
     ...(letter.action ? ['', `${letter.action.label}: ${letter.action.href}`] : []),
     '',
@@ -432,23 +512,28 @@ export const systemLetterText = (
   ].join('\n')
 
 const htmlOf = (letter: DashboardSystemLetter, brand: DashboardSystemBrand): Promise<string> => {
-  const key = [
-    letter.id,
-    brand.name,
-    brand.home,
-    brand.logo,
-    brand.logoDark,
-    brand.font,
-    brand.mono,
-    brand.dots,
-    brand.dotsDark,
-  ].join(DASHBOARD_SYSTEM_CACHE_JOIN)
+  const key = JSON.stringify([letter, brand])
   const held = compiled.get(key)
   if (held) return held
   const made = compileDesign(systemLetterDesign(letter, brand)).then((body) => body.html)
   compiled.set(key, made)
   made.catch(() => compiled.delete(key))
   return made
+}
+
+const fittedTo = (
+  letter: DashboardSystemLetter,
+  values: Record<string, string>,
+): DashboardSystemLetter => {
+  const isSaid = (line: string): boolean => filledSlots(line, values, false).trim() !== ''
+  const isKnown = ({ value }: DashboardSystemLetterFact): boolean =>
+    slotsIn(value).every((slot) => Object.hasOwn(values, slot)) && isSaid(value)
+  return {
+    ...letter,
+    lines: letter.lines.filter(isSaid),
+    notes: letter.notes.filter(isSaid),
+    ...(letter.facts ? { facts: letter.facts.filter(isKnown) } : {}),
+  }
 }
 
 export const withSecretsHidden = (text: string): string =>
@@ -460,20 +545,21 @@ const keptValuesOf = (
   letter: DashboardSystemLetter,
   values: Record<string, string>,
 ): Record<string, string> => {
-  const codes = slotsIn(letter.code ?? '')
+  const secrets = new Set([...slotsIn(letter.code ?? ''), ...(letter.hidden ?? [])])
   return Object.fromEntries(
     Object.entries(values).map(([slot, value]) => [
       slot,
-      codes.includes(slot) ? DASHBOARD_SYSTEM_SECRET_MASK : withSecretsHidden(value),
+      secrets.has(slot) ? DASHBOARD_SYSTEM_SECRET_MASK : withSecretsHidden(value),
     ]),
   )
 }
 
 export const systemLetterBody = async (
-  letter: DashboardSystemLetter,
+  written: DashboardSystemLetter,
   brand: DashboardSystemBrand,
   values: Record<string, string>,
 ): Promise<DashboardSystemLetterBody> => {
+  const letter = fittedTo(written, values)
   const text = systemLetterText(letter, brand)
   const html = await htmlOf(letter, brand)
   const shown = keptValuesOf(letter, values)

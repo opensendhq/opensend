@@ -220,6 +220,29 @@ export interface FakeStripePayments {
   data: FakeStripePayment[]
 }
 
+export interface FakeStripeTurns {
+  finalized_at: number | null
+  paid_at: number | null
+}
+
+export interface FakeStripeTax {
+  amount: number
+  tax_behavior: string
+}
+
+export interface FakeStripeShown {
+  currency: string
+  rate: number
+}
+
+export interface FakeStripeCard {
+  brand: string
+  display_brand: string
+  last4: string
+  exp_month: number
+  exp_year: number
+}
+
 export interface FakeStripeInvoice {
   id: string
   object: string
@@ -233,9 +256,15 @@ export interface FakeStripeInvoice {
   auto_advance: boolean
   total: number
   amount_due: number
+  amount_paid: number
   applied: number
   pre_payment_credit_notes_amount: number
-  total_taxes: null
+  starting_balance: number
+  ending_balance: number | null
+  next_payment_attempt: number | null
+  hosted_invoice_url: string | null
+  status_transitions: FakeStripeTurns
+  total_taxes: FakeStripeTax[] | null
   metadata: Record<string, string>
   parent: FakeStripeInvoiceParent | null
   lines: FakeStripeLines
@@ -263,6 +292,7 @@ export interface FakeStripeCharge {
   object: string
   customer: string
   payment_intent: string
+  currency: string
   amount: number
   amount_refunded: number
 }
@@ -313,6 +343,7 @@ export interface FakeStripeState {
   undelivered: boolean
   frozen: number | null
   declines: boolean
+  asks: boolean
   givesUp: boolean
   processes: boolean
   delays: boolean
@@ -321,6 +352,9 @@ export interface FakeStripeState {
   breaks: string[]
   charges_enabled: boolean
   tax: string
+  taxed: number
+  shows: FakeStripeShown | null
+  wallet: Record<string, FakeStripeCard>
 }
 
 export interface FakeStripeChange {
@@ -344,7 +378,9 @@ export interface FakeStripeLife {
   voided: (invoice: FakeStripeInvoice) => void
   writtenOff: (invoice: FakeStripeInvoice) => void
   inProcess: (invoiceId: string) => boolean
+  asksFor: (invoiceId: string) => boolean
   slowly: (invoice: FakeStripeInvoice) => void
+  tried: (invoice: FakeStripeInvoice) => void
   byHand: (customer: string, amount: number, status: string) => FakeStripeInvoice
   previewed: (form: FakeStripeForm) => FakeStripeInvoice
   changed: (subscription: FakeStripeSubscription, form: FakeStripeForm) => void
@@ -360,7 +396,7 @@ export interface FakeStripeLife {
   scheduleMade: (form: FakeStripeForm) => FakeStripeSchedule
   scheduleChanged: (schedule: FakeStripeSchedule, form: FakeStripeForm) => void
   scheduleReleased: (schedule: FakeStripeSchedule, keepsCancel: boolean) => void
-  settled: (invoice: FakeStripeInvoice) => void
+  paid: (invoice: FakeStripeInvoice) => void
   nextAt: () => number | null
   turns: () => void
 }
@@ -379,6 +415,8 @@ export interface FakeStripe extends FakeStripeState {
   writesOff: (invoiceId: string) => void
   inProcess: (invoiceId: string) => boolean
   tries: (invoiceId: string) => void
+  again: (invoiceId: string) => void
+  expires: (card: string, month: number, year: number) => void
   tell: (type: string, object: object, before?: object) => void
   bills: (customerId: string, amount: number, status?: string) => FakeStripeInvoice
   cards: (customerId: string, card: string) => void

@@ -150,6 +150,7 @@ describe.each(Object.keys(STORES))('an invitation, on the %s store', (kind) => {
     const world = worldOf(kind)
     await world.workspace('ws_engines', 'Engines', ADA)
     const id = await world.invite('ws_engines', ADA, 'linus@example.com', 'viewer')
+    expect(world.sent).toMatchObject([{ to: 'linus@example.com', aboutWorkspaceId: 'ws_engines' }])
     world.clock.now += 1000
     const linus = await world.home({ ...LINUS, twoFactor: true })
     const joined = await runDashboardMethod(accountJoin, linus, { id })

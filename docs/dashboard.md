@@ -1472,8 +1472,11 @@ What the groups hold:
   changelog's pages are in `SITE_PAGE_LOADERS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
-  2026-12-31 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  2027-01-01 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
   `constants/site-legal.ts`, each shown as a dated line at the top of its page). Since that day they
+  say that the number of a card does not reach us, and the privacy page that we read its brand, its
+  last four digits and the month it expires, for the letter that says so (Billing, Emails about a plan and
+  its limits). Since 2026-12-31 they
   say what Stripe charges and is told, and when money is paid back (Billing). On 2026-12-30 both
   stopped calling {product} a business with that legal name, because the product is published by an
   individual (the owner's word of 2026-12-30), so no page may call {product} a company or a legal
@@ -3461,6 +3464,10 @@ from before 2026-12-30, and Stripe would refuse every checkout of that workspace
 `0062_broadcast_details.sql` gives every broadcast an empty `pausedDetail` and `failedDetail` (Contacts,
 broadcasts and unsubscribing). One made between the migration and the new Worker has neither, and reads as
 if both were empty.
+`0063_mail_outcomes.sql` gives every letter and reminder of the outbox its `outcome` (Billing, Emails about
+a plan and its limits), every kept letter of the product's own mail `aboutWorkspaceId: null`, and the
+second of the two an index by that workspace, `dashboard_rows_mail_about` (The product's own mail). A
+letter queued between the migration and the new Worker has no outcome, and gets one when it is sent.
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -4249,7 +4256,8 @@ or the assistant. It is opened on the email's own page and in the thread of an i
 (`letterOpened`), and everybody else sees the reason there. So somebody whose sign-in address
 receives its mail here reads their code only while they are signed in with it, and an address whose
 mail arrives nowhere else cannot be proved as a new sign-in address. An invitation that is mailed carries no secret and is stored like any
-other mail.
+other mail. So is a letter about a payment: the address of its invoice is hidden in the copy we keep
+for the admin (The product's own mail), but it lets nobody in.
 
 **The text and HTML count toward storage.** Since 2026-12-12 the bytes of the text and the HTML
 an email keeps, in UTF-8 after the cut, count toward the storage of the plan like its files
@@ -9016,7 +9024,7 @@ going (Hosting, On a server of one's own). The jobs run one after the other, in 
 | `advanceAutomations` | Ten releases of parked runs, backfills or audience sweeps of schedule and date triggers, one after another, then 50 runs (Automations) | 5 runs | 15 seconds for the first ten, then 30 seconds |
 | `advanceImports` | Moves two imports one slice forward (Coming from Resend) | 1 | 20 seconds a slice |
 | `deliverDueWebhooks` | Posts 1,000 deliveries, in rounds of 200 (A workspace's own webhooks) | 5 | 30 seconds |
-| `sendDueNotices` | Sends 50 letters about a plan or a limit (Billing, Emails about a plan and its limits) | 1 | 20 seconds |
+| `sendDueNotices` | Sends 50 letters about a plan, a payment or a limit, or queues those of a reminder that came due (Billing, Emails about a plan and its limits) | 1 | 20 seconds |
 | `reportExtraEmails` | Tells the payment provider about 200 reports of extra emails (Billing, Extra emails) | 6, the reports of one customer one after another | 15 seconds |
 | `sweepMarkedWorkspace` | Notes the files of one workspace marked `imageSweep: 'due'` | 1 | |
 | `copyDueImages` | Copies ten images that are waiting (The email API, Image hosting) | 3 | 20 seconds |
@@ -9117,8 +9125,9 @@ nowhere on our side, since Stripe's page shows it before anybody pays. So:
   chosen it says that a year is paid at once, so the sum on Stripe's page is no surprise. A cent is never
   rounded away: Starter is $16.67, since its year costs $200.
 - Two places still name the sum. The dialog that changes a plan (A plan is changed in the
-  dashboard, below), because the card is charged right there and no page of Stripe comes before it. And the letter before a yearly
-  renewal, with the invoices, which are about money that is due or was paid.
+  dashboard, below), because the card is charged right there and no page of Stripe comes before it. And the
+  letters about money that is due or was paid: the one before a yearly renewal, and each that names an
+  invoice.
 - `test/dashboard-plans.test.ts` fails when the sum of a year is back on one of those lists.
 
 The owner set the numbers on 2026-12-22 and asked for the price of extra emails on 2026-12-30:
@@ -9342,9 +9351,12 @@ leaves, and whoever waited for it would wait for good.
   payment (`https://docs.stripe.com/india-recurring-payments`), and until then its invoice looks like one
   that was refused: open, and tried. So an open invoice counts as refused only when no payment for it is
   on its way. A subscription that is still `active`, with that invoice as its newest, is taken at its
-  word, and otherwise Stripe is asked for the payment itself (`paymentGoes`). Meanwhile the plan stays as
-  it is. Where Stripe turns the question down, the invoice counts as refused and the log says so
-  (`billing_payment_unread`).
+  word, and otherwise Stripe is asked for the payment itself (`paymentStateOf` in `stripe-invoice.ts`).
+  Meanwhile the plan stays as it is. Where Stripe turns the question down, the invoice counts as refused
+  and the log says so (`billing_payment_unread`).
+- **A bank can want the customer to approve a payment** (`requires_action`). For the plan that is a
+  payment that did not arrive. The letter is another one: `payment_confirm` in place of `payment_failed`
+  or `extra_unpaid`, with the invoice as its button, where the payment is approved.
 - **What is put right after an event** (`subscriptionTended` in `stripe-upkeep.ts`), from what Stripe
   holds at that moment:
   - The price of extra emails is put beside the plan, since a checkout cannot sell a plan by the year
@@ -9389,7 +9401,9 @@ leaves, and whoever waited for it would wait for good.
   (`customer.updated`), the subscription and a planned move take the new one, and what is open after a
   failed try is charged to it there and then, the last invoice of a plan that is over included. When
   that is refused too, the log says so (`billing_invoice_still_open`) and Stripe's own tries go on.
-  With Managed Payments the cards are Stripe's affair, and none of this is done.
+  With Managed Payments none of this is done, and nothing is missing: there a customer changes the card of
+  the plan itself on Stripe's page, and the API may not set it
+  (`https://docs.stripe.com/payments/managed-payments/how-it-works`).
 - **Closing a workspace and deleting an account end it at Stripe too** (`forget`, `customerForgotten`),
   before anything is removed here. The open checkout pages are closed. While Stripe still has a
   subscription the answer is `workspace_paid` (`account_paid`), whatever our own row says, so nobody
@@ -9546,8 +9560,8 @@ others are as the owner said:
 | Which invoices decide the state of a subscription | `dashboard.stripe.com/settings/billing/subscriptions` | "Most recent invoice", as it comes. With "All invoices" unpaid extra emails would put a whole plan in arrears |
 | One subscription for each customer | `dashboard.stripe.com/settings/checkout`, Subscriptions | On, as a second lock behind ours |
 | The hour an invoice stays a draft | `dashboard.stripe.com/settings/billing/invoice` | One hour, as it comes. A report waits ten minutes |
-| Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | "Successful payments" and "Refunds" on. The receipt carries the invoice as a PDF and goes to the billing email, which is what the Billing tab promises. Stripe sends none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL". With Managed Payments they come from Stripe, whatever is chosen here |
-| Other mail to customers | On the first page, Email notifications and customer management | "Send emails about expiring cards" on, since nothing of ours warns of one. Off: failed payments, upcoming renewals and finalized invoices. Our own letters cover those, a renewal ahead only for a plan paid by the year, and a customer would hear twice. With Managed Payments Stripe writes before the anniversary of a plan paid by the year whatever is chosen |
+| Receipts | Settings, Business, Customer emails (`dashboard.stripe.com/settings/emails`) | Off, as the owner has them since 2027-01-01: our own letters say what was paid and lead to the invoice (Emails about a plan and its limits, below). With Managed Payments the customer gets Link's receipt, invoice and notice of a refund all the same, each with its PDF, and no setting turns those off. Whoever sells without Managed Payments and wants a PDF in the mail turns "Successful payments" and "Refunds" on. Stripe sends none before Public details has "Legal business name", "Customer support address", "Customer support email" and "Privacy policy URL" |
+| Other mail to customers | On the first page, Email notifications and customer management | All of it off, "Send emails about expiring cards" too: a letter of ours covers each, and a customer would hear twice. With Managed Payments Stripe writes before the anniversary of a plan paid by the year whatever is chosen |
 
 Stripe's command line can fill in the public details and the logo too (`stripe tools
 update_direct_account` and `update_brand_settings`), but only for somebody who signed in to it
@@ -9683,6 +9697,8 @@ payment takes a day from one that was refused.
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |
 | `dashboard-billing-screens.test.ts` | The words of the dialog, the plans and the notices for each case, and what the Billing tab shows to each role, while an invoice is open, while the plans do not load and right after a payment |
+| `dashboard-payment-letters.test.ts` | The emails about money, from Stripe's event to the letter: an invoice, a refund, a payment the bank wants approved or that stays open, a card that expires, a plan that ends, an invoice with extra emails ahead, and Stripe not answering meanwhile |
+| `currency.test.ts` | How an amount is written in each kind of currency: with hundredths, with no smaller coin and with thousandths |
 | `dashboard-billing-workerd.test.ts` | The library inside workerd, where the API runs |
 | `dashboard-payment-ids-migration.test.ts` | The migration that takes off the ids of customers Stripe did not make |
 | `admin-activity.test.ts` | What the admin reads of Stripe, a customer somebody deleted there included, and the billing email it changes there |
@@ -9707,7 +9723,10 @@ payment takes a day from one that was refused.
 | `billing_extra_price_missing` | Stripe has no price for the extra emails of a plan | `bun run billing:sync` |
 | `extra_emails_lost` | A report was given up after 34 days, or turned down while a workspace was closing, so those emails are on no bill | Nothing, or an invoice by hand |
 | `extra_emails_told_late` | A report arrived after the invoice it belonged on. While the plan goes on they are on the next one. After its end, or once a smaller plan took its place, they are on none | Nothing, or an invoice by hand |
-| `billing_notice_failed`, `usage_notice_failed`, `renewal_notice_failed` | A letter about a plan or a limit could not be queued. The plan and the count are right all the same | Look at the error in the line |
+| `billing_notice_failed`, `billing_reminder_failed`, `invoice_notice_failed`, `card_notice_failed`, `refund_notice_failed`, `usage_notice_failed`, `limit_notice_failed` | A letter about a plan, a payment or a limit could not be queued. The plan and the count are right all the same | Look at the error in the line |
+| `notice_given_up` | A letter was tried five times and did not go out. The admin lists it under Platform mail, Scheduled, as given up | Look at `notice_failed` or `system_mail_refused` before it |
+| `notice_without_invoice` | Stripe did not say what an invoice holds, five times, so the letter about its payment went out without the number and the amounts | Nothing: the billing page has them |
+| `billing_next_invoice_unread`, `billing_refund_unmatched` | Stripe turned a question down: what the next invoice comes to, so the letter ahead of it is not sent, or which invoice a refund belongs to, so the letter about it names none | Look at the code in the line. A key that may not read invoices is the likely cause |
 | `billing_refused` | Stripe turned a call down or did not answer it. The line has the code, the field and the id of the request | One alone is nothing. The same one over and over is a wrong key or a wrong setting: look the request up under Developers, Logs at Stripe. `approval_required` is a key that was made for an AI agent |
 
 **What it does not do**, so that nobody looks for it:
@@ -9736,9 +9755,15 @@ what goes on, close to the limit and everything that is helpful for the team to 
 to know, with existing templates". So a workspace's people are told what happens to its plan and
 when a month's emails run out, with the letters the product already draws its own mail with.
 
-On 2026-12-12 the owner asked for everything on the list of what was not built, and the last six
+On 2026-12-12 the owner asked for everything on the list of what was not built, and six
 letters, the switches and the end of unpaid orders were built from it. Which letters can be
 turned off, the marks and the seven days were not his words.
+
+On 2027-01-01 he had switched off every email Stripe sends to customers, and asked that we send them
+ourselves: "expiring card, payment failed, subscription will end, renewed, invoice and all the kind of
+emails", following our templates. The last seven letters of the table were added for it, and since then
+each letter about a payment says which invoice it was and what it came to. When each goes out was not his
+words.
 
 | Letter (`DASHBOARD_NOTICE_KINDS`) | Sent when | To | Turned off by |
 | --- | --- | --- | --- |
@@ -9762,8 +9787,28 @@ turned off, the marks and the seven days were not his words.
 | `domains_reached` | The last domain the plan includes is added | The owner and the admins | Never |
 | `seats_reached` | An invitation takes the last seat the plan includes | The owner and the admins | Never |
 | `invitation_withdrawn` | An invitation still open is withdrawn | The invited address | Never |
+| `invoice_paid` | An invoice is paid that no other letter names, such as the one for a month's extra emails on a plan paid by the year | The owner and the billing email | Plan updates |
+| `payment_confirm` | The bank wants the customer to approve a payment, in place of `payment_failed` and `extra_unpaid` | The same | Never |
+| `payment_open` | Three days and six days after a payment was refused, while the invoice is open and no payment for it is on its way | The same | Never |
+| `payment_refunded` | Money was paid back, all of it or a part, by the team or by Stripe | The same | Never |
+| `card_expiring` | Thirty days before the card that pays for the plan expires | The same | Never |
+| `plan_ending` | Seven days before a cancelled plan ends, if it was cancelled more than ten days before its end | The same | Never |
+| `bill_ahead` | Three days before an invoice with extra emails on it | The same | Plan updates |
 
-- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twenty
+What Stripe would write to a customer, and what we write in its place:
+
+| Stripe's email | Ours |
+| --- | --- |
+| A payment went through, an invoice is paid | `plan_started`, `workspace_ready`, `plan_changed`, `plan_renewed`, `payment_recovered` or `extra_paid`, and `invoice_paid` when none of them names that invoice |
+| A payment was refused | `payment_failed` or `extra_unpaid`, then `payment_open` |
+| A payment needs the customer's approval | `payment_confirm` |
+| A refund | `payment_refunded` |
+| A card that expires | `card_expiring` |
+| A renewal is coming up | `renewal_ahead` for a plan paid by the year, `bill_ahead` for an invoice with extra emails on it. Nothing goes out ahead of a month that costs what it always costs: `plan_renewed` follows it |
+| A plan was cancelled, or ended | `plan_cancelled`, `plan_ending`, `plan_ended` |
+| The end of a trial, an invoice that was made, a credit note | None. There are no trials, an invoice is charged when it is made, and a credit note only takes off an open invoice what nobody used |
+
+- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twenty-seven
   `DashboardSystemLetter`s with slots, drawn by `systemLetterBody` like the sign-in code and the
   invitation (The product's own mail). Each has a sample, so `bun run mail:previews` writes its
   preview and the Brand page of the catalog shows it in both themes. What differs from case to
@@ -9784,6 +9829,22 @@ turned off, the marks and the seven days were not his words.
   the subscription as it is at Stripe: `cancelsAt`, `overdue` (the plan itself is not paid), `owes`
   (only extra emails are not) and `next` (the phase of its schedule that comes next). A plan counts
   as renewed once the renewal is paid, not when its new period begins.
+- **What a letter about a payment says** of it: the number of the invoice, which opens it, what it was
+  for, the tax in it, and the total, or what is still to pay and the day Stripe tries again. Where it
+  applies, also what came from an earlier invoice, what was paid from credit, what moves to the next
+  invoice, and what the card was charged when that differs from the total, in the currency the customer
+  paid in. These are the letter's `facts` (The product's own mail), and one that is not known or is
+  nothing is left out. The row in the outbox holds only the id of the invoice. `invoiceFacts`
+  (`lib/dashboard/notices-due.ts`) asks Stripe right before the letter goes out (`billing.invoice`,
+  `lib/dashboard/stripe-invoice.ts`), so it says what is true then. Which invoice a letter is about comes
+  from the event and the subscription (`stripeInvoicesOf`): the one that was just paid, or the one that is
+  open.
+- **One invoice, one letter.** An invoice that is paid queues a look five minutes later
+  (`invoiceNoticed`, `DASHBOARD_NOTICE_SOON_MS`). When a letter about the plan has named that invoice by
+  then, nothing more is sent, and otherwise `invoice_paid` goes out. It does not for an invoice over
+  nothing, or for one under Stripe's smallest charge, which moves to the next invoice whole.
+- **A refund** is told from `charge.refunded` (`refundNoticed`), with what was paid back this time and not
+  in all, so two partial refunds are two letters. The workspace comes from the customer at Stripe.
 - **Close to a limit** is noticed where emails are counted. `settleEmails` hands what was really
   sent to `usageNoticed`, which queues `usage_near` the moment a kind of email passes four fifths of
   the plan's number for the month (`DASHBOARD_NOTICE_NEAR_SHARE`) and `usage_reached` when it
@@ -9811,21 +9872,28 @@ turned off, the marks and the seven days were not his words.
   agreed by hand. The letters name the next plan in the same way. The import of contacts counts what it added with
   `countPeople` too, with the import's ports (`import-steps.ts`), so a crossing made by an import
   sends the same letter.
-- **Ahead of a renewal.** When an event leaves a plan paid by the year with the day it is paid
-  until (`paidUntil`, the `current_period_end` of the payment provider) and no cancellation,
-  `billingNoticed` queues a reminder: a row of `notices` with no address, due seven days before
-  that day (`DASHBOARD_NOTICE_RENEWAL_AHEAD_MS`), dated the day it comes due so that the 40 days
-  of tidying count from then, under an id made from the workspace and the date. When it comes
-  due, `sendDueNotices` looks at the plan again: still paid by the year, the same date, not
-  cancelled, still ahead. Then it queues `renewal_ahead` for the owner and the billing email,
-  with the price of a year from `DASHBOARD_PLANS` and a link to Billing, and the letters go with
-  the next run of the job. When a smaller plan waits for that day (`next`), the letter says that the
-  plan changes to it and what that plan costs. A plan paid by the month gets none. A date that moves
-  (a new period,
-  another plan) gets a reminder of its own, and the old one finds another date and sends
-  nothing. The same event twice, or the job twice, makes one reminder and one letter for each
-  address, since both ids repeat. A reminder that would already be due is not queued: when a
-  cancellation is undone in the last week, the letter that says so names the date.
+- **Reminders.** What is known ahead is a row of `notices` with no address, due on the day somebody
+  should hear of it (`remindersKept`). When an event changes a plan, `billingNoticed`
+  (`lib/dashboard/billing-notices.ts`) queues every reminder that plan needs (`remindersOf`). When one
+  comes due, `sendDueNotices` looks at the workspace again (`reminderTellers`), queues its letters, and
+  they go with the next run. What no longer holds sends nothing:
+
+  | Reminder | Queued | Looked at again when it is due |
+  | --- | --- | --- |
+  | `renewal_ahead` | For the day a plan paid by the year is paid until, unless it is cancelled | Still by the year, the same day, not cancelled |
+  | `plan_ending` | For the day a cancelled plan ends, if that is more than ten days off: closer than that, the letter about the cancellation has just said it | The same day still set |
+  | `bill_ahead` | For the day Stripe makes the next invoice of extra emails | Stripe is asked what that invoice comes to so far. Nothing is sent without extra emails on it, or under 50 cents |
+  | `payment_open` | Three days and six days after a payment was refused | That invoice still open, the workspace still on hold or owing, and no payment on its way |
+  | `card_expiring` | Five minutes after a plan is paid, changed or kept, and after a card was changed | Stripe is asked for the card. When it is good for more than thirty days, a reminder for the thirtieth day before its end takes this one's place. Nothing is sent when the plan ends before the card does |
+
+  The letter before a renewal says what a year costs, from `DASHBOARD_PLANS`, and when a smaller plan
+  waits for that day (`next`), that the plan changes to it and what that one costs. A reminder is dated the
+  day it comes due, so that the 40 days of tidying count from then, under an id made from the workspace,
+  the kind and a mark (the day, the invoice or the card). So the same event twice, or the job twice, makes
+  one reminder and one letter for each address. A day that moves gets a reminder of its own, and the old
+  one finds another day and sends nothing. One that would already be due is not queued: when a cancellation
+  is undone in the last week, the letter that says so names the date. No letter promises the day on which
+  an unpaid plan ends, since that is when Stripe stops trying.
 - **A withdrawn invitation** (`withdrawalNoticed`). `members.remove` on an invitation that is
   still open (`invitationOpen`) tells the invited address who withdrew it: the person's name, or
   "the team of" and the workspace's name when a key did it. Nothing is sent for an invitation
@@ -9835,9 +9903,10 @@ turned off, the marks and the seven days were not his words.
 - **Turning them off.** A person turns off, for one workspace, the letters that ask nothing of
   them, on the profile page under Letters: `usage` (Close to a limit) silences `usage_near` and
   `contacts_near`, and `billing` (Plan updates) silences `plan_started`, `plan_changed`,
-  `plan_renewed`, `payment_recovered`, `extra_paid` and `renewal_ahead`. `DASHBOARD_NOTICE_SWITCHED` maps each
+  `plan_renewed`, `payment_recovered`, `extra_paid`, `invoice_paid`, `renewal_ahead` and `bill_ahead`.
+  `DASHBOARD_NOTICE_SWITCHED` maps each
   letter to its switch, and a letter it does not name is always sent: those that ask for
-  something or say that access changed. The switches are `notices` on the person's member row
+  something, say that access changed or that money comes back. The switches are `notices` on the person's member row
   (`DashboardMemberNotices`), both on for a new row, and migration `0045_member_notices.sql`
   turned them on for every row that was there before. `noticed` drops each address whose member
   row in that workspace has the switch off, so the billing email goes quiet too when it is the
@@ -9858,17 +9927,28 @@ turned off, the marks and the seven days were not his words.
   event, or two sends that cross a limit at once, queue one letter, and a workspace that moves to a
   larger plan is told again at the numbers of that plan in the same month. Until 2026-12-22 the
   mark of a month's emails left the number out, and such a workspace would have stopped at its
-  new limit with no letter. `sendDueNotices` runs in the
+  new limit with no letter. `sendDueNotices` (`lib/dashboard/notices-due.ts`) runs in the
   minute job: it claims 50 due rows, sends each through `ports.mail` (or,
-  for a reminder, queues its letters), and marks it done. A letter that is not accepted comes due
-  again after five minutes, five times in all. Rows are removed after 40 days
+  for a reminder, looks again and queues its letters), and writes on the row what became of it
+  (`outcome`, `DASHBOARD_NOTICE_OUTCOMES`): `waiting`, `sent`, `passed` when there was nothing left to
+  say, or `given_up`. A letter that is not accepted comes due
+  again after five minutes, five times in all. The admin lists the rows (`docs/admin.md`, Platform
+  mail). They are removed after 40 days
   (`DASHBOARD_HOUSEKEEPING`), which is longer than the month a usage mark has to last.
+- **When Stripe does not answer**, a letter that needs something of it waits, and the others go out. Each
+  question may take 8 seconds (`askingBilling` in `lib/dashboard/billing-asks.ts`). After the first one
+  that fails nothing more is asked in that run, and the rows that had a question come back after five
+  minutes without a try being counted, so that an outage neither holds up the letters about limits nor
+  uses up the tries of the others. On its last try a letter goes out without the invoice
+  (`notice_without_invoice`), but for `invoice_paid`, which has nothing to say then.
 - Migration `0033_notices.sql` makes `notices` a collection the store can claim from and tidy:
   it adds `notices` to the two partial indexes, `dashboard_rows_due` and `dashboard_rows_age`.
   Each index names the same collections as its query in `constants/dashboard-sql.ts`, and the
-  store test reads the plan of the real query.
+  store test reads the plan of the real query. Migration `0063_mail_outcomes.sql` gave the rows that were
+  there their `outcome`, and the reminders that waited the name their day has now (`values.at`).
 - **Links.** The button of a billing letter opens Settings, Billing, and of a usage letter
-  Settings, Usage, with `workspace=<id>` in the address. The dashboard opens that workspace
+  Settings, Usage, with `workspace=<id>` in the address. `invoice_paid` and `payment_confirm` open the
+  invoice on Stripe's page, and Settings, Billing when it has no such page. The dashboard opens that workspace
   first when the person is in it (`use-dashboard-arriving-workspace.ts`), and drops the name
   when they are not. The return from a checkout adds `paid=1`, the one case in which it waits
   for a workspace that does not exist yet.
@@ -9885,6 +9965,9 @@ turned off, the marks and the seven days were not his words.
   job run twice and the reminder run again, a monthly plan, a cancelled one, a date that moves),
   the switches, the letters that ignore them and a key refused, the orders that expire and a late
   payment, the reader of the payment provider, and migration 0045.
+  `test/dashboard-payment-letters.test.ts` covers what was added on 2027-01-01, on both stores, from
+  Stripe's event on the stand-in to the letter, and `test/dashboard-mail-outcomes-migration.test.ts`
+  migration 0063.
 
 ## Ask anything
 
@@ -10118,7 +10201,9 @@ platform: its style, its typeface, both themes, the new logo and name, and built
 pieces. (The message of the contact form goes to the team and stays plain text.)
 
 **A letter is data.** `DashboardSystemLetter` (`types/interfaces/dashboard-system-mail.ts`) is
-an id, a subject, a preview line, a stamp, a title, lines, then a code or an action, and notes.
+an id, a subject, a preview line, a stamp, a title, lines, then `facts`, a code or an action, and notes.
+`facts` are names with their values, such as the invoice of a payment and its total, drawn as rows in a
+well of the same look as the code's. A value may be a link.
 The letters are in `constants/dashboard-system-mail.ts` (the first were
 `DASHBOARD_CODE_LETTER` and `DASHBOARD_INVITATION_LETTER`) and, for a plan and its limits, in
 `constants/dashboard-notices.ts`, with slots written like a template's (`{{code}}`,
@@ -10167,7 +10252,9 @@ so `_headers` gives `/brand/*` `Access-Control-Allow-Origin: *`, and `siteHandle
 `apps/server/src/lib/site.ts` does the same on a server of one's own since 2026-12-12
 (`SERVER_SHARED_FOLDERS`, with a test in `apps/server/test/server.test.ts`).
 
-**Sending.** `systemLetterBody` compiles a letter once for an isolate, keeps the HTML, and
+**Sending.** `systemLetterBody` first leaves out what this mail has nothing for: a line or a note that
+would be empty, and a fact whose value is not known (`fittedTo`). It compiles each shape a letter takes
+once for an isolate, keeps the HTML, and
 fills the slots of each mail with `filledSlots`, the function that fills a template: what a
 person typed (a workspace's name, an inviter's name) is written as text, and a link that is
 not a web address is replaced. It answers a subject, the HTML and a plain text part made from
@@ -10185,17 +10272,21 @@ and the letter without an address.
 what a person was sent, as they saw it, and everything that happened to it. So `ports.mail` is
 wrapped by `keptSystemMail` (`lib/dashboard/system-mail-log.ts`) on our cloud, in
 `dashboardPortsFor` and nowhere else. Every letter writes a row in `system_mails`, under the scope
-`_`, before it is sent: the letter's id, the address, the reply-to, and the subject, text and HTML
+`_`, before it is sent: the letter's id, the address, the reply-to, the workspace the letter is about
+(`aboutWorkspaceId`, or `null` for one about an account), and the subject, text and HTML
 of its kept copy. `systemLetterBody` makes that copy beside the real one. Every slot in a letter's
-code block is masked, so a new letter with a code cannot forget to, and the value of every link
+code block is masked, so a new letter with a code cannot forget to, every slot the letter names in
+`hidden` (the address of an invoice, which opens it for whoever has it, and the card), and the value of every link
 parameter named like a secret goes (`withSecretsHidden`, with the rule the activity uses, so a
 reset link keeps its address and loses its token). Nobody with the database or the admin can
 sign in as a person from it. After the send the row holds the platform's id, or the reason it was
 refused. When the row cannot be written the mail goes out all the same: keeping a record never
-holds up a sign-in code. Not kept: the farewell of a deleted account
+holds up a sign-in code. The three letters the admin sends are kept in the same way since 2027-01-01.
+`mailKeptBy` (`lib/dashboard/system-mail-keep.ts`) is the one way a letter is noted on its way out, and
+it is handed what writes the row: the store here, and the admin's own SQL in the admin's Worker
+(`lib/admin/mail-keeper.ts`). Not kept: the farewell of a deleted account
 (`DASHBOARD_SYSTEM_MAIL_UNKEPT`), the contact form's message, which is no letter and of which the
-privacy policy says no copy is kept, the three letters the admin sends, whose Worker writes no
-product rows, and any letter of a server of one's own. There a letter that was refused is a line of the
+privacy policy says no copy is kept, and any letter of a server of one's own. There a letter that was refused is a line of the
 log since 2026-12-31 (`system_mail_refused`, with the letter's id and the reason, its secrets masked),
 because nobody would learn of it otherwise.
 
@@ -10208,14 +10299,16 @@ webhook the owner made in the workspace the sending key belongs to, signed with
 a repeat by the event's id (`platform_events`, under `_`). Each event is a row of its own in
 `system_mail_events`, held under the mail's id: the kind, the time, and for an open or a click
 the mail app, the device, the place, the network address, whether it was the first, and the link
-with its secrets masked. The mail's row counts each kind with one atomic `adjust`, so an open and
+with its secrets masked. Of a link that leads anywhere but to the dashboard only the host is kept, since
+the address of an invoice opens it. The mail's row counts each kind with one atomic `adjust`, so an open and
 a click that arrive together both count. The row is written before the send, so an event the
 platform posts before the send answers finds it. The subject the platform echoes in an event holds
 the code, and it is never stored.
 
 Both collections go after a year (`DASHBOARD_SYSTEM_MAIL_KEEP_MS`, migration `0054_system_mails.sql`)
 and with the account of the address (Your account), and the privacy policy says what they hold. The
-admin shows them as Platform mail and on a person's page (`docs/admin.md`). The tests are in
+admin shows them as Platform mail, with figures, every click and what goes out next, and on the page of a
+person and of a workspace (`docs/admin.md`). The tests are in
 `test/system-mail-log.test.ts`, on both stores.
 
 ## The SDK and the CLI

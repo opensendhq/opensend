@@ -1,6 +1,10 @@
 import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
-import { FAKE_STRIPE_DISCOUNT, FAKE_STRIPE_MINUTE_SECONDS } from '#api/constants/fake-stripe'
-import { STRIPE_USAGE_TYPES } from '#api/constants/stripe'
+import {
+  FAKE_STRIPE_DISCOUNT,
+  FAKE_STRIPE_LEAST_CENTS,
+  FAKE_STRIPE_MINUTE_SECONDS,
+} from '#api/constants/fake-stripe'
+import { STRIPE_TAX_ON_TOP, STRIPE_USAGE_TYPES } from '#api/constants/stripe'
 import { formNode, formNodes, formText } from '#api/testing/fake-stripe-form'
 import type {
   FakeStripeChange,
@@ -175,12 +179,13 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
       if (discounts.length === 0) return now
       return { ...now, discount_amounts: discounts.map((held) => takenOff(now.amount, held)) }
     })
-    invoice.total = invoice.lines.data.reduce(
-      (sum, line) => sum + line.amount - offOf(line),
-      0,
-    )
+    const net = invoice.lines.data.reduce((sum, line) => sum + line.amount - offOf(line), 0)
+    const tax = Math.round((net * state.taxed) / 100)
+    invoice.total_taxes = tax === 0 ? null : [{ amount: tax, tax_behavior: STRIPE_TAX_ON_TOP }]
+    invoice.total = net + tax
     const holder = state.customers.find(({ id }) => id === invoice.customer)
-    invoice.amount_due = Math.max(0, invoice.total + (holder?.balance ?? 0))
+    const due = invoice.total + (holder?.balance ?? 0)
+    invoice.amount_due = due < FAKE_STRIPE_LEAST_CENTS ? 0 : due
   }
 
   return { priceOf, lineOf, meteredLine, itemOf, enteredItem, changeOf, rolled, left, summed }

@@ -444,6 +444,7 @@ export const changeBilling = async (
     about: (paying ?? paidPlanOf(held) ?? was ?? paidPlanOf(before.held))?.name ?? before.name,
     falls,
     removed,
+    change,
   }
 }
 

@@ -172,14 +172,19 @@ const worldOf = (kind: string) => {
     const sample = DASHBOARD_SYSTEM_LETTER_SAMPLES.find((entry) => entry.letter.id === id)!
     return systemLetterBody(sample.letter, systemBrandOf(ports), sample.values)
   }
-  return { store, ports, posts, browser, signIn, codeFor, received, arrive, letterFor }
+  const letsIn = async (id: string) => {
+    const sample = DASHBOARD_SYSTEM_LETTER_SAMPLES.find((entry) => entry.letter.id === id)!
+    const body = await systemLetterBody({ ...sample.letter, hidden: [] }, systemBrandOf(ports), sample.values)
+    return body.kept.text !== body.text
+  }
+  return { store, ports, posts, browser, signIn, codeFor, received, arrive, letterFor, letsIn }
 }
 
 test('every letter with a secret in it is known by its subject, and no other is', async () => {
-  const { letterFor } = worldOf('memory')
+  const { letterFor, letsIn } = worldOf('memory')
   for (const { letter } of DASHBOARD_SYSTEM_LETTER_SAMPLES) {
     const body = await letterFor(letter.id)
-    const secret = body.kept.text !== body.text
+    const secret = await letsIn(letter.id)
     expect([letter.id, DASHBOARD_SECRET_LETTERS.includes(letter)]).toEqual([letter.id, secret])
     expect([letter.id, secretLetterOf(body.subject)?.id ?? null]).toEqual([
       letter.id,

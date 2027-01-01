@@ -10,6 +10,12 @@ export interface DashboardSystemLetterAction {
   href: string
 }
 
+export interface DashboardSystemLetterFact {
+  label: string
+  value: string
+  href?: string
+}
+
 export interface DashboardSystemLetter {
   id: string
   subject: string
@@ -17,9 +23,11 @@ export interface DashboardSystemLetter {
   eyebrow: string
   title: string
   lines: string[]
+  facts?: DashboardSystemLetterFact[]
   code?: string
   action?: DashboardSystemLetterAction
   notes: string[]
+  hidden?: string[]
 }
 
 export interface DashboardSystemBrand {
@@ -58,6 +66,7 @@ export interface DashboardSystemLetterBody extends DashboardSystemMailCopy {
 
 export interface DashboardSystemMailRow extends DashboardRow, DashboardSystemMailCopy {
   letter: string
+  aboutWorkspaceId: string | null
   to: string
   replyTo: string | null
   outcome: DashboardSystemMailOutcome
@@ -73,6 +82,17 @@ export interface DashboardSystemMailRow extends DashboardRow, DashboardSystemMai
   opens: number
   clicks: number
   lastEventAt: number | null
+}
+
+export interface DashboardSystemMailSettling {
+  outcome: DashboardSystemMailOutcome
+  failure: string | null
+  providerId: string | null
+}
+
+export interface DashboardSystemMailKeeper {
+  keep: (row: DashboardSystemMailRow) => Promise<unknown>
+  settle: (id: string, at: number, set: DashboardSystemMailSettling) => Promise<unknown>
 }
 
 export interface DashboardSystemMailEventFacts {

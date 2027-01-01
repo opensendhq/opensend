@@ -4,7 +4,7 @@ import { DASHBOARD_FREE_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_PLAN_MOVE_CLAIM, DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_PAYMENT_ON_ITS_WAY } from '#api/constants/dashboard-refusals'
 import { STRIPE_USAGE_TYPES } from '#api/constants/stripe'
-import { sendDueNotices } from '#api/lib/dashboard/notices'
+import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
 import { networkBack, STORES, stripeWorld, WORKSPACE } from '#api-test/stripe-world'
 

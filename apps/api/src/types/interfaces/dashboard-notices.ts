@@ -1,4 +1,5 @@
 import type {
+  DashboardBillingChange,
   DashboardMemberRow,
   DashboardPlanRow,
   DashboardRow,
@@ -8,6 +9,8 @@ import type { DashboardLimitId } from '#api/types/types/dashboard'
 import type {
   DashboardBillingEvent,
   DashboardNoticeKind,
+  DashboardNoticeOutcome,
+  DashboardNoticeTab,
 } from '#api/types/types/dashboard-notices'
 
 export interface DashboardNoticeKinds {
@@ -31,6 +34,20 @@ export interface DashboardNoticeKinds {
   RENEWAL_AHEAD: 'renewal_ahead'
   EXTRA_UNPAID: 'extra_unpaid'
   EXTRA_PAID: 'extra_paid'
+  INVOICE_PAID: 'invoice_paid'
+  PAYMENT_CONFIRM: 'payment_confirm'
+  PAYMENT_OPEN: 'payment_open'
+  PAYMENT_REFUNDED: 'payment_refunded'
+  CARD_EXPIRING: 'card_expiring'
+  PLAN_ENDING: 'plan_ending'
+  BILL_AHEAD: 'bill_ahead'
+}
+
+export interface DashboardNoticeOutcomes {
+  WAITING: 'waiting'
+  SENT: 'sent'
+  PASSED: 'passed'
+  GIVEN_UP: 'given_up'
 }
 
 export interface DashboardMemberNoticeSwitches {
@@ -90,6 +107,25 @@ export interface DashboardNoticeSlots {
   AMOUNT: 'amount'
   BY: 'by'
   LETTERS: 'letters'
+  INVOICE: 'invoice'
+  PAPER: 'paper'
+  FOR: 'for'
+  TAX: 'tax'
+  TOTAL: 'total'
+  CREDIT: 'credit'
+  BROUGHT: 'brought'
+  MOVED: 'moved'
+  CHARGED: 'charged'
+  DUE: 'due'
+  RETRY: 'retry'
+  REFUND: 'refund'
+  CARD: 'card'
+  RENEWS: 'renews'
+}
+
+export interface DashboardNoticeKeys {
+  INVOICE_ID: 'invoiceId'
+  AT: 'at'
 }
 
 export interface DashboardNoticeTabs {
@@ -103,6 +139,7 @@ export interface DashboardNoticeRow extends DashboardRow {
   values: Record<string, string>
   dueAt: number | null
   tries: number
+  outcome: DashboardNoticeOutcome
 }
 
 export interface DashboardNoticeDraft {
@@ -113,6 +150,26 @@ export interface DashboardNoticeDraft {
   values: Record<string, string>
 }
 
+export interface DashboardNoticeTurn {
+  outcome: DashboardNoticeOutcome
+  tries: number
+}
+
+export interface DashboardBillingLetter {
+  kind: DashboardNoticeKind
+  mark: string
+  values: Record<string, string>
+  tab?: DashboardNoticeTab
+}
+
+export interface DashboardReminderDraft {
+  workspaceId: string
+  kind: DashboardNoticeKind
+  mark: string
+  dueAt: number
+  values: Record<string, string>
+}
+
 export interface DashboardBillingOutcome {
   workspace: DashboardWorkspaceRow
   plan: DashboardPlanRow
@@ -120,6 +177,7 @@ export interface DashboardBillingOutcome {
   about: string
   falls: string
   removed: DashboardMemberRow[]
+  change: DashboardBillingChange
 }
 
 export interface DashboardUsageCrossing {

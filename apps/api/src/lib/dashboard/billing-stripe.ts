@@ -32,6 +32,14 @@ import {
   subscriptionsOf,
   usageTold,
 } from '#api/lib/dashboard/stripe-customer'
+import {
+  cardOfSubscription,
+  cardToldOf,
+  invoiceAhead,
+  invoiceOfId,
+  refundOf,
+  refundToldOf,
+} from '#api/lib/dashboard/stripe-invoice'
 import { moveMade, movePreviewed } from '#api/lib/dashboard/stripe-moves'
 import {
   customerHeld,
@@ -49,6 +57,7 @@ import {
   orderMetadata,
   stripeChangeOf,
   stripeHeldOf,
+  stripeInvoicesOf,
   subscriptionToldOf,
 } from '#api/lib/dashboard/stripe-subscription'
 import { paidYearKept, subscriptionTended } from '#api/lib/dashboard/stripe-upkeep'
@@ -204,6 +213,9 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
           .map(invoiceOf)
           .filter(({ amountCents }) => amountCents !== 0)
       }),
+    invoice: (invoiceId) => asked((client) => invoiceOfId(client, invoiceId)),
+    upcoming: (subscriptionId) => asked((client) => invoiceAhead(client, subscriptionId)),
+    card: (subscriptionId) => asked((client) => cardOfSubscription(client, subscriptionId)),
     preview: (request) => asked((client) => movePreviewed(client, secretKey, request)),
     move: (request, shownCents) =>
       asked(
@@ -224,10 +236,16 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
       } catch {
         return { verified: true, change: null }
       }
+      const refunded = refundToldOf(event)
+      if (refunded) {
+        const refund = await asked((client) => refundOf(client, refunded))
+        return { verified: true, change: null, ...(refund ? { refund } : {}) }
+      }
+      const card = cardToldOf(event)
       const carded = cardChangedOf(event)
       if (carded) {
         const tend = () => asked((client) => cardFollowed(client, carded))
-        return { verified: true, change: null, tend }
+        return { verified: true, change: null, ...(card ? { card } : {}), tend }
       }
       const customerId = stripeIdOf(event.data?.object?.customer)
       const subscriptionId = subscriptionToldOf(event)
@@ -250,9 +268,11 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
       const kept = await asked(async (client) =>
         keptOf(client, await paidYearKept(client, told)),
       )
+      const change = stripeChangeOf(kept.held, toldAt)
       return {
         verified: true,
-        change: stripeChangeOf(kept.held, toldAt),
+        change: change && { ...change, invoices: stripeInvoicesOf(kept.held, event) },
+        ...(card ? { card } : {}),
         tend: () => asked((client) => subscriptionTended(client, secretKey, kept)),
       }
     },

@@ -136,6 +136,7 @@ const mailInvitation = async (
   const name = workspace?.name ?? PRODUCT_NAME
   return context.ports.mail({
     to: email,
+    aboutWorkspaceId: context.actor.workspaceId,
     ...(await systemLetterBody(DASHBOARD_INVITATION_LETTER, systemBrandOf(context.ports), {
       [DASHBOARD_INVITATION_SLOTS.WORKSPACE]: name,
       [DASHBOARD_INVITATION_SLOTS.INVITER]: context.actor.name,

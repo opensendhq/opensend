@@ -7,7 +7,7 @@ import {
   DASHBOARD_PLANS,
 } from '#api/constants/dashboard-plans'
 import { DASHBOARD_PLAN_MOVING } from '#api/constants/dashboard-refusals'
-import { sendDueNotices } from '#api/lib/dashboard/notices'
+import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import type { FakeStripeInvoice } from '#api/types/interfaces/fake-stripe'
 import type {
   DashboardBillingInterval,

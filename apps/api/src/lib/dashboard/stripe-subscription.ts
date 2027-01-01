@@ -1,8 +1,8 @@
-import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_BILLING_ORDER_KEYS } from '#api/constants/dashboard-plans'
 import {
   STRIPE_EVENTS,
   STRIPE_FIRST_REASON,
+  STRIPE_FRESH_S,
   STRIPE_GIVEN_UP_S,
   STRIPE_INVOICE_STATUSES,
   STRIPE_LATE_STATUSES,
@@ -10,10 +10,9 @@ import {
   STRIPE_LIVE_STATUSES,
   STRIPE_METADATA,
   STRIPE_MS_PER_SECOND,
+  STRIPE_PAYMENT_ASKS,
   STRIPE_PAYMENT_GOES,
-  STRIPE_PAYMENTS_EXPAND,
   STRIPE_PENDING_STATUSES,
-  STRIPE_PLAN_MARK,
   STRIPE_RENEWAL_REASON,
   STRIPE_SHOWN_INVOICES,
   STRIPE_SUBSCRIPTION_EXPAND,
@@ -22,8 +21,10 @@ import {
   STRIPE_WAITING_INVOICES,
   STRIPE_YES,
 } from '#api/constants/stripe'
-import { isTurnedDown, stripeFactsOf } from '#api/lib/dashboard/stripe-client'
+import { paymentStateOf } from '#api/lib/dashboard/stripe-invoice'
 import {
+  billsMore,
+  billsPlan,
   isMissing,
   stripeCancelsAt,
   stripeChoiceOf,
@@ -31,9 +32,9 @@ import {
   stripeItemsOf,
   stripeTime,
 } from '#api/lib/dashboard/stripe-read'
-import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingChange,
+  DashboardBillingInvoices,
   DashboardBillingOrder,
   DashboardPlanNext,
 } from '#api/types/interfaces/dashboard'
@@ -44,15 +45,12 @@ import type {
 import type {
   StripeClient,
   StripeInvoice,
-  StripeInvoiceLine,
   StripeInvoiceStatus,
   StripeSchedule,
   StripeSchedulePhase,
   StripeSubscription,
   StripeSubscriptionItem,
 } from '#api/types/types/stripe'
-
-const log = createLog(DASHBOARD_LOG_SCOPE)
 
 export const stripeSeconds = (at: number): number => Math.floor(at / STRIPE_MS_PER_SECOND)
 
@@ -101,34 +99,20 @@ const isFirstTry = (
   STRIPE_LIVE_STATUSES.includes(subscription.status) &&
   latestOf(subscription).some((latest) => latest.id === id)
 
-const paymentGoes = async (client: StripeClient, invoice: string): Promise<boolean> => {
-  try {
-    const { data } = await client.invoicePayments.list({
-      invoice,
-      limit: STRIPE_LIST_MAX,
-      expand: STRIPE_PAYMENTS_EXPAND,
-    })
-    return data.some(
-      ({ payment: { payment_intent: made } }) =>
-        made !== null && typeof made === 'object' && made.status === STRIPE_PAYMENT_GOES,
-    )
-  } catch (cause) {
-    if (!isTurnedDown(cause)) throw cause
-    log.error('billing_payment_unread', { invoiceId: invoice, ...stripeFactsOf(cause) })
-    return false
-  }
-}
-
-const payingOf = async (
+const paymentsOf = async (
   client: StripeClient,
   subscription: StripeSubscription,
   open: StripeInvoice[],
-): Promise<string[]> => {
+): Promise<Pick<StripeHeld, 'paying' | 'confirming'>> => {
   const tried = open.filter(({ attempted }) => attempted)
-  const goes = await Promise.all(
-    tried.map((invoice) => isFirstTry(subscription, invoice) || paymentGoes(client, invoice.id)),
+  const states = await Promise.all(
+    tried.map((invoice) =>
+      isFirstTry(subscription, invoice) ? STRIPE_PAYMENT_GOES : paymentStateOf(client, invoice.id),
+    ),
   )
-  return tried.filter((_invoice, place) => goes[place]).map(({ id }) => id)
+  const idsIn = (state: string): string[] =>
+    tried.filter((_invoice, place) => states[place] === state).map(({ id }) => id)
+  return { paying: idsIn(STRIPE_PAYMENT_GOES), confirming: idsIn(STRIPE_PAYMENT_ASKS) }
 }
 
 export const stripeHeldOf = async (
@@ -142,15 +126,15 @@ export const stripeHeldOf = async (
   ])
   const isOwn = (invoice: StripeInvoice): boolean => billedBy(invoice) === subscriptionId
   const own = open.filter(isOwn)
-  const [because, paying] = await Promise.all([
+  const [because, payments] = await Promise.all([
     lateBecause(client, subscription),
-    payingOf(client, subscription, open),
+    paymentsOf(client, subscription, open),
   ])
   return {
     subscription,
     open: [...own, ...because.filter(({ id }) => !own.some((invoice) => invoice.id === id))],
     older: open.filter((invoice) => isOurs(invoice) && !isOwn(invoice)),
-    paying,
+    ...payments,
   }
 }
 
@@ -206,15 +190,6 @@ export const stripeNextOf = (subscription: StripeSubscription): DashboardPlanNex
   return phase && choice ? { ...choice, startsAt: stripeTime(phase.start_date) } : null
 }
 
-export const isPlanLine = ({ pricing }: StripeInvoiceLine): boolean =>
-  pricing?.price_details?.product.startsWith(STRIPE_PLAN_MARK) ?? false
-
-export const billsPlan = ({ lines }: StripeInvoice): boolean =>
-  lines.data.some((line) => line.amount > 0 && isPlanLine(line))
-
-export const billsMore = ({ lines }: StripeInvoice): boolean =>
-  lines.data.some((line) => line.amount > 0 && !isPlanLine(line))
-
 const waitsFor = (reason: string, { billing_reason, status }: StripeInvoice): boolean =>
   billing_reason === reason && STRIPE_WAITING_INVOICES.includes(status ?? '')
 
@@ -261,6 +236,38 @@ export const stripeOwes = (held: StripeHeld): boolean => {
   return [...failedIn(held, held.older), ...own].some(billsMore)
 }
 
+const unpaidOf = (held: StripeHeld): StripeInvoice | null => {
+  const failed = [...failedOf(held), ...failedIn(held, held.older)]
+  return failed.find(billsPlan) ?? failed.find(billsMore) ?? null
+}
+
+const isFresh = ({ status_transitions: turned }: StripeInvoice): boolean =>
+  stripeSeconds(Date.now()) - (turned.paid_at ?? 0) < STRIPE_FRESH_S
+
+const justPaidOf = ({ subscription }: StripeHeld): StripeInvoice[] =>
+  latestOf(subscription).filter(
+    (invoice) => invoice.status === STRIPE_INVOICE_STATUSES.PAID && isFresh(invoice),
+  )
+
+export const stripeInvoicesOf = (
+  held: StripeHeld,
+  { type, data }: StripeToldEvent,
+): DashboardBillingInvoices => {
+  const told = stripeIdOf(data?.object?.id)
+  const total = data?.object?.total
+  const unpaid = unpaidOf(held)?.id ?? null
+  const paid = justPaidOf(held)
+  const asksNow = type === STRIPE_EVENTS.INVOICE_PAYMENT_ACTION_REQUIRED && told === unpaid
+  return {
+    plan: paid.find(billsPlan)?.id ?? null,
+    extras: paid.find(billsMore)?.id ?? null,
+    told:
+      type === STRIPE_EVENTS.INVOICE_PAID && typeof total === 'number' && total > 0 ? told : null,
+    unpaid,
+    confirm: unpaid !== null && (asksNow || held.confirming.includes(unpaid)),
+  }
+}
+
 export const stripeActive = (held: StripeHeld): boolean =>
   !stripePlanUnpaid(held) &&
   [...STRIPE_LIVE_STATUSES, ...STRIPE_LATE_STATUSES].includes(held.subscription.status)
@@ -291,6 +298,7 @@ export const stripeChangeOf = (held: StripeHeld, toldAt: number): DashboardBilli
     cancelsAt,
     next: cancelsAt === null ? stripeNextOf(subscription) : null,
     renewsAt: paidUntilOf(held, items.plan),
+    billsAt: items.extra ? stripeTime(items.extra.current_period_end) : null,
     ...(order ? { order } : {}),
   }
 }

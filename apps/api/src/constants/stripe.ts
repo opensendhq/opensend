@@ -93,8 +93,10 @@ export const STRIPE_EVENTS: StripeEvents = {
   INVOICE_FINALIZATION_FAILED: 'invoice.finalization_failed',
   INVOICE_PAID: 'invoice.paid',
   INVOICE_PAYMENT_FAILED: 'invoice.payment_failed',
+  INVOICE_PAYMENT_ACTION_REQUIRED: 'invoice.payment_action_required',
   INVOICE_VOIDED: 'invoice.voided',
   INVOICE_MARKED_UNCOLLECTIBLE: 'invoice.marked_uncollectible',
+  CHARGE_REFUNDED: 'charge.refunded',
   SUBSCRIPTION_SCHEDULE_UPDATED: 'subscription_schedule.updated',
   SUBSCRIPTION_SCHEDULE_RELEASED: 'subscription_schedule.released',
   SUBSCRIPTION_SCHEDULE_CANCELED: 'subscription_schedule.canceled',
@@ -179,6 +181,31 @@ export const STRIPE_SUBSCRIPTION_EXPAND: string[] = ['schedule', STRIPE_LATEST_I
 export const STRIPE_PAYMENTS_EXPAND: string[] = ['data.payment.payment_intent']
 
 export const STRIPE_PAYMENT_GOES: string = 'processing'
+
+export const STRIPE_PAYMENT_ASKS: string = 'requires_action'
+
+export const STRIPE_PAYMENT_DONE: string = 'succeeded'
+
+export const STRIPE_FRESH_S: number = 3 * 86_400
+
+export const STRIPE_CARD_EXPAND: string[] = [
+  'default_payment_method',
+  'customer.invoice_settings.default_payment_method',
+]
+
+export const STRIPE_CARD_BRANDS: Record<string, string> = {
+  amex: 'American Express',
+  cartes_bancaires: 'Cartes Bancaires',
+  diners: 'Diners Club',
+  discover: 'Discover',
+  eftpos_au: 'eftpos',
+  jcb: 'JCB',
+  mastercard: 'Mastercard',
+  unionpay: 'UnionPay',
+  visa: 'Visa',
+}
+
+export const STRIPE_CARD_UNNAMED: string = 'Card'
 
 export const stripePlanProduct = (planId: string): string =>
   [STRIPE_PLAN_PREFIX, planId].join(STRIPE_KEY_JOIN)

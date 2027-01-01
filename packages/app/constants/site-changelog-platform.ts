@@ -127,7 +127,24 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     date: '2027-01-01',
     title: () => m['site.changelog.releases.p0101Title'](),
     summary: () => m['site.changelog.releases.p0101Summary'](),
-    changes: [SITE_CHANGELOG_BROADCAST_REASONS, SITE_CHANGELOG_PAGE_KEPT],
+    changes: [
+      SITE_CHANGELOG_BROADCAST_REASONS,
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.paymentLettersLead'](),
+        line: () => m['site.changelog.notes.paymentLettersLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.paymentAheadLead'](),
+        line: () => m['site.changelog.notes.paymentAheadLine'](),
+        to: docs('limits'),
+      },
+      SITE_CHANGELOG_PAGE_KEPT,
+    ],
   },
   {
     date: '2026-12-31',

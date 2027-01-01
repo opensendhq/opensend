@@ -10,7 +10,7 @@ import { membersEdit, membersInspect } from '#api/lib/dashboard/member-notices'
 import { membersInvite, membersRemove } from '#api/lib/dashboard/members'
 import { openedWorkspace, ownerOf } from '#api/lib/dashboard/membership'
 import { runDashboardMethod } from '#api/lib/dashboard/method'
-import { sendDueNotices } from '#api/lib/dashboard/notices'
+import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import { settleEmails, takeEmails } from '#api/lib/dashboard/plan-usage'
 import { dashboardPorts } from '#api/lib/dashboard/ports'
 import { slotsIn } from '#api/lib/dashboard/slots'
@@ -377,7 +377,7 @@ for (const kind of ['memory', 'd1']) {
       expect(await world.told()).toEqual([])
     })
 
-    test('a monthly plan gets none, and neither does a yearly plan that was cancelled', async () => {
+    test('a monthly plan gets none, and a yearly plan that was cancelled hears that it ends instead', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
       await world.workspace('ws_b', 'Beta', GRACE, 'grace@example.com')
@@ -389,6 +389,8 @@ for (const kind of ['memory', 'd1']) {
       await world.change('ws_b', { interval: 'year', renewsAt: renews, cancelsAt: renews })
       await world.told()
       world.clock.now = renews - 7 * DAY
+      expect(await world.headlines()).toEqual([['grace@example.com', 'The Pro plan of Beta ends in a week']])
+      world.clock.now = renews - DAY
       expect(await world.told()).toEqual([])
     })
 

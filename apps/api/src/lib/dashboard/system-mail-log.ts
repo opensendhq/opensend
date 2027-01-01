@@ -1,38 +1,21 @@
-import { DASHBOARD_AUTH_ON, DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
-import {
-  DASHBOARD_PLATFORM_FAILURE_MAX,
-  DASHBOARD_PLATFORM_TAG_LETTER,
-  DASHBOARD_PLATFORM_TAG_WORKSPACE,
-} from '#api/constants/dashboard-platform'
-import {
-  DASHBOARD_COLLECTIONS,
-  DASHBOARD_ID_PREFIXES,
-  DASHBOARD_PLATFORM_OUTCOMES,
-  DASHBOARD_SYSTEM_MAIL_OUTCOMES,
-} from '#api/constants/dashboard-sets'
+import { DASHBOARD_GLOBAL_SCOPE } from '#api/constants/dashboard'
+import { DASHBOARD_PLATFORM_TAG_LETTER } from '#api/constants/dashboard-platform'
+import { DASHBOARD_COLLECTIONS, DASHBOARD_PLATFORM_OUTCOMES } from '#api/constants/dashboard-sets'
 import {
   DASHBOARD_SYSTEM_MAIL_EVENT_COUNTS,
   DASHBOARD_SYSTEM_MAIL_FACT_MAX,
-  DASHBOARD_SYSTEM_MAIL_LOG_SCOPE,
   DASHBOARD_SYSTEM_MAIL_TO_FIELD,
-  DASHBOARD_SYSTEM_MAIL_TRACKING,
-  DASHBOARD_SYSTEM_MAIL_UNKEPT,
+  DASHBOARD_SYSTEM_SECRET_MASK,
 } from '#api/constants/dashboard-system-mail-log'
+import { DASHBOARD_VISIT_WEB_PROTOCOLS } from '#api/constants/dashboard-visits'
 import { handledOnce } from '#api/lib/dashboard/event-once'
 import { withSecretsHidden } from '#api/lib/dashboard/system-mail'
-import { createLog } from '#api/lib/log'
-import type {
-  DashboardEnv,
-  DashboardPorts,
-  DashboardStore,
-  DashboardSystemMail,
-  DashboardTransportResult,
-} from '#api/types/interfaces/dashboard'
+import { mailKeptBy } from '#api/lib/dashboard/system-mail-keep'
+import type { DashboardEnv, DashboardPorts, DashboardStore } from '#api/types/interfaces/dashboard'
 import type {
   DashboardSystemMailDelivery,
   DashboardSystemMailDeps,
   DashboardSystemMailEventFacts,
-  DashboardSystemMailRow,
 } from '#api/types/interfaces/dashboard-system-mail'
 import type {
   DashboardPlatformOutcome,
@@ -40,102 +23,25 @@ import type {
 } from '#api/types/types/dashboard-sets'
 import type { WebhookPayload } from '@repo/sdk'
 
-const log = createLog(DASHBOARD_SYSTEM_MAIL_LOG_SCOPE)
-
-const errorText = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
-
-const attempted = async (what: string, run: () => Promise<unknown>): Promise<boolean> => {
-  try {
-    await run()
-    return true
-  } catch (error) {
-    log.error(what, { error: errorText(error) })
-    return false
-  }
-}
-
-const refusalLogged = (
-  { letter = '' }: DashboardSystemMail,
-  result: DashboardTransportResult,
-): DashboardTransportResult => {
-  if (!result.accepted) {
-    log.error('system_mail_refused', { letter, detail: withSecretsHidden(result.detail) })
-  }
-  return result
-}
-
-const keptRowOf = (id: string, mail: DashboardSystemMail, at: number): DashboardSystemMailRow => ({
-  id,
-  workspaceId: DASHBOARD_GLOBAL_SCOPE,
-  createdAt: at,
-  updatedAt: at,
-  letter: mail.letter ?? '',
-  to: mail.to.trim().toLowerCase(),
-  replyTo: mail.replyTo ?? null,
-  subject: mail.kept?.subject ?? '',
-  text: mail.kept?.text ?? '',
-  html: mail.kept?.html ?? '',
-  outcome: DASHBOARD_SYSTEM_MAIL_OUTCOMES.SENDING,
-  failure: null,
-  providerId: null,
-  sent: 0,
-  delivered: 0,
-  delayed: 0,
-  bounced: 0,
-  complained: 0,
-  failed: 0,
-  suppressed: 0,
-  opens: 0,
-  clicks: 0,
-  lastEventAt: null,
-})
-
-const isKept = (mail: DashboardSystemMail, env: DashboardEnv): boolean =>
-  Boolean(mail.letter) &&
-  Boolean(mail.kept) &&
-  env.SELF_HOSTED !== DASHBOARD_AUTH_ON &&
-  !DASHBOARD_SYSTEM_MAIL_UNKEPT.includes(mail.letter ?? '')
-
-export const keptSystemMail =
-  (
-    send: NonNullable<DashboardPorts['mail']>,
-    store: DashboardStore,
-    env: DashboardEnv,
-    clock: Pick<DashboardPorts, 'now' | 'id'>,
-  ) =>
-  async (mail: DashboardSystemMail): Promise<DashboardTransportResult> => {
-    if (!isKept(mail, env)) return refusalLogged(mail, await send(mail))
-    const id = clock.id(DASHBOARD_ID_PREFIXES.SYSTEM_MAIL)
-    const row = keptRowOf(id, mail, clock.now())
-    const kept = await attempted('system_mail_not_kept', () =>
-      store.insert(DASHBOARD_COLLECTIONS.SYSTEM_MAILS, row),
-    )
-    if (!kept) return refusalLogged(mail, await send(mail))
-    const result = await send({
-      ...mail,
-      tags: {
-        [DASHBOARD_PLATFORM_TAG_LETTER]: id,
-        [DASHBOARD_PLATFORM_TAG_WORKSPACE]: DASHBOARD_GLOBAL_SCOPE,
-      },
-      tracking: DASHBOARD_SYSTEM_MAIL_TRACKING,
-    })
-    await attempted('system_mail_not_settled', () =>
-      store.adjust(DASHBOARD_COLLECTIONS.SYSTEM_MAILS, DASHBOARD_GLOBAL_SCOPE, id, {
-        at: clock.now(),
-        set: {
-          outcome: result.accepted
-            ? DASHBOARD_SYSTEM_MAIL_OUTCOMES.SENT
-            : DASHBOARD_SYSTEM_MAIL_OUTCOMES.REFUSED,
-          failure: result.accepted
-            ? null
-            : withSecretsHidden(result.detail).slice(0, DASHBOARD_PLATFORM_FAILURE_MAX),
-          providerId: result.providerId ?? null,
-        },
-      }),
-    )
-    return result
-  }
+export const keptSystemMail = (
+  send: NonNullable<DashboardPorts['mail']>,
+  store: DashboardStore,
+  env: DashboardEnv,
+  clock: Pick<DashboardPorts, 'now' | 'id'>,
+): NonNullable<DashboardPorts['mail']> =>
+  mailKeptBy(
+    send,
+    {
+      keep: (row) => store.insert(DASHBOARD_COLLECTIONS.SYSTEM_MAILS, row),
+      settle: (id, at, set) =>
+        store.adjust(DASHBOARD_COLLECTIONS.SYSTEM_MAILS, DASHBOARD_GLOBAL_SCOPE, id, {
+          at,
+          set: { ...set },
+        }),
+    },
+    env,
+    clock,
+  )
 
 export const forgetSystemMail = async (store: DashboardStore, address: string): Promise<void> => {
   const to = address.trim().toLowerCase()
@@ -165,9 +71,22 @@ const factOf = (value: unknown): string | null => {
   return text === '' ? null : text
 }
 
-const eventFactsOf = (data: Record<string, unknown>): DashboardSystemMailEventFacts => ({
+const linkOf = (value: unknown, home: string | undefined): string | null => {
+  const link = factOf(value)
+  if (!link || !URL.canParse(link)) return link
+  const { origin, protocol } = new URL(link)
+  const isOurs = home !== undefined && URL.canParse(home) && new URL(home).origin === origin
+  return isOurs || !DASHBOARD_VISIT_WEB_PROTOCOLS.includes(protocol)
+    ? link
+    : `${origin}/${DASHBOARD_SYSTEM_SECRET_MASK}`
+}
+
+const eventFactsOf = (
+  data: Record<string, unknown>,
+  home: string | undefined,
+): DashboardSystemMailEventFacts => ({
   detail: factOf(data.diagnostic ?? data.error ?? data.reason ?? data.smtpResponse),
-  url: factOf(data.url),
+  url: linkOf(data.url, home),
   label: factOf(data.label),
   client: factOf(data.client),
   device: factOf(data.device),
@@ -191,11 +110,10 @@ const mailIdOf = (data: Record<string, unknown>): string => {
 }
 
 const recordedEvent = async (
-  store: DashboardStore,
+  { store, env, now: clock }: DashboardSystemMailDeps,
   payload: WebhookPayload<Record<string, unknown>>,
   count: DashboardSystemMailCount,
   mailId: string,
-  now: number,
 ): Promise<DashboardPlatformOutcome> => {
   const mail = await store.get(
     DASHBOARD_COLLECTIONS.SYSTEM_MAILS,
@@ -203,6 +121,7 @@ const recordedEvent = async (
     mailId,
   )
   if (!mail) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
+  const now = clock()
   const said = Date.parse(payload.createdAt)
   const at = Number.isFinite(said) ? said : now
   await store.put(DASHBOARD_COLLECTIONS.SYSTEM_MAIL_EVENTS, {
@@ -212,7 +131,7 @@ const recordedEvent = async (
     updatedAt: now,
     type: payload.type,
     at,
-    ...eventFactsOf(payload.data),
+    ...eventFactsOf(payload.data, env.APP_URL),
   })
   const providerId = factOf(payload.data.emailId)
   await store.adjust(DASHBOARD_COLLECTIONS.SYSTEM_MAILS, DASHBOARD_GLOBAL_SCOPE, mailId, {
@@ -228,8 +147,9 @@ const recordedEvent = async (
 
 export const receiveSystemMailEvent = async (
   delivery: DashboardSystemMailDelivery,
-  { store, env, now }: DashboardSystemMailDeps,
+  deps: DashboardSystemMailDeps,
 ): Promise<DashboardPlatformOutcome> => {
+  const { store, env, now } = deps
   const secret = env.NEXTMAIL_WEBHOOK_SECRET?.trim()
   if (!secret) return DASHBOARD_PLATFORM_OUTCOMES.UNVERIFIED
   const { verifyWebhookSignature } = await import('@repo/sdk')
@@ -249,6 +169,6 @@ export const receiveSystemMailEvent = async (
   if (!payload.id || !mailId || !count) return DASHBOARD_PLATFORM_OUTCOMES.IGNORED
   const { id, type } = payload
   return handledOnce({ store, workspaceId: DASHBOARD_GLOBAL_SCOPE, id, type, now }, () =>
-    recordedEvent(store, { ...payload, data }, count, mailId, now()),
+    recordedEvent(deps, { ...payload, data }, count, mailId),
   )
 }
