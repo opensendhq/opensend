@@ -1357,6 +1357,11 @@ export interface ProviderMarks {
   GITHUB: 'github'
 }
 
+export interface ProviderMarkSize {
+  width: number
+  height: number
+}
+
 export interface ProviderMarkProps {
   provider: string
   className?: string

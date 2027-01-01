@@ -1709,6 +1709,8 @@ page with one logo brought all of them. The table is now in files by the place t
 | `brands-senders.ts` | The other email services, of the pricing table and `/migrate/<service>` |
 | `brands-stack.ts` | What a server of one's own runs on, and what we are built with |
 | `brands-rest.ts` | Package managers, frameworks and tools, which only the docs and the catalog name |
+| `brands-dns-registrars.ts` | The registrars and web hosts that have a DNS guide |
+| `brands-dns-clouds.ts` | The clouds and DNS services that have one |
 | `brands-all.ts` | All of them. Only `LanguageMarkLate` reads it |
 
 A component that knows its logos passes the table it needs (`<LanguageMark language="go"

@@ -12290,10 +12290,9 @@ and CLI lines are parsed by a real shell and sent, and the MCP call is posted, e
 world. A method that only a signed-in person may call is marked so, and the tests check that a key
 is refused there.
 
-The prose lives in typed constants, `packages/app/constants/docs-pages-*.ts` and `docs-guides-*.ts`,
-as blocks (text,
-list, steps, code, samples, note, table, view, walkthrough) that `components/docs/docs-blocks.tsx`
-draws. The head of a guide (its slug, its title and its first line) is in `DOCS_HEADS`
+The prose lives in typed constants, `packages/app/constants/docs-pages-*.ts`, `docs-guides-*.ts`,
+`docs-dns-*.ts` and `docs-bounce-*.ts`, as blocks (text, list, steps, code, samples, note, table, view,
+walkthrough) that `components/docs/docs-blocks.tsx` draws. The head of a guide (its slug, its title and its first line) is in `DOCS_HEADS`
 (`constants/docs-heads.ts`), apart from its text, so that a page that only names or links the guides
 loads none of them. A
 number in the prose is read from the API's constants and an example from the generated files, so
@@ -12397,6 +12396,86 @@ counterpart and where all of it comes from.
   3.15.0 in Python.
 - An import for these five inside the product, as Resend has one, is not built. It would be a
   decision of the owner's.
+
+**The DNS guides.** The owner asked on 2027-01-01 for "DNS guides per provider: GoDaddy, Namecheap and so
+on", because somebody who searches for one found the page of another email service and none of ours.
+`/docs/dns` says how to find out who runs the DNS of a domain, with a table from the ending of the name
+servers to the guide, what each record does, what to type as the name, the mistakes that happen at every
+provider and how long a record takes. Twenty-two guides stand under it in the sidebar, at
+`/docs/<provider>-dns`, in two groups: registrars and web hosts, clouds and platforms.
+
+- **What a program can use is data.** `DNS_PROVIDERS` (`constants/dns-providers.ts`, in two halves) has for
+  each provider what its fields are called, what it takes for the domain itself (`@` or an empty field),
+  whether a value needs quotation marks, pieces of 255 characters or a final dot, and its name servers. The
+  table What to type of every guide is made from it (`docsDnsTable`, `dnsTypedAt` in `lib/dns-names.ts`), and
+  the DNS record helper under `/tools` reads the same list, so the two cannot say two things.
+- **A guide is written by hand where its provider differs.** `docsDnsGuide` (`constants/docs-dns.ts`) puts the
+  page together from the steps to the form, the table, notes on typing, what is different there, a command
+  that asks a name server of the provider directly, and a table of what one sees when it went wrong. A
+  sentence that is true everywhere belongs on the hub and not in a guide: pages that say the same with
+  another name in them are what a search engine leaves out.
+- **The facts are the provider's own.** Each was read in the help of the provider on `DOCS_DNS_READ_ON`, which
+  the page prints, and the pages it was read on are linked at its foot. What no help page says is left out
+  or said to be unknown. Read them again when a guide is changed, and move the day. Where two help pages of
+  one provider disagree, the guide says so or follows the newer one.
+- **Some facts were measured,** because no help page has them, and the page says so with the day: that most
+  domains at IONOS answer `_dmarc` with a CNAME, what `@` means there, and how long a missing name is
+  remembered at Namecheap, Gandi, name.com and Spaceship. They were asked with `dig` on 2027-01-01. Ask
+  again when such a page is read again.
+- **A guide opens with what surprises people there:** a record the provider put in by itself (the DMARC
+  record of GoDaddy, the preset of Squarespace), or a list that can be edited and does nothing (Hostinger,
+  Spaceship, cPanel). None tells anybody to set `pct`, which RFC 9989 took out of DMARC.
+- **The guides to clouds and platforms open with what fails only there:** a proxied CNAME at Cloudflare,
+  the one record set a name has at Route 53 and Google Cloud, a zone Azure takes for a domain that is not
+  delegated to it, a site at Vercel whose DNS is elsewhere, a wildcard at DigitalOcean that stops covering
+  a name, backslashes in a key at DNSimple. Eight of the nine print the provider's own command beside the
+  clicks. Netlify's command line has none for records, so its guide names the call of its API.
+- **Three have no field for the priority of an MX record.** Route 53, Google Cloud DNS and Hetzner have
+  `priority: null`, and the number goes in front of the mail server in the value. `fields.mail` is the
+  label of the value where the form of an MX record has another one than a TXT record, and `gap` is what
+  stands between the quoted pieces of a long value (`DNS_TXT_GAP` unless the provider says otherwise).
+- **The name servers of Route 53, Google Cloud DNS, Azure DNS and Netlify differ from zone to zone,** so the
+  name in their `dig` line is an example, and the guide says where to read one's own.
+- **Each guide opens the record helper with its provider chosen.** `docsDnsGuide` gives its page the link
+  `<dnsRecordHelper>`, whose address carries the provider (`SITE_TOOL_PROVIDER_PARAM`).
+- **cPanel is the odd one.** It has no name servers of its own, so its page replaces the first paragraph of
+  the check, and it is the one place where the domain itself is typed in full with a final dot. Bluehost,
+  name.com, Azure and DNSimple have no mark, because simple-icons has none, and Route 53 shows Amazon's.
+- **Two tests hold them.** `test/tool-dns-helper.test.ts` types the domain itself and a subdomain at all 22
+  providers, for a zone that is not the one of the examples, and `test/docs-pages.test.ts` asks for the
+  loader, the head and every link of a page.
+- **To add one:** its entry in `dns-providers-registrars.ts` or `dns-providers-clouds.ts`, its head in
+  `docs-dns-heads-*.ts`, its text in `docs-dns-<provider>.ts`, a line in `docs-dns-loaders-*.ts` and in
+  `docs-dns-pages-*.ts`, and its mark in `packages/ui/constants/brands-dns-*.ts`, or an icon in
+  `DOCS_DNS_ICONS` for a provider whose mark we do not have. The sidebar, the hub, the record helper, the
+  search and the share card follow.
+
+**The bounce codes.** Asked for by the owner on the same day: "Bounce error pages: for example "550 5.7.26",
+where many results are forum threads". Somebody who searches for such a line has an email in front of them
+that did not arrive. `/docs/bounce-codes` says how to read a bounce and lists 97 codes by who sends them, with
+the words the message contains, in seven tables: Gmail, Microsoft 365, Outlook.com, Yahoo and AOL, the other
+mailbox services, Amazon SES and any other mail server. Under it are 26 pages for 87 of the codes, at
+`/docs/smtp-<code>`, in four groups: Gmail, Microsoft 365 and Outlook.com, Yahoo and AOL, any mail server.
+The address carries the code because that is what people type.
+
+- **The codes are data.** `BOUNCE_CODES` (`constants/bounce-codes.ts`) has for each the reply code, the longer
+  code, who sends it, whether it lasts, sentences it is known by, what it means and what to do, the page
+  it was read on and our page about it. The tables of the hub are made from it, and the bounce message
+  decoder under `/tools` reads the same list, so the two cannot say two things. A `fix` never says when to
+  send again: the decoder does, and where the first digit of a code is not enough for that, as with a full
+  mailbox or a daily limit, the entry names its case in `again` (`BOUNCE_AGAINS`). A sentence that other
+  servers use too belongs in `constants/bounce-phrases.ts`, since the more exact one wins.
+- **A page answers in the order a reader asks.** `docsBounceGuide` (`constants/docs-bounces.ts`) puts it
+  together: the line as it arrives, what it means, which cause is yours, the fix for each reader (who sent
+  it, who runs the domain, who runs the server), whether sending it again helps, codes that look alike, and
+  the sources. The first sentence under the title is the answer, since that is what a search result shows.
+- **Every sentence has a source.** `BOUNCE_SOURCES` (`constants/bounce-sources.ts`) names the help pages and
+  standards, read on `DOCS_BOUNCES_READ_ON`, which each page prints. What only one company has reported is
+  said with its name ("Hetzner has seen that ..."). Nothing is promised about when a block ends unless the
+  one who blocks says so.
+- **To add one:** its code in `BOUNCE_CODES` with its `page`, its head in `docs-bounce-heads.ts`, its text in
+  `docs-bounce-smtp-<code>.ts`, and a line in `docs-bounce-loaders.ts` and in `docs-bounce-pages.ts`. The
+  sidebar, the hub, the decoder, the search and the share card follow.
 
 **Connect other tools.** On 2026-12-12 the owner agreed to a guide in place of the three
 connections the Integrations tab of the settings marked Soon: `/docs/connections`

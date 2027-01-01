@@ -1,5 +1,9 @@
 import { LanguageMark } from '#ui/components/docs/language-mark'
-import { PROVIDER_MARK_GOOGLE_IMAGE, PROVIDER_MARKS } from '#ui/constants/provider-marks'
+import {
+  PROVIDER_MARK_GOOGLE_IMAGE,
+  PROVIDER_MARK_GOOGLE_SIZE,
+  PROVIDER_MARKS,
+} from '#ui/constants/provider-marks'
 import { cn } from '#ui/lib/utils'
 import type { ProviderMarkProps } from '#ui/types/interfaces/ui'
 
@@ -8,6 +12,8 @@ export function ProviderMark({ provider, className }: ProviderMarkProps) {
     return (
       <img
         src={PROVIDER_MARK_GOOGLE_IMAGE}
+        width={PROVIDER_MARK_GOOGLE_SIZE.width}
+        height={PROVIDER_MARK_GOOGLE_SIZE.height}
         alt=""
         aria-hidden
         draggable={false}

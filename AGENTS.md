@@ -1604,8 +1604,8 @@ same push as the code that reads it, never before. The check does not look for a
 key that code calls and `en.json` lacks, so that one is on you.
 
 The prose of the docs pages and the blog posts, titles and descriptions included, is typed
-constants too (`packages/app/constants/docs-pages-*.ts` and `docs-guides-*.ts` with the titles in
-`docs-heads.ts`, `docs-guide-heads.ts` and `docs-move-heads.ts`, and
+constants too (`packages/app/constants/docs-pages-*.ts`, `docs-guides-*.ts`, `docs-dns-*.ts` and
+`docs-bounce-*.ts`, with the titles in `docs-heads.ts` and the `docs-*-heads.ts` files, and
 `blog-post-*.ts`), because it is built from the API's constants and the generated reference. Their
 labels and table heads are message keys, under `docs` and `blog`.
 
@@ -2070,7 +2070,7 @@ What a change updates, in the same commit:
 | --- | --- |
 | changes how a part works: a route, a table, a limit, a rule, a screen, a script | the section of that part in `docs/` (`dashboard.md`, `admin.md`, `design-system.md`) |
 | adds a part that has no section yet | a new section, and its line in [Where the details live](#where-the-details-live) |
-| is something a customer uses or sees | the public docs pages (`packages/app/constants/docs-pages-*.ts`) and, on its day, the changelog (`site-changelog-platform.ts`, or a package's own `site-changelog-*.ts` with a new version) |
+| is something a customer uses or sees | the public docs pages (`packages/app/constants/docs-pages-*.ts`, and `docs-guides-*.ts`, `docs-dns-*.ts` and `docs-bounce-*.ts` for the guides) and, on its day, the changelog (`site-changelog-platform.ts`, or a package's own `site-changelog-*.ts` with a new version) |
 | changes what is kept about a person, for how long, who else gets it, or what a cookie or a script does | the privacy policy (`site-privacy.ts`, its keys under `site.privacy`) and its in-force date in `site-legal.ts` |
 | changes what a customer agrees to or is promised: signing up, plans, payment, closing, deleting, the licence | the terms (`site-terms.ts`, `site.terms`) and their in-force date |
 | becomes a rule every feature has to follow | this file |

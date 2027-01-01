@@ -154,6 +154,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       SITE_CHANGELOG_BROADCAST_REASONS,
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.dnsGuidesLead'](),
+        line: () => m['site.changelog.notes.dnsGuidesLine'](),
+        to: docs('dns'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.paymentLettersLead'](),
         line: () => m['site.changelog.notes.paymentLettersLine'](),
