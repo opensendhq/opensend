@@ -2,9 +2,12 @@ import { AdminFilterMenu } from '@/components/admin-filter-menu'
 import { AdminPager } from '@/components/admin-pager'
 import { AdminTimeFilter } from '@/components/admin-time-filter'
 import { ADMIN_POLL_MS, ADMIN_SLOW_POLL_MS } from '@/constants/admin'
-import { ADMIN_SYSTEM_MAIL_COLUMNS } from '@/constants/admin-columns'
+import { adminSystemMailColumns } from '@/constants/admin-columns'
 import { ADMIN_QUERY_KEYS, ADMIN_QUERY_SCOPE, ADMIN_TIME_KINDS } from '@/constants/admin-data'
-import { ADMIN_SYSTEM_MAIL_FILTER_SECTIONS } from '@/constants/admin-filters'
+import {
+  ADMIN_HAPPENED_FILTER_SECTIONS,
+  ADMIN_SYSTEM_MAIL_FILTER_SECTIONS,
+} from '@/constants/admin-filters'
 import { ADMIN_SYSTEM_MAIL_FILTERS } from '@/constants/admin-lists'
 import { useAdminList } from '@/hooks/use-admin-list'
 import { useAdminTime } from '@/hooks/use-admin-time'
@@ -26,16 +29,18 @@ import { SHELL_TOOLBAR_CLASS } from '@repo/ui/constants/shell'
 import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
-export function AdminSystemMailList({ recipient }: AdminSystemMailListProps) {
+export function AdminSystemMailList({ recipient, workspaceId, letter }: AdminSystemMailListProps) {
   const rows = useAdminList(ADMIN_SYSTEM_MAIL_FILTERS)
   const time = useAdminTime(ADMIN_TIME_KINDS.SPAN)
-  const scoped = Boolean(recipient)
-  const chosenRecipient = scoped ? '' : rows.filterOf(ADMIN_QUERY.RECIPIENT)
+  const scoped = Boolean(recipient || workspaceId)
+  const chosenRecipient = recipient ? '' : rows.filterOf(ADMIN_QUERY.RECIPIENT)
+  const chosenWorkspace = workspaceId ? '' : rows.filterOf(ADMIN_QUERY.WORKSPACE)
   const query: AdminQuery = {
     [ADMIN_QUERY.SEARCH]: rows.search,
-    [ADMIN_QUERY.LETTER]: rows.filterOf(ADMIN_QUERY.LETTER),
+    [ADMIN_QUERY.LETTER]: letter || rows.filterOf(ADMIN_QUERY.LETTER),
     [ADMIN_QUERY.HAPPENED]: rows.filterOf(ADMIN_QUERY.HAPPENED),
     [ADMIN_QUERY.RECIPIENT]: recipient || chosenRecipient,
+    [ADMIN_QUERY.WORKSPACE]: workspaceId || chosenWorkspace,
     ...time.query,
     ...rows.window,
   }
@@ -59,7 +64,9 @@ export function AdminSystemMailList({ recipient }: AdminSystemMailListProps) {
         <AdminFilterMenu
           label={m['admin.filters.label']()}
           list={rows}
-          sections={ADMIN_SYSTEM_MAIL_FILTER_SECTIONS()}
+          sections={
+            letter ? ADMIN_HAPPENED_FILTER_SECTIONS() : ADMIN_SYSTEM_MAIL_FILTER_SECTIONS()
+          }
         />
         {chosenRecipient ? (
           <Button
@@ -72,6 +79,17 @@ export function AdminSystemMailList({ recipient }: AdminSystemMailListProps) {
             <X aria-hidden />
           </Button>
         ) : null}
+        {chosenWorkspace ? (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={m['admin.emails.workspaceClear']()}
+            onClick={() => rows.setFilter(ADMIN_QUERY.WORKSPACE, '')}
+          >
+            {m['admin.emails.workspaceChip']({ id: chosenWorkspace })}
+            <X aria-hidden />
+          </Button>
+        ) : null}
         <AdminTimeFilter
           toolbar
           label={m['admin.time.sent']()}
@@ -81,7 +99,7 @@ export function AdminSystemMailList({ recipient }: AdminSystemMailListProps) {
       </div>
       <DataTable
         items={mails.data?.data.map(adminSystemMailItem)}
-        columns={ADMIN_SYSTEM_MAIL_COLUMNS()}
+        columns={adminSystemMailColumns(Boolean(letter))}
         itemKey={(row) => row.id}
         isLoading={mails.isPending}
         isError={mails.isError}

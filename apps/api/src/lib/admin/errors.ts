@@ -1,10 +1,7 @@
 import { ADMIN_ERROR_DETAILS } from '#api/constants/admin'
-import {
-  DASHBOARD_ID_LENGTH,
-  DASHBOARD_REQUEST_ID_SHAPE,
-  DASHBOARD_UUID_DASH,
-} from '#api/constants/dashboard'
+import { DASHBOARD_REQUEST_ID_SHAPE } from '#api/constants/dashboard'
 import { DASHBOARD_ID_PREFIXES } from '#api/constants/dashboard-sets'
+import { adminNewId } from '#api/lib/admin/new-id'
 import type { AdminErrorBody } from '#api/types/interfaces/admin-contract'
 import type { AdminErrorCode } from '#api/types/types/admin-contract'
 
@@ -20,9 +17,7 @@ export const adminErrorBody = (
 export const adminErrorStatus = (code: AdminErrorCode): number => ADMIN_ERROR_DETAILS[code].status
 
 export const adminRequestId = (given: string | undefined): string => {
-  if (given && DASHBOARD_REQUEST_ID_SHAPE.test(given)) return given
-  return `${DASHBOARD_ID_PREFIXES.REQUEST}_${crypto
-    .randomUUID()
-    .replace(DASHBOARD_UUID_DASH, '')
-    .slice(0, DASHBOARD_ID_LENGTH)}`
+  return given && DASHBOARD_REQUEST_ID_SHAPE.test(given)
+    ? given
+    : adminNewId(DASHBOARD_ID_PREFIXES.REQUEST)
 }

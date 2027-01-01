@@ -9,6 +9,7 @@ import {
   ADMIN_LETTER_LABELS,
   ADMIN_METHOD_LABELS,
   ADMIN_MODE_LABELS,
+  ADMIN_NOTICE_STATE_LOOKS,
   ADMIN_REGION_LABELS,
   ADMIN_SURFACE_LABELS,
   ADMIN_SYSTEM_LABELS,
@@ -32,6 +33,7 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_VISIT_SURFACES } from '@repo/api/constants/dashboard-visits'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { DASHBOARD_NOTICE_OUTCOMES } from '@repo/api/constants/dashboard-notices'
 import { DASHBOARD_PLAN_ORDER, DASHBOARD_PLANS } from '@repo/api/constants/dashboard-plans'
 import { valuesOf } from '@repo/api/constants/sets'
 import type { DesignSystemOption } from '@repo/app/types/interfaces/design-system'
@@ -201,16 +203,33 @@ export const ADMIN_HAPPENED_OPTIONS = (): DesignSystemOption[] => [
   ),
 ]
 
+export const ADMIN_HAPPENED_FILTER_SECTIONS = (): AdminFilterSection[] => [
+  {
+    name: ADMIN_QUERY.HAPPENED,
+    title: m['admin.systemMails.happenedLabel'](),
+    options: ADMIN_HAPPENED_OPTIONS(),
+  },
+]
+
 export const ADMIN_SYSTEM_MAIL_FILTER_SECTIONS = (): AdminFilterSection[] => [
   {
     name: ADMIN_QUERY.LETTER,
     title: m['admin.systemMails.letterLabel'](),
     options: ADMIN_LETTER_OPTIONS(),
   },
+  ...ADMIN_HAPPENED_FILTER_SECTIONS(),
+]
+
+export const ADMIN_WAITING_FILTER_SECTIONS = (): AdminFilterSection[] => [
   {
-    name: ADMIN_QUERY.HAPPENED,
-    title: m['admin.systemMails.happenedLabel'](),
-    options: ADMIN_HAPPENED_OPTIONS(),
+    name: ADMIN_QUERY.STATUS,
+    title: m['admin.emails.statusLabel'](),
+    options: valuesOf(DASHBOARD_NOTICE_OUTCOMES).map((state) =>
+      optionOf(
+        state === DASHBOARD_NOTICE_OUTCOMES.WAITING ? ADMIN_FILTER_ANY : state,
+        ADMIN_NOTICE_STATE_LOOKS[state].label(),
+      ),
+    ),
   },
 ]
 

@@ -4,7 +4,7 @@ import {
   ADMIN_MISSING_TABLE,
   ADMIN_SQL,
 } from '#api/constants/admin-data'
-import { DASHBOARD_ID_LENGTH, DASHBOARD_UUID_DASH } from '#api/constants/dashboard'
+import { adminNewId } from '#api/lib/admin/new-id'
 import {
   adminField,
   adminIso,
@@ -18,11 +18,7 @@ import type { AdminChangeRecord } from '#api/types/interfaces/admin-data'
 import type { DashboardSqlDatabase } from '#api/types/interfaces/dashboard'
 import type { AdminChangeKind, AdminChangeValue } from '#api/types/types/admin-contract'
 
-export const adminChangeId = (): string =>
-  `${ADMIN_CHANGE_ID_PREFIX}_${crypto
-    .randomUUID()
-    .replace(DASHBOARD_UUID_DASH, '')
-    .slice(0, DASHBOARD_ID_LENGTH)}`
+export const adminChangeId = (): string => adminNewId(ADMIN_CHANGE_ID_PREFIX)
 
 const valueOf = (value: unknown): AdminChangeValue =>
   typeof value === 'boolean' ? value : adminText(value)

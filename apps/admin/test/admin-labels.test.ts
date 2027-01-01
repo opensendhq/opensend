@@ -6,6 +6,7 @@ import {
   ADMIN_TEST_ENV,
   ADMIN_TEST_KEY_SEPARATOR,
   ADMIN_TEST_MESSAGE_CALL,
+  ADMIN_TEST_MOMENT_LENGTH,
   ADMIN_TEST_PANEL_GROUP,
   ADMIN_TEST_PROTOTYPE_KEYS,
   ADMIN_TEST_SHARE_IDS,
@@ -26,6 +27,7 @@ import {
 } from '@repo/api/constants/admin-contract'
 import { ADMIN_COUNTED, ADMIN_USAGE_IDS } from '@repo/api/constants/admin-data'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { DASHBOARD_NOTICE_OUTCOMES } from '@repo/api/constants/dashboard-notices'
 import { DASHBOARD_PLAN_ORDER } from '@repo/api/constants/dashboard-plans'
 import {
   DASHBOARD_BILLING_INTERVALS,
@@ -58,12 +60,21 @@ process.env[ADMIN_TEST_ENV] = ADMIN_TEST_API
 const labels = await import('@/constants/admin-labels')
 const filters = await import('@/constants/admin-filters')
 const { ADMIN_KEYED_MESSAGES } = await import('@/constants/admin')
-const { ADMIN_DOMAIN_TABS, ADMIN_USER_TABS, ADMIN_WORKSPACE_TABS, ADMIN_FILTER_ANY } = await import(
-  '@/constants/admin-data'
-)
-const { ADMIN_DOMAIN_TAB_ITEMS, ADMIN_USER_TAB_ITEMS, ADMIN_WORKSPACE_TAB_ITEMS } = await import(
-  '@/constants/admin-tabs'
-)
+const {
+  ADMIN_DOMAIN_TABS,
+  ADMIN_FILTER_ANY,
+  ADMIN_LETTER_TABS,
+  ADMIN_SYSTEM_MAILS_TABS,
+  ADMIN_USER_TABS,
+  ADMIN_WORKSPACE_TABS,
+} = await import('@/constants/admin-data')
+const {
+  ADMIN_DOMAIN_TAB_ITEMS,
+  ADMIN_LETTER_TAB_ITEMS,
+  ADMIN_SYSTEM_MAILS_TAB_ITEMS,
+  ADMIN_USER_TAB_ITEMS,
+  ADMIN_WORKSPACE_TAB_ITEMS,
+} = await import('@/constants/admin-tabs')
 const { adminLabel, adminLook } = await import('@/lib/admin-format')
 
 const root = join(import.meta.dir, '..')
@@ -193,13 +204,22 @@ describe('the labels of what the API can answer', () => {
     ])
   })
 
-  test('every letter the platform keeps, every status of it and every event has a name', () => {
-    const kept = DASHBOARD_SYSTEM_LETTER_SAMPLES.map(({ letter }) => letter.id).filter(
-      (id) => !DASHBOARD_SYSTEM_MAIL_UNKEPT.includes(id),
-    )
-    expect(kept.length).toBeGreaterThan(20)
-    for (const id of kept) {
-      expect([id, labels.ADMIN_LETTER_LABELS[id]?.().length ?? 0]).not.toEqual([id, 0])
+  test('every letter has a name and says when it goes out, and nothing else does', () => {
+    const letters = DASHBOARD_SYSTEM_LETTER_SAMPLES.map(({ letter }) => letter.id).toSorted()
+    expect(Object.keys(labels.ADMIN_LETTER_LABELS).toSorted()).toEqual(letters)
+    expect(Object.keys(labels.ADMIN_LETTER_MOMENTS).toSorted()).toEqual(letters)
+    named(labels.ADMIN_LETTER_LABELS, letters)
+    named(labels.ADMIN_LETTER_MOMENTS, letters)
+    for (const id of letters) {
+      const moment = labels.ADMIN_LETTER_MOMENTS[id]?.() ?? ''
+      expect([id, moment.length < ADMIN_TEST_MOMENT_LENGTH]).toEqual([id, true])
+    }
+    for (const id of DASHBOARD_SYSTEM_MAIL_UNKEPT) expect(letters).toContain(id)
+  })
+
+  test('every status of our own mail, every event and every state of a letter to come has a name', () => {
+    for (const state of valuesOf(DASHBOARD_NOTICE_OUTCOMES)) {
+      expect(labels.ADMIN_NOTICE_STATE_LOOKS[state].label().length).toBeGreaterThan(0)
     }
     for (const via of valuesOf(DASHBOARD_SYSTEM_MAIL_VIAS)) {
       expect(labels.ADMIN_SYSTEM_MAIL_VIA_LABELS[via]?.().length ?? 0).toBeGreaterThan(0)
@@ -278,6 +298,16 @@ describe('the filters and tabs the panel offers', () => {
     expect(filters.ADMIN_DEVICE_IDS).toEqual(valuesOf(DASHBOARD_VISIT_DEVICES))
   })
 
+  test('what goes out later is shown as waiting until another state is chosen', () => {
+    const [section] = filters.ADMIN_WAITING_FILTER_SECTIONS()
+    const states = section?.options.map((option) => option.value) ?? []
+    expect(states[0]).toBe(ADMIN_FILTER_ANY)
+    expect(section?.options[0]?.label).toBe(labels.ADMIN_NOTICE_STATE_LOOKS.waiting.label())
+    expect(states.slice(1)).toEqual(
+      valuesOf(DASHBOARD_NOTICE_OUTCOMES).filter((state) => state !== DASHBOARD_NOTICE_OUTCOMES.WAITING),
+    )
+  })
+
   test('a filter built from what was counted keeps the order it was given', () => {
     const options = filters.adminShareOptions('Any', ADMIN_TEST_SHARE_IDS, (id) => `<${id}>`)
     expect(options.map((option) => [option.value, option.label])).toEqual(ADMIN_TEST_SHARE_OPTIONS)
@@ -288,7 +318,17 @@ describe('the filters and tabs the panel offers', () => {
     expect(ADMIN_USER_TAB_ITEMS.map((item) => item.value)).toEqual(Object.values(ADMIN_USER_TABS))
     expect(ADMIN_WORKSPACE_TAB_ITEMS.map((item) => item.value)).toEqual(Object.values(ADMIN_WORKSPACE_TABS))
     expect(ADMIN_DOMAIN_TAB_ITEMS.map((item) => item.value)).toEqual(Object.values(ADMIN_DOMAIN_TABS))
-    for (const items of [ADMIN_USER_TAB_ITEMS, ADMIN_WORKSPACE_TAB_ITEMS, ADMIN_DOMAIN_TAB_ITEMS]) {
+    expect(ADMIN_SYSTEM_MAILS_TAB_ITEMS.map((item) => item.value)).toEqual(
+      Object.values(ADMIN_SYSTEM_MAILS_TABS),
+    )
+    expect(ADMIN_LETTER_TAB_ITEMS.map((item) => item.value)).toEqual(Object.values(ADMIN_LETTER_TABS))
+    for (const items of [
+      ADMIN_USER_TAB_ITEMS,
+      ADMIN_WORKSPACE_TAB_ITEMS,
+      ADMIN_DOMAIN_TAB_ITEMS,
+      ADMIN_SYSTEM_MAILS_TAB_ITEMS,
+      ADMIN_LETTER_TAB_ITEMS,
+    ]) {
       expect(new Set(items.map((item) => item.icon)).size).toBe(items.length)
       for (const item of items) {
         expect(String(typeof item.label === 'function' ? item.label() : item.label).length).toBeGreaterThan(0)

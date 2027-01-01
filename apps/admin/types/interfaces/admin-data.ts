@@ -6,6 +6,7 @@ import type {
   AdminDomainBody,
   AdminEmailBody,
   AdminSystemMailBody,
+  AdminSystemMailsSummary,
   AdminSendingBody,
   AdminUserBody,
   AdminVisitBody,
@@ -33,7 +34,11 @@ export interface AdminQueryKeys {
   EMAILS: string
   EMAIL: string
   SYSTEM_MAILS: string
+  SYSTEM_MAILS_SUMMARY: string
+  SYSTEM_MAILS_WAITING: string
+  SYSTEM_MAIL_EVENTS: string
   SYSTEM_MAIL: string
+  LETTER: string
   DOMAINS: string
   DOMAIN: string
   DOMAIN_MAILBOXES: string
@@ -103,6 +108,8 @@ export interface AdminEntityPageProps<Value extends string> {
   loadingTitle: string
   facts: PropertyListItem[] | null
   factColumns?: number
+  figures?: ReactNode
+  actions?: ReactNode
   tabs?: PageTabItem<Value>[]
   tabsLabel?: string
   tab?: Value
@@ -284,6 +291,19 @@ export interface AdminSendPartProps {
 
 export interface AdminSystemMailListProps {
   recipient?: string
+  workspaceId?: string
+  letter?: string
+}
+
+export interface AdminSystemMailsPartProps {
+  summary: AdminSystemMailsSummary | undefined
+  loading: boolean
+  failure: string
+  onRetry: () => void
+}
+
+export interface AdminWorkspaceMailProps {
+  workspaceId: string
 }
 
 export interface AdminMailPart {

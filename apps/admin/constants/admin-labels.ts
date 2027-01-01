@@ -36,9 +36,14 @@ import {
   DASHBOARD_ACTIVITY_OUTCOMES,
   DASHBOARD_ACTIVITY_WAYS,
 } from '@repo/api/constants/dashboard-activity'
-import { DASHBOARD_NOTICE_KINDS, DASHBOARD_NOTICE_LETTERS } from '@repo/api/constants/dashboard-notices'
+import {
+  DASHBOARD_NOTICE_KINDS,
+  DASHBOARD_NOTICE_LETTERS,
+  DASHBOARD_NOTICE_OUTCOMES,
+} from '@repo/api/constants/dashboard-notices'
 import { DASHBOARD_PLATFORM_EVENTS } from '@repo/api/constants/dashboard-platform'
 import {
+  DASHBOARD_ACCOUNT_DELETED_LETTER,
   DASHBOARD_CODE_LETTER,
   DASHBOARD_INVITATION_LETTER,
   DASHBOARD_PASSWORD_RESET_LETTER,
@@ -53,6 +58,7 @@ import {
   DASHBOARD_DATABASE_LETTER,
 } from '@repo/api/constants/dashboard-system-mail'
 import type { AdminSystemMailStatus, AdminUsageState } from '@repo/api/types/types/admin-contract'
+import type { DashboardNoticeOutcome } from '@repo/api/types/types/dashboard-notices'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const ADMIN_METHOD_LABELS: AdminLabels = {
@@ -215,27 +221,132 @@ export const ADMIN_LETTER_LABELS: AdminLabels = {
   [DASHBOARD_EMAIL_CHANGED_LETTER.id]: () => m['admin.letters.emailChanged'](),
   [DASHBOARD_EMAIL_MOVED_LETTER.id]: () => m['admin.letters.emailMoved'](),
   [DASHBOARD_TWO_FACTOR_RESET_LETTER.id]: () => m['admin.letters.twoFactorReset'](),
+  [DASHBOARD_ACCOUNT_DELETED_LETTER.id]: () => m['admin.letters.accountDeleted'](),
   [DASHBOARD_DATABASE_LETTER.id]: () => m['admin.letters.databaseCrowded'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED].id]: () => m['admin.letters.planStarted'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.WORKSPACE_READY].id]: () => m['admin.letters.workspaceReady'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () => m['admin.letters.planChanged'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED].id]: () => m['admin.letters.planRenewed'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED].id]: () => m['admin.letters.planCancelled'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT].id]: () => m['admin.letters.planKept'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED].id]: () => m['admin.letters.paymentFailed'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED].id]: () => m['admin.letters.paymentRecovered'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID].id]: () => m['admin.letters.extraUnpaid'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID].id]: () => m['admin.letters.extraPaid'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED].id]: () => m['admin.letters.planEnded'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.ACCESS_ENDED].id]: () => m['admin.letters.accessEnded'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR].id]: () => m['admin.letters.usageNear'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED].id]: () => m['admin.letters.usageReached'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR].id]: () => m['admin.letters.contactsNear'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED].id]: () => m['admin.letters.contactsReached'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED].id]: () => m['admin.letters.domainsReached'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.SEATS_REACHED].id]: () => m['admin.letters.seatsReached'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN].id]: () => m['admin.letters.invitationWithdrawn'](),
-  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD].id]: () => m['admin.letters.renewalAhead'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED].id]: () =>
+    m['admin.letters.planStarted'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.WORKSPACE_READY].id]: () =>
+    m['admin.letters.workspaceReady'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () =>
+    m['admin.letters.planChanged'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED].id]: () =>
+    m['admin.letters.planRenewed'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED].id]: () =>
+    m['admin.letters.planCancelled'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT].id]: () =>
+    m['admin.letters.planKept'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDING].id]: () =>
+    m['admin.letters.planEnding'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED].id]: () =>
+    m['admin.letters.paymentFailed'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM].id]: () =>
+    m['admin.letters.paymentConfirm'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_OPEN].id]: () =>
+    m['admin.letters.paymentOpen'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED].id]: () =>
+    m['admin.letters.paymentRecovered'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED].id]: () =>
+    m['admin.letters.paymentRefunded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID].id]: () =>
+    m['admin.letters.extraUnpaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID].id]: () =>
+    m['admin.letters.extraPaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVOICE_PAID].id]: () =>
+    m['admin.letters.invoicePaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED].id]: () =>
+    m['admin.letters.planEnded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.ACCESS_ENDED].id]: () =>
+    m['admin.letters.accessEnded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR].id]: () =>
+    m['admin.letters.usageNear'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED].id]: () =>
+    m['admin.letters.usageReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR].id]: () =>
+    m['admin.letters.contactsNear'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED].id]: () =>
+    m['admin.letters.contactsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED].id]: () =>
+    m['admin.letters.domainsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.SEATS_REACHED].id]: () =>
+    m['admin.letters.seatsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN].id]: () =>
+    m['admin.letters.invitationWithdrawn'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD].id]: () =>
+    m['admin.letters.renewalAhead'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.BILL_AHEAD].id]: () =>
+    m['admin.letters.billAhead'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CARD_EXPIRING].id]: () =>
+    m['admin.letters.cardExpiring'](),
+}
+
+export const ADMIN_LETTER_MOMENTS: AdminLabels = {
+  [DASHBOARD_CODE_LETTER.id]: () => m['admin.letterMoments.signInCode'](),
+  [DASHBOARD_INVITATION_LETTER.id]: () => m['admin.letterMoments.invitation'](),
+  [DASHBOARD_PASSWORD_RESET_LETTER.id]: () => m['admin.letterMoments.passwordReset'](),
+  [DASHBOARD_TWO_FACTOR_ON_LETTER.id]: () => m['admin.letterMoments.twoFactorOn'](),
+  [DASHBOARD_TWO_FACTOR_OFF_LETTER.id]: () => m['admin.letterMoments.twoFactorOff'](),
+  [DASHBOARD_BACKUP_CODE_LETTER.id]: () => m['admin.letterMoments.backupCodeUsed'](),
+  [DASHBOARD_TWO_FACTOR_ATTEMPTS_LETTER.id]: () => m['admin.letterMoments.twoFactorAttempts'](),
+  [DASHBOARD_EMAIL_CODE_LETTER.id]: () => m['admin.letterMoments.emailChangeCode'](),
+  [DASHBOARD_EMAIL_CHANGED_LETTER.id]: () => m['admin.letterMoments.emailChanged'](),
+  [DASHBOARD_EMAIL_MOVED_LETTER.id]: () => m['admin.letterMoments.emailMoved'](),
+  [DASHBOARD_TWO_FACTOR_RESET_LETTER.id]: () => m['admin.letterMoments.twoFactorReset'](),
+  [DASHBOARD_ACCOUNT_DELETED_LETTER.id]: () => m['admin.letterMoments.accountDeleted'](),
+  [DASHBOARD_DATABASE_LETTER.id]: () => m['admin.letterMoments.databaseCrowded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED].id]: () =>
+    m['admin.letterMoments.planStarted'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.WORKSPACE_READY].id]: () =>
+    m['admin.letterMoments.workspaceReady'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () =>
+    m['admin.letterMoments.planChanged'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED].id]: () =>
+    m['admin.letterMoments.planRenewed'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED].id]: () =>
+    m['admin.letterMoments.planCancelled'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT].id]: () =>
+    m['admin.letterMoments.planKept'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDING].id]: () =>
+    m['admin.letterMoments.planEnding'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED].id]: () =>
+    m['admin.letterMoments.paymentFailed'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM].id]: () =>
+    m['admin.letterMoments.paymentConfirm'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_OPEN].id]: () =>
+    m['admin.letterMoments.paymentOpen'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED].id]: () =>
+    m['admin.letterMoments.paymentRecovered'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED].id]: () =>
+    m['admin.letterMoments.paymentRefunded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID].id]: () =>
+    m['admin.letterMoments.extraUnpaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID].id]: () =>
+    m['admin.letterMoments.extraPaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVOICE_PAID].id]: () =>
+    m['admin.letterMoments.invoicePaid'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED].id]: () =>
+    m['admin.letterMoments.planEnded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.ACCESS_ENDED].id]: () =>
+    m['admin.letterMoments.accessEnded'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_NEAR].id]: () =>
+    m['admin.letterMoments.usageNear'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED].id]: () =>
+    m['admin.letterMoments.usageReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR].id]: () =>
+    m['admin.letterMoments.contactsNear'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED].id]: () =>
+    m['admin.letterMoments.contactsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.DOMAINS_REACHED].id]: () =>
+    m['admin.letterMoments.domainsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.SEATS_REACHED].id]: () =>
+    m['admin.letterMoments.seatsReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVITATION_WITHDRAWN].id]: () =>
+    m['admin.letterMoments.invitationWithdrawn'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD].id]: () =>
+    m['admin.letterMoments.renewalAhead'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.BILL_AHEAD].id]: () =>
+    m['admin.letterMoments.billAhead'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CARD_EXPIRING].id]: () =>
+    m['admin.letterMoments.cardExpiring'](),
 }
 
 export const ADMIN_SYSTEM_MAIL_STATUS_LOOKS: Record<AdminSystemMailStatus, AdminLook> = {
@@ -250,6 +361,25 @@ export const ADMIN_SYSTEM_MAIL_STATUS_LOOKS: Record<AdminSystemMailStatus, Admin
   [ADMIN_SYSTEM_MAIL_STATUSES.FAILED]: { label: () => m['admin.emailStatuses.failed'](), badge: 'danger' },
   [ADMIN_SYSTEM_MAIL_STATUSES.BOUNCED]: { label: () => m['admin.emailStatuses.bounced'](), badge: 'danger' },
   [ADMIN_SYSTEM_MAIL_STATUSES.COMPLAINED]: { label: () => m['admin.emailStatuses.complained'](), badge: 'danger' },
+}
+
+export const ADMIN_NOTICE_STATE_LOOKS: Record<DashboardNoticeOutcome, AdminLook> = {
+  [DASHBOARD_NOTICE_OUTCOMES.WAITING]: {
+    label: () => m['admin.noticeStates.waiting'](),
+    badge: 'info',
+  },
+  [DASHBOARD_NOTICE_OUTCOMES.SENT]: {
+    label: () => m['admin.noticeStates.sent'](),
+    badge: 'success',
+  },
+  [DASHBOARD_NOTICE_OUTCOMES.PASSED]: {
+    label: () => m['admin.noticeStates.passed'](),
+    badge: 'neutral',
+  },
+  [DASHBOARD_NOTICE_OUTCOMES.GIVEN_UP]: {
+    label: () => m['admin.noticeStates.givenUp'](),
+    badge: 'danger',
+  },
 }
 
 export const ADMIN_SYSTEM_MAIL_VIA_LABELS: AdminLabels = {

@@ -7,6 +7,7 @@ import type {
   AdminEmailAttachmentItem,
   AdminEmailEventItem,
   AdminEmailItem,
+  AdminLetterItem,
   AdminMailboxItem,
   AdminMemberItem,
   AdminMembershipItem,
@@ -16,13 +17,16 @@ import type {
   AdminSenderItem,
   AdminSessionItem,
   AdminSubscriptionItem,
+  AdminSystemMailClickItem,
   AdminSystemMailEventItem,
+  AdminSystemMailFeedItem,
   AdminSystemMailItem,
   AdminSystemMailLinkItem,
   AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
+  AdminWaitingItem,
   AdminWorkspaceItem,
 } from '@/types/interfaces/admin-rows'
 import { m } from '@repo/messages/paraglide/messages'
@@ -31,51 +35,58 @@ import { CopyButton } from '@repo/ui/components/copy-button'
 import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataCellKind, DataColumn } from '@repo/ui/types/types/ui'
 
-export const ADMIN_SYSTEM_MAIL_COLUMNS = (): DataColumn<AdminSystemMailItem>[] => [
+export const adminSystemMailColumns = (scoped: boolean): DataColumn<AdminSystemMailItem>[] => [
   {
     id: 'to',
     header: m['admin.emails.columnTo'](),
     kind: DATA_CELL_KINDS.PRIMARY,
+    className: 'max-w-[240px]',
     cell: (row) => row.to,
   },
-  {
-    id: 'letter',
-    header: m['admin.systemMails.columnLetter'](),
-    kind: DATA_CELL_KINDS.TEXT,
-    cell: (row) => row.letter,
-  },
+  ...(scoped
+    ? []
+    : [
+        {
+          id: 'letter',
+          header: m['admin.systemMails.columnLetter'](),
+          kind: DATA_CELL_KINDS.TEXT,
+          className: 'max-w-[190px]',
+          cell: (row: AdminSystemMailItem) => row.letter,
+        },
+      ]),
   {
     id: 'subject',
     header: m['admin.emails.columnSubject'](),
     kind: DATA_CELL_KINDS.TEXT,
-    hideBelow: DATA_HIDE_BELOWS.LG,
+    hideBelow: DATA_HIDE_BELOWS.XL5,
     cell: (row) => row.subject,
   },
   {
     id: 'status',
     header: m['admin.emails.columnStatus'](),
     kind: DATA_CELL_KINDS.BADGE,
-    hideBelow: DATA_HIDE_BELOWS.SM,
+    hideBelow: DATA_HIDE_BELOWS.LG,
     cell: (row) => <Badge variant={row.statusBadge}>{row.status}</Badge>,
   },
   {
     id: 'opens',
     header: m['admin.systemMails.columnOpens'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    hideBelow: DATA_HIDE_BELOWS.MD,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
     cell: (row) => row.opens,
   },
   {
     id: 'clicks',
     header: m['admin.systemMails.columnClicks'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    hideBelow: DATA_HIDE_BELOWS.MD,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
     cell: (row) => row.clicks,
   },
   {
     id: 'sent',
     header: m['admin.emails.columnSent'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.XL2,
     cell: (row) => row.sent,
   },
 ]
@@ -140,6 +151,192 @@ export const ADMIN_SYSTEM_MAIL_LINK_COLUMNS = (): DataColumn<AdminSystemMailLink
     header: m['admin.systemMail.columnLast'](),
     kind: DATA_CELL_KINDS.DATE,
     cell: (row) => row.last,
+  },
+]
+
+export const ADMIN_SYSTEM_MAIL_FEED_COLUMNS = (): DataColumn<AdminSystemMailFeedItem>[] => [
+  {
+    id: 'event',
+    header: m['admin.send.columnEvent'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => <Badge variant={row.eventBadge}>{row.event}</Badge>,
+  },
+  {
+    id: 'to',
+    header: m['admin.emails.columnTo'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    className: 'max-w-[220px]',
+    cell: (row) => row.to,
+  },
+  {
+    id: 'letter',
+    header: m['admin.systemMails.columnLetter'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL2,
+    className: 'max-w-[170px]',
+    cell: (row) => row.letter,
+  },
+  {
+    id: 'detail',
+    header: m['admin.send.columnDetail'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
+    cell: (row) => row.detail,
+  },
+  {
+    id: 'device',
+    header: m['admin.systemMail.columnDevice'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL5,
+    className: 'max-w-[200px]',
+    cell: (row) => row.device,
+  },
+  {
+    id: 'when',
+    header: m['admin.send.columnWhen'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.when,
+  },
+]
+
+export const ADMIN_SYSTEM_MAIL_CLICK_COLUMNS = (): DataColumn<AdminSystemMailClickItem>[] => [
+  {
+    id: 'url',
+    header: m['admin.systemMail.columnLink'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    className: 'max-w-[360px]',
+    cell: (row) => row.url,
+  },
+  {
+    id: 'label',
+    header: m['admin.systemMail.columnLabel'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
+    cell: (row) => row.label,
+  },
+  {
+    id: 'letter',
+    header: m['admin.systemMails.columnLetter'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL2,
+    cell: (row) => row.letter,
+  },
+  {
+    id: 'clicks',
+    header: m['admin.systemMails.columnClicks'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    cell: (row) => row.clicks,
+  },
+  {
+    id: 'last',
+    header: m['admin.systemMail.columnLast'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.XL,
+    cell: (row) => row.last,
+  },
+]
+
+export const ADMIN_LETTER_COLUMNS = (): DataColumn<AdminLetterItem>[] => [
+  {
+    id: 'name',
+    header: m['admin.systemMails.columnLetter'](),
+    kind: DATA_CELL_KINDS.PRIMARY,
+    cell: (row) => row.name,
+  },
+  {
+    id: 'moment',
+    header: m['admin.systemMails.columnMoment'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
+    className: 'max-w-[300px]',
+    cell: (row) => row.moment,
+  },
+  {
+    id: 'emails',
+    header: m['admin.systemMails.sent'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    cell: (row) => row.emails,
+  },
+  {
+    id: 'opened',
+    header: m['admin.systemMails.opened'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.opened,
+  },
+  {
+    id: 'clicked',
+    header: m['admin.systemMails.clicked'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.LG,
+    cell: (row) => row.clicked,
+  },
+  {
+    id: 'problems',
+    header: m['admin.systemMails.problems'](),
+    kind: DATA_CELL_KINDS.NUMBER,
+    hideBelow: DATA_HIDE_BELOWS.XL5,
+    cell: (row) => row.problems,
+  },
+  {
+    id: 'last',
+    header: m['admin.systemMails.columnLastSent'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.XL2,
+    cell: (row) => row.last,
+  },
+]
+
+export const adminWaitingColumns = (scoped: boolean): DataColumn<AdminWaitingItem>[] => [
+  ...(scoped
+    ? []
+    : [
+        {
+          id: 'workspace',
+          header: m['admin.emails.columnWorkspace'](),
+          kind: DATA_CELL_KINDS.PRIMARY,
+          className: 'max-w-[240px]',
+          cell: (row: AdminWaitingItem) => row.workspace,
+        },
+      ]),
+  {
+    id: 'letter',
+    header: m['admin.systemMails.columnLetter'](),
+    kind: scoped ? DATA_CELL_KINDS.PRIMARY : DATA_CELL_KINDS.TEXT,
+    cell: (row) => row.letter,
+  },
+  {
+    id: 'to',
+    header: m['admin.emails.columnTo'](),
+    kind: DATA_CELL_KINDS.TEXT,
+    hideBelow: DATA_HIDE_BELOWS.XL4,
+    cell: (row) => row.to,
+  },
+  ...(scoped
+    ? []
+    : [
+        {
+          id: 'state',
+          header: m['admin.emails.columnStatus'](),
+          kind: DATA_CELL_KINDS.BADGE,
+          hideBelow: DATA_HIDE_BELOWS.XL3,
+          cell: (row: AdminWaitingItem) => <Badge variant={row.stateBadge}>{row.state}</Badge>,
+        },
+        {
+          id: 'tries',
+          header: m['admin.systemMails.columnTries'](),
+          kind: DATA_CELL_KINDS.NUMBER,
+          hideBelow: DATA_HIDE_BELOWS.XL4,
+          cell: (row: AdminWaitingItem) => row.tries,
+        },
+      ]),
+  {
+    id: 'when',
+    header: m['admin.send.columnWhen'](),
+    kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.XL,
+    cell: (row) => row.when,
   },
 ]
 

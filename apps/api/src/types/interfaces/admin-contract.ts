@@ -6,6 +6,7 @@ import type {
   AdminSystemMailStatus,
   AdminUsageState,
 } from '#api/types/types/admin-contract'
+import type { DashboardNoticeOutcome } from '#api/types/types/dashboard-notices'
 import type {
   DashboardVisitEdge,
   DashboardVisitSignals,
@@ -163,10 +164,16 @@ export interface AdminUserFields {
   EMAIL: 'email'
 }
 
+export interface AdminSystemMailWorkspace {
+  id: string
+  name: string | null
+}
+
 export interface AdminSystemMailRow {
   id: string
   createdAt: string
   letter: string
+  workspace: AdminSystemMailWorkspace | null
   to: string
   subject: string
   status: AdminSystemMailStatus
@@ -213,6 +220,72 @@ export interface AdminSystemMailEvent {
   timezone: string | null
   userAgent: string | null
   first: boolean | null
+}
+
+export interface AdminSystemMailSubject {
+  id: string
+  to: string
+  letter: string
+  subject: string
+}
+
+export interface AdminSystemMailFeedRow extends AdminSystemMailEvent {
+  mail: AdminSystemMailSubject
+}
+
+export interface AdminSystemMailTotals {
+  emails: number
+  delivered: number
+  opened: number
+  clicked: number
+  delayed: number
+  bounced: number
+  complained: number
+  suppressed: number
+  failed: number
+}
+
+export interface AdminSystemMailDay extends AdminSystemMailTotals {
+  day: string
+}
+
+export interface AdminSystemMailLetter extends AdminSystemMailTotals {
+  letter: string
+  lastAt: string | null
+}
+
+export interface AdminSystemMailClick extends AdminSystemMailLink {
+  letter: string
+}
+
+export interface AdminSystemMailsSummary {
+  from: string
+  to: string
+  totals: AdminSystemMailTotals
+  before: AdminSystemMailTotals
+  days: AdminSystemMailDay[]
+  letters: AdminSystemMailLetter[]
+  clicks: AdminSystemMailClick[]
+  readers: AdminCount[]
+  waiting: number
+  givenUp: number
+}
+
+export interface AdminSystemMailWaiting {
+  id: string
+  letter: string
+  workspace: AdminSystemMailWorkspace
+  to: string
+  state: DashboardNoticeOutcome
+  dueAt: string | null
+  tries: number
+  updatedAt: string
+}
+
+export interface AdminSystemMailLetterBody extends AdminSystemMailLetter {
+  subject: string
+  html: string
+  text: string
 }
 
 export interface AdminSystemMailBody extends AdminSystemMailRow {

@@ -1,7 +1,9 @@
 import {
   ADMIN_DOMAIN_TABS,
+  ADMIN_LETTER_TABS,
   ADMIN_SEND_TABS,
   ADMIN_SYSTEM_MAIL_TABS,
+  ADMIN_SYSTEM_MAILS_TABS,
   ADMIN_USER_TABS,
   ADMIN_VISITS_TABS,
   ADMIN_VISIT_TABS,
@@ -9,15 +11,19 @@ import {
 } from '@/constants/admin-data'
 import type {
   AdminDomainTab,
+  AdminLetterTab,
   AdminUserTab,
   AdminVisitTab,
   AdminVisitsTab,
   AdminSendTab,
   AdminSystemMailTab,
+  AdminSystemMailsTab,
   AdminWorkspaceTab,
 } from '@/types/types/admin-sets'
 import {
+  Article,
   Buildings,
+  CalendarDots,
   ChartBar,
   ChartLine,
   ClockCounterClockwise,
@@ -82,6 +88,11 @@ export const ADMIN_WORKSPACE_TAB_ITEMS: PageTabItem<AdminWorkspaceTab>[] = [
     value: ADMIN_WORKSPACE_TABS.EMAILS,
     label: () => m['admin.workspace.tabEmails'](),
     icon: EnvelopeSimple,
+  },
+  {
+    value: ADMIN_WORKSPACE_TABS.MAIL,
+    label: () => m['admin.nav.systemMails'](),
+    icon: EnvelopeOpen,
   },
   {
     value: ADMIN_WORKSPACE_TABS.DOMAINS,
@@ -154,6 +165,45 @@ export const ADMIN_SYSTEM_MAIL_TAB_ITEMS: PageTabItem<AdminSystemMailTab>[] = [
     icon: CursorClick,
   },
   { value: ADMIN_SYSTEM_MAIL_TABS.JSON, label: () => m['admin.send.tabJson'](), icon: Code },
+]
+
+export const ADMIN_SYSTEM_MAILS_TAB_ITEMS: PageTabItem<AdminSystemMailsTab>[] = [
+  {
+    value: ADMIN_SYSTEM_MAILS_TABS.OVERVIEW,
+    label: () => m['admin.tabs.overview'](),
+    icon: ChartBar,
+  },
+  {
+    value: ADMIN_SYSTEM_MAILS_TABS.EMAILS,
+    label: () => m['admin.systemMails.tabEmails'](),
+    icon: EnvelopeSimple,
+  },
+  {
+    value: ADMIN_SYSTEM_MAILS_TABS.EVENTS,
+    label: () => m['admin.send.tabEvents'](),
+    icon: ClockCounterClockwise,
+  },
+  {
+    value: ADMIN_SYSTEM_MAILS_TABS.LETTERS,
+    label: () => m['admin.systemMails.tabLetters'](),
+    icon: Article,
+  },
+  {
+    value: ADMIN_SYSTEM_MAILS_TABS.SCHEDULED,
+    label: () => m['admin.systemMails.tabScheduled'](),
+    icon: CalendarDots,
+  },
+]
+
+export const ADMIN_LETTER_TAB_ITEMS: PageTabItem<AdminLetterTab>[] = [
+  { value: ADMIN_LETTER_TABS.OVERVIEW, label: () => m['admin.tabs.overview'](), icon: Info },
+  { value: ADMIN_LETTER_TABS.PREVIEW, label: () => m['admin.send.tabPreview'](), icon: Eye },
+  { value: ADMIN_LETTER_TABS.TEXT, label: () => m['admin.send.tabText'](), icon: TextAlignLeft },
+  {
+    value: ADMIN_LETTER_TABS.EMAILS,
+    label: () => m['admin.systemMails.tabEmails'](),
+    icon: EnvelopeSimple,
+  },
 ]
 
 export const ADMIN_SEND_TAB_ITEMS: PageTabItem<AdminSendTab>[] = [

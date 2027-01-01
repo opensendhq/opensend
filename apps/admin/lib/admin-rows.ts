@@ -13,8 +13,10 @@ import {
   ADMIN_EMAIL_STATUS_LOOKS,
   ADMIN_INTERVAL_LABELS,
   ADMIN_LETTER_LABELS,
+  ADMIN_LETTER_MOMENTS,
   ADMIN_MEMBER_STATE_LOOKS,
   ADMIN_METHOD_LABELS,
+  ADMIN_NOTICE_STATE_LOOKS,
   ADMIN_ORDER_STATUS_LOOKS,
   ADMIN_PLAN_LABELS,
   ADMIN_REGION_LABELS,
@@ -41,6 +43,7 @@ import {
   adminMoney,
   adminShare,
 } from '@/lib/admin-format'
+import { adminMailProblems } from '@/lib/admin-system-mails'
 import type {
   AdminActivityItem,
   AdminChangeItem,
@@ -50,6 +53,7 @@ import type {
   AdminEmailAttachmentItem,
   AdminEmailEventItem,
   AdminEmailItem,
+  AdminLetterItem,
   AdminMailboxItem,
   AdminMemberItem,
   AdminMembershipItem,
@@ -59,19 +63,23 @@ import type {
   AdminSenderItem,
   AdminSessionItem,
   AdminSubscriptionItem,
+  AdminSystemMailClickItem,
   AdminSystemMailEventItem,
+  AdminSystemMailFeedItem,
   AdminSystemMailItem,
   AdminSystemMailLinkItem,
   AdminUsageItem,
   AdminUserItem,
   AdminVisitAccountItem,
   AdminVisitItem,
+  AdminWaitingItem,
   AdminWorkspaceItem,
 } from '@/types/interfaces/admin-rows'
 import { ADMIN_NO_SOURCE, ADMIN_UNKNOWN } from '@repo/api/constants/admin-contract'
 import { DASHBOARD_MODES } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { DASHBOARD_SENDING_LIMITS, dashboardPlanOffer } from '@repo/api/constants/dashboard-plans'
+import { DASHBOARD_SYSTEM_MAIL_UNKEPT } from '@repo/api/constants/dashboard-system-mail-log'
 import type {
   AdminActivityRow,
   AdminBillingOrder,
@@ -88,9 +96,14 @@ import type {
   AdminMailboxRow,
   AdminReceivedRow,
   AdminSender,
+  AdminSystemMailClick,
   AdminSystemMailEvent,
+  AdminSystemMailFeedRow,
+  AdminSystemMailLetter,
   AdminSystemMailLink,
   AdminSystemMailRow,
+  AdminSystemMailWaiting,
+  AdminSystemMailWorkspace,
   AdminUserMembership,
   AdminUserRow,
   AdminUserSession,
@@ -271,6 +284,9 @@ const recipientsOf = (row: AdminEmailRow): string => {
   return more > 0 ? m['admin.emails.more']({ first, count: adminCount(more) }) : first
 }
 
+export const adminMailWorkspace = (workspace: AdminSystemMailWorkspace | null): string =>
+  workspace ? workspace.name || workspace.id : m['admin.list.none']()
+
 export const adminSystemMailItem = (row: AdminSystemMailRow): AdminSystemMailItem => {
   const look = ADMIN_SYSTEM_MAIL_STATUS_LOOKS[row.status]
   return {
@@ -312,6 +328,55 @@ export const adminSystemMailLinkItem = (link: AdminSystemMailLink): AdminSystemM
   clicks: adminCount(link.clicks),
   last: adminMoment(link.lastAt),
 })
+
+export const adminSystemMailFeedItem = (row: AdminSystemMailFeedRow): AdminSystemMailFeedItem => ({
+  ...adminSystemMailEventItem(row),
+  mailId: row.mail.id,
+  to: row.mail.to || m['admin.list.unknown'](),
+  letter: adminLabel(ADMIN_LETTER_LABELS, row.mail.letter),
+})
+
+export const adminSystemMailClickItem = (row: AdminSystemMailClick): AdminSystemMailClickItem => ({
+  ...adminSystemMailLinkItem(row),
+  id: `${row.letter} ${row.url}`,
+  letter: adminLabel(ADMIN_LETTER_LABELS, row.letter),
+})
+
+const lastSentOf = ({ letter, lastAt }: AdminSystemMailLetter): string => {
+  if (DASHBOARD_SYSTEM_MAIL_UNKEPT.includes(letter)) return m['admin.systemMails.notKept']()
+  return lastAt ? adminMoment(lastAt) : m['admin.systemMails.notInTime']()
+}
+
+export const adminLetterItem = (row: AdminSystemMailLetter): AdminLetterItem => ({
+  id: row.letter,
+  name: adminLabel(ADMIN_LETTER_LABELS, row.letter),
+  moment: Object.hasOwn(ADMIN_LETTER_MOMENTS, row.letter)
+    ? adminLabel(ADMIN_LETTER_MOMENTS, row.letter)
+    : '',
+  known: Object.hasOwn(ADMIN_LETTER_LABELS, row.letter),
+  emails: adminCount(row.emails),
+  opened: adminCount(row.opened),
+  clicked: adminCount(row.clicked),
+  problems: adminCount(adminMailProblems(row)),
+  last: lastSentOf(row),
+})
+
+export const adminWaitingItem = (row: AdminSystemMailWaiting): AdminWaitingItem => {
+  const look = ADMIN_NOTICE_STATE_LOOKS[row.state]
+  return {
+    id: row.id,
+    letterId: row.letter,
+    letter: adminLabel(ADMIN_LETTER_LABELS, row.letter),
+    workspaceId: row.workspace.id,
+    workspace: adminMailWorkspace(row.workspace),
+    closed: row.workspace.name === null,
+    to: row.to || m['admin.systemMails.toLater'](),
+    state: look.label(),
+    stateBadge: look.badge,
+    when: adminMoment(row.dueAt ?? row.updatedAt),
+    tries: adminCount(row.tries),
+  }
+}
 
 export const adminEmailItem = (row: AdminEmailRow): AdminEmailItem => {
   const look = adminLook(ADMIN_EMAIL_STATUS_LOOKS, row.status)

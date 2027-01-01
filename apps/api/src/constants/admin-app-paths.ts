@@ -14,6 +14,7 @@ export const ADMIN_APP_PATHS: AdminAppPaths = {
   SEND: '/sends/:id',
   SYSTEM_MAILS: '/platform-mail',
   SYSTEM_MAIL: '/platform-mail/:id',
+  SYSTEM_MAIL_LETTER: '/platform-mail/letters/:id',
   VISITS: '/visits',
   VISIT: '/visits/:id',
   ACTIVITY: '/activity/:id',

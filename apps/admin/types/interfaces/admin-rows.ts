@@ -41,6 +41,42 @@ export interface AdminSystemMailLinkItem {
   last: string
 }
 
+export interface AdminSystemMailFeedItem extends AdminSystemMailEventItem {
+  mailId: string
+  to: string
+  letter: string
+}
+
+export interface AdminSystemMailClickItem extends AdminSystemMailLinkItem {
+  letter: string
+}
+
+export interface AdminLetterItem {
+  id: string
+  name: string
+  moment: string
+  known: boolean
+  emails: string
+  opened: string
+  clicked: string
+  problems: string
+  last: string
+}
+
+export interface AdminWaitingItem {
+  id: string
+  letterId: string
+  letter: string
+  workspaceId: string
+  workspace: string
+  closed: boolean
+  to: string
+  state: string
+  stateBadge: BadgeProps['variant']
+  when: string
+  tries: string
+}
+
 export interface AdminEmailItem {
   id: string
   workspaceId: string

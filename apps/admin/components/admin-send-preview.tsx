@@ -22,7 +22,7 @@ export function AdminSendPreview({ email, loading }: AdminMailPartProps) {
     <EmailBodyFrame
       html={email.html}
       title={email.subject || m['admin.emails.noSubject']()}
-      className="rounded-surface border"
+      className="rounded-surface border bg-clip-padding"
     />
   )
 }

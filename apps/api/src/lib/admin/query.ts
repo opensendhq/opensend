@@ -40,6 +40,7 @@ import {
   DASHBOARD_VISIT_SURFACES,
 } from '#api/constants/dashboard-visits'
 import { DASHBOARD_ACTIVITY_KINDS } from '#api/constants/dashboard-activity'
+import { DASHBOARD_NOTICE_OUTCOMES } from '#api/constants/dashboard-notices'
 import { DAY_MS } from '#api/constants/generals'
 import { DAY_KEY_PATTERN, TIME_RANGES } from '#api/constants/ranges'
 import { valuesOf } from '#api/constants/sets'
@@ -56,7 +57,9 @@ import type {
   AdminMailboxesInput,
   AdminPage,
   AdminReceivedInput,
+  AdminSystemMailFeedInput,
   AdminSystemMailsInput,
+  AdminSystemMailWaitingInput,
   AdminUserActivityInput,
   AdminUsersInput,
   AdminVisitsInput,
@@ -203,7 +206,29 @@ export const adminSystemMailsInput = (
   letter: wordOf(query, ADMIN_QUERY.LETTER, ADMIN_LETTER_ID),
   happened: choiceOf(query, ADMIN_QUERY.HAPPENED, valuesOf(ADMIN_SYSTEM_MAIL_HAPPENINGS)),
   recipient: recipientOf(query),
+  workspace: idOf(query, ADMIN_QUERY.WORKSPACE),
   window: adminSpanOf(query, now),
+})
+
+export const adminSystemMailFeedInput = (
+  query: URLSearchParams,
+  now: number,
+): AdminSystemMailFeedInput => ({
+  ...adminPageOf(query),
+  search: adminSearchOf(query),
+  happened: choiceOf(query, ADMIN_QUERY.HAPPENED, valuesOf(ADMIN_SYSTEM_MAIL_HAPPENINGS)),
+  window: adminSpanOf(query, now),
+})
+
+export const adminSystemMailWaitingInput = (
+  query: URLSearchParams,
+): AdminSystemMailWaitingInput => ({
+  ...adminPageOf(query),
+  search: adminSearchOf(query),
+  state:
+    choiceOf(query, ADMIN_QUERY.STATUS, valuesOf(DASHBOARD_NOTICE_OUTCOMES)) ??
+    DASHBOARD_NOTICE_OUTCOMES.WAITING,
+  workspace: idOf(query, ADMIN_QUERY.WORKSPACE),
 })
 
 export const adminEmailsInput = (query: URLSearchParams, now: number): AdminEmailsInput => ({

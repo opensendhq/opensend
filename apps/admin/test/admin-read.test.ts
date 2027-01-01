@@ -105,6 +105,14 @@ describe('what the panel asks the admin API for', () => {
       ],
       [ADMIN_API_PATHS.VISITS, () => api.adminVisitsRead({})],
       [ADMIN_API_PATHS.VISITS_SUMMARY, () => api.adminVisitsSummaryRead({})],
+      [ADMIN_API_PATHS.SYSTEM_MAILS, () => api.adminSystemMailsRead({})],
+      [ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, () => api.adminSystemMailsSummaryRead({})],
+      [ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS, () => api.adminSystemMailEventsRead({})],
+      [ADMIN_API_PATHS.SYSTEM_MAILS_WAITING, () => api.adminSystemMailsWaitingRead({})],
+      [
+        fillPath(ADMIN_API_PATHS.SYSTEM_MAIL_LETTER, { id: ADMIN_TEST_USER_ID }),
+        () => api.adminLetterRead(ADMIN_TEST_USER_ID, {}),
+      ],
     ]
     for (const [path, read] of asked) {
       calls.length = 0

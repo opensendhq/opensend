@@ -34,7 +34,7 @@ them alone.
 Admin code and product code never share a Worker. The product Workers hold no admin file, and the
 admin API holds none of the product's store, sign-in, schema or routers (Checks, The split check).
 It reads the product's tables with SQL of its own (What it reads), and writes them only for the
-three changes the panel makes (What it changes).
+three changes the panel makes (What it changes) and to note the letters it sends itself (Platform mail).
 
 ## Cloudflare Access
 
@@ -180,8 +180,12 @@ sessions.
 | GET | `/domains/:id/received` | a page of the mail the domain received, newest first, `mailbox` narrowing it to one address |
 | GET | `/emails` | a page of the emails every workspace sent, newest first, or one workspace's with `workspace` |
 | GET | `/emails/:id` | one sent email whole: its content, every address, headers, tags, files' names and the platform's events |
-| GET | `/system-mails` | a page of the platform's own mail, newest first, narrowed by a search, `letter`, `happened`, `recipient` and a time |
-| GET | `/system-mails/:id` | one of them: the copy that was kept, its counts, every event and each link with its clicks |
+| GET | `/system-mails` | a page of the platform's own mail, newest first, narrowed by a search, `letter`, `happened`, `recipient`, `workspace` and a time |
+| GET | `/system-mails/summary` | what was sent, delivered, opened, clicked and went wrong in a time, by day and by letter, the clicked links, the mail apps, and how many letters wait |
+| GET | `/system-mails/events` | a page of everything that happened to that mail, newest first, each with its email |
+| GET | `/system-mails/waiting` | a page of the letters that go out later, the next one first, or of those that were settled |
+| GET | `/system-mails/letters/:id` | one letter: its subject, HTML and text with example values, and its figures in a time |
+| GET | `/system-mails/:id` | one email: the copy that was kept, its workspace, its counts, every event and each link with its clicks |
 | GET | `/visits` | a page of visits in a time, people unless `kind` says otherwise |
 | GET | `/visits/summary` | visits, visitors, people and bots in a time, by day, page, source, part, country, city, browser, system and device |
 | GET | `/visits/:id` | one visit with all it holds, its network's count, and the accounts seen on that network |
@@ -198,7 +202,7 @@ admin flag (Signing in), so "only role admin" is every admin and nobody else. Wh
 | Name | Where | What |
 | --- | --- | --- |
 | `limit`, `offset` | every list | 25 rows unless said, 100 at most, an offset up to 1,000,000 |
-| `q` | users, workspaces, visits, emails, domains, mailboxes, received, activity | up to 120 characters, matched as text; for visits the page, the address, the city, the source and the person; for emails the subject, the sender, the recipients and the id; for domains the name, the id and the workspace's name or id; for mailboxes the address; for received mail the subject, the sender, the address it went to and the id; for activity the name, the page, the query, the label of the element, and the id of the event or of what it was done to |
+| `q` | users, workspaces, visits, emails, domains, mailboxes, received, activity | up to 120 characters, matched as text; for visits the page, the address, the city, the source and the person; for emails the subject, the sender, the recipients and the id; for domains the name, the id and the workspace's name or id; for mailboxes the address; for received mail the subject, the sender, the address it went to and the id; for platform mail the address, the subject, the id and the platform's id; for what happened to it the address, the subject, the link and the id of the email; for the letters that go out later the workspace's name or id and the address; for activity the name, the page, the query, the label of the element, and the id of the event or of what it was done to |
 | `method`, `verified`, `twoFactor` | users | `code`, `google`, `github` or `password`; `yes` or `no` |
 | `plan` | workspaces | a plan id, such as `free`, `starter`, `pro`, `max` or `none` |
 | `country`, `browser`, `system`, `device` | visits | one value each, or `unknown` |
@@ -207,13 +211,13 @@ admin flag (Signing in), so "only role admin" is every admin and nobody else. Wh
 | `signed` | visits | `yes` or `no`: signed in or not |
 | `surface` | visits | `site`, `docs`, `blog`, `sign-in` or `dashboard` |
 | `network` | visits | one network address, exactly |
-| `status` | emails, domains | one state of an email, such as `delivered` or `bounced`; of a domain, `pending`, `verified` or `failed` |
+| `status` | emails, domains, letters that go out later | one state of an email, such as `delivered` or `bounced`; of a domain, `pending`, `verified` or `failed`; of a letter, `waiting` (when absent), `sent`, `passed` or `given_up` |
 | `mode` | emails | `live` or `test` |
 | `origin` | emails | `api`, `broadcast` or `automation`: who sent it |
-| `letter`, `happened`, `recipient` | platform mail | the letter's id; what became of it, such as `opened` or `bounced`; one address, exactly |
+| `letter`, `happened`, `recipient` | platform mail | the letter's id; what became of it, such as `opened` or `bounced`, which its events take too; one address, exactly |
 | `region` | domains | `us-east-1`, `eu-west-1` or `ap-northeast-1` |
 | `receiving` | domains | `yes` or `no`: whether the domain has its inbound route |
-| `workspace` | emails, domains | one workspace id, exactly |
+| `workspace` | emails, domains, platform mail, letters that go out later | one workspace id, exactly |
 | `spam` | mailboxes, received | `yes` or `no`; for mailboxes, whether the address got any spam |
 | `files` | received | `yes` or `no` |
 | `mailbox` | received | one address of the domain; another domain's address is 404 `admin_missing` |
@@ -227,11 +231,12 @@ An id nothing has answers 404 `admin_missing`, which is not `admin_not_found`: t
 "No such user" for the first and "out of reach" for the second, so an API that lacks a route is
 never mistaken for a user that is gone.
 
-**Time.** Days are UTC days. Figures (`/overview`, `/visits`, `/visits/summary`) cover the last
+**Time.** Days are UTC days. Figures (`/overview`, `/visits`, `/visits/summary`, `/system-mails/summary`,
+`/system-mails/letters/:id`) cover the last
 30 days unless `range` says `today`, `week`, `month`, `year`, `all`, or `custom` with `from` and
 `to` as `YYYY-MM-DD`, 3660 days at most. `all` runs from 2026-12-05, the day production's database
 was made (`ADMIN_ALL_TIME_FROM_DAY`), so its earlier figures are all zero. The panel always names
-the time it asks for, `all` included. A list (`/users`, `/workspaces`, `/emails`, `/system-mails`, `/domains`, a domain's mailboxes and
+the time it asks for, `all` included. A list (`/users`, `/workspaces`, `/emails`, `/system-mails` and its events, `/domains`, a domain's mailboxes and
 received mail, a person's activity) takes
 the same times and is not narrowed by time unless `range` says so. The time filter shows no note
 under its choices and greys none of them out: the owner asked on 2026-12-12 for Today and All time
@@ -246,7 +251,8 @@ until today is over.
 ## What it reads
 
 The admin API reads what the product stores. The code is `apps/api/src/lib/admin/` (`people.ts`,
-`workspaces.ts`, `domains.ts`, `mailboxes.ts`, `sends.ts`, `system-mails.ts`, `visits.ts`,
+`workspaces.ts`, `domains.ts`, `mailboxes.ts`, `sends.ts`, `system-mails.ts` with its neighbours
+`system-mail-summary.ts`, `-feed.ts`, `-waiting.ts` and `-letter.ts`, `visits.ts`,
 `activity.ts`, `billing.ts`, `overview.ts`), every statement is a constant
 in `ADMIN_SQL` (`constants/admin-data.ts`), and every value is bound: no text an admin types is
 ever part of a statement, and a filter that names a field picks it from a fixed table
@@ -258,6 +264,7 @@ ever part of a statement, and a filter that names a field picks it from a fixed 
 | `auth_accounts` | which provider is linked, and nothing else of the row |
 | `auth_sessions` | id, the three dates, the network address and the browser's name |
 | `dashboard_rows` | `workspaces`, `members`, `visits` and `activity` whole, with any field of an event's details named like a secret hidden once more; the name, state and region of `domains`; of `emails`, in a list, the sender, the first three addresses it was sent to with how many there were in all, the subject, the state, the mode, the domain, its workspace, whether a broadcast or an automation sent it and when it was set to go, and on the page of one email the email whole: its HTML and text, every address it went to (copies and blind copies included), the reply-to address, its headers and tags, the name, type and size of each file, the platform's id and every event the platform reported; `metric_days`; how many rows six other collections hold |
+| `dashboard_rows`, the platform's own mail | `system_mails` and `system_mail_events` whole, and of `notices` the letter, its workspace, the address, when it is due, how often it was tried and what became of it |
 | `admin_changes` | every change made in the panel (What it changes) |
 | Stripe, not a table | a workspace's customer, subscriptions, invoices and charges, read with the product's Stripe key by the customer on its row (Billing) |
 | `dashboard_rows`, `domains` and `inbound` | a domain whole: its name, state, region, tracking, the platform's ids, DNS records and events; of received mail the sender and its name, the address it went to, the subject, whether it is spam, its size, whether it was cut short, how many files it carried and its domain |
@@ -330,7 +337,8 @@ The rules a read follows:
 
 ## What it changes
 
-Three routes change the product's data, and nothing else in the admin does. The code is
+Three routes change the product's data, and nothing else in the admin does, apart from the note its
+Worker makes of each letter it sends (Platform mail). The code is
 `lib/admin/workspace-settings.ts`, `lib/admin/user-profile.ts`, `lib/admin/user-two-factor.ts`
 and what they share in
 `lib/admin/edits.ts` and `lib/admin/changes.ts`; the statements are in `ADMIN_SQL` like the reads.
@@ -460,30 +468,61 @@ what they see and of course all events, if he clicked how many times and what ne
 us"). How they are kept and how their events come back is in `docs/dashboard.md`, The product's own
 mail.
 
-- `/platform-mail` is the second entry of the Activity group, after Sends and before Visits (`AdminSystemMailList`):
-  the search first (the address, the subject, an id or the platform's id), one Filters menu (the
-  letter, by its name, and what happened: delivered, opened, clicked, delayed, bounced, complained,
-  suppressed or failed, where failed takes in the letters the platform refused), the time it was
-  sent, and a table of the address, the letter, the subject, the status, the opens, the clicks and
-  the time. `recipient` in the address narrows it to one person, shown as a chip that clears it.
+On 2027-01-01, with the letters that took the place of Stripe's emails (`docs/dashboard.md`, Emails about a
+plan and its limits), he asked for more: "on admin we want to show sent emails and clicks and everything for
+the email system that we have". The page had been one list until then. What it is made of was not his words.
+
+`/platform-mail` is the second entry of the Activity group, after Sends and before Visits
+(`AdminSystemMails`). It has five tabs, and the time in its header holds for the first and the fourth:
+
+| Tab | What it shows | Reads |
+| --- | --- | --- |
+| Overview | How many emails were sent, delivered, opened and clicked and how many had a problem (bounced, refused, held back or marked as spam), each as a share of what was sent and beside the time before, and how many go out later. A chart by the day an email was sent, left out for a single day. The most sent letters, the mail apps they were opened in, the problems by kind, and every clicked link with its words, its letter and its clicks | `/system-mails/summary` |
+| Emails | The list: the search first (the address, the subject, an id or the platform's id), one Filters menu (the letter, by its name, and what happened: delivered, opened, clicked, delayed, bounced, complained, suppressed or failed, where failed takes in the letters the platform refused), the time it was sent, and a table of the address, the letter, the subject, the status, the opens, the clicks and the time | `/system-mails` |
+| Events | Everything that happened to any of them, newest first: what, to whom, which letter, the link or the reason, the mail app with the device, and when. A row leads to its email. It has a search, a filter by what happened, and a time | `/system-mails/events` |
+| Letters | Every letter the platform can send, with when it goes out and what came of it in the time: sent, opened, clicked, problems and when last. So a letter nobody was ever sent is seen too. The search runs in the browser | `/system-mails/summary` |
+| Scheduled | The outbox of the letters about plans, payments and limits: the workspace, the letter, to whom, how often it was tried and when it is due. Shown are the ones that wait, and with the filter the ones that were sent, that had nothing left to say, or that were given up. To whom a reminder goes is decided when it is due, and the row says so | `/system-mails/waiting` |
+
+- `recipient` and `workspace` in the address narrow Emails to one person or one workspace, and `workspace`
+  Scheduled, each shown as a chip that clears it.
+- The figures count an email under the day it was sent, whatever happened to it later, so the shares of a
+  time are of the same emails. An open or a click counts once for each email there, and every one of them in
+  Events and under Clicked links.
 - The status is read from what happened, not from one stored word: complained, bounced, failed,
   suppressed, refused, clicked, opened, delivered, delayed, sent or sending, the first that holds,
   so two events that arrive together never leave it wrong (`statusOf` in
   `lib/admin/system-mails.ts`).
-- The same list is the tab Platform mail of a person's page, given the address the account signs in
-  with now. Mail to an address it had before is found by searching for that address.
-- `/platform-mail/:id` is one email: Overview (its id, the letter, the address, the reply-to, the
+- `/platform-mail/letters/:id` is one letter: when it goes out and its figures in the time, Preview and
+  Plain text, drawn by the code that sends it and filled in with example values, and Emails, the list of
+  those that were sent. Its samples, names and the sentence that says when it goes out are
+  `DASHBOARD_SYSTEM_LETTER_SAMPLES`, `ADMIN_LETTER_LABELS` and `ADMIN_LETTER_MOMENTS`, and
+  `test/admin-labels.test.ts` fails while a letter has no name or no sentence.
+- `/platform-mail/:id` is one email: Overview (its id, the letter and the workspace it is about as links, the
+  address, the reply-to, the
   status, why it was refused, its opens and clicks, the platform's id, when it was sent and the
   last event), Preview (the kept HTML, locked as in Sends), Plain text, Events (every event with its
   link or detail, the mail app and device, the place and network address), Clicks (each link with
-  how many times it was clicked and when last) and JSON. Codes and link tokens read ••••••: that is
+  how many times it was clicked and when last) and JSON. Codes, link tokens, the address of an invoice and
+  the digits of a card read ••••••: that is
   what was kept, and the panel has nothing else to show.
-- The page polls every 15 seconds, and the list of everyone's every 60, as Sends does.
-- Not here: the farewell of a deleted account, the contact form's message, and the admin's own
-  letters (its sign-in code, an address it moved, a two-factor it reset), which nothing keeps.
+- The Emails list is also the tab Platform mail of a person's page, given the address the account signs in
+  with now. Mail to an address it had before is found by searching for that address. The tab of the same
+  name on a workspace's page shows what goes out next to that workspace and everything it was sent. An
+  email sent before 2027-01-01 names no workspace, and is found by the person.
+- The page of one email asks again every 15 seconds, and so does the list of one person, one workspace or one
+  letter. The five tabs and the figures of a letter, which count many rows, ask every 60.
+- **The admin's own letters are in it** since 2027-01-01: its sign-in code, an address it moved, a
+  two-factor it reset. Its Worker notes them with the same code as the product (`mailKeptBy`), and writes
+  the row with SQL of its own (`SYSTEM_MAIL_KEEP`, `SYSTEM_MAIL_SETTLE`).
+- Not here: the farewell of a deleted account, whose row among Letters says that no copy is kept, and the
+  contact form's message.
+- Reads: by letter and by time the list walks `dashboard_rows_age`, for which each statement repeats the
+  condition of that index (`DASHBOARD_SQL_AGED_ROWS`), and a workspace's emails
+  `dashboard_rows_mail_about` (migration 0063). A test holds the plans.
 
-`test/admin-system-mails.test.ts` in `apps/api` covers the list, its filters, the page, the index
-each read walks and that only a signed-in admin gets an answer.
+`test/admin-system-mails.test.ts` in `apps/api` covers the lists, their filters, the figures, the pages, the
+index each read walks and that only a signed-in admin gets an answer, `test/admin-mail.test.ts` the admin's
+own letters, and `test/admin-system-mails.test.ts` in `apps/admin` what the panel makes of the answers.
 
 ## Visits
 
@@ -607,12 +646,13 @@ the same parts: the sign-in frame and code input of the product's sign-in, its s
   complaint rates.
 - `/users` and `/workspaces` are lists, and `/users/:id` and `/workspaces/:id` the page of one
   (Adding a page). `/sends` lists the emails of every workspace and `/sends/:id` is one of them
-  (Sends). `/platform-mail` lists the emails the platform sent for itself and `/platform-mail/:id`
-  is one of them (Platform mail); the page of a person has them as its tab Platform mail.
+  (Sends). `/platform-mail` has the emails the platform sends for itself in five tabs, `/platform-mail/:id`
+  is one of them and `/platform-mail/letters/:id` one letter (Platform mail); the pages of a person and of a
+  workspace have theirs as the tab Platform mail.
   `/visits` has the tabs Overview, its figures, and All visits, the list, each
   row leading to `/visits/:id`.
 - The page of a workspace has the tabs Overview, Usage, Members, Emails (the list of Sends, given
-  the workspace), Domains, Sending, Billing (Billing) and Settings, a form with
+  the workspace), Platform mail, Domains, Sending, Billing (Billing) and Settings, a form with
   Save and Discard that submits on Enter, followed by its changes. The page of a person has
   Overview, Workspaces, split into those they own and those of other owners, Profile, the same
   kind of form, Sessions, Visits and Activity (Activity), whose events open at `/activity/:id`.
@@ -656,8 +696,8 @@ The two lists and the two pages of one thing are the pattern. A new page copies 
    tab drops what belonged to it (`useAdminTab`).
 3. One `useQuery` whose key holds the whole query, with `keepPreviousData`, so a page does not
    blank while the next one loads. Every read of the panel asks again on its own, every
-   `ADMIN_POLL_MS` (15 seconds), set once in `adminQueryClient`. The figures of the overview and
-   of `/visits`, which count across every row of a time, and a workspace's billing ask every
+   `ADMIN_POLL_MS` (15 seconds), set once in `adminQueryClient`. The figures of the overview, of
+   `/visits` and of `/platform-mail`, which count across every row of a time, and a workspace's billing ask every
    `ADMIN_SLOW_POLL_MS` (60), to spare D1 and Stripe. The loader shows only before the first answer: a
    poll replaces the rows of the page and the filters shown, in place, and stops while the tab is
    hidden. A poll that fails keeps what is shown, because a page draws its failure only while it
@@ -758,7 +798,7 @@ https. The panel's Worker holds no secret.
   `admin-auth.test.ts` (the sign-in, who is an admin, its limits), `admin-access-token.test.ts`,
   `admin-access-keys.test.ts`, `admin-access-return.test.ts` and `admin-access-workerd.test.ts` (the
   Access check), `admin-network.test.ts` (the network a caller counts under), `admin-mail.test.ts`
-  (the code letter), `admin-role.test.ts` (`admin:role`) and `admin-worker-secrets.test.ts` (the
+  (the code letter, and that the admin's own letters are kept), `admin-role.test.ts` (`admin:role`) and `admin-worker-secrets.test.ts` (the
   values each Worker is sent).
   The route walk in `admin-access.test.ts` covers every mounted route by itself,
   so a new one is behind Access on every verb without a line added there. The panel's are
@@ -781,9 +821,9 @@ https. The panel's Worker holds no secret.
   answer only through Cloudflare Access for this application, forged tokens are stopped the same
   way, and the panel's preflight reaches the Worker with the headers the panel needs. While neither
   address has a DNS answer it says "NOTHING CHECKED", sends nothing and passes; once one resolves,
-  both must, and every check must pass. Its 94 probes (`SMOKE_PROBE_COUNT`) include every data
-  route, the three changes and eleven of the panel's pages (home, sign-in, users, a user, a visit,
-  sends and one email, platform mail and one of it, domains, a mailbox), signed out, and `/users`
+  both must, and every check must pass. Its 99 probes (`SMOKE_PROBE_COUNT`) include every data
+  route, the three changes and twelve of the panel's pages (home, sign-in, users, a user, a visit,
+  sends and one email, platform mail with one of it and one letter, domains, a mailbox), signed out, and `/users`
   with forged tokens and without Access.
 - **Where they run.** The push hook runs the split check on every push, the tests of both checks
   when they change, and the panel's typecheck and tests when the panel or what it imports changes.

@@ -16,6 +16,7 @@ export default [
     route(ADMIN_APP_PATHS.SEND, 'send.tsx'),
     route(ADMIN_APP_PATHS.SYSTEM_MAILS, 'platform-mails.tsx'),
     route(ADMIN_APP_PATHS.SYSTEM_MAIL, 'platform-mail.tsx'),
+    route(ADMIN_APP_PATHS.SYSTEM_MAIL_LETTER, 'platform-mail-letter.tsx'),
     route(ADMIN_APP_PATHS.VISITS, 'visits.tsx'),
     route(ADMIN_APP_PATHS.VISIT, 'visit.tsx'),
     route(ADMIN_APP_PATHS.ACTIVITY, 'activity.tsx'),

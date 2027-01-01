@@ -23,7 +23,11 @@ import type {
   AdminSessionBody,
   AdminSignInOptions,
   AdminSystemMailBody,
+  AdminSystemMailFeedRow,
+  AdminSystemMailLetterBody,
   AdminSystemMailRow,
+  AdminSystemMailsSummary,
+  AdminSystemMailWaiting,
   AdminUserBody,
   AdminUserEdit,
   AdminUserRow,
@@ -133,6 +137,27 @@ export const adminSystemMailsRead = (
 
 export const adminSystemMailRead = (id: string): Promise<AdminAnswer<AdminSystemMailBody>> =>
   read<AdminSystemMailBody>(fillPath(ADMIN_API_PATHS.SYSTEM_MAIL, { id }))
+
+export const adminSystemMailsSummaryRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminSystemMailsSummary>> =>
+  read<AdminSystemMailsSummary>(ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, query)
+
+export const adminSystemMailEventsRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminSystemMailFeedRow>>> =>
+  read<AdminListBody<AdminSystemMailFeedRow>>(ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS, query)
+
+export const adminSystemMailsWaitingRead = (
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminListBody<AdminSystemMailWaiting>>> =>
+  read<AdminListBody<AdminSystemMailWaiting>>(ADMIN_API_PATHS.SYSTEM_MAILS_WAITING, query)
+
+export const adminLetterRead = (
+  id: string,
+  query: AdminQuery,
+): Promise<AdminAnswer<AdminSystemMailLetterBody>> =>
+  read<AdminSystemMailLetterBody>(fillPath(ADMIN_API_PATHS.SYSTEM_MAIL_LETTER, { id }), query)
 
 export const adminWorkspaceSettingsSend = (
   id: string,

@@ -18,6 +18,7 @@ export interface AdminWorkspaceTabs {
   USAGE: 'usage'
   MEMBERS: 'members'
   EMAILS: 'emails'
+  MAIL: 'mail'
   DOMAINS: 'domains'
   SENDING: 'sending'
   BILLING: 'billing'
@@ -49,6 +50,21 @@ export interface AdminSystemMailTabs {
   EVENTS: 'events'
   CLICKS: 'clicks'
   JSON: 'json'
+}
+
+export interface AdminSystemMailsTabs {
+  OVERVIEW: 'overview'
+  EMAILS: 'emails'
+  EVENTS: 'events'
+  LETTERS: 'letters'
+  SCHEDULED: 'scheduled'
+}
+
+export interface AdminLetterTabs {
+  OVERVIEW: 'overview'
+  PREVIEW: 'preview'
+  TEXT: 'text'
+  EMAILS: 'emails'
 }
 
 export interface AdminVisitsTabs {

@@ -27,6 +27,7 @@ import type {
   AdminSystemMailEvent,
   AdminSystemMailLink,
   AdminSystemMailRow,
+  AdminSystemMailWorkspace,
 } from '#api/types/interfaces/admin-contract'
 import type {
   AdminClause,
@@ -66,12 +67,18 @@ const statusOf = (outcome: string, counts: AdminSystemMailCounts): AdminSystemMa
   return ADMIN_SYSTEM_MAIL_STATUSES.SENDING
 }
 
+const workspaceOf = (id: unknown, name: unknown): AdminSystemMailWorkspace | null => {
+  const held = adminTextOrNull(id)
+  return held ? { id: held, name: adminTextOrNull(name) } : null
+}
+
 const rowOf = (record: AdminSystemMailRecord): AdminSystemMailRow => {
   const counts = countsOf(record)
   return {
     id: record.id,
     createdAt: adminIso(adminNumber(record.createdAt)),
     letter: adminText(record.letter),
+    workspace: workspaceOf(record.workspaceId, record.workspaceName),
     to: adminText(record.recipient),
     subject: adminText(record.subject),
     status: statusOf(adminText(record.outcome), counts),
@@ -101,6 +108,9 @@ const clausesOf = (input: AdminSystemMailsInput): AdminClause[] => {
       values: [input.recipient.trim().toLowerCase()],
     })
   }
+  if (input.workspace) {
+    clauses.push({ sql: ADMIN_SQL.SYSTEM_MAIL_WORKSPACE, values: [input.workspace] })
+  }
   if (input.window) {
     clauses.push({ sql: ADMIN_SQL.SYSTEM_MAIL_SINCE, values: [input.window.from] })
     clauses.push({ sql: ADMIN_SQL.SYSTEM_MAIL_UNTIL, values: [input.window.to] })
@@ -124,7 +134,7 @@ export const adminSystemMails = async (
   return { data: records.map(rowOf), total, limit: input.limit, offset: input.offset }
 }
 
-const eventOf = (record: AdminSystemMailEventRecord): AdminSystemMailEvent => {
+export const adminSystemMailEventOf = (record: AdminSystemMailEventRecord): AdminSystemMailEvent => {
   const data = adminJson(record.data)
   const first = adminField(data, 'first')
   return {
@@ -182,12 +192,13 @@ export const adminSystemMail = async (
       id,
       ADMIN_SYSTEM_MAIL_EVENTS_MAX,
     ])
-  ).map(eventOf)
+  ).map(adminSystemMailEventOf)
   return {
     id: record.id,
     createdAt: adminIso(adminNumber(record.createdAt)),
     updatedAt: adminIso(adminNumber(record.updatedAt)),
     letter: adminText(adminField(data, 'letter')),
+    workspace: workspaceOf(adminField(data, 'aboutWorkspaceId'), record.workspaceName),
     to: adminText(adminField(data, 'to')),
     replyTo: adminTextOrNull(adminField(data, 'replyTo')),
     subject: adminText(adminField(data, 'subject')),

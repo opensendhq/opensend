@@ -184,6 +184,11 @@ export const SEPARATION_SHARED_WITH_ADMIN: SeparationSharedFile[] = [
     reason: 'platformMail, the one way the mail of the product leaves, with the support address to reply to',
   },
   {
+    file: 'apps/api/src/lib/dashboard/system-mail-keep.ts',
+    reason:
+      'notes each letter on its way out in the log of our own mail, with its secrets masked, so the letters of the admin are in it too: it is handed what writes the note, and reads no store',
+  },
+  {
     file: 'apps/api/src/lib/dashboard/sender.ts',
     reason: 'reads the domain of a sender for platformMail: it holds no data and reads no store',
   },
@@ -2249,6 +2254,7 @@ export const SEPARATION_PINNED: SeparationPinned = {
     'apps/api/src/lib/dashboard/slots.ts',
     'apps/api/src/lib/dashboard/platform.ts',
     'apps/api/src/lib/dashboard/platform-mail.ts',
+    'apps/api/src/lib/dashboard/system-mail-keep.ts',
     'apps/api/src/lib/dashboard/sender.ts',
     'apps/api/src/lib/client-network.ts',
     'apps/api/src/lib/dashboard/errors.ts',

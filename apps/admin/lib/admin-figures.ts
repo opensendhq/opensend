@@ -1,8 +1,11 @@
 import { adminCount, adminShare } from '@/lib/admin-format'
+import { adminMailProblems } from '@/lib/admin-system-mails'
 import type { AdminFigure } from '@/types/interfaces/admin-data'
 import type {
   AdminOverviewBody,
   AdminSendingCounts,
+  AdminSystemMailTotals,
+  AdminSystemMailsSummary,
   AdminVisitsSummary,
 } from '@repo/api/types/interfaces/admin-contract'
 import { m } from '@repo/messages/paraglide/messages'
@@ -105,6 +108,93 @@ export const adminVisitFigures = (data: AdminVisitsSummary | undefined): AdminFi
     label: m['admin.visits.bots'](),
     value: data ? adminCount(data.bots) : '',
     detail: data ? m['admin.visits.botsDetail']() : '',
+  },
+]
+
+const mailShareDetail = (
+  data: AdminSystemMailsSummary,
+  happened: keyof AdminSystemMailsSummary['totals'],
+): string =>
+  m['admin.systemMails.shareDetail']({
+    share: adminShare(data.totals[happened], data.totals.emails),
+    before: adminCount(data.before[happened]),
+  })
+
+export const adminMailFigures = (data: AdminSystemMailsSummary | undefined): AdminFigure[] => [
+  {
+    id: 'sent',
+    label: m['admin.systemMails.sent'](),
+    value: data ? adminCount(data.totals.emails) : '',
+    detail: data
+      ? m['admin.systemMails.beforeDetail']({ before: adminCount(data.before.emails) })
+      : '',
+  },
+  {
+    id: 'delivered',
+    label: m['admin.systemMails.delivered'](),
+    value: data ? adminCount(data.totals.delivered) : '',
+    detail: data ? mailShareDetail(data, 'delivered') : '',
+  },
+  {
+    id: 'opened',
+    label: m['admin.systemMails.opened'](),
+    value: data ? adminCount(data.totals.opened) : '',
+    detail: data ? mailShareDetail(data, 'opened') : '',
+  },
+  {
+    id: 'clicked',
+    label: m['admin.systemMails.clicked'](),
+    value: data ? adminCount(data.totals.clicked) : '',
+    detail: data ? mailShareDetail(data, 'clicked') : '',
+  },
+  {
+    id: 'problems',
+    label: m['admin.systemMails.problems'](),
+    value: data ? adminCount(adminMailProblems(data.totals)) : '',
+    detail: data
+      ? m['admin.systemMails.problemsDetail']({ before: adminCount(adminMailProblems(data.before)) })
+      : '',
+  },
+  {
+    id: 'scheduled',
+    label: m['admin.systemMails.scheduled'](),
+    value: data ? adminCount(data.waiting) : '',
+    detail: data
+      ? m['admin.systemMails.scheduledDetail']({ count: adminCount(data.givenUp) })
+      : '',
+  },
+]
+
+const letterShareDetail = (
+  data: AdminSystemMailTotals,
+  happened: keyof AdminSystemMailTotals,
+): string =>
+  m['admin.workspace.rateOfSent']({ share: adminShare(data[happened], data.emails) })
+
+export const adminLetterFigures = (data: AdminSystemMailTotals | undefined): AdminFigure[] => [
+  {
+    id: 'sent',
+    label: m['admin.systemMails.sent'](),
+    value: data ? adminCount(data.emails) : '',
+    detail: data ? m['admin.letter.sentDetail']({ count: adminCount(data.delivered) }) : '',
+  },
+  {
+    id: 'opened',
+    label: m['admin.systemMails.opened'](),
+    value: data ? adminCount(data.opened) : '',
+    detail: data ? letterShareDetail(data, 'opened') : '',
+  },
+  {
+    id: 'clicked',
+    label: m['admin.systemMails.clicked'](),
+    value: data ? adminCount(data.clicked) : '',
+    detail: data ? letterShareDetail(data, 'clicked') : '',
+  },
+  {
+    id: 'problems',
+    label: m['admin.systemMails.problems'](),
+    value: data ? adminCount(adminMailProblems(data)) : '',
+    detail: data ? m['admin.letter.problemsDetail']() : '',
   },
 ]
 

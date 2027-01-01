@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test'
 import { ADMIN_API_PATHS } from '#api/constants/admin-api-paths'
-import { ADMIN_ERROR_CODES } from '#api/constants/admin-contract'
+import { ADMIN_ERROR_CODES, ADMIN_SYSTEM_MAIL_HAPPENINGS } from '#api/constants/admin-contract'
 import { ADMIN_SQL, ADMIN_SYSTEM_MAIL_EVENTS_MAX } from '#api/constants/admin-data'
 import { ADMIN_WORLD } from '#api/constants/admin-world'
+import { DASHBOARD_SYSTEM_LETTER_SAMPLES } from '#api/constants/dashboard-system-mail'
 import { fillPath } from '#api/constants/paths'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
 import { accessTeam, adminWorld } from '#api/testing/admin-world'
@@ -62,6 +63,7 @@ const mail = (world: World, id: string, createdAt: number, data: Record<string, 
     subject: '•••••• is your code',
     text: 'Your code is ••••••',
     html: '<p>Your code is <b>••••••</b></p>',
+    aboutWorkspaceId: null,
     outcome: 'sent',
     failure: null,
     providerId: `email_${id}`,
@@ -84,7 +86,7 @@ const seeded = async (): Promise<{ world: World; ada: Browser }> => {
     admins: [ADMIN_WORLD.ADA],
   })
   mail(world, 'sml_1', NOW - HOUR, { delivered: 1, opens: 3, clicks: 2, lastEventAt: NOW - 60_000 })
-  mail(world, 'sml_2', NOW - 2 * HOUR, { to: 'grace@example.com', letter: 'invitation', subject: 'Join Analytical Engines', delivered: 1 })
+  mail(world, 'sml_2', NOW - 2 * HOUR, { to: 'grace@example.com', letter: 'invitation', subject: 'Join Analytical Engines', delivered: 1, aboutWorkspaceId: 'ws_engines' })
   mail(world, 'sml_3', NOW - 3 * HOUR, { to: 'bounce@example.com', bounced: 1 })
   mail(world, 'sml_4', NOW - 4 * HOUR, { outcome: 'refused', failure: 'The domain is not verified', sent: 0, providerId: null })
   mail(world, 'sml_5', NOW - 5 * HOUR, { outcome: 'sending', sent: 0, providerId: null })
@@ -97,10 +99,22 @@ const seeded = async (): Promise<{ world: World; ada: Browser }> => {
   event('evt_3', 'email.clicked', at(30), { url: 'https://app.opensend.sh/reset?token=••••••', label: 'Choose a password' })
   event('evt_4', 'email.clicked', at(20), { url: 'https://app.opensend.sh/reset?token=••••••' })
   row(world, 'system_mail_events', 'sml_2', 'evt_other', at(10), { type: 'email.opened', at: at(10) })
+  row(world, 'workspaces', 'ws_engines', 'ws_engines', NOW - 90 * DAY, { name: 'Analytical Engines' })
   const ada = world.browser()
   expect((await ada.signIn(ADMIN_WORLD.ADA)).status).toBe(200)
   return { world, ada }
 }
+
+const notice = (world: World, id: string, data: Record<string, unknown>, workspaceId = 'ws_engines'): void =>
+  row(world, 'notices', workspaceId, id, NOW - HOUR, {
+    kind: 'renewal_ahead',
+    to: '',
+    values: {},
+    dueAt: null,
+    tries: 0,
+    outcome: 'waiting',
+    ...data,
+  })
 
 const get = (browser: Browser, path: string, query: Record<string, string | number> = {}) => {
   const search = new URLSearchParams(
@@ -150,6 +164,8 @@ describe('the platform’s own mail in the admin', () => {
     expect(ids(await listOf(ada, { happened: 'delivered' }))).toEqual(['sml_1', 'sml_2'])
     expect(ids(await listOf(ada, { happened: 'failed' }))).toEqual(['sml_4'])
     expect(ids(await listOf(ada, { recipient: 'Grace@Example.com' }))).toEqual(['sml_2'])
+    expect(ids(await listOf(ada, { workspace: 'ws_engines' }))).toEqual(['sml_2'])
+    expect(ids(await listOf(ada, { workspace: 'ws_other' }))).toEqual([])
     const today = await listOf(ada, { range: 'custom', from: '2026-12-13', to: '2026-12-13' })
     expect(ids(today)).toContain('sml_1')
     expect(ids(today)).not.toContain('sml_old')
@@ -178,10 +194,176 @@ describe('the platform’s own mail in the admin', () => {
     expect(missing.body.error.code).toBe(ADMIN_ERROR_CODES.ADMIN_MISSING)
   })
 
-  test('is closed to anyone who is not a signed-in admin', async () => {
+  test('says which workspace a letter was about, in the list and on its page', async () => {
+    const { world, ada } = await seeded()
+    const engines = { id: 'ws_engines', name: 'Analytical Engines' }
+    mail(world, 'sml_closed', NOW - 30 * HOUR, { aboutWorkspaceId: 'ws_closed' })
+    const answer = await listOf(ada)
+    const held = Object.fromEntries(
+      answer.body.data.map((entry: { id: string; workspace: unknown }) => [entry.id, entry.workspace]),
+    )
+    expect(held).toMatchObject({ sml_1: null, sml_2: engines, sml_closed: { id: 'ws_closed', name: null } })
+    const one = await get(ada, fillPath(ADMIN_API_PATHS.SYSTEM_MAIL, { id: 'sml_2' }))
+    expect(one.body.workspace).toEqual(engines)
+  })
+
+  test('is summed up for a time and the time before it: by day, by letter, by link and by mail app', async () => {
+    const { world, ada } = await seeded()
+    mail(world, 'sml_before', NOW - 9 * DAY, { delivered: 1, opens: 1 })
+    mail(world, 'sml_week', NOW - 3 * DAY, { delivered: 1, delayed: 2, opens: 1, complained: 1 })
+    mail(world, 'sml_first', NOW - 5 * DAY, { letter: 'access-ended' })
+    const event = (id: string, mailId: string, type: string, data: Record<string, unknown>): void =>
+      row(world, 'system_mail_events', mailId, id, NOW - 2 * HOUR, { type, at: NOW - 2 * HOUR, ...data })
+    event('evt_5', 'sml_2', 'email.clicked', { url: 'https://app.opensend.sh/invitation', label: 'Join' })
+    event('evt_6', 'sml_2', 'email.opened', { client: 'Apple Mail' })
+    event('evt_7', 'sml_2', 'email.opened', { client: 'Apple Mail' })
+    event('evt_8', 'sml_2', 'email.clicked', { url: null })
+    notice(world, 'ntc_1', { dueAt: NOW + DAY })
+    notice(world, 'ntc_2', { dueAt: NOW + 2 * DAY })
+    notice(world, 'ntc_3', { outcome: 'given_up', tries: 5 })
+    notice(world, 'ntc_4', { outcome: 'sent', tries: 1 })
+
+    const answer = await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, { range: 'week' })
+    expect(answer.status).toBe(200)
+    const { body } = answer
+    expect(body.totals).toEqual({
+      emails: 7,
+      delivered: 3,
+      opened: 2,
+      clicked: 1,
+      delayed: 1,
+      bounced: 1,
+      complained: 1,
+      suppressed: 0,
+      failed: 1,
+    })
+    expect(body.before).toMatchObject({ emails: 1, delivered: 1, opened: 1, clicked: 0 })
+    expect(body.days).toHaveLength(7)
+    expect(body.days.at(-1)).toMatchObject({ day: '2026-12-13', emails: 5, delivered: 2, clicked: 1 })
+    expect(body.days.at(-4)).toMatchObject({ day: '2026-12-10', emails: 1, complained: 1 })
+    expect(body.days[0]).toMatchObject({ day: '2026-12-07', emails: 0, opened: 0 })
+    expect(body.letters).toEqual([
+      expect.objectContaining({ letter: 'sign-in-code', emails: 5, opened: 2, clicked: 1, lastAt: new Date(NOW - HOUR).toISOString() }),
+      expect.objectContaining({ letter: 'access-ended', emails: 1, delivered: 0 }),
+      expect.objectContaining({ letter: 'invitation', emails: 1, delivered: 1, opened: 0 }),
+    ])
+    expect(body.clicks).toEqual([
+      {
+        letter: 'sign-in-code',
+        url: 'https://app.opensend.sh/reset',
+        label: 'Choose a password',
+        clicks: 2,
+        lastAt: new Date(NOW - 20 * 60_000).toISOString(),
+      },
+      expect.objectContaining({ letter: 'invitation', url: 'https://app.opensend.sh/invitation', clicks: 1 }),
+    ])
+    expect(body.readers).toEqual([
+      { id: 'Apple Mail', count: 2 },
+      { id: 'unknown', count: 1 },
+    ])
+    expect(body).toMatchObject({ waiting: 2, givenUp: 1 })
+  })
+
+  test('agrees with its own filters: each number of the summary is the length of the list behind it', async () => {
+    const { ada } = await seeded()
+    const time = { range: 'year' }
+    const { totals } = (await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, time)).body
+    expect(totals.emails).toBe((await listOf(ada, time)).body.total)
+    for (const happened of Object.values(ADMIN_SYSTEM_MAIL_HAPPENINGS)) {
+      const list = await listOf(ada, { ...time, happened })
+      expect([happened, totals[happened]]).toEqual([happened, list.body.total])
+    }
+  })
+
+  test('is zeros, never a gap, while nothing was sent', async () => {
+    const world = adminWorld({ token: await access.tokenFor({ expiresIn: '48h' }), admins: [ADMIN_WORLD.ADA] })
+    const ada = world.browser()
+    await ada.signIn(ADMIN_WORLD.ADA)
+    const { body } = await get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY, { range: 'month' })
+    expect(body.days).toHaveLength(30)
+    expect(new Set(Object.values(body.totals))).toEqual(new Set([0]))
+    expect(body).toMatchObject({ letters: [], clicks: [], readers: [], waiting: 0, givenUp: 0 })
+  })
+
+  test('lists what happened to every mail, newest first, each with the mail it happened to', async () => {
+    const { ada } = await seeded()
+    const feed = (query: Record<string, string | number> = {}) =>
+      get(ada, ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS, query)
+    const all = await feed()
+    expect(all.status).toBe(200)
+    expect(all.body.total).toBe(5)
+    expect(ids(all)).toEqual(['evt_other', 'evt_4', 'evt_3', 'evt_2', 'evt_1'])
+    expect(all.body.data[2]).toMatchObject({
+      type: 'email.clicked',
+      label: 'Choose a password',
+      mail: { id: 'sml_1', to: 'ada@example.com', letter: 'sign-in-code', subject: '•••••• is your code' },
+    })
+    expect(ids(await feed({ happened: 'clicked' }))).toEqual(['evt_4', 'evt_3'])
+    expect(ids(await feed({ q: 'GRACE@' }))).toEqual(['evt_other'])
+    expect(ids(await feed({ q: '/reset' }))).toEqual(['evt_4', 'evt_3'])
+    expect(ids(await feed({ q: 'sml_2' }))).toEqual(['evt_other'])
+    expect(ids(await feed({ limit: 2, offset: 1 }))).toEqual(['evt_4', 'evt_3'])
+    expect(ids(await feed({ range: 'custom', from: '2026-12-12', to: '2026-12-12' }))).toEqual([])
+    expect((await feed({ happened: 'nothing' })).body.error.field).toBe('happened')
+  })
+
+  test('shows every letter as it looks, with what became of it, and no letter nobody wrote', async () => {
+    const { ada } = await seeded()
+    const letter = (id: string, query = {}) =>
+      get(ada, fillPath(ADMIN_API_PATHS.SYSTEM_MAIL_LETTER, { id }), query)
+    for (const sample of DASHBOARD_SYSTEM_LETTER_SAMPLES) {
+      const answer = await letter(sample.letter.id)
+      expect([sample.letter.id, answer.status]).toEqual([sample.letter.id, 200])
+      expect(answer.body.subject).not.toContain('{{')
+      expect(answer.body.html).not.toContain('{{')
+      expect(answer.body.text).not.toContain('{{')
+    }
+    const { body } = await letter('invitation', { range: 'week' })
+    expect(body).toMatchObject({ letter: 'invitation', emails: 1, delivered: 1, opened: 0, lastAt: new Date(NOW - 2 * HOUR).toISOString() })
+    expect((await letter('plan-started')).body).toMatchObject({ emails: 0, lastAt: null })
+    expect((await letter('no-such-letter')).status).toBe(404)
+  })
+
+  test('says what goes out next, what was given up and what was not needed any more', async () => {
+    const { world, ada } = await seeded()
+    notice(world, 'ntc_late', { dueAt: NOW + 9 * DAY })
+    notice(world, 'ntc_soon', { kind: 'payment_failed', to: 'ada@example.com', dueAt: NOW + 60_000, tries: 1 })
+    notice(world, 'ntc_closed', { kind: 'card_expiring', dueAt: NOW + 3 * DAY }, 'ws_closed')
+    notice(world, 'ntc_failed', { kind: 'plan_started', to: 'grace@example.com', outcome: 'given_up', tries: 5 })
+    notice(world, 'ntc_passed', { outcome: 'passed', tries: 1 })
+    const waiting = (query: Record<string, string> = {}) =>
+      get(ada, ADMIN_API_PATHS.SYSTEM_MAILS_WAITING, query)
+    const next = await waiting()
+    expect(next.status).toBe(200)
+    expect(next.body.total).toBe(3)
+    expect(next.body.data).toEqual([
+      expect.objectContaining({ id: 'ntc_soon', letter: 'payment-failed', to: 'ada@example.com', tries: 1, state: 'waiting', dueAt: new Date(NOW + 60_000).toISOString() }),
+      expect.objectContaining({ id: 'ntc_closed', letter: 'card-expiring', to: '', workspace: { id: 'ws_closed', name: null } }),
+      expect.objectContaining({ id: 'ntc_late', letter: 'renewal-ahead', workspace: { id: 'ws_engines', name: 'Analytical Engines' } }),
+    ])
+    expect(ids(await waiting({ status: 'given_up' }))).toEqual(['ntc_failed'])
+    expect(ids(await waiting({ status: 'passed' }))).toEqual(['ntc_passed'])
+    expect(ids(await waiting({ workspace: 'ws_closed' }))).toEqual(['ntc_closed'])
+    expect(ids(await waiting({ q: 'ANALYTICAL' }))).toEqual(['ntc_soon', 'ntc_late'])
+    expect(ids(await waiting({ q: 'ADA@example' }))).toEqual(['ntc_soon'])
+    expect(ids(await waiting({ q: 'ws_closed' }))).toEqual(['ntc_closed'])
+    expect((await waiting({ q: 'nobody-of-that-name' })).body).toMatchObject({ data: [], total: 0 })
+    expect((await waiting({ status: 'lost' })).body.error.field).toBe('status')
+  })
+
+  test('is closed to anyone who is not a signed-in admin, on every address', async () => {
     const { world } = await seeded()
-    const answer = await listOf(world.browser())
-    expect(answer.body.error.code).toBe(ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT)
+    for (const path of [
+      ADMIN_API_PATHS.SYSTEM_MAILS,
+      ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY,
+      ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS,
+      ADMIN_API_PATHS.SYSTEM_MAILS_WAITING,
+      fillPath(ADMIN_API_PATHS.SYSTEM_MAIL_LETTER, { id: 'invitation' }),
+      fillPath(ADMIN_API_PATHS.SYSTEM_MAIL, { id: 'sml_1' }),
+    ]) {
+      const answer = await get(world.browser(), path)
+      expect([path, answer.body.error.code]).toEqual([path, ADMIN_ERROR_CODES.ADMIN_SIGNED_OUT])
+    }
   })
 
   test('is read along indexes, with nothing sorted by hand', async () => {
@@ -198,5 +380,25 @@ describe('the platform’s own mail in the admin', () => {
     expect(events).not.toContain('TEMP B-TREE')
     const one = planOf(world, ADMIN_SQL.SYSTEM_MAIL, ['sml_1'])
     expect(one).toContain('dashboard_rows_key')
+    const about = planOf(
+      world,
+      `${ADMIN_SQL.SYSTEM_MAILS} WHERE ${ADMIN_SQL.SYSTEM_MAIL_SCOPE} AND ${ADMIN_SQL.SYSTEM_MAIL_WORKSPACE}${ADMIN_SQL.SYSTEM_MAILS_ORDER}`,
+      ['ws_engines', 25, 0],
+    )
+    expect(about).toContain('dashboard_rows_mail_about')
+    expect(about).not.toContain('TEMP B-TREE')
+    const feed = planOf(
+      world,
+      `${ADMIN_SQL.SYSTEM_MAIL_FEED} WHERE ${ADMIN_SQL.SYSTEM_MAIL_FEED_SCOPE} AND ${ADMIN_SQL.SYSTEM_MAIL_FEED_SINCE}${ADMIN_SQL.SYSTEM_MAIL_FEED_ORDER}`,
+      [NOW - DAY, 25, 0],
+    )
+    expect(feed).toContain('dashboard_rows_age')
+    expect(feed).not.toContain('TEMP B-TREE')
+    const clicks = planOf(
+      world,
+      `${ADMIN_SQL.SYSTEM_MAIL_CLICKS} WHERE ${ADMIN_SQL.SYSTEM_MAIL_FEED_SCOPE} AND ${ADMIN_SQL.SYSTEM_MAIL_FEED_SINCE}${ADMIN_SQL.SYSTEM_MAIL_CLICKS_BY}`,
+      [NOW - DAY, 25],
+    )
+    expect(clicks).toContain('dashboard_rows_age')
   })
 })

@@ -10,12 +10,18 @@ import { ADMIN_API_PATHS } from '@repo/api/constants/admin-api-paths'
 import { ADMIN_ACCESS } from '@repo/api/constants/admin-contract'
 import type {
   AdminChange,
+  AdminCount,
   AdminDomainEvent,
   AdminDomainRecord,
   AdminDomainRow,
   AdminEmailRow,
   AdminMailboxRow,
   AdminReceivedRow,
+  AdminSystemMailFeedRow,
+  AdminSystemMailLetterBody,
+  AdminSystemMailTotals,
+  AdminSystemMailWaiting,
+  AdminSystemMailsSummary,
   AdminBillingOrder,
   AdminBillingSubscription,
   AdminOverviewBody,
@@ -280,6 +286,150 @@ export const ADMIN_TEST_SUMMARY: AdminVisitsSummary = {
   systems: [],
   devices: [],
 }
+
+export const ADMIN_TEST_MAIL_TOTALS: AdminSystemMailTotals = {
+  emails: 40,
+  delivered: 36,
+  opened: 20,
+  clicked: 10,
+  delayed: 1,
+  bounced: 2,
+  complained: 1,
+  suppressed: 0,
+  failed: 1,
+}
+
+export const ADMIN_TEST_MAIL_NONE: AdminSystemMailTotals = {
+  emails: 0,
+  delivered: 0,
+  opened: 0,
+  clicked: 0,
+  delayed: 0,
+  bounced: 0,
+  complained: 0,
+  suppressed: 0,
+  failed: 0,
+}
+
+export const ADMIN_TEST_MAIL_SUMMARY: AdminSystemMailsSummary = {
+  from: `${ADMIN_TEST_EARLIER_DAY}T00:00:00.000Z`,
+  to: `${ADMIN_TEST_DAY}T12:00:00.000Z`,
+  totals: ADMIN_TEST_MAIL_TOTALS,
+  before: { ...ADMIN_TEST_MAIL_NONE, emails: 20, delivered: 19, opened: 8, clicked: 3, bounced: 1 },
+  days: [
+    { ...ADMIN_TEST_MAIL_NONE, day: ADMIN_TEST_EARLIER_DAY, emails: 25, opened: 12, clicked: 6 },
+    { ...ADMIN_TEST_MAIL_NONE, day: ADMIN_TEST_DAY, emails: 15, opened: 8, clicked: 4 },
+  ],
+  letters: [
+    {
+      ...ADMIN_TEST_MAIL_NONE,
+      letter: 'sign-in-code',
+      lastAt: `${ADMIN_TEST_DAY}T10:00:00.000Z`,
+      emails: 30,
+      delivered: 29,
+      opened: 15,
+      clicked: 6,
+    },
+    {
+      ...ADMIN_TEST_MAIL_NONE,
+      letter: 'letter-of-another-time',
+      lastAt: `${ADMIN_TEST_DAY}T09:00:00.000Z`,
+      emails: 6,
+    },
+    {
+      ...ADMIN_TEST_MAIL_NONE,
+      letter: 'payment-failed',
+      lastAt: `${ADMIN_TEST_EARLIER_DAY}T09:00:00.000Z`,
+      emails: 4,
+      delivered: 2,
+      bounced: 2,
+    },
+  ],
+  clicks: [],
+  readers: [],
+  waiting: 7,
+  givenUp: 1,
+}
+
+export const ADMIN_TEST_LETTER: AdminSystemMailLetterBody = {
+  ...ADMIN_TEST_MAIL_TOTALS,
+  letter: 'payment-failed',
+  lastAt: `${ADMIN_TEST_DAY}T10:00:00.000Z`,
+  subject: 'The payment for Acme did not go through',
+  html: '<p>Open billing</p>',
+  text: 'Open billing',
+}
+
+export const ADMIN_TEST_WAITING: AdminSystemMailWaiting = {
+  id: 'ntc_1',
+  letter: 'renewal-ahead',
+  workspace: { id: 'ws_engines', name: 'Analytical Engines' },
+  to: '',
+  state: 'waiting',
+  dueAt: `${ADMIN_TEST_DAY}T10:00:00.000Z`,
+  tries: 0,
+  updatedAt: `${ADMIN_TEST_EARLIER_DAY}T08:00:00.000Z`,
+}
+
+export const ADMIN_TEST_MAIL_EVENT: AdminSystemMailFeedRow = {
+  id: 'evt_1',
+  type: 'email.clicked',
+  at: `${ADMIN_TEST_DAY}T10:00:00.000Z`,
+  detail: null,
+  url: 'https://app.example.test/billing',
+  label: 'Open billing',
+  client: 'Apple Mail',
+  device: 'iPhone',
+  os: 'iOS',
+  via: 'human',
+  country: 'XK',
+  region: null,
+  city: 'Pristina',
+  ip: null,
+  network: null,
+  timezone: null,
+  userAgent: null,
+  first: true,
+  mail: {
+    id: 'sml_1',
+    to: 'ada@example.com',
+    letter: 'payment-failed',
+    subject: 'The payment for Acme did not go through',
+  },
+}
+
+export const ADMIN_TEST_MAIL_PROBLEMS: AdminCount[] = [
+  { id: 'bounced', count: 2 },
+  { id: 'failed', count: 1 },
+  { id: 'complained', count: 1 },
+]
+
+export const ADMIN_TEST_MAIL_FIGURES: string[] = ['40', '36', '20', '10', '4', '7']
+
+export const ADMIN_TEST_LETTER_FIGURES: string[] = ['40', '20', '10', '4']
+
+export const ADMIN_TEST_MAIL_DAYS: number[][] = [
+  [25, 12, 6],
+  [15, 8, 4],
+]
+
+export const ADMIN_TEST_MAIL_LINES: number[] = [40, 20, 10]
+
+export const ADMIN_TEST_TOP_LETTERS: AdminCount[] = [
+  { id: 'sign-in-code', count: 30 },
+  { id: 'letter-of-another-time', count: 6 },
+  { id: 'payment-failed', count: 4 },
+]
+
+export const ADMIN_TEST_MOMENT_LENGTH: number = 40
+
+export const ADMIN_TEST_LETTER_SEARCHES: [string, string[]][] = [
+  ['PAYMENT-FAILED', ['payment-failed']],
+  ['sign-in', ['sign-in-code']],
+  ['another-time', ['letter-of-another-time']],
+  ['month before the card', ['card-expiring']],
+  ['nothing is called this', []],
+]
 
 export const ADMIN_TEST_OVERVIEW: AdminOverviewBody = {
   from: `${ADMIN_TEST_EARLIER_DAY}T00:00:00.000Z`,

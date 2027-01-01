@@ -40,6 +40,8 @@ import {
   adminActivityWhere,
   adminBotLabel,
   adminDeviceText,
+  adminLetterItem,
+  adminMailWorkspace,
   adminPlaceOf,
   adminPlanLabel,
   adminSourceOf,
@@ -54,6 +56,7 @@ import type {
   AdminEmailBody,
   AdminMailboxBody,
   AdminSystemMailBody,
+  AdminSystemMailLetterBody,
   AdminUserBody,
   AdminVisitBody,
   AdminWorkspaceBillingBody,
@@ -756,6 +759,11 @@ export const adminSystemMailFacts = (
           label: m['admin.systemMails.letterLabel'](),
           value: adminLabel(ADMIN_LETTER_LABELS, email.letter),
         },
+        {
+          id: 'workspace',
+          label: m['admin.send.workspace'](),
+          value: adminMailWorkspace(email.workspace),
+        },
         { id: 'to', label: m['admin.send.to'](), value: email.to, copy: email.to, field: true },
         {
           id: 'replyTo',
@@ -797,6 +805,19 @@ export const adminSystemMailFacts = (
         },
       ]
     : null
+
+export const adminLetterFacts = (
+  letter: AdminSystemMailLetterBody | undefined,
+): PropertyListItem[] | null => {
+  if (!letter) return null
+  const { id, moment, last } = adminLetterItem(letter)
+  return [
+    { id: 'id', label: m['admin.letter.id'](), value: id, copy: id, field: true },
+    { id: 'subject', label: m['admin.emails.columnSubject'](), value: letter.subject },
+    { id: 'moment', label: m['admin.systemMails.columnMoment'](), value: moment },
+    { id: 'last', label: m['admin.systemMails.columnLastSent'](), value: last },
+  ]
+}
 
 export const adminEmailFacts = (email: AdminEmailBody | undefined): PropertyListItem[] | null =>
   email

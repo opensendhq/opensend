@@ -8,6 +8,7 @@ import type {
   AdminSystemMailHappening,
   AdminVisitKind,
 } from '#api/types/types/admin-contract'
+import type { DashboardNoticeOutcome } from '#api/types/types/dashboard-notices'
 
 export interface AdminSqlStatements {
   USERS: string
@@ -106,10 +107,39 @@ export interface AdminSqlStatements {
   SYSTEM_MAIL_SEARCH: string
   SYSTEM_MAIL_LETTER: string
   SYSTEM_MAIL_RECIPIENT: string
+  SYSTEM_MAIL_WORKSPACE: string
   SYSTEM_MAIL_SINCE: string
   SYSTEM_MAIL_UNTIL: string
   SYSTEM_MAIL: string
   SYSTEM_MAIL_EVENTS: string
+  SYSTEM_MAIL_KEEP: string
+  SYSTEM_MAIL_SETTLE: string
+  SYSTEM_MAIL_TOTALS: string
+  SYSTEM_MAIL_GROUPS: string
+  SYSTEM_MAIL_GROUPS_BY: string
+  SYSTEM_MAIL_FEED: string
+  SYSTEM_MAIL_FEED_COUNT: string
+  SYSTEM_MAIL_FEED_ORDER: string
+  SYSTEM_MAIL_FEED_SCOPE: string
+  SYSTEM_MAIL_FEED_TYPE: string
+  SYSTEM_MAIL_FEED_SEARCH: string
+  SYSTEM_MAIL_FEED_SINCE: string
+  SYSTEM_MAIL_FEED_UNTIL: string
+  SYSTEM_MAIL_CLICKS: string
+  SYSTEM_MAIL_CLICKS_LINKED: string
+  SYSTEM_MAIL_CLICKS_BY: string
+  SYSTEM_MAIL_READERS: string
+  SYSTEM_MAIL_READERS_BY: string
+  SYSTEM_MAIL_WAITING: string
+  SYSTEM_MAIL_WAITING_COUNT: string
+  SYSTEM_MAIL_WAITING_SCOPE: string
+  SYSTEM_MAIL_WAITING_OUTCOME: string
+  SYSTEM_MAIL_WAITING_WORKSPACE: string
+  SYSTEM_MAIL_WAITING_SEARCH: string
+  SYSTEM_MAIL_WAITING_NEXT: string
+  SYSTEM_MAIL_WAITING_LAST: string
+  SYSTEM_MAIL_OUTCOMES: string
+  SYSTEM_MAIL_OUTCOMES_BY: string
   OWNER_TWO_FACTOR: string
   CHANGES: string
   CHANGE_INSERT: string
@@ -499,11 +529,70 @@ export interface AdminSystemMailsInput extends AdminPage {
   letter: string
   happened: AdminSystemMailHappening | null
   recipient: string
+  workspace: string
   window: AdminWindow | null
+}
+
+export interface AdminSystemMailFeedInput extends AdminPage {
+  search: string
+  happened: AdminSystemMailHappening | null
+  window: AdminWindow | null
+}
+
+export interface AdminSystemMailWaitingInput extends AdminPage {
+  search: string
+  state: DashboardNoticeOutcome
+  workspace: string
+}
+
+export interface AdminSystemMailTotalsRecord {
+  emails: unknown
+  delivered: unknown
+  opened: unknown
+  clicked: unknown
+  delayed: unknown
+  bounced: unknown
+  complained: unknown
+  suppressed: unknown
+  failed: unknown
+  lastAt: unknown
+}
+
+export interface AdminSystemMailGroupRecord extends AdminSystemMailTotalsRecord {
+  day: unknown
+  letter: unknown
+}
+
+export interface AdminSystemMailFeedRecord extends AdminSystemMailEventRecord {
+  mailId: string
+  recipient: unknown
+  letter: unknown
+  subject: unknown
+}
+
+export interface AdminSystemMailClickRecord {
+  letter: unknown
+  url: unknown
+  label: unknown
+  clicks: unknown
+  lastAt: unknown
+}
+
+export interface AdminSystemMailWaitingRecord {
+  id: string
+  workspaceId: string
+  workspaceName: unknown
+  updatedAt: unknown
+  kind: unknown
+  recipient: unknown
+  dueAt: unknown
+  tries: unknown
 }
 
 export interface AdminSystemMailRecord {
   id: string
+  workspaceId: unknown
+  workspaceName: unknown
   createdAt: unknown
   letter: unknown
   recipient: unknown
@@ -523,6 +612,7 @@ export interface AdminSystemMailRecord {
 
 export interface AdminSystemMailDetailRecord {
   id: string
+  workspaceName: unknown
   createdAt: unknown
   updatedAt: unknown
   data: string

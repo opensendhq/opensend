@@ -43,6 +43,10 @@ describe('which address is which page', () => {
     expect(adminIsRoute(routes, ADMIN_TEST_PATHS.MAILBOX)).toBe(true)
     expect(adminIsRoute(routes, ADMIN_TEST_PATHS.MAILBOXES_BARE)).toBe(false)
     expect(adminIsRoute(routes, ADMIN_TEST_PATHS.MAILBOX_DEEP)).toBe(false)
+    expect(adminIsRoute(routes, ADMIN_TEST_PATHS.LETTER)).toBe(true)
+    expect(adminIsRoute(routes, ADMIN_TEST_PATHS.LETTER_DEEP)).toBe(false)
+    expect(adminRouteMatches(ADMIN_APP_PATHS.SYSTEM_MAIL, ADMIN_TEST_PATHS.LETTER)).toBe(false)
+    expect(adminRouteMatches(ADMIN_APP_PATHS.SYSTEM_MAIL_LETTER, ADMIN_TEST_PATHS.SYSTEM_MAIL)).toBe(false)
     expect(adminIsRoute([], ADMIN_APP_PATHS.HOME)).toBe(false)
   })
 })
@@ -75,6 +79,8 @@ describe('what the sidebar and the breadcrumbs show for an address', () => {
       ADMIN_APP_PATHS.WORKSPACES,
       ADMIN_TEST_PATHS.WORKSPACE,
       ADMIN_APP_PATHS.VISITS,
+      ADMIN_TEST_PATHS.SYSTEM_MAIL,
+      ADMIN_TEST_PATHS.LETTER,
     ]) {
       expect([path, currentOn(path).length]).toEqual([path, 1])
     }
@@ -99,6 +105,8 @@ describe('what the sidebar and the breadcrumbs show for an address', () => {
     expect(crumbOn(ADMIN_TEST_PATHS.ACTIVITY)).toBe(ADMIN_APP_PATHS.USERS)
     expect(crumbOn(ADMIN_TEST_PATHS.DOMAIN)).toBe(ADMIN_APP_PATHS.DOMAINS)
     expect(crumbOn(ADMIN_TEST_PATHS.MAILBOX)).toBe(ADMIN_APP_PATHS.DOMAINS)
+    expect(crumbOn(ADMIN_TEST_PATHS.SYSTEM_MAIL)).toBe(ADMIN_APP_PATHS.SYSTEM_MAILS)
+    expect(crumbOn(ADMIN_TEST_PATHS.LETTER)).toBe(ADMIN_APP_PATHS.SYSTEM_MAILS)
     expect(crumbOn(ADMIN_APP_PATHS.DOMAINS)).toBeUndefined()
     expect(crumbOn(ADMIN_APP_PATHS.USERS)).toBeUndefined()
     expect(crumbOn(ADMIN_APP_PATHS.HOME)).toBeUndefined()

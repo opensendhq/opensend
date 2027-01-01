@@ -41,12 +41,14 @@ import { adminMailbox, adminMailboxes, adminReceived } from '#api/lib/admin/mail
 import {
   adminDomainsInput,
   adminEmailsInput,
-  adminSystemMailsInput,
   adminIdOf,
   adminMailboxesInput,
   adminPageOf,
   adminPeriodOf,
   adminReceivedInput,
+  adminSystemMailFeedInput,
+  adminSystemMailsInput,
+  adminSystemMailWaitingInput,
   adminUserActivityInput,
   adminUsersInput,
   adminVisitsInput,
@@ -79,6 +81,10 @@ import { routePath } from 'hono/route'
 import { cors } from 'hono/cors'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { adminEmail, adminEmails } from '#api/lib/admin/sends'
+import { adminSystemMailFeed } from '#api/lib/admin/system-mail-feed'
+import { adminSystemMailLetter } from '#api/lib/admin/system-mail-letter'
+import { adminSystemMailsSummary } from '#api/lib/admin/system-mail-summary'
+import { adminSystemMailsWaiting } from '#api/lib/admin/system-mail-waiting'
 import { adminSystemMail, adminSystemMails } from '#api/lib/admin/system-mails'
 
 const log = createLog(ADMIN_LOG_SCOPE)
@@ -376,6 +382,28 @@ export const adminGroupApp = (slots: AdminGroupSlots) =>
       ADMIN_API_PATHS.SYSTEM_MAILS,
       reading(slots, ({ db, query, now }) =>
         adminSystemMails(db, adminSystemMailsInput(query, now)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.SYSTEM_MAILS_SUMMARY,
+      reading(slots, ({ db, query, now }) => adminSystemMailsSummary(db, adminPeriodOf(query, now))),
+    )
+    .get(
+      ADMIN_API_PATHS.SYSTEM_MAIL_EVENTS,
+      reading(slots, ({ db, query, now }) =>
+        adminSystemMailFeed(db, adminSystemMailFeedInput(query, now)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.SYSTEM_MAILS_WAITING,
+      reading(slots, ({ db, query }) =>
+        adminSystemMailsWaiting(db, adminSystemMailWaitingInput(query)),
+      ),
+    )
+    .get(
+      ADMIN_API_PATHS.SYSTEM_MAIL_LETTER,
+      reading(slots, ({ db, query, id, ports, now }) =>
+        adminSystemMailLetter(db, ports, adminIdOf(id), adminPeriodOf(query, now)),
       ),
     )
     .get(

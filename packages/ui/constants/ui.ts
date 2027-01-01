@@ -141,6 +141,7 @@ export const DATA_HIDE_BELOWS: DataHideBelows = {
   XL2: '2xl',
   XL3: '3xl',
   XL4: '4xl',
+  XL5: '5xl',
 }
 
 export const DATA_ROW_TONES: DataRowTones = {
@@ -299,6 +300,7 @@ export const HIDE_BELOW: Record<DataHideBelow, string> = {
   '2xl': 'hidden @2xl:table-cell',
   '3xl': 'hidden @3xl:table-cell',
   '4xl': 'hidden @4xl:table-cell',
+  '5xl': 'hidden @5xl:table-cell',
 }
 
 export const MORE_MENU_SPLIT_CLASS: string = 'inline-flex shrink-0 items-stretch'

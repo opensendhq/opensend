@@ -1,6 +1,7 @@
 import { AdminEntityFailed } from '@/components/admin-entity-failed'
 import { AdminEntityMissing } from '@/components/admin-entity-missing'
 import { AdminEntityPage } from '@/components/admin-entity-page'
+import { AdminFactLink } from '@/components/admin-fact-link'
 import { AdminSendJson } from '@/components/admin-send-json'
 import { AdminSendPreview } from '@/components/admin-send-preview'
 import { AdminSendText } from '@/components/admin-send-text'
@@ -16,6 +17,7 @@ import { adminSystemMailFacts } from '@/lib/admin-facts'
 import { adminLabel } from '@/lib/admin-format'
 import { adminReachText } from '@/lib/admin-out-of-reach'
 import { ADMIN_APP_PATHS } from '@repo/api/constants/admin-app-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import { valuesOf } from '@repo/api/constants/sets'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
@@ -56,6 +58,29 @@ export function AdminSystemMail() {
   const data = email.data
   const loading = email.isPending
   const look = data ? ADMIN_SYSTEM_MAIL_STATUS_LOOKS[data.status] : null
+  const facts = adminSystemMailFacts(data)?.map((item) => {
+    if (item.id === 'letter' && data && Object.hasOwn(ADMIN_LETTER_LABELS, data.letter)) {
+      return {
+        ...item,
+        value: (
+          <AdminFactLink to={fillPath(ADMIN_APP_PATHS.SYSTEM_MAIL_LETTER, { id: data.letter })}>
+            {item.value}
+          </AdminFactLink>
+        ),
+      }
+    }
+    if (item.id === 'workspace' && data?.workspace && data.workspace.name !== null) {
+      return {
+        ...item,
+        value: (
+          <AdminFactLink to={fillPath(ADMIN_APP_PATHS.WORKSPACE, { id: data.workspace.id })}>
+            {item.value}
+          </AdminFactLink>
+        ),
+      }
+    }
+    return item
+  })
 
   return (
     <AdminEntityPage
@@ -71,7 +96,7 @@ export function AdminSystemMail() {
           ) : null}
         </>
       }
-      facts={adminSystemMailFacts(data)}
+      facts={facts ?? null}
       tabs={ADMIN_SYSTEM_MAIL_TAB_ITEMS}
       tabsLabel={m['admin.send.tabsLabel']()}
       tab={tabs.tab}

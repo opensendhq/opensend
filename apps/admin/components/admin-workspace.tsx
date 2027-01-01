@@ -5,6 +5,7 @@ import { AdminEntityPage } from '@/components/admin-entity-page'
 import { AdminSending } from '@/components/admin-sending'
 import { AdminWorkspaceBilling } from '@/components/admin-workspace-billing'
 import { AdminWorkspaceDomains } from '@/components/admin-workspace-domains'
+import { AdminWorkspaceMail } from '@/components/admin-workspace-mail'
 import { AdminWorkspaceMembers } from '@/components/admin-workspace-members'
 import { AdminWorkspaceSettings } from '@/components/admin-workspace-settings'
 import { AdminWorkspaceUsage } from '@/components/admin-workspace-usage'
@@ -95,6 +96,7 @@ export function AdminWorkspace() {
         <AdminWorkspaceMembers workspace={data} loading={loading} />
       ) : null}
       {tabs.tab === ADMIN_WORKSPACE_TABS.EMAILS ? <AdminEmailList workspaceId={id} /> : null}
+      {tabs.tab === ADMIN_WORKSPACE_TABS.MAIL ? <AdminWorkspaceMail workspaceId={id} /> : null}
       {tabs.tab === ADMIN_WORKSPACE_TABS.DOMAINS ? (
         <AdminWorkspaceDomains workspace={data} loading={loading} />
       ) : null}

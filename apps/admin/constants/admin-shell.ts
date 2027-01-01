@@ -113,6 +113,12 @@ export const ADMIN_CRUMBS = (): AdminCrumb[] => [
     href: ADMIN_APP_PATHS.SYSTEM_MAILS,
   },
   {
+    pattern: ADMIN_APP_PATHS.SYSTEM_MAIL_LETTER,
+    id: ADMIN_NAV_IDS.SYSTEM_MAILS,
+    label: m['admin.nav.systemMails'](),
+    href: ADMIN_APP_PATHS.SYSTEM_MAILS,
+  },
+  {
     pattern: ADMIN_APP_PATHS.VISIT,
     id: ADMIN_NAV_IDS.VISITS,
     label: m['admin.nav.visits'](),

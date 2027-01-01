@@ -2,6 +2,7 @@ import { AdminFacts } from '@/components/admin-facts'
 import {
   ADMIN_FACTS_WAIT_CLASS,
   ADMIN_STACK_CLASS,
+  ADMIN_TIGHT_STACK_CLASS,
   ADMIN_TITLE_CLASS,
 } from '@/constants/admin-data'
 import type { AdminEntityPageProps } from '@/types/interfaces/admin-data'
@@ -17,6 +18,8 @@ export function AdminEntityPage<Value extends string>({
   loadingTitle,
   facts,
   factColumns,
+  figures,
+  actions,
   tabs,
   tabsLabel,
   tab,
@@ -24,16 +27,25 @@ export function AdminEntityPage<Value extends string>({
   overview,
   children,
 }: AdminEntityPageProps<Value>) {
-  const summary = facts ? (
+  const held = facts ? (
     <AdminFacts items={facts} columns={factColumns} />
   ) : (
     <Skeleton className={ADMIN_FACTS_WAIT_CLASS} />
+  )
+  const summary = figures ? (
+    <div className={ADMIN_TIGHT_STACK_CLASS}>
+      {held}
+      {figures}
+    </div>
+  ) : (
+    held
   )
 
   return (
     <ShellPage
       eyebrow={eyebrow}
       description={description}
+      actions={actions}
       title={
         <span className={ADMIN_TITLE_CLASS}>
           {title ?? loadingTitle}

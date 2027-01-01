@@ -5,7 +5,7 @@ import {
   ADMIN_CHART_HEIGHT,
   ADMIN_SHARES_CLASS,
   ADMIN_TIGHT_STACK_CLASS,
-  ADMIN_VISIT_TILES_CLASS,
+  ADMIN_FOUR_TILES_CLASS,
 } from '@/constants/admin-data'
 import {
   ADMIN_BROWSER_LABELS,
@@ -30,7 +30,7 @@ export function AdminVisitsOverview({ data, loading, failure, onRetry }: AdminVi
       <AdminFigures
         figures={adminVisitFigures(data)}
         loading={loading}
-        className={ADMIN_VISIT_TILES_CLASS}
+        className={ADMIN_FOUR_TILES_CLASS}
       />
       <Panel wide title={m['admin.visits.chart']()} hint={m['admin.visits.chartHint']()}>
         <EntityStack

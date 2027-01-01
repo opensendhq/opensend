@@ -2,13 +2,20 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import { ADMIN_LOG_EVENTS } from '#api/constants/admin'
 import { ADMIN_WORLD } from '#api/constants/admin-world'
 import { APP_PATHS } from '#api/constants/app-paths'
+import { DASHBOARD_PLATFORM_TAG_LETTER } from '#api/constants/dashboard-platform'
 import { DASHBOARD_CODE_LETTER, DASHBOARD_CODE_SLOT } from '#api/constants/dashboard-system-mail'
 import { forgetAdminAccessKeys } from '#api/lib/admin/access-keys'
 import { adminPortsFor } from '#api/lib/admin/mail'
+import { adminMailKeeper } from '#api/lib/admin/mail-keeper'
+import { d1DashboardStore } from '#api/lib/dashboard/store-d1'
 import { systemBrandOf, systemLetterBody } from '#api/lib/dashboard/system-mail'
+import { mailKeptBy } from '#api/lib/dashboard/system-mail-keep'
+import { keptSystemMail } from '#api/lib/dashboard/system-mail-log'
 import { accessTeam, adminWorld } from '#api/testing/admin-world'
 import { fakePlatform } from '#api/testing/fake-platform'
+import { sqliteD1 } from '#api/testing/sqlite-d1'
 import type { AdminEnv } from '#api/types/interfaces/admin'
+import type { DashboardSystemMail } from '#api/types/interfaces/dashboard'
 
 const { ADA, EVE } = ADMIN_WORLD
 const OWNER = 'nm_live_owner_key_for_the_admin_mail_tests'
@@ -72,7 +79,61 @@ describe('the mail the admin sign-in sends', () => {
     expect(sent?.key).toBe(OWNER)
     const done = await ada.enterCode(ADA, code)
     expect(done.status).toBe(200)
-    expect(rows('dashboard_rows')).toEqual([])
+    const kept = rows('dashboard_rows') as { id: string; collection: string; data: string }[]
+    expect(kept.map(({ collection }) => collection)).toEqual(['system_mails'])
+    expect(JSON.stringify(kept)).not.toContain(code)
+    expect(JSON.parse(kept[0]!.data)).toMatchObject({
+      to: ADA,
+      letter: DASHBOARD_CODE_LETTER.id,
+      outcome: 'sent',
+      providerId: expect.any(String),
+    })
+    expect(body.tags[DASHBOARD_PLATFORM_TAG_LETTER]).toBe(kept[0]!.id)
+    expect(body.tracking).toEqual({ opens: true, clicks: true })
+  })
+
+  test('a letter of the admin is kept as the product keeps one, a refusal too', async () => {
+    const letter = await systemLetterBody(DASHBOARD_CODE_LETTER, systemBrandOf({ appUrl: SITE }), {
+      [DASHBOARD_CODE_SLOT]: '481920',
+    })
+    const mail: DashboardSystemMail = { to: 'Ada@Example.test', replyTo: SUPPORT, ...letter }
+    const rowsAfter = async (accepted: boolean, isAdmin: boolean): Promise<unknown[]> => {
+      const db = sqliteD1()
+      let now = 1_798_000_000_000
+      const clock = { now: () => (now += 5), id: (prefix: string) => `${prefix}_1` }
+      const send = async () => ({
+        accepted,
+        detail: accepted ? '' : 'No such sender https://x.test/?token=abc.def',
+        ...(accepted ? { providerId: 'email_1' } : {}),
+      })
+      const kept = isAdmin
+        ? mailKeptBy(send, adminMailKeeper(db), {}, clock)
+        : keptSystemMail(send, d1DashboardStore(db), {}, clock)
+      expect((await kept(mail)).accepted).toBe(accepted)
+      const held = db.raw.query('SELECT * FROM dashboard_rows').all() as { data: string }[]
+      return held.map((row) => ({ ...row, data: JSON.parse(row.data) }))
+    }
+    for (const accepted of [true, false]) {
+      const byAdmin = await rowsAfter(accepted, true)
+      expect(byAdmin).toHaveLength(1)
+      expect(byAdmin).toEqual(await rowsAfter(accepted, false))
+    }
+  })
+
+  test('the code leaves even when the log cannot be written', async () => {
+    const platform = fakePlatform(OWNER)
+    const broken = {
+      prepare: () => {
+        throw new Error('the database is busy')
+      },
+      batch: async () => [],
+    } as unknown as NonNullable<AdminEnv['DB']>
+    const ports = adminPortsFor({ ...MAIL, DB: broken }, { fetcher: platform.fetcher })
+    const letter = await systemLetterBody(DASHBOARD_CODE_LETTER, systemBrandOf({ appUrl: SITE }), {
+      [DASHBOARD_CODE_SLOT]: '481920',
+    })
+    expect((await ports.mail?.({ to: ADA, ...letter }))?.accepted).toBe(true)
+    expect(platform.state.emails).toHaveLength(1)
   })
 
   test('an unlisted address reaches the platform with nothing', async () => {

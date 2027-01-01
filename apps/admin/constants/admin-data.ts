@@ -4,8 +4,10 @@ import type {
 } from '@/types/interfaces/admin-data'
 import type {
   AdminDomainTabs,
+  AdminLetterTabs,
   AdminSendTabs,
   AdminSystemMailTabs,
+  AdminSystemMailsTabs,
   AdminTimeKinds,
   AdminUserTabs,
   AdminVisitTabs,
@@ -35,7 +37,11 @@ export const ADMIN_QUERY_KEYS: AdminQueryKeys = {
   EMAILS: 'emails',
   EMAIL: 'email',
   SYSTEM_MAILS: 'system-mails',
+  SYSTEM_MAILS_SUMMARY: 'system-mails-summary',
+  SYSTEM_MAILS_WAITING: 'system-mails-waiting',
+  SYSTEM_MAIL_EVENTS: 'system-mail-events',
   SYSTEM_MAIL: 'system-mail',
+  LETTER: 'letter',
   DOMAINS: 'domains',
   DOMAIN: 'domain',
   DOMAIN_MAILBOXES: 'domain-mailboxes',
@@ -90,6 +96,7 @@ export const ADMIN_WORKSPACE_TABS: AdminWorkspaceTabs = {
   USAGE: 'usage',
   MEMBERS: 'members',
   EMAILS: 'emails',
+  MAIL: 'mail',
   DOMAINS: 'domains',
   SENDING: 'sending',
   BILLING: 'billing',
@@ -119,6 +126,30 @@ export const ADMIN_SYSTEM_MAIL_TABS: AdminSystemMailTabs = {
   CLICKS: 'clicks',
   JSON: 'json',
 }
+
+export const ADMIN_SYSTEM_MAILS_TABS: AdminSystemMailsTabs = {
+  OVERVIEW: 'overview',
+  EMAILS: 'emails',
+  EVENTS: 'events',
+  LETTERS: 'letters',
+  SCHEDULED: 'scheduled',
+}
+
+export const ADMIN_SYSTEM_MAILS_SUMMED_TABS: string[] = [
+  ADMIN_SYSTEM_MAILS_TABS.OVERVIEW,
+  ADMIN_SYSTEM_MAILS_TABS.LETTERS,
+]
+
+export const ADMIN_LETTER_TABS: AdminLetterTabs = {
+  OVERVIEW: 'overview',
+  PREVIEW: 'preview',
+  TEXT: 'text',
+  EMAILS: 'emails',
+}
+
+export const ADMIN_LETTERS_TOP: number = 8
+
+export const ADMIN_NEXT_MAIL_SIZE: number = 10
 
 export const ADMIN_SEND_TABS: AdminSendTabs = {
   OVERVIEW: 'overview',
@@ -215,7 +246,7 @@ export const ADMIN_FACTS_WAIT_CLASS: string = 'rounded-surface h-44 w-full'
 
 export const ADMIN_PART_WAIT_CLASS: string = 'rounded-surface h-64 w-full'
 
-export const ADMIN_VISIT_TILES_CLASS: string = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
+export const ADMIN_FOUR_TILES_CLASS: string = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4'
 
 export const ADMIN_CHART_ACCENT: string | null = null
 
