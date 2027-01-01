@@ -234,7 +234,7 @@ export const SITE_HOSTING_CHOICE_SOURCES: SiteHostingChoiceSource[] = [
     pages: [
       {
         name: 'Microsoft',
-        url: 'https://techcommunity.microsoft.com/blog/microsoftdefenderforoffice365blog/strengthening-email-ecosystem-outlook%E2%80%99s-new-requirements-for-high%E2%80%90volume-senders/4399730',
+        url: 'https://techcommunity.microsoft.com/blog/microsoftthreatprotectionblog/strengthening-email-ecosystem-outlook%E2%80%99s-new-requirements-for-high%E2%80%90volume-senders/4399730',
       },
       {
         name: 'Outlook.com Postmaster',

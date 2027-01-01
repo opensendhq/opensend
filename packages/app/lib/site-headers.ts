@@ -34,6 +34,7 @@ import { PRODUCT_STATUS_URL } from '@repo/api/constants/product-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { mcpAddressOf, resourceMetadataAddressOf } from '@repo/api/constants/mcp-address'
+import { SITE_REFERENCE_AREA, SITE_REFERENCE_FACE_AREAS } from '@/constants/site-canonical'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { DOCS_HEADS } from '@/constants/docs-heads'
@@ -65,6 +66,16 @@ export const siteHeaderRules = (origin: string): SiteHeaderRule[] => [
       linkHeader({ target: `${origin}${SYSTEM_PATHS.HEADERS_TWIN_PAGE}`, rel: SITE_CANONICAL_REL }),
     ],
   },
+  ...SITE_REFERENCE_FACE_AREAS.map((area) => ({
+    path: `${area}${SYSTEM_PATHS.HEADERS_TWINS.slice(1)}`,
+    headers: [
+      SITE_HEADERS_LINK_CLEARED,
+      linkHeader({
+        target: `${origin}${SITE_REFERENCE_AREA}${SYSTEM_PATHS.HEADERS_TWIN_PAGE.slice(1)}`,
+        rel: SITE_CANONICAL_REL,
+      }),
+    ],
+  })),
   {
     path: APP_PATHS.HOME_MARKDOWN,
     headers: [

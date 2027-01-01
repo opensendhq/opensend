@@ -13107,7 +13107,9 @@ file. A full build takes about twenty seconds.
   request brings holds its first state until the place that draws it has been taken over
   (`useHydrated`), as the star count and the status link do (`useHomepageStars`,
   `useHomepageStatus`): a part of a page that is taken over late would otherwise draw an
-  answer the header has already fetched. Before 2026-12-13 both were missing. `/developers`,
+  answer the header has already fetched. The first state of the star count is no number at all: its
+  place is kept empty and the spoken label leaves it out. Until 2027-01-01 it was a zero, so the page
+  a crawler read said that the repository had none. Before 2026-12-13 both were missing. `/developers`,
   `/features/logs` and `/features/automations` drew the sample times of their figures in the
   reader's zone, on a page the build had rendered in UTC, and the status card of `/support`
   drew "API online" where the page said "Checking the API", so React threw away the markup
@@ -13294,6 +13296,24 @@ file. A full build takes about twenty seconds.
   Amazon SES and Cloudflare Email are "Self-hosted Amazon SES dashboard and API" there
   (`site.meta.providerDashboardTitle`), because a dashboard is what people look for beside them, and each
   page answers that question in its own words.
+  Since 2027-01-01 no page that search is meant to show has a title over 60 characters, which is about
+  what a result has room for. A guide of the docs ends in "Docs" and the name, and drops "Docs" where the
+  whole would be longer (`docsTitleOf`, `SITE_META_TITLE_SHOWN`). A post whose heading is longer has a
+  `searchTitle` for the title of the page alone: the heading, the shared link and the lists keep the
+  full one.
+- **One page for one method in search.** A method of the API has four pages, one for each way to call it,
+  and the three under `/docs/sdk`, `/docs/cli` and `/docs/mcp` share about 86% of their words with the one
+  under `/docs/api` (measured over the live site on 2027-01-01). To a search engine those are copies, and
+  it picks one by itself. Since that day all four name the API page as their canonical address, in
+  `og:url` and in the header of their Markdown twin too, and the sitemap and IndexNow leave the three
+  out (`siteCanonicalOf` and `siteIsOwnPage` in `lib/site-canonical.ts`). That is 570 pages. They are
+  read and linked as before, and the roots of the three tabs are pages of their own. The idea and the
+  numbers were mine, from the check of search and speed the owner asked for that day, and he had
+  everything in it built ("fix anything, improve anything").
+- **Which product this is.** Another project has the same name, and the packages called just the slug on
+  npm, PyPI and RubyGems are its (The SDKs in other languages). So the questions on the homepage and on
+  `/about`, the top of `llms.txt` and the install steps of the TypeScript, Python and Ruby SDKs say which
+  domain, repository and packages are ours (`PRODUCT_NAMESAKE`, `constants/product-namesake.ts`).
 - **One first heading, and none in a picture.** A page has one `h1` and its headings go down one
   level at a time. A picture of the product has no heading at all (`docs/design-system.md`, The
   shell).

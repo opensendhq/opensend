@@ -42,6 +42,7 @@ export const BLOG_TEST_ADDRESS_ENDS: Record<DashboardSandboxOutcome, string> = {
 export const BLOG_POST_INTEGRATION_TEST: BlogPost = {
   slug: BLOG_SLUGS.INTEGRATION_TEST,
   title: () => '"Integration Test Email #1", and how not to send yours',
+  searchTitle: () => 'Integration Test Email #1: how not to send yours',
   description: () =>
     'In June 2021 HBO Max mailed a test to some of its subscribers. How a test gets out, four walls that keep it in, and what to write on the day it happens anyway.',
   published: '2026-12-22',
@@ -189,7 +190,7 @@ export const BLOG_POST_INTEGRATION_TEST: BlogPost = {
     },
     {
       title: 'RFC 2606: Reserved Top Level DNS Names',
-      url: 'https://www.rfc-editor.org/rfc/rfc2606',
+      url: 'https://www.rfc-editor.org/rfc/rfc2606.html',
       publisher: 'IETF',
     },
   ],

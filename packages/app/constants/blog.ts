@@ -23,7 +23,7 @@ export const BLOG_REFERENCES_ID: string = 'sources'
 
 export const BLOG_WORD_SPLIT: RegExp = /\s+/
 
-export const BLOG_TEXT_TAGS: RegExp = /<\/?[a-zA-Z]+>/g
+export const BLOG_TEXT_TAGS: RegExp = /<\/?[a-zA-Z][a-zA-Z0-9]*>/g
 
 export const BLOG_MINUTES_UNIT: string = 'M'
 

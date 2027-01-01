@@ -164,7 +164,7 @@ export const BLOG_POST_DUPLICATES: BlogPost = {
   references: [
     {
       title: 'RFC 1047: Duplicate Messages and SMTP, February 1988',
-      url: 'https://www.rfc-editor.org/rfc/rfc1047',
+      url: 'https://www.rfc-editor.org/rfc/rfc1047.html',
       publisher: 'IETF',
     },
     {

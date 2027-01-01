@@ -59,6 +59,7 @@ const dearerAt = (): string[] =>
 export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
   slug: BLOG_SLUGS.ANNOUNCEMENT,
   title: () => 'Why we are releasing an open source alternative to Resend',
+  searchTitle: () => 'Why we released an open source Resend alternative',
   description: () =>
     `${PRODUCT_NAME} is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.`,
   published: '2026-12-05',
@@ -220,7 +221,7 @@ export const BLOG_POST_OPEN_SOURCE_ALTERNATIVE_TO_RESEND: BlogPost = {
       title: 'What we do with your data',
       blocks: [
         docsList(
-          'This site and the hosted dashboard load Google Analytics, Microsoft Clarity and Hotjar as soon as a page opens. Their recordings mask every text of the dashboard, and none of them runs on a server of your own.',
+          'This site and the hosted dashboard load Google Analytics and Microsoft Clarity as soon as a page opens. Clarity\'s recordings mask every text of the dashboard, and neither of them runs on a server of your own.',
           'Every font and picture of this site, the dashboard and our own mail is served from our own address, never from Google Fonts or another company\'s server.',
           'A secret is stored as a hash or sealed. It is shown once, when it is made, and never returned again.',
           'What the assistant is shown has the secrets taken out first.',

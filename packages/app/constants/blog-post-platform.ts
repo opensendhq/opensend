@@ -24,6 +24,7 @@ export const BLOG_PLATFORM_PRICING_URL: string = `https://${APP_DOMAIN}/pricing`
 export const BLOG_POST_PLATFORM: BlogPost = {
   slug: BLOG_SLUGS.PLATFORM,
   title: () => `What is ${APP_NAME}? The email platform under ${PRODUCT_NAME}`,
+  searchTitle: () => `What is ${APP_NAME}? The platform under ${PRODUCT_NAME}`,
   description: () =>
     `${APP_NAME} is the email infrastructure ${PRODUCT_NAME} sends and receives through. What it does, how the two fit together and who pays whom.`,
   published: '2026-12-05',

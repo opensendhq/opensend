@@ -8,7 +8,7 @@ import { docsList, docsText } from '@/constants/docs'
 export const SITE_TERMS_BUYERS_URL: string = 'https://link.com/terms#sold-through-link-terms'
 
 export const SITE_TERMS_REFUNDS_URL: string =
-  'https://support.link.com/questions/sold-through-link-refunds'
+  'https://support.link.com/questions/requesting-a-refund-for-a-sold-through-link-payment'
 
 export const siteTermsSections = (): SiteLegalSection[] => [
   {

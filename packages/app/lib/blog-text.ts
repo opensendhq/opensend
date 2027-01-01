@@ -40,6 +40,7 @@ const wordsOf = (post: BlogPost): number =>
 export const blogHeadOf = (post: BlogPost): BlogPostHead => ({
   slug: post.slug,
   title: post.title(),
+  searchTitle: post.searchTitle?.(),
   description: post.description(),
   published: post.published,
   updated: post.updated,

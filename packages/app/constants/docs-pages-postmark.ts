@@ -225,7 +225,7 @@ export const DOCS_PAGE_POSTMARK: DocsPage = {
           'Broadcast mail on other addresses than receipts. Give it a domain of its own, such as `news.example.com`, to keep the two reputations apart.',
           'Dedicated addresses. A <selfHosting>server of your own</selfHosting> can send from its own address.',
           'Pushing templates from one server to another, and a list of network addresses that may use a token.',
-          'DMARC reports.',
+          'DMARC reports. The <toolDmarcReportViewer>DMARC report viewer</toolDmarcReportViewer> reads the files you get, one at a time or many together.',
           'SMTP on our cloud. Mail goes over the API, and <smtp>a server of your own</smtp> takes SMTP too.',
           DOCS_MOVE_SERVER,
           'The history. Messages and statistics stay at Postmark.',

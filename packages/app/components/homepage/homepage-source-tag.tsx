@@ -1,7 +1,7 @@
 import { HomepageStars } from '@/components/homepage/homepage-stars'
 import { useHomepageStars } from '@/hooks/use-homepage-stars'
-import { homepageStarsLabel } from '@/lib/homepage-stars'
-import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
+import { homepageStarsSpoken } from '@/lib/homepage-stars'
+import { PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { ToneTag } from '@repo/ui/components/tone-tag'
 import { BRAND_ICONS } from '@repo/ui/constants/brand-icons'
@@ -10,10 +10,7 @@ import { TONE_TAG_LINK_CLASS, TONE_TAG_SIZES } from '@repo/ui/constants/tones'
 
 export function HomepageSourceTag() {
   const count = useHomepageStars()
-  const spoken = m['homepage.github.stars']({
-    product: PRODUCT_NAME,
-    count: homepageStarsLabel(count),
-  })
+  const spoken = homepageStarsSpoken(count)
 
   return (
     <a

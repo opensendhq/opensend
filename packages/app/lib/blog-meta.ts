@@ -112,7 +112,12 @@ const shared = (given: BlogMetaInput): MetaDescriptor[] => {
   const image = siteAbsolute(given.image)
 
   return [
-    { title: m['homepage.meta.page']({ page: given.title, product: PRODUCT_NAME }) },
+    {
+      title: m['homepage.meta.page']({
+        page: given.searchTitle ?? given.title,
+        product: PRODUCT_NAME,
+      }),
+    },
     { name: 'description', content: given.description },
     { name: 'robots', content: BLOG_ROBOTS },
     ...(url ? [{ tagName: 'link', rel: 'canonical', href: url }, markdownAlternate(given.path)] : []),
@@ -230,6 +235,7 @@ export const blogPostMeta = (post: BlogPostHead | null): MetaDescriptor[] => {
   return [
     ...shared({
       title: post.title,
+      searchTitle: post.searchTitle,
       description: post.description,
       path: blogPostPath(post),
       kind: BLOG_ARTICLE,

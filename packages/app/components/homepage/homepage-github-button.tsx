@@ -1,6 +1,6 @@
 import { HomepageStars } from '@/components/homepage/homepage-stars'
 import { useHomepageStars } from '@/hooks/use-homepage-stars'
-import { homepageStarsLabel } from '@/lib/homepage-stars'
+import { homepageStarsSpoken } from '@/lib/homepage-stars'
 import type { HomepageGithubButtonProps } from '@/types/interfaces/homepage'
 import { PRODUCT_NAME, PRODUCT_REPOSITORY_URL } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
@@ -16,7 +16,7 @@ export function HomepageGithubButton({
 }: HomepageGithubButtonProps) {
   const count = useHomepageStars()
   const spoken = stars
-    ? m['homepage.github.stars']({ product: PRODUCT_NAME, count: homepageStarsLabel(count) })
+    ? homepageStarsSpoken(count)
     : m['homepage.github.label']({ product: PRODUCT_NAME })
 
   return (

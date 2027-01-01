@@ -8,7 +8,7 @@ import { useHydrated } from '@repo/ui/hooks/use-hydrated'
 import { useLocalStorageValue } from '@repo/ui/hooks/use-local-storage-value'
 import { useQuery } from '@tanstack/react-query'
 
-export function useHomepageStars(): number {
+export function useHomepageStars(): number | null {
   const hydrated = useHydrated()
   const kept = homepageKeptStars(useLocalStorageValue(HOMEPAGE_STARS_STORAGE_KEY))
   const query = useQuery({
@@ -19,5 +19,5 @@ export function useHomepageStars(): number {
     refetchOnWindowFocus: false,
   })
 
-  return hydrated ? (query.data ?? kept?.count ?? 0) : 0
+  return hydrated ? (query.data ?? kept?.count ?? null) : null
 }

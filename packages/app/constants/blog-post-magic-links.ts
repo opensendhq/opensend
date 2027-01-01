@@ -196,12 +196,12 @@ export const BLOG_POST_MAGIC_LINKS: BlogPost = {
     },
     {
       title: 'RFC 9110: HTTP Semantics, section 9.2.1',
-      url: 'https://www.rfc-editor.org/rfc/rfc9110#section-9.2.1',
+      url: 'https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1',
       publisher: 'IETF',
     },
     {
       title: 'RFC 8058: one-click unsubscribe',
-      url: 'https://www.rfc-editor.org/rfc/rfc8058',
+      url: 'https://www.rfc-editor.org/rfc/rfc8058.html',
       publisher: 'IETF',
     },
   ],

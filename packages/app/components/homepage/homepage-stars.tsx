@@ -1,3 +1,4 @@
+import { HOMEPAGE_STARS_ROOM } from '@/constants/homepage'
 import { useHomepageStars } from '@/hooks/use-homepage-stars'
 import { homepageStarsLabel } from '@/lib/homepage-stars'
 import type { HomepageStarsProps } from '@/types/interfaces/homepage'
@@ -11,7 +12,7 @@ export function HomepageStars({ className }: HomepageStarsProps) {
   return (
     <span aria-hidden className={cn('inline-flex items-center gap-1 tabular-nums', className)}>
       <Star className="size-3.5 shrink-0 opacity-80" />
-      <AnimatedNumber value={homepageStarsLabel(stars)} />
+      {stars === null ? HOMEPAGE_STARS_ROOM : <AnimatedNumber value={homepageStarsLabel(stars)} />}
     </span>
   )
 }

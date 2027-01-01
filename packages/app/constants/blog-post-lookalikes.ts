@@ -178,7 +178,7 @@ export const BLOG_POST_LOOKALIKES: BlogPost = {
   references: [
     {
       title: 'Email Typosquatting, by Janos Szurdi and Nicolas Christin, IMC 2017',
-      url: 'https://jszurdi.github.io/content/academicpapers/emailtypo-imc17.pdf',
+      url: 'https://janos.szurdi.com/content/academicpapers/emailtypo-imc17.pdf',
       publisher: 'Carnegie Mellon University',
     },
     {
@@ -203,12 +203,12 @@ export const BLOG_POST_LOOKALIKES: BlogPost = {
     },
     {
       title: 'RFC 5321: Simple Mail Transfer Protocol, section 5.1',
-      url: 'https://www.rfc-editor.org/rfc/rfc5321',
+      url: 'https://www.rfc-editor.org/rfc/rfc5321.html',
       publisher: 'IETF',
     },
     {
       title: 'RFC 7505: a "Null MX" for domains that accept no mail',
-      url: 'https://www.rfc-editor.org/rfc/rfc7505',
+      url: 'https://www.rfc-editor.org/rfc/rfc7505.html',
       publisher: 'IETF',
     },
   ],

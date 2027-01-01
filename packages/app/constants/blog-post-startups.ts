@@ -282,7 +282,7 @@ export const BLOG_POST_STARTUPS: BlogPost = {
     },
     {
       title: 'Resend: domain records on Cloudflare',
-      url: 'https://resend.com/docs/knowledge-base/cloudflare',
+      url: 'https://resend.com/docs/guides/dns/cloudflare',
       publisher: 'Resend',
     },
     {
@@ -307,17 +307,17 @@ export const BLOG_POST_STARTUPS: BlogPost = {
     },
     {
       title: 'Email sender guidelines',
-      url: 'https://support.google.com/a/answer/81126',
+      url: 'https://support.google.com/mail/answer/81126',
       publisher: 'Google Workspace',
     },
     {
       title: 'RFC 7208: Sender Policy Framework',
-      url: 'https://www.rfc-editor.org/rfc/rfc7208',
+      url: 'https://www.rfc-editor.org/rfc/rfc7208.html',
       publisher: 'IETF',
     },
     {
-      title: 'RFC 7489: DMARC',
-      url: 'https://www.rfc-editor.org/rfc/rfc7489',
+      title: 'RFC 9989: DMARC',
+      url: 'https://www.rfc-editor.org/rfc/rfc9989.html',
       publisher: 'IETF',
     },
   ],

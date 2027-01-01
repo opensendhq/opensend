@@ -15,6 +15,7 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const BLOG_POST_TWO_KINDS: BlogPost = {
   slug: BLOG_SLUGS.TWO_KINDS,
   title: () => 'Transactional vs marketing email, and one API for both',
+  searchTitle: () => 'Transactional vs marketing email: the difference',
   description: () =>
     'How transactional and marketing email differ, what the law and the mailbox providers expect of each, and how one API handles both.',
   published: '2026-12-05',
@@ -145,12 +146,12 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
     },
     {
       title: 'Email sender guidelines',
-      url: 'https://support.google.com/a/answer/81126',
+      url: 'https://support.google.com/mail/answer/81126',
       publisher: 'Google',
     },
     {
       title: 'RFC 8058: Signaling One-Click Functionality for List Email Headers',
-      url: 'https://www.rfc-editor.org/rfc/rfc8058',
+      url: 'https://www.rfc-editor.org/rfc/rfc8058.html',
       publisher: 'IETF',
     },
   ],

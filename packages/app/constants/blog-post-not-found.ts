@@ -140,7 +140,7 @@ export const BLOG_POST_NOT_FOUND: BlogPost = {
         docsSteps(
           'Ask who serves your domain, then ask one of them for the record. A name server of your own host answers from the zone and remembers nothing.',
           'If the record is there, you are done and only have to wait. If you cannot, empty the note yourself: <flushGoogle>Google</flushGoogle> and <flushCloudflare>Cloudflare</flushCloudflare> each have a page for it.',
-          'If it is not there, the record is wrong and waiting will not help. The usual slip is a name written twice: many hosts add the domain for you, so a full name becomes `resend._domainkey.example.com.example.com`. Paste only the part before the domain.',
+          'If it is not there, the record is wrong and waiting will not help. The usual slip is a name written twice: many hosts add the domain for you, so a full name becomes `resend._domainkey.example.com.example.com`. Paste only the part before the domain. Our <dns>DNS guides</dns> say what each host wants.',
         ),
         docsCode(DOCS_BASH, BLOG_NOT_FOUND_ASK_THE_HOST),
         docsText(
@@ -182,7 +182,7 @@ export const BLOG_POST_NOT_FOUND: BlogPost = {
   references: [
     {
       title: 'RFC 2308: Negative Caching of DNS Queries',
-      url: 'https://www.rfc-editor.org/rfc/rfc2308',
+      url: 'https://www.rfc-editor.org/rfc/rfc2308.html',
       publisher: 'IETF',
     },
     {
@@ -207,7 +207,7 @@ export const BLOG_POST_NOT_FOUND: BlogPost = {
     },
     {
       title: 'Resend: domain records on Cloudflare',
-      url: 'https://resend.com/docs/knowledge-base/cloudflare',
+      url: 'https://resend.com/docs/guides/dns/cloudflare',
       publisher: 'Resend',
     },
   ],

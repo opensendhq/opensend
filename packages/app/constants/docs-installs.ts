@@ -18,7 +18,11 @@ import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
 import type { DocsBlock } from '@/types/types/docs'
 import type { SiteChangelogTrack } from '@/types/types/site-changelog'
-import { PRODUCT_MAVEN_ARTIFACT, PRODUCT_MAVEN_GROUP } from '@repo/api/constants/product-config'
+import {
+  PRODUCT_MAVEN_ARTIFACT,
+  PRODUCT_MAVEN_GROUP,
+  PRODUCT_SLUG,
+} from '@repo/api/constants/product-config'
 import { SDK_JAVA_MANIFEST } from '@repo/api/constants/sdk-java'
 
 export const docsReleased = (track: SiteChangelogTrack, coming: string): string =>
@@ -29,7 +33,7 @@ export const docsSdkInstall = (): DocsBlock[] =>
     ? [
         docsCode(DOCS_BASH, `npm install ${DOCS_PACKAGE}`),
         docsText(
-          `\`bun add ${DOCS_PACKAGE}\`, \`pnpm add ${DOCS_PACKAGE}\` and \`deno add npm:${DOCS_PACKAGE}\` work the same way.`,
+          `\`bun add ${DOCS_PACKAGE}\`, \`pnpm add ${DOCS_PACKAGE}\` and \`deno add npm:${DOCS_PACKAGE}\` work the same way. The npm package called just \`${PRODUCT_SLUG}\` belongs to a different project.`,
         ),
       ]
     : [
@@ -43,7 +47,7 @@ export const docsPythonInstall = (): DocsBlock[] =>
     ? [
         docsCode(DOCS_BASH, `pip install ${DOCS_PYTHON.package}`),
         docsText(
-          `\`uv add ${DOCS_PYTHON.package}\` and \`poetry add ${DOCS_PYTHON.package}\` work the same way.`,
+          `\`uv add ${DOCS_PYTHON.package}\` and \`poetry add ${DOCS_PYTHON.package}\` work the same way. The package called just \`${PRODUCT_SLUG}\` on PyPI belongs to a different project.`,
         ),
       ]
     : [
@@ -57,7 +61,7 @@ export const docsRubyInstall = (): DocsBlock[] =>
     ? [
         docsCode(DOCS_BASH, `gem install ${DOCS_RUBY.package}`),
         docsText(
-          `Or add \`gem "${DOCS_RUBY.package}"\` to your Gemfile and run \`bundle install\`.`,
+          `Or add \`gem "${DOCS_RUBY.package}"\` to your Gemfile and run \`bundle install\`. The gem called just \`${PRODUCT_SLUG}\` belongs to a different project.`,
         ),
       ]
     : [

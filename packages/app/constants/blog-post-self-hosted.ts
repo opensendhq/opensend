@@ -43,6 +43,7 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const BLOG_POST_SELF_HOSTED: BlogPost = {
   slug: BLOG_SLUGS.SELF_HOSTED,
   title: () => 'A self-hosted email API: what it takes to run your own',
+  searchTitle: () => 'Self-hosted email API: what it takes to run one',
   description: () =>
     `What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. ${PRODUCT_NAME} does it as one program.`,
   published: '2026-12-05',
@@ -227,7 +228,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
     },
   ],
   references: [
-    { title: 'cloud-init documentation', url: 'https://cloudinit.readthedocs.io/', publisher: 'cloud-init' },
+    { title: 'cloud-init documentation', url: 'https://docs.cloud-init.io/', publisher: 'cloud-init' },
     { title: 'Caddy', url: 'https://caddyserver.com/', publisher: 'Caddy' },
     { title: 'Bun', url: 'https://bun.sh/', publisher: 'Bun' },
     { title: 'SQLite', url: 'https://www.sqlite.org/', publisher: 'SQLite' },

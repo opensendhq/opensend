@@ -17,6 +17,7 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 export const BLOG_POST_WHAT_IT_IS: BlogPost = {
   slug: BLOG_SLUGS.WHAT_IT_IS,
   title: () => `What is ${PRODUCT_NAME}? The open source email platform, explained`,
+  searchTitle: () => `What is ${PRODUCT_NAME}? An open source email platform`,
   description: () =>
     `${PRODUCT_NAME} is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts and automations, on our cloud or on your own server.`,
   published: '2026-12-05',

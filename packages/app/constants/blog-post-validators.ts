@@ -207,22 +207,22 @@ plainDomain('EXAMPLE.com')`,
     },
     {
       title: 'RFC 5322: Internet Message Format',
-      url: 'https://www.rfc-editor.org/rfc/rfc5322',
+      url: 'https://www.rfc-editor.org/rfc/rfc5322.html',
       publisher: 'IETF',
     },
     {
       title: 'RFC 5321: Simple Mail Transfer Protocol',
-      url: 'https://www.rfc-editor.org/rfc/rfc5321',
+      url: 'https://www.rfc-editor.org/rfc/rfc5321.html',
       publisher: 'IETF',
     },
     {
       title: 'RFC 6531: email addresses beyond plain letters',
-      url: 'https://www.rfc-editor.org/rfc/rfc6531',
+      url: 'https://www.rfc-editor.org/rfc/rfc6531.html',
       publisher: 'IETF',
     },
     {
       title: 'Erratum 1690 of RFC 3696: why the limit is 254',
-      url: 'https://www.rfc-editor.org/errata/eid1690',
+      url: 'https://errata.rfc-editor.org/eid1690/',
       publisher: 'RFC Editor',
     },
     {
