@@ -1521,13 +1521,15 @@ on it is read from `DASHBOARD_PLANS` through the helpers beside it (Billing, bel
 other service's price from `constants/homepage-compare.ts`. Its copy is `homepage.pricing.*` with
 the numbers passed in as parameters, so no price or limit is typed into a sentence. Top to bottom:
 
-- The head, with the switch between paying by the month and by the year. The label says how many
-  months a year saves, worked out from the object.
+- The head, with the switch between paying by the year, which comes first and is chosen, and by the
+  month. The label says how many months a year saves, worked out from the object.
 - The calculator in the same band as the plans: a slider over `HOMEPAGE_PRICING_VOLUMES` (arrow
   keys, Home and End move it), a line that names the plan that fits and what it costs, and the
   cards: the four plans in a row, and under them two wide ones, Enterprise and Self-hosted. Each
-  plan's card says what the chosen volume costs on it, extra emails included, and the free one
-  where it stops. The last line of a card is what every 1,000 emails more cost, or that sending
+  plan's card shows a month of the chosen period in large and the other period under it ("$16.67 per
+  month, paid yearly", then "$20 per month, paid monthly"), and never what a whole year comes to
+  (Billing, How a price is shown). It says what the chosen volume costs on it, extra emails included, and
+  the free one where it stops. The last line of a card is what every 1,000 emails more cost, or that sending
   stops. The card `dashboardPlanFor` picks, the one that costs least for the volume, carries a small
   "Best fit" tag (`ToneTag`) and the black button. Enterprise's button leads to the contact page
   with the topic Sales (`HOMEPAGE_ENTERPRISE_PATH`), as the link beside the line does at any volume.
@@ -1540,7 +1542,7 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   the slider. On a phone the number starts at the left edge, with its unit under it.
 - "Every limit, side by side", a `ResponsiveTable` that stays a table on a phone (`stacked={false}`)
   and is `flush`: it runs from rail to rail with its first column on the page's inset. Its rows are
-  the two prices, `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
+  the two prices, each for a month, `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
   the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage tab,
   `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), three for what a model may do in a day
   (`aiPerDay`: the emails the agents of the inboxes read and the texts it writes, and `aiStepsPerDay`:
@@ -8999,6 +9001,22 @@ model). The file also holds the helpers every surface uses, so no page works any
   limitId)` is the next plan with more of one thing.
 - `dashboardPlanPriceCents`, `dashboardPlanMonthlyCents` and `dashboardPlanMonthsFree` say a price in
   its three shapes.
+
+**How a price is shown.** On 2027-01-01 the owner asked that whoever looks at a plan is led to pay by the
+year: that price first and by the month, the price of paying monthly beside it, and the sum of a year
+nowhere on our side, since Stripe's page shows it before anybody pays. So:
+
+- The period that is chosen at first is `DASHBOARD_FEATURED_INTERVAL`, on the pricing page, on the Billing
+  tab of a workspace that pays nothing yet, for a new workspace and for a locked one. Who pays already
+  starts with the period they have. A program that names no `interval` still buys a month.
+- Every list of plans shows `dashboardPlanMonthlyCents`: the cards and the table of the pricing page, the
+  table in the docs and the Billing tab. "Paid yearly" stands beside each yearly price, and where a plan is
+  chosen it says that a year is paid at once, so the sum on Stripe's page is no surprise. A cent is never
+  rounded away: Starter is $16.67, since its year costs $200.
+- Two places still name the sum. The dialog that changes a plan (A plan is changed in the
+  dashboard, below), because the card is charged right there and no page of Stripe comes before it. And the letter before a yearly
+  renewal, with the invoices, which are about money that is due or was paid.
+- `test/dashboard-plans.test.ts` fails when the sum of a year is back on one of those lists.
 
 The owner set the numbers on 2026-12-22 and asked for the price of extra emails on 2026-12-30:
 

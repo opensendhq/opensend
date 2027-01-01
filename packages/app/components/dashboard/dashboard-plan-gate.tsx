@@ -10,7 +10,7 @@ import {
   DASHBOARD_WORKSPACE_PAY_ACTION,
   dashboardPlanGateCloseTitle,
 } from '@/constants/dashboard-workspace-copy'
-import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_FEATURED_INTERVAL } from '@repo/api/constants/dashboard-plans'
 import type {
   DashboardBillingInterval,
   DashboardPlanId,
@@ -39,9 +39,7 @@ export function DashboardPlanGate({ workspace }: DashboardPlanGateProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
   const [planId, setPlan] = useState<DashboardPlanId | null>(null)
-  const [interval, setInterval] = useState<DashboardBillingInterval>(
-    DASHBOARD_BILLING_INTERVALS.MONTH,
-  )
+  const [interval, setInterval] = useState<DashboardBillingInterval>(DASHBOARD_FEATURED_INTERVAL)
   const [closing, setClosing] = useState(false)
   const account = useQuery(api.account.get.queryOptions({})).data
   useQuery(api.workspace.get.queryOptions({}, { refetchInterval: DASHBOARD_PLAN_GATE_POLL_MS }))

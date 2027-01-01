@@ -1,14 +1,15 @@
+import { DashboardPlanPrice } from '@/components/dashboard/dashboard-plan-price'
 import { DASHBOARD_SETTINGS_INTERVAL_ITEMS, DASHBOARD_SETTINGS_INTERVAL_LABEL, DASHBOARD_SETTINGS_NO_OFFERS } from '@/constants/dashboard-settings'
 import {
   DASHBOARD_WORKSPACE_PLAN_LABEL,
   DASHBOARD_WORKSPACE_PLAN_UNSOLD,
 } from '@/constants/dashboard-workspace-copy'
-import { planPriceOf, planSoldBy, planSummaryOf } from '@/lib/dashboard-prices'
+import { planSoldBy, planSummaryOf } from '@/lib/dashboard-prices'
 import type { DashboardWorkspacePlanProps } from '@/types/interfaces/dashboard-workspace'
 import { Info, Warning } from '@phosphor-icons/react'
+import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { m } from '@repo/messages/paraglide/messages'
-import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { Notice } from '@repo/ui/components/notice'
 import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group'
@@ -84,7 +85,7 @@ export function DashboardWorkspacePlan({
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                   {plan.name}
-                  <Badge variant="neutral">{planPriceOf(plan, interval)}</Badge>
+                  <DashboardPlanPrice plan={plan} interval={interval} />
                 </span>
                 <span className="text-muted-foreground block text-xs">{planSummaryOf(plan)}</span>
               </span>
@@ -94,7 +95,9 @@ export function DashboardWorkspacePlan({
       )}
       {offers.length === 0 ? null : (
         <p className="text-muted-foreground text-xs">
-          {m['dashboard.settingsBilling.beforeTax']()}
+          {interval === DASHBOARD_BILLING_INTERVALS.YEAR
+            ? m['dashboard.settingsBilling.beforeTaxYear']()
+            : m['dashboard.settingsBilling.beforeTax']()}
         </p>
       )}
     </div>

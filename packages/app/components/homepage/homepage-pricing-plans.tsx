@@ -7,6 +7,7 @@ import {
   homepagePlanCaption,
   homepagePlanCardLines,
   homepagePlanEstimate,
+  homepagePlanOther,
 } from '@/lib/homepage-pricing'
 import type { HomepagePricingPlansProps } from '@/types/interfaces/homepage-pricing'
 import { APP_NAME } from '@repo/api/constants/app-config'
@@ -15,7 +16,7 @@ import {
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
   dashboardPlanFor,
-  dashboardPlanPriceCents,
+  dashboardPlanMonthlyCents,
 } from '@repo/api/constants/dashboard-plans'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
@@ -40,8 +41,9 @@ export function HomepagePricingPlans({ interval, emails }: HomepagePricingPlansP
             <HomepagePricingCard
               key={plan.id}
               name={plan.name}
-              price={homepageMoney(dashboardPlanPriceCents(plan, interval))}
+              price={homepageMoney(dashboardPlanMonthlyCents(plan, interval))}
               caption={homepagePlanCaption(plan, interval)}
+              other={homepagePlanOther(plan, interval)}
               estimate={homepagePlanEstimate(plan, interval, emails)}
               estimates={estimates}
               lines={homepagePlanCardLines(plan)}

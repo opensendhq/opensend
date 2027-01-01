@@ -1,3 +1,4 @@
+import { DashboardPlanPrice } from '@/components/dashboard/dashboard-plan-price'
 import {
   DASHBOARD_SETTINGS_ENTERPRISE_HREF,
   DASHBOARD_SETTINGS_INTERVAL_ITEMS,
@@ -10,7 +11,7 @@ import {
   dashboardPlanPays,
   planPeriodAction,
 } from '@/lib/dashboard-plan-switch'
-import { planPriceOf, planSummaryOf } from '@/lib/dashboard-prices'
+import { planSummaryOf } from '@/lib/dashboard-prices'
 import type { DashboardBillingOffersProps } from '@/types/interfaces/dashboard-billing'
 import {
   DASHBOARD_LARGEST_PLAN,
@@ -18,8 +19,6 @@ import {
   dashboardPlanEmails,
 } from '@repo/api/constants/dashboard-plans'
 import { m } from '@repo/messages/paraglide/messages'
-import { AnimatedNumber } from '@repo/ui/components/animated-number'
-import { Badge } from '@repo/ui/components/badge'
 import { Button } from '@repo/ui/components/button'
 import { SegmentedToggle } from '@repo/ui/components/segmented-toggle'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
@@ -73,11 +72,7 @@ export function DashboardBillingOffers({
           key={plan.id}
           label={plan.name}
           value={planSummaryOf(plan)}
-          badge={
-            <Badge variant="neutral">
-              <AnimatedNumber value={planPriceOf(plan, interval)} />
-            </Badge>
-          }
+          badge={<DashboardPlanPrice plan={plan} interval={interval} />}
           action={
             <Button
               type="button"

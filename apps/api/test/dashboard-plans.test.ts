@@ -6,6 +6,7 @@ import {
   DASHBOARD_EXTRA_EMAILS_UNIT,
   DASHBOARD_FREE_AI_PER_DAY,
   DASHBOARD_FREE_AI_STEPS_PER_DAY,
+  DASHBOARD_FEATURED_INTERVAL,
   DASHBOARD_LARGEST_PLAN,
   DASHBOARD_MOST_AI_PER_DAY,
   DASHBOARD_MOST_AI_STEPS_PER_DAY,
@@ -346,6 +347,59 @@ describe('the pricing page', () => {
     ])
   })
 
+  test('shows a yearly plan by the month with the monthly price beside it, and never what a whole year comes to', () => {
+    const PRICING = 'lib/homepage-pricing.ts'
+    const paid = [STARTER, PRO, MAX]
+    const both = paid.flatMap((plan) => [[plan, 'year'], [plan, 'month']])
+    expect(DASHBOARD_FEATURED_INTERVAL).toBe('year')
+    expect(appWords<string>(PRICING, 'homepagePlanCaption', [[FREE, 'year'], ...both.slice(0, 2)])).toEqual([
+      'per month, on our cloud',
+      'per month, paid yearly',
+      'per month, paid monthly',
+    ])
+    expect(appWords<string | null>(PRICING, 'homepagePlanOther', [[FREE, 'year'], ...both])).toEqual([
+      null,
+      '$20 per month, paid monthly',
+      '$16.67 per month, paid yearly',
+      '$60 per month, paid monthly',
+      '$50 per month, paid yearly',
+      '$200 per month, paid monthly',
+      '$166.67 per month, paid yearly',
+    ])
+    const { rows } = shown()
+    expect(rows.slice(0, 2)).toEqual([
+      ['Price a month, paid yearly', '$0', '$16.67', '$50', '$166.67'],
+      ['Price a month, paid monthly', '$0', '$20', '$60', '$200'],
+    ])
+    const questions = appWords<{ q: string; a: string }[]>(PRICING, 'homepagePricingQuestions', [[]])[0]!
+    const yearly = questions.find(({ q }) => q.includes('yearly'))!
+    expect(yearly.a).toStartWith('2 months of every year are free. Starter then costs $16.67 a month instead of $20, Pro $50')
+    expect(yearly.a).toContain('You pay for the year at once')
+    const PRICES = 'lib/dashboard-prices.ts'
+    const listed = appWords<string>(PRICES, 'planPriceOf', both)
+    expect(listed).toEqual([
+      '$16.67 a month',
+      '$20.00 a month',
+      '$50.00 a month',
+      '$60.00 a month',
+      '$166.67 a month',
+      '$200.00 a month',
+    ])
+    expect(appWords<string | null>(PRICES, 'planPaidOf', [[FREE, 'year'], ...both.slice(0, 2)])).toEqual([
+      null,
+      'paid yearly',
+      null,
+    ])
+    const [docs] = appWords<{ rows: string[][] }>('lib/docs-views.ts', 'docsPlansTable', [[]])
+    expect(docs!.rows[0]).toEqual(['Price a month, paid yearly', '$0.00', '$16.67', '$50.00', '$166.67'])
+    const words = JSON.stringify([rows, questions, listed, docs])
+    for (const plan of [PRO, MAX]) {
+      const year = plan.yearlyPriceCents / 100
+      expect(words).not.toContain(`$${year.toLocaleString('en')}`)
+      expect(words).not.toContain(`$${year}`)
+    }
+  })
+
   test('the calculator says what each plan costs with its extra emails, and names the cheapest one', () => {
     const PRICING = 'lib/homepage-pricing.ts'
     const estimates = appWords<string>(PRICING, 'homepagePlanEstimate', [
@@ -377,7 +431,7 @@ describe('the pricing page', () => {
       'Starter fits. $50 a month.',
       'Pro fits. $60 a month.',
       'Pro fits. $180 a month.',
-      'Max fits. $166.67 a month.',
+      'Max fits. $166.67 a month, paid yearly.',
       'Max fits. $400 a month.',
     ])
   })

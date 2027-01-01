@@ -11,15 +11,13 @@ import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HOMEPAGE_PRICING_START, HOMEPAGE_PRICING_VOLUMES } from '@/constants/homepage-pricing'
 import { homepageFitLine, homepagePricingQuestions } from '@/lib/homepage-pricing'
-import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_FEATURED_INTERVAL } from '@repo/api/constants/dashboard-plans'
 import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
 import { useState } from 'react'
 
 export function HomepagePricingPage() {
-  const [interval, setInterval] = useState<DashboardBillingInterval>(
-    DASHBOARD_BILLING_INTERVALS.MONTH,
-  )
+  const [interval, setInterval] = useState<DashboardBillingInterval>(DASHBOARD_FEATURED_INTERVAL)
   const [step, setStep] = useState(HOMEPAGE_PRICING_START)
   const emails = HOMEPAGE_PRICING_VOLUMES[step] ?? 0
 

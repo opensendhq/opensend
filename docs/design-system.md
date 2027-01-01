@@ -727,6 +727,8 @@ shows no tone: all of it is grey.
 - A page has one width. `ShellPage` centres its content at 1320px on every screen of the
   dashboard and the catalog (`SHELL_PAGE_CLASS`), so nothing shifts sideways from one page to the
   next. There is no wide or narrow variant: a page that needs less lays its content out inside.
+- The `action` of a `SectionHeading` (the heading of every `SettingsSection`) stands at the end of its line,
+  and under the text where fewer than 160 pixels would be left for it, as beside a long switch on a phone.
 - In a `SettingsRow` the `badge` sits beside the title and only an `action` goes to the end of
   the row, so a mark such as "Soon" is read with the thing it is about.
 - A tab switcher has an icon on every tab. `SegmentedTabs`, `SegmentedToggle`, `SegmentedLinks`

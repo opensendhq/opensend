@@ -39,14 +39,14 @@ export function HomepagePricingHead({ interval, onIntervalChange }: HomepagePric
         onValueChange={onIntervalChange}
         items={[
           {
-            value: DASHBOARD_BILLING_INTERVALS.MONTH,
-            label: m['homepage.pricing.monthly'](),
-            icon: CalendarBlank,
-          },
-          {
             value: DASHBOARD_BILLING_INTERVALS.YEAR,
             label: homepageYearlyLabel(),
             icon: CalendarDots,
+          },
+          {
+            value: DASHBOARD_BILLING_INTERVALS.MONTH,
+            label: m['homepage.pricing.monthly'](),
+            icon: CalendarBlank,
           },
         ]}
       />

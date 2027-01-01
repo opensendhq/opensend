@@ -4,7 +4,7 @@ import type {
   DashboardWorkspaceStepsState,
   UseDashboardWorkspaceStepsOptions,
 } from '@/types/interfaces/dashboard-workspace'
-import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_FEATURED_INTERVAL } from '@repo/api/constants/dashboard-plans'
 import type {
   DashboardBillingInterval,
   DashboardPlanId,
@@ -21,9 +21,7 @@ export function useDashboardWorkspaceSteps({
   const [name, setName] = useState(initialName)
   const [file, setFile] = useState<File | null>(null)
   const [planId, setPlan] = useState<DashboardPlanId | null>(null)
-  const [interval, setInterval] = useState<DashboardBillingInterval>(
-    DASHBOARD_BILLING_INTERVALS.MONTH,
-  )
+  const [interval, setInterval] = useState<DashboardBillingInterval>(DASHBOARD_FEATURED_INTERVAL)
   const [busy, setBusy] = useState(false)
   const picture = useObjectUrl(file)
 
@@ -77,7 +75,7 @@ export function useDashboardWorkspaceSteps({
       setName(initialName)
       setFile(null)
       setPlan(null)
-      setInterval(DASHBOARD_BILLING_INTERVALS.MONTH)
+      setInterval(DASHBOARD_FEATURED_INTERVAL)
       setBusy(false)
     },
   }

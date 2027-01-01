@@ -10,8 +10,7 @@ import { dashboardLimitValue } from '@/lib/dashboard-format'
 import type { DashboardApiPlan } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_EXTRA_EMAILS_UNIT,
-  dashboardPlanMonthsFree,
-  dashboardPlanPriceCents,
+  dashboardPlanMonthlyCents,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
 import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
@@ -34,13 +33,18 @@ export const dashboardRateText = (rate: number): string =>
 export const planSoldBy = (plan: DashboardApiPlan, interval: DashboardBillingInterval): boolean =>
   interval === DASHBOARD_BILLING_INTERVALS.YEAR ? plan.soldYearly : plan.sold
 
-export const planPriceOf = (plan: DashboardApiPlan, interval: DashboardBillingInterval): string => {
-  const cents = dashboardPlanPriceCents(plan, interval)
-  const free = dashboardPlanMonthsFree(plan)
-  return interval === DASHBOARD_BILLING_INTERVALS.YEAR && free > 0 && Number.isInteger(free)
-    ? m['dashboard.usage.aYearMonthsFree']({ price: dashboardCentsText(cents), free })
-    : dashboardPriceText(cents, interval)
-}
+export const planPriceOf = (plan: DashboardApiPlan, interval: DashboardBillingInterval): string =>
+  m['dashboard.usage.aMonth']({
+    price: dashboardCentsText(dashboardPlanMonthlyCents(plan, interval)),
+  })
+
+export const planPaidOf = (
+  plan: DashboardApiPlan,
+  interval: DashboardBillingInterval,
+): string | null =>
+  plan.priceCents > 0 && interval === DASHBOARD_BILLING_INTERVALS.YEAR
+    ? m['dashboard.usage.paidYearly']()
+    : null
 
 export const planSummaryOf = (plan: DashboardApiPlan): string => {
   const summary = DASHBOARD_PLAN_SUMMARY_IDS.map((id) => {

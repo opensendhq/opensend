@@ -10,6 +10,7 @@ export function HomepagePricingCard({
   name,
   price,
   caption,
+  other,
   lines,
   tag,
   estimate,
@@ -51,6 +52,11 @@ export function HomepagePricingCard({
           </p>
           <p className={cn('text-muted-foreground mt-2 text-[13px] leading-5', !wide && 'min-h-10')}>
             {caption}
+            {other ? (
+              <span className="text-foreground block">
+                <AnimatedNumber value={other} />
+              </span>
+            ) : null}
           </p>
         </div>
         {wide ? list : null}

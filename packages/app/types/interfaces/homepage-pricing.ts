@@ -7,6 +7,7 @@ export interface HomepagePricingCardProps {
   name: string
   price: string
   caption: string
+  other?: string
   lines: string[]
   tag?: string
   estimate?: string

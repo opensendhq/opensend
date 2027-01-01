@@ -3,6 +3,7 @@ import type { DashboardPlanChoiceState } from '@/types/interfaces/dashboard-bill
 import {
   DASHBOARD_BILLING_INTERVAL_PARAM,
   DASHBOARD_BILLING_PLAN_PARAM,
+  DASHBOARD_FEATURED_INTERVAL,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -13,7 +14,7 @@ export function useDashboardPlanChoice(
   paidBy: DashboardBillingInterval | null | undefined,
 ): DashboardPlanChoiceState {
   const { params, change } = useDashboardParams()
-  const usual = paidBy ?? DASHBOARD_BILLING_INTERVALS.MONTH
+  const usual = paidBy ?? DASHBOARD_FEATURED_INTERVAL
   const asked = params.get(DASHBOARD_BILLING_INTERVAL_PARAM)
   const wanted = params.get(DASHBOARD_BILLING_PLAN_PARAM)
   const interval = valuesOf(DASHBOARD_BILLING_INTERVALS).find((one) => one === asked) ?? usual

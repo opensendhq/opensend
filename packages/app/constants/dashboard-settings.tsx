@@ -29,6 +29,11 @@ import {
   DASHBOARD_MEMBER_ROLES,
   DASHBOARD_PLAN_IDS,
 } from '@repo/api/constants/dashboard-sets'
+import {
+  DASHBOARD_FEATURED_PLAN,
+  DASHBOARD_PLANS,
+  dashboardPlanMonthsFree,
+} from '@repo/api/constants/dashboard-plans'
 import type {
   DashboardAssignableRole,
   DashboardBillingInterval,
@@ -211,17 +216,24 @@ export const DASHBOARD_SETTINGS_USAGE_DAY_LABEL: Intl.DateTimeFormatOptions = {
 
 export const DASHBOARD_SETTINGS_USAGE_SENT_IDS: string[] = ['transactional', 'marketing']
 
+const yearlyLabel = (): string => {
+  const months = dashboardPlanMonthsFree(DASHBOARD_PLANS[DASHBOARD_FEATURED_PLAN])
+  return months > 0 && Number.isInteger(months)
+    ? m['dashboard.settings.intervalItems.year.saving']({ months })
+    : m['dashboard.settings.intervalItems.year.label']()
+}
+
 export const DASHBOARD_SETTINGS_INTERVAL_ITEMS =
   (): SegmentedTabItem<DashboardBillingInterval>[] => [
+    {
+      value: DASHBOARD_BILLING_INTERVALS.YEAR,
+      label: yearlyLabel(),
+      icon: CalendarDots,
+    },
     {
       value: DASHBOARD_BILLING_INTERVALS.MONTH,
       label: m['dashboard.settings.intervalItems.month.label'](),
       icon: CalendarBlank,
-    },
-    {
-      value: DASHBOARD_BILLING_INTERVALS.YEAR,
-      label: m['dashboard.settings.intervalItems.year.label'](),
-      icon: CalendarDots,
     },
   ]
 

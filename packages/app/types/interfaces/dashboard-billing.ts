@@ -79,6 +79,11 @@ export interface DashboardBillingPlanProps {
   onRetry: () => void
 }
 
+export interface DashboardPlanPriceProps {
+  plan: DashboardApiPlan
+  interval: DashboardBillingInterval
+}
+
 export interface DashboardBillingOffersProps {
   workspace: DashboardApiWorkspace
   plans: DashboardApiPlan[]

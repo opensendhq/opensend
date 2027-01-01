@@ -29,7 +29,6 @@ import {
   dashboardPlanFor,
   dashboardPlanMonthlyCents,
   dashboardPlanMonthsFree,
-  dashboardPlanPriceCents,
   dashboardPlanSends,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/constants/dashboard-sets'
@@ -89,12 +88,21 @@ export const homepagePlanCaption = (
   plan: DashboardPlanOffer,
   interval: DashboardBillingInterval,
 ): string => {
-  if (interval !== DASHBOARD_BILLING_INTERVALS.YEAR) return m['homepage.pricing.cloudLine']()
-  return plan.yearlyPriceCents === 0
-    ? m['homepage.pricing.yearLine']()
-    : m['homepage.pricing.yearMonthly']({
-        price: homepageMoney(dashboardPlanMonthlyCents(plan, interval)),
-      })
+  if (plan.priceCents === 0) return m['homepage.pricing.cloudLine']()
+  return interval === DASHBOARD_BILLING_INTERVALS.YEAR
+    ? m['homepage.pricing.paidYearly']()
+    : m['homepage.pricing.paidMonthly']()
+}
+
+export const homepagePlanOther = (
+  plan: DashboardPlanOffer,
+  interval: DashboardBillingInterval,
+): string | undefined => {
+  const { MONTH, YEAR } = DASHBOARD_BILLING_INTERVALS
+  if (plan.priceCents === 0) return undefined
+  return interval === YEAR
+    ? m['homepage.pricing.orMonthly']({ price: homepageMoney(dashboardPlanMonthlyCents(plan, MONTH)) })
+    : m['homepage.pricing.orYearly']({ price: homepageMoney(dashboardPlanMonthlyCents(plan, YEAR)) })
 }
 
 export const homepagePlanEstimate = (
@@ -123,12 +131,14 @@ export const homepageLargestEmails = (): string =>
 
 export const homepageFitLine = (interval: DashboardBillingInterval, emails: number): string => {
   const plan = dashboardPlanFor(emails, interval)
-  return plan
-    ? m['homepage.pricing.fitLine']({
-        plan: plan.name,
-        price: homepageMoney(dashboardPlanCostCents(plan, interval, emails)),
-      })
-    : m['homepage.pricing.fitEnterprise']()
+  if (!plan) return m['homepage.pricing.fitEnterprise']()
+  const fit = {
+    plan: plan.name,
+    price: homepageMoney(dashboardPlanCostCents(plan, interval, emails)),
+  }
+  return plan.priceCents > 0 && interval === DASHBOARD_BILLING_INTERVALS.YEAR
+    ? m['homepage.pricing.fitLineYearly'](fit)
+    : m['homepage.pricing.fitLine'](fit)
 }
 
 export const homepageYearlyLabel = (): string => {
@@ -149,15 +159,15 @@ export const homepagePricingHead = (): string[] => [
 
 export const homepagePricingRows = (): string[][] => [
   [
-    m['homepage.pricing.rowMonth'](),
+    m['homepage.pricing.rowYear'](),
     ...offers().map((plan) =>
-      homepageMoney(dashboardPlanPriceCents(plan, DASHBOARD_BILLING_INTERVALS.MONTH)),
+      homepageMoney(dashboardPlanMonthlyCents(plan, DASHBOARD_BILLING_INTERVALS.YEAR)),
     ),
   ],
   [
-    m['homepage.pricing.rowYear'](),
+    m['homepage.pricing.rowMonth'](),
     ...offers().map((plan) =>
-      homepageMoney(dashboardPlanPriceCents(plan, DASHBOARD_BILLING_INTERVALS.YEAR)),
+      homepageMoney(dashboardPlanMonthlyCents(plan, DASHBOARD_BILLING_INTERVALS.MONTH)),
     ),
   ],
   ...HOMEPAGE_PRICING_TABLE_LIMITS.map((limit) => [
@@ -202,7 +212,9 @@ export const homepagePlanQuestions = (): HomepagePlanQuestions => {
   const starter = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.STARTER]
   const pro = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.PRO]
   const max = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.MAX]
-  const year = DASHBOARD_BILLING_INTERVALS.YEAR
+  const { MONTH, YEAR } = DASHBOARD_BILLING_INTERVALS
+  const monthly = (plan: DashboardPlanOffer, interval: DashboardBillingInterval): string =>
+    homepageMoney(dashboardPlanMonthlyCents(plan, interval))
 
   return {
     free: {
@@ -247,9 +259,12 @@ export const homepagePlanQuestions = (): HomepagePlanQuestions => {
         starter: starter.name,
         pro: pro.name,
         max: max.name,
-        starterYear: homepageMoney(dashboardPlanPriceCents(starter, year)),
-        proYear: homepageMoney(dashboardPlanPriceCents(pro, year)),
-        maxYear: homepageMoney(dashboardPlanPriceCents(max, year)),
+        starterYear: monthly(starter, YEAR),
+        starterMonth: monthly(starter, MONTH),
+        proYear: monthly(pro, YEAR),
+        proMonth: monthly(pro, MONTH),
+        maxYear: monthly(max, YEAR),
+        maxMonth: monthly(max, MONTH),
       }),
     },
   }

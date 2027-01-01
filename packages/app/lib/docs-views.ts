@@ -12,12 +12,15 @@ import {
   DASHBOARD_EXTRA_EMAILS_UNIT,
   DASHBOARD_PLAN_ORDER,
   DASHBOARD_PLANS,
+  dashboardPlanMonthlyCents,
 } from '@repo/api/constants/dashboard-plans'
-import { DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
+import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_KEY_ACCESS } from '@repo/api/constants/dashboard-sets'
+import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type {
   DashboardDocsError,
   DashboardDocsMethodSummary,
 } from '@repo/api/types/interfaces/dashboard-docs'
+import type { DashboardBillingInterval } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
 
 const coded = (text: string): string => `\`${text}\``
@@ -89,6 +92,9 @@ export const docsSurfaceTable = (surface: DocsSurface): DocsTableView => {
   }
 }
 
+const monthlyText = (plan: DashboardPlanOffer, interval: DashboardBillingInterval): string =>
+  dashboardSettingsMoney(dashboardPlanMonthlyCents(plan, interval) / DASHBOARD_CENTS_PER_DOLLAR)
+
 export const docsPlansTable = (): DocsTableView => {
   const plans = DASHBOARD_PLAN_ORDER.map((id) => DASHBOARD_PLANS[id])
   const [first] = plans
@@ -97,14 +103,12 @@ export const docsPlansTable = (): DocsTableView => {
     head: [m['docs.tables.limit'](), ...plans.map((plan) => plan.name)],
     rows: [
       [
-        m['docs.tables.priceMonth'](),
-        ...plans.map((plan) => dashboardSettingsMoney(plan.priceCents / DASHBOARD_CENTS_PER_DOLLAR)),
+        m['docs.tables.priceYear'](),
+        ...plans.map((plan) => monthlyText(plan, DASHBOARD_BILLING_INTERVALS.YEAR)),
       ],
       [
-        m['docs.tables.priceYear'](),
-        ...plans.map((plan) =>
-          dashboardSettingsMoney(plan.yearlyPriceCents / DASHBOARD_CENTS_PER_DOLLAR),
-        ),
+        m['docs.tables.priceMonth'](),
+        ...plans.map((plan) => monthlyText(plan, DASHBOARD_BILLING_INTERVALS.MONTH)),
       ],
       ...Object.keys(first?.limits ?? {}).map((limit) => [
         DASHBOARD_LIMIT_LABELS[limit]?.() ?? limit,
