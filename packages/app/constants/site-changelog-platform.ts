@@ -154,6 +154,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       SITE_CHANGELOG_BROADCAST_REASONS,
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.freeToolsLead'](),
+        line: () => m['site.changelog.notes.freeToolsLine'](),
+        to: APP_PATHS.TOOLS,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,
         lead: () => m['site.changelog.notes.dnsGuidesLead'](),
         line: () => m['site.changelog.notes.dnsGuidesLine'](),

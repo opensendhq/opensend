@@ -60,9 +60,9 @@ export const SITE_TRANSACTIONAL_RECEIPT_FILE: string = 'receipt.ts'
 
 export const SITE_TRANSACTIONAL_TRIAL_FILE: string = 'trial-ending.ts'
 
-export const SITE_TRANSACTIONAL_SENDERS_URL: string = 'https://support.google.com/a/answer/81126'
+export const SITE_TRANSACTIONAL_SENDERS_URL: string = 'https://support.google.com/mail/answer/81126'
 
-export const SITE_TRANSACTIONAL_FAQ_URL: string = 'https://support.google.com/a/answer/14229414'
+export const SITE_TRANSACTIONAL_FAQ_URL: string = 'https://support.google.com/mail/answer/14229414'
 
 export const SITE_TRANSACTIONAL_READ_ON: string = '22 December 2026'
 

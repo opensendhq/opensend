@@ -24,6 +24,7 @@ import { siteSkillPath } from '@/lib/site-agent-files'
 import { siteChangelogMarkdown, siteChangelogTrackOf } from '@/lib/site-changelog'
 import { siteDescriptionOf, siteMarkdownOf, siteTitleOf } from '@/lib/site-markdown'
 import { siteHtmlTree } from '@/scripts/site-html-tree'
+import { PRODUCT_NAMESAKE } from '@/constants/product-namesake'
 import type { SiteMarkdownEntry } from '@/types/interfaces/scripts'
 import { API_PATHS } from '@repo/api/constants/api-paths'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -144,6 +145,7 @@ write(
   [
     `# ${PRODUCT_NAME}`,
     `> ${m['site.llms.summary']({ product: PRODUCT_NAME })}`,
+    m['site.llms.name'](PRODUCT_NAMESAKE),
     m['site.llms.note'](),
     ...(firstCall ? [m['site.llms.first'](), firstCall] : []),
     `## ${m['site.llms.start']()}`,

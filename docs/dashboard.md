@@ -1627,6 +1627,165 @@ SDK page held every SDK. It has them since each language, framework and platform
 run (2026-12-22). Careers, customers, a handbook and dedicated IPs on our cloud are left out of
 Company and Help for the same reason: there are none.
 
+### The free tools
+
+`/tools` lists them and `/tools/<slug>` (`APP_PATHS.TOOL`) draws one. On 2027-01-01 the owner asked for
+tools that his two other products do not have ("some tools that we don't have in Mailbox and Nextmail
+that are more related of this"). So what those two offer already is not built here: a checker of SPF,
+DKIM, MX or BIMI records, a generator of DMARC records, a check of a whole domain or of an address, a
+header analyzer, a signature generator, a temporary mailbox and a template written by a model. Which
+ones to build instead was my choice, and he was told of it:
+
+| Tool | Address under `/tools` | What a visitor does with it |
+| --- | --- | --- |
+| Bounce message decoder | `bounce-decoder` | Pastes a bounce and reads what the code means, whether trying again helps and what to fix |
+| DNS record helper | `dns-record-helper` | Pastes a record, picks the DNS provider and sees what goes into each field there |
+| DMARC report viewer | `dmarc-report-viewer` | Opens the XML reports of receivers and sees who sends mail as the domain |
+| DKIM key generator | `dkim-key-generator` | Makes a key pair, with the DNS record and the private key for a server |
+| HTML email checker | `html-email-checker` | Pastes the HTML of an email and sees what mail clients will cut, drop or block |
+| EML file viewer | `eml-viewer` | Opens an `.eml` file, reads the message and saves its attachments |
+| Webhook signature checker | `webhook-signature-checker` | Finds out why a signature does not match |
+| Amazon SES cost calculator | `amazon-ses-cost-calculator` | Works out what a month at Amazon SES costs |
+
+The rules a tool follows, and that a new one has to follow:
+
+- **Nothing a visitor gives it leaves the page.** A tool works in the browser. What is typed, pasted or
+  opened is in no request and in no address, and each page says so above the tool
+  (`SITE_TOOL_PROMISES`). `SiteToolPage` puts `data-private` and Clarity's mask on the whole area
+  (Analytics, Activity), so neither a recording nor the list of clicks holds any of it. Only a choice that
+  says nothing about anybody, such as the DNS provider or the kind of key, goes into the address.
+- **The work is a pure module with tests.** The logic is in `lib/`, its tables in `constants/`, and its
+  test in `apps/api/test/tool-<name>.test.ts`. Text a stranger pastes is read in time that grows with its
+  length and no faster, and each test has a case for that.
+- **The page says something before anybody uses it.** The build writes the steps, the reference and the
+  questions into the page, so it answers a search with its text and not only with a form. The code of the
+  tool itself may come late (`SiteGate`), in a place that keeps its height.
+- **It is honest about what it cannot know.** A finding says what was read and what the standard or the
+  provider says about it, with its source, and never promises that mail will arrive.
+
+`SITE_TOOLS` (`constants/site-tools.ts`) is the list, and the hub, the Docs menu (`SITE_TOOLS_HUB`), the
+footer, the page list, the share cards, the titles and the `WebApplication` in the JSON-LD
+(`siteFreeTool`) are drawn from it. A new tool is an entry there with its four messages under
+`site.tools.<tool>`, a page component `components/site/pages/site-tool-<name>.tsx` in
+`SITE_PAGE_LOADERS`, and the rest follows from the build. Its frame is `SiteToolPage`: the trail, the
+title, the promises, the tool, the steps, a reference, the questions and the other tools. Inside it a
+tool is put together from `SiteToolPanes` (what goes in beside what comes out), `SiteToolPane`,
+`SiteToolExamples` (samples to try with one click) and `SiteToolFindings` (what was found, each with an
+icon and a word, never a colour alone).
+
+What each of them does, and where its work is:
+
+**The bounce message decoder** reads a pasted bounce: a whole letter, a line of a log or only the
+code. It answers with what happened, what to do, whether to send the email again, and the codes, the
+server and the recipient it found. Of the recipient's name, all but the first letter is hidden. The
+sentence behind a code counts more than the code, because one code has many meanings. So
+`lib/bounce-decoder.ts` goes in this order: a text of `BOUNCE_CODES`, then the code if one sender
+alone uses it, then the usual words (`constants/bounce-phrases.ts`), and last the general meaning of
+the standard (`constants/bounce-meanings.ts`), which the answer then says. A number alone with
+several meanings lists them all. Our own webhook events are answered too, by their type when they bring
+no reason (`constants/bounce-events.ts`). Whether to send again is decided in one place,
+`lib/bounce-again.ts`: not the same email, or once the mailbox has room, the limit is over, the other
+server works or the sign-in does, or not at all, because a mail server still tries by itself.
+`lib/bounce-text.ts` cleans the text, `lib/bounce-finds.ts` picks
+the code, `lib/bounce-server.ts` the server and the recipient, and `lib/bounce-answer.ts` writes the
+sentences. Up to 500,000 characters are read (`BOUNCE_MOST_CHARACTERS`), every pattern is bounded,
+and none looks behind itself, since an older Safari cannot load a page with one that does. To teach
+it a message, add an entry or a text to `BOUNCE_CODES`, which its reference and the pages about
+bounce codes read too. `test/tool-bounce-decoder.test.ts` holds it: each entry is found by its own
+texts.
+
+**The DNS record helper** takes one record as an email service shows it and says what goes into each field
+at one of the 22 providers of `DNS_PROVIDERS`, under the labels of that provider. A whole row pasted into
+one field fills the others. Only the provider goes into the address (`?provider=hetzner`,
+`SITE_TOOL_PROVIDER_PARAM`), and each DNS guide links to it with its own provider. `lib/dns-helper.ts`
+reads the record and answers with codes, and `constants/site-tool-dns-record-helper.ts` gives each code its
+words. Two SPF records become one: every sender once, one ending, and a count of the lookups against the 10
+of RFC 7208. The ending the domain has today stays, unless it is `+all`, which lets everybody send. It asks
+no DNS server, so it counts only what stands in the record and says that an `include` brings more. The
+longest TXT value of a provider is in `DNS_HELPER_TRAITS` only when its help names one. A new provider
+needs nothing here but its entry. `test/tool-dns-helper.test.ts` holds it, with every note at every
+provider.
+
+**The DMARC report viewer** reads aggregate reports: XML, GZ, ZIP or the whole email as `.eml`, dropped,
+picked or pasted. Several reports add up into one view, and a report opened twice (the same reporter,
+domain, report ID and start) is counted once. It reads the old form of RFC 7489 and the form of RFC 9990,
+which replaced it in May 2026. `lib/plain-xml.ts` is a small XML reader of our own, since the tests have no
+`DOMParser`. It reads in one pass and refuses a document type and every entity beyond the five of XML.
+`lib/dmarc-files.ts` unpacks, with one budget for everything dropped at once (`DMARC_MAX_FILES`,
+`DMARC_MAX_MEGABYTES`), so a zip bomb ends in a sentence. Three rules hold for what it says. Advice never
+rests on `t=y` or `pct`, because each is known to one of the two standards only and the other ignores it.
+An unknown address is never called an attacker, since forwarding looks the same. And addresses are not
+looked up: the page gives the `dig` and `whois` commands. `test/tool-dmarc-report.test.ts` holds it, with
+the sample of RFC 9990 and every file error.
+
+**The DKIM key generator** makes a key pair with the browser's own cryptography (`crypto.subtle`), for
+somebody who runs a mail server: RSA 2048, 4096 and 1024, and Ed25519. The answer is the record, in one
+piece and as quoted strings for a zone file, the private key as PKCS#8 and PKCS#1 (for Ed25519, as the
+seed), and the settings of OpenDKIM, Rspamd and Nodemailer. `lib/dkim-key.ts` reads and writes the keys and
+`lib/dkim-server.ts` holds the settings and the commands. Before a pair is shown, the page signs with the
+PEM file and verifies with the key out of the record, so two halves that do not match never appear. The
+private key stays in the memory of the tab. It is drawn as dots until the person asks for it, and the dots
+hold nothing of it. Only the kind of key goes into the address (`?type=`). `test/tool-dkim-key.test.ts`
+holds it, with the keys of RFC 8463 and `node:crypto` as the judge.
+
+**The HTML email checker** takes the HTML of an email, pasted or as a file of up to 2 MB, and answers with
+what to fix, each finding with the places in the code (a click marks them). `lib/html-email-tokens.ts` reads
+the tags, `lib/html-email-css.ts` the CSS, `lib/html-email-scan.ts` collects pictures, links, styles and
+colours, and `lib/html-email-check.ts` makes the findings, whose words are in
+`constants/html-email-check-texts.ts`. What mail apps support is a table of 50 features
+(`constants/html-email-support.ts`), simplified from Can I email (MIT, its notice is in the file) with the
+day of each test. For CSS in Gmail, Google's own page goes first (`constants/gmail-properties.ts`). To add a
+feature, add a row with its day, five answers, what finds it and an advice: the test makes an email from it
+and wants the feature back. The 102 KB at which Gmail cuts a message is not a number of Google's, so the
+page names who says it. The preview is `EmailPageFrame`, a frame with an empty `sandbox` and a policy that
+lets nothing out, so pictures from other servers stay blocked and are counted.
+`test/tool-html-email-check.test.ts` holds the examples and each rule the page states.
+
+**The EML file viewer** opens an `.eml` file or a pasted source, up to 25 MB, and shows the message, its
+plain text, files, headers and route, with what it noticed on top. The reader is ours (`lib/eml-read.ts` and
+the `lib/eml-*.ts` beside it), takes time that grows with the message and no faster, and has its limits in
+`constants/eml.ts`. A mailbox file opens with its first message, a message inside another opens in the same
+place, and an Outlook `.msg` gets the way to save it as `.eml`. The HTML is drawn by `EmailView`, which the
+HTML email checker uses too: the locked frame, with only the pictures that came in the message, at the width
+of a phone first on a narrow screen. No DKIM key is fetched, so the page compares the sum of the body with the
+signature and claims no more. Of the results that servers wrote into the message only those of the topmost
+server count, and a pass only for the domain in From. A new finding is an id in `constants/eml.ts`, a rule in
+`lib/eml-findings.ts` and its words in `constants/eml-finding-texts.ts`. The types of file that Gmail and
+Outlook block are in `constants/eml-files.ts`, read on 2027-01-01 from the two pages it links.
+`test/tool-eml-viewer.test.ts` holds the examples, the samples of the standards, file names, the frame and
+hostile input.
+
+**The webhook signature checker** says whether a signature fits a body and a secret and, when it does not,
+what was changed. It knows eight formats (`WEBHOOK_FORMATS` in `constants/webhook-signature.ts`: ours,
+Stripe, GitHub, Shopify, Slack, Svix, Standard Webhooks and Mailgun) and finds the format from the name of
+the header. For any other service it tries what such services do (the body alone, a time in front, an ID and
+a time) and names the recipe that fits. Headers are read however they were copied: lines, JSON, a curl
+command, what Node, Python, PHP or Ruby prints (`lib/webhook-headers.ts`). When nothing fits,
+`lib/webhook-body.ts` makes the bodies the usual slips give (a line break more, other spaces, `\/`, `\u`
+codes, the JSON written again), `lib/webhook-signature.ts` tries each with each way to read the secret, the
+fewest changes first, and `lib/webhook-findings.ts` says which one it was. The signature the reader's own
+code works out is checked the same way, with the bodies that code signs by mistake (`undefined`,
+`[object Object]`) and the ways to hash that are no HMAC. The work is bounded (`WEBHOOK_TRIAL_TEXT`), so the
+longest body, a million characters, is answered in about a second. It also signs a request with the current
+time and prints it as a curl command, without the secret in it. A new format is one entry in
+`WEBHOOK_FORMATS`, its name, its source link and its row. The table of raw bodies names a line of our own
+quickstarts for each framework. `test/tool-webhook-signature.test.ts` holds the published signatures of four
+services, every slip, every way to copy headers and every line of that table.
+
+**The Amazon SES cost calculator** works out a month from what a person types. The bill is made four times,
+without a plan and on Essentials, Pro and Enterprise, and each line shows its sum. The prices are the ones
+of `constants/sending-prices.ts`, which the blog post on SES pricing and its chart read too, so a price is
+changed there and nowhere else, together with `SENDING_PRICES_READ_ON`. The sums are in `lib/ses-cost.ts`,
+what the same volume costs on our cloud in `lib/ses-cost-here.ts`, which reads `DASHBOARD_PLANS` through its
+helpers, and the rules of the plans in `constants/ses-cost.ts` (`SES_PLAN_RULES`). Three things are our
+reading of Amazon's page, and the page says so where it matters: the old free tier is counted only without a
+plan, receiving with receipt rules keeps its price on every plan, and incoming chunks are not rounded.
+`test/tool-ses-cost.test.ts` holds the sums to the four examples on Amazon's price page. When Amazon changes
+a price, open the page, change the constants and the day, and run that test.
+
+No field of a tool has a `name`, because Enter before the page's code has loaded would put what was typed
+into the address. A table of facts that companies may change names the day it was read.
+
 ### What the page promises
 
 Where the page could say more than the product does, this is what holds:
@@ -12321,7 +12480,9 @@ walkthrough) that `components/docs/docs-blocks.tsx` draws. The head of a guide (
 loads none of them. A
 number in the prose is read from the API's constants and an example from the generated files, so
 neither can go stale. In text, backticks make code and `<page>words</page>` links to a page
-(`DOCS_LINKS` in `constants/docs-nav.ts`). A page can bring links of its own in `links`, which is how
+(`DOCS_LINKS` in `constants/docs-nav.ts`). The tag is the slug of the page in camel case (`docsTagOf`,
+`lib/docs-tag.ts`) and may hold digits, and every free tool has one that starts with `tool`, such as
+`<toolEmlViewer>`. A page can bring links of its own in `links`, which is how
 a migration guide points at the pages its facts come from without giving every page their names;
 such a link leaves over https and may not take the name of a page of the docs. A code block of more
 than 32 lines folds when it is given `fold` (`docs/design-system.md`, A long file), and the
@@ -13245,8 +13406,8 @@ says in its questions.
 Until 2026-12-05 the build wrote one empty HTML file, and every page was drawn by the browser.
 A crawler that runs no script, which is every link preview and most assistants, read one word.
 Now `react-router.config.ts` lists every public page in `prerender`, and the build writes each
-as HTML of its own: 1,031 pages on 2026-12-27, the homepage, the site pages, the changelog, the
-docs with the whole reference, the blog and the templates. The homepage is 3,100 words in that
+as HTML of its own: 1,113 pages on 2027-01-01, the homepage, the site pages, the free tools, the
+changelog, the docs with the whole reference, the blog and the templates. The homepage is 3,100 words in that
 file. A full build takes about twenty seconds.
 
 - **The list** is `apps/web/prerender-routes.json`, written by
@@ -13465,8 +13626,8 @@ file. A full build takes about twenty seconds.
   more freely. The homepage is "open source email API and Resend alternative" there
   (`homepage.meta.title`), the page of a client "Email MCP server for Claude", a migration page "Open
   source SendGrid alternative: how to migrate" (`site.meta.moveTitle`), the gallery "Free email
-  templates, ready to send" and the blog "Blog on email APIs and deliverability". The headings on the
-  pages stayed. The words were not the owner's, and he was told of them. Since 2027-01-01 the pages of
+  templates: HTML and React Email" (since 2027-01-01) and the blog "Blog on email APIs and
+  deliverability". The headings on the pages stayed. The words were not the owner's, and he was told of them. Since 2027-01-01 the pages of
   Amazon SES and Cloudflare Email are "Self-hosted Amazon SES dashboard and API" there
   (`site.meta.providerDashboardTitle`), because a dashboard is what people look for beside them, and each
   page answers that question in its own words.

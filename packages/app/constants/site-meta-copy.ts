@@ -1,6 +1,5 @@
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
-import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { siteMigratePath } from '@/constants/site-migrate-links'
 import {
@@ -16,8 +15,9 @@ import {
 import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
 import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
-import type { HomepageSiteLink } from '@/types/interfaces/homepage'
-import { PRODUCT_NAME } from '@repo/api/constants/product-config'
+import { SITE_META_TITLE_SHOWN } from '@/constants/site-meta'
+import { SITE_TOOLS, siteToolPath } from '@/constants/site-tools'
+import { PRODUCT_NAME, productTitle } from '@repo/api/constants/product-config'
 import { OPEN_EMAIL_NAME } from '@repo/api/constants/open-email'
 import type { SiteMetaCopy } from '@/types/interfaces/site-meta'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -32,26 +32,19 @@ const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature:
 
 const provider = (slug: string): string => fillPath(APP_PATHS.PROVIDER, { provider: slug })
 
-const agentCopy = (client: string): SiteMetaCopy => ({
-  title: () => m['site.meta.agentTitle']({ client }),
-  description: () => m['site.meta.agent']({ client, product: PRODUCT_NAME }),
-})
+const agent = (slug: string): string => fillPath(APP_PATHS.AGENT_CLIENT, { client: slug })
 
-const builderCopy = (client: string): SiteMetaCopy => ({
-  title: () => m['site.meta.agentTitle']({ client }),
-  description: () => m['site.meta.builder']({ client, product: PRODUCT_NAME }),
-})
+const moveTitle = (service: string): string => {
+  const title = m['site.meta.moveTitle']({ service })
+  return productTitle(title).length > SITE_META_TITLE_SHOWN
+    ? m['site.meta.moveTitleShort']({ service })
+    : title
+}
 
 const moveCopy = (service: string, description: () => string): SiteMetaCopy => ({
-  title: () => m['site.meta.moveTitle']({ service }),
+  title: () => moveTitle(service),
   description,
 })
-
-const eachOf = (
-  links: HomepageSiteLink[],
-  copyOf: (client: string) => SiteMetaCopy,
-): Record<string, SiteMetaCopy> =>
-  Object.fromEntries(links.flatMap((link) => (link.to ? [[link.to, copyOf(link.title())]] : [])))
 
 export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
   [APP_PATHS.ABOUT]: {
@@ -191,6 +184,16 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
     title: () => m['site.meta.reactEmailTitle'](),
     description: () => m['site.meta.reactEmail'](),
   },
+  [APP_PATHS.TOOLS]: {
+    title: () => m['site.tools.hub.searchTitle'](),
+    description: () => m['site.tools.hub.description'](),
+  },
+  ...Object.fromEntries(
+    SITE_TOOLS.map((tool) => [
+      siteToolPath(tool.id),
+      { title: tool.searchTitle, description: tool.description },
+    ]),
+  ),
   [APP_PATHS.SECURITY]: {
     description: () => m['site.meta.security']({ product: PRODUCT_NAME }),
   },
@@ -234,6 +237,48 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
             version: SITE_SERVER_AMAZON_SES_VERSION,
           }),
   },
-  ...eachOf(HOMEPAGE_AGENT_LINKS, agentCopy),
-  ...eachOf(HOMEPAGE_BUILDER_LINKS, builderCopy),
+  [agent('claude')]: {
+    title: () => m['site.meta.agentClaudeTitle'](),
+    description: () => m['site.meta.agentClaude']({ product: PRODUCT_NAME }),
+  },
+  [agent('chatgpt')]: {
+    title: () => m['site.meta.agentChatgptTitle'](),
+    description: () => m['site.meta.agentChatgpt']({ product: PRODUCT_NAME }),
+  },
+  [agent('claude-code')]: {
+    title: () => m['site.meta.agentClaudeCodeTitle'](),
+    description: () => m['site.meta.agentClaudeCode']({ product: PRODUCT_NAME }),
+  },
+  [agent('cursor')]: {
+    title: () => m['site.meta.agentCursorTitle'](),
+    description: () => m['site.meta.agentCursor'](),
+  },
+  [agent('codex')]: {
+    title: () => m['site.meta.agentCodexTitle'](),
+    description: () => m['site.meta.agentCodex']({ product: PRODUCT_NAME }),
+  },
+  [agent('github-copilot')]: {
+    title: () => m['site.meta.agentCopilotTitle'](),
+    description: () => m['site.meta.agentCopilot'](),
+  },
+  [agent('gemini-cli')]: {
+    title: () => m['site.meta.agentGeminiTitle'](),
+    description: () => m['site.meta.agentGemini']({ product: PRODUCT_NAME }),
+  },
+  [agent('v0')]: {
+    title: () => m['site.meta.agentV0Title'](),
+    description: () => m['site.meta.agentV0']({ product: PRODUCT_NAME }),
+  },
+  [agent('bolt')]: {
+    title: () => m['site.meta.agentBoltTitle'](),
+    description: () => m['site.meta.agentBolt']({ product: PRODUCT_NAME }),
+  },
+  [agent('lovable')]: {
+    title: () => m['site.meta.agentLovableTitle'](),
+    description: () => m['site.meta.agentLovable'](),
+  },
+  [agent('replit')]: {
+    title: () => m['site.meta.agentReplitTitle'](),
+    description: () => m['site.meta.agentReplit']({ product: PRODUCT_NAME }),
+  },
 }

@@ -44,7 +44,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "pricing"
     ],
-    "words": 1529,
+    "words": 1541,
     "sources": [
       "https://aws.amazon.com/ses/pricing/",
       "https://docs.aws.amazon.com/ses/latest/dg/pricing-plans.html",
@@ -130,7 +130,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "deliverability"
     ],
-    "words": 1446,
+    "words": 1467,
     "sources": [
       "https://docs.aws.amazon.com/ses/latest/dg/reputationdashboardmessages.html",
       "https://docs.aws.amazon.com/ses/latest/dg/faqs-enforcement.html",
@@ -194,14 +194,14 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "words": 1210,
     "sources": [
       "https://github.com/yc-oss/api",
-      "https://resend.com/docs/knowledge-base/cloudflare",
+      "https://resend.com/docs/guides/dns/cloudflare",
       "https://www.twilio.com/docs/sendgrid/ui/account-and-settings/how-to-set-up-domain-authentication",
       "https://loops.so/docs/sending-domain",
       "https://www.ycombinator.com/companies/resend",
       "https://www.ycombinator.com/companies/loops",
-      "https://support.google.com/a/answer/81126",
-      "https://www.rfc-editor.org/rfc/rfc7208",
-      "https://www.rfc-editor.org/rfc/rfc7489"
+      "https://support.google.com/mail/answer/81126",
+      "https://www.rfc-editor.org/rfc/rfc7208.html",
+      "https://www.rfc-editor.org/rfc/rfc9989.html"
     ]
   },
   {
@@ -220,13 +220,13 @@ export const BLOG_HEADS: BlogPostHead[] = [
     ],
     "words": 994,
     "sources": [
-      "https://jszurdi.github.io/content/academicpapers/emailtypo-imc17.pdf",
+      "https://janos.szurdi.com/content/academicpapers/emailtypo-imc17.pdf",
       "https://googlepress.blogspot.com/2004/04/google-gets-message-launches-gmail.html",
       "https://www.macrumors.com/2011/04/28/apple-purchases-icloud-com-for-4-5-million/",
       "https://www.apple.com/newsroom/2011/06/06Apple-Introduces-iCloud/",
       "https://www.bbc.com/news/world-us-canada-66226873",
-      "https://www.rfc-editor.org/rfc/rfc5321",
-      "https://www.rfc-editor.org/rfc/rfc7505"
+      "https://www.rfc-editor.org/rfc/rfc5321.html",
+      "https://www.rfc-editor.org/rfc/rfc7505.html"
     ]
   },
   {
@@ -245,10 +245,10 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "words": 1172,
     "sources": [
       "https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address",
-      "https://www.rfc-editor.org/rfc/rfc5322",
-      "https://www.rfc-editor.org/rfc/rfc5321",
-      "https://www.rfc-editor.org/rfc/rfc6531",
-      "https://www.rfc-editor.org/errata/eid1690",
+      "https://www.rfc-editor.org/rfc/rfc5322.html",
+      "https://www.rfc-editor.org/rfc/rfc5321.html",
+      "https://www.rfc-editor.org/rfc/rfc6531.html",
+      "https://errata.rfc-editor.org/eid1690/",
       "https://github.com/ruby/uri/releases"
     ]
   },
@@ -266,14 +266,14 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "dns",
       "deliverability"
     ],
-    "words": 901,
+    "words": 909,
     "sources": [
-      "https://www.rfc-editor.org/rfc/rfc2308",
+      "https://www.rfc-editor.org/rfc/rfc2308.html",
       "https://bind9.readthedocs.io/en/latest/reference.html",
       "https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html",
       "https://developers.google.com/speed/public-dns/cache",
       "https://one.one.one.one/purge-cache/",
-      "https://resend.com/docs/knowledge-base/cloudflare"
+      "https://resend.com/docs/guides/dns/cloudflare"
     ]
   },
   {
@@ -296,8 +296,8 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "https://supabase.com/docs/guides/auth/auth-email-templates",
       "https://stytch.com/docs/consumer-auth/authentication/magic-links/overview",
       "https://docs.descope.com/flows/use-cases/email-scanner",
-      "https://www.rfc-editor.org/rfc/rfc9110#section-9.2.1",
-      "https://www.rfc-editor.org/rfc/rfc8058"
+      "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1",
+      "https://www.rfc-editor.org/rfc/rfc8058.html"
     ]
   },
   {
@@ -338,7 +338,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     ],
     "words": 834,
     "sources": [
-      "https://www.rfc-editor.org/rfc/rfc1047",
+      "https://www.rfc-editor.org/rfc/rfc1047.html",
       "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html",
       "https://docs.stripe.com/api/idempotent_requests",
       "https://resend.com/docs/dashboard/emails/idempotency-keys"
@@ -347,6 +347,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "integration-test-email",
     "title": "\"Integration Test Email #1\", and how not to send yours",
+    "searchTitle": "Integration Test Email #1: how not to send yours",
     "description": "In June 2021 HBO Max mailed a test to some of its subscribers. How a test gets out, four walls that keep it in, and what to write on the day it happens anyway.",
     "published": "2026-12-22",
     "author": "arta",
@@ -363,12 +364,13 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "https://www.bleepingcomputer.com/news/technology/hbo-max-blames-mistaken-integration-test-email-on-an-intern/",
       "https://www.nexttv.com/news/hbo-max-sends-test-email-to-some-subs-blames-intern",
       "https://www.cbsnews.com/news/hbo-max-intern-test-email-mistake-subscribers-respond/",
-      "https://www.rfc-editor.org/rfc/rfc2606"
+      "https://www.rfc-editor.org/rfc/rfc2606.html"
     ]
   },
   {
     "slug": "open-source-alternative-to-resend",
     "title": "Why we are releasing an open source alternative to Resend",
+    "searchTitle": "Why we released an open source Resend alternative",
     "description": "OpenSend is an email platform whose code you can read, run on your own server and leave. Why we built it, what it does today and what it costs next to Resend.",
     "published": "2026-12-05",
     "updated": "2027-01-01",
@@ -382,7 +384,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "ai-agents"
     ],
-    "words": 1309,
+    "words": 1308,
     "sources": [
       "https://resend.com/pricing",
       "https://modelcontextprotocol.io/"
@@ -391,6 +393,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "what-is-opensend",
     "title": "What is OpenSend? The open source email platform, explained",
+    "searchTitle": "What is OpenSend? An open source email platform",
     "description": "OpenSend is an open source email platform: one API that sends and receives, with shared inboxes, broadcasts and automations, on our cloud or on your own server.",
     "published": "2026-12-05",
     "updated": "2026-12-28",
@@ -507,6 +510,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "what-is-nextmail",
     "title": "What is Nextmail? The email platform under OpenSend",
+    "searchTitle": "What is Nextmail? The platform under OpenSend",
     "description": "Nextmail is the email infrastructure OpenSend sends and receives through. What it does, how the two fit together and who pays whom.",
     "published": "2026-12-05",
     "updated": "2026-12-31",
@@ -527,6 +531,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "self-hosted-email-api",
     "title": "A self-hosted email API: what it takes to run your own",
+    "searchTitle": "Self-hosted email API: what it takes to run one",
     "description": "What you need to run an email API on your own server: the machine, the DNS, the ports and a way to deliver. OpenSend does it as one program.",
     "published": "2026-12-05",
     "updated": "2027-01-01",
@@ -542,7 +547,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     ],
     "words": 1244,
     "sources": [
-      "https://cloudinit.readthedocs.io/",
+      "https://docs.cloud-init.io/",
       "https://caddyserver.com/",
       "https://bun.sh/",
       "https://www.sqlite.org/"
@@ -551,6 +556,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "email-api-for-ai-agents",
     "title": "An email API for AI agents: MCP tools and scoped keys",
+    "searchTitle": "Email API for AI agents: MCP tools, scoped keys",
     "description": "What an agent needs from an email API: nearly every method as a tool, a key that limits it, a way to check a call before it runs, and a log of what it did.",
     "published": "2026-12-05",
     "updated": "2026-12-28",
@@ -572,6 +578,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
   {
     "slug": "transactional-vs-marketing-email",
     "title": "Transactional vs marketing email, and one API for both",
+    "searchTitle": "Transactional vs marketing email: the difference",
     "description": "How transactional and marketing email differ, what the law and the mailbox providers expect of each, and how one API handles both.",
     "published": "2026-12-05",
     "updated": "2026-12-13",
@@ -586,8 +593,8 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "words": 796,
     "sources": [
       "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business",
-      "https://support.google.com/a/answer/81126",
-      "https://www.rfc-editor.org/rfc/rfc8058"
+      "https://support.google.com/mail/answer/81126",
+      "https://www.rfc-editor.org/rfc/rfc8058.html"
     ]
   }
 ]

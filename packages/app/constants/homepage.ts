@@ -213,6 +213,8 @@ export const HOMEPAGE_STARS_STORAGE_KEY: string = [
   PRODUCT_REPOSITORY_NAME,
 ].join(':')
 
+export const HOMEPAGE_STARS_ROOM: string = '\u2007'
+
 export const HOMEPAGE_STARS_FORMAT: Intl.NumberFormatOptions = {
   notation: 'compact',
   maximumFractionDigits: 1,

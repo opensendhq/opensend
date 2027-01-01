@@ -14,6 +14,7 @@ import {
   SITE_META_ROBOTS,
 } from '@/constants/site-meta'
 import { markdownAlternate } from '@/lib/markdown'
+import { siteCanonicalOf } from '@/lib/site-canonical'
 import { siteCrumbs, siteGraph, siteOrganization, sitePage, siteWebsite } from '@/lib/site-data'
 import { sharePicturePath } from '@/lib/site-share-picture'
 import type { SiteShareOptions } from '@/types/interfaces/site-meta'
@@ -48,7 +49,7 @@ export const withShareMeta = (
 ): MetaDescriptor[] => {
   if (!SITE_URL) return tags
   const path = canonicalPath(pathname)
-  const url = `${SITE_URL}${path}`
+  const url = `${SITE_URL}${siteCanonicalOf(path)}`
   const image = `${SITE_URL}${options.picture ?? sharePicturePath(path) ?? fillPath(APP_PATHS.BLOG_COVER, { post: BLOG_SLUGS.WHAT_IT_IS })}`
   const title = titleOf(tags)
   const description = descriptionOf(tags)

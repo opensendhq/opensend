@@ -79,7 +79,7 @@ export const DOCS_PAGE_DOMAINS: DocsPage = {
       title: 'Publish the records and verify',
       blocks: [
         docsSteps(
-          'Add each record at your DNS provider, with the type, host and value from the answer.',
+          'Add each record at your DNS provider, with the type, host and value from the answer. The <dns>DNS guides</dns> show where that is at GoDaddy, Namecheap, Cloudflare and the others.',
           'Ask for the records to be checked. DNS can take a while to spread, so a first check may still find nothing.',
           'When the records for sending are found, the domain is `verified` and can send.',
         ),

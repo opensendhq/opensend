@@ -1,3 +1,6 @@
+import { DOCS_BOUNCE_PAGES } from '@/constants/docs-bounce-pages'
+import { DOCS_DNS_PAGES_CLOUDS } from '@/constants/docs-dns-pages-clouds'
+import { DOCS_DNS_PAGES_REGISTRARS } from '@/constants/docs-dns-pages-registrars'
 import {
   DOCS_GUIDE_ASTRO,
   DOCS_GUIDE_BUN,
@@ -44,7 +47,9 @@ import {
   DOCS_GUIDE_SUPABASE,
   DOCS_GUIDE_VERCEL,
 } from '@/constants/docs-guides-platforms'
+import { DOCS_PAGE_BOUNCES } from '@/constants/docs-pages-bounces'
 import { DOCS_PAGE_BROADCASTS } from '@/constants/docs-pages-broadcasts'
+import { DOCS_PAGE_DNS } from '@/constants/docs-pages-dns'
 import { DOCS_PAGE_DOMAINS } from '@/constants/docs-pages-domains'
 import { DOCS_PAGE_INBOXES } from '@/constants/docs-pages-inboxes'
 import { DOCS_PAGE_RECEIVING } from '@/constants/docs-pages-receiving'
@@ -132,10 +137,15 @@ export const DOCS_PAGES: DocsPage[] = [
   DOCS_PAGE_RECEIVING,
   DOCS_PAGE_INBOXES,
   DOCS_PAGE_DOMAINS,
+  DOCS_PAGE_DNS,
   DOCS_PAGE_TEMPLATES,
   DOCS_PAGE_BROADCASTS,
   DOCS_PAGE_AUTOMATIONS,
   DOCS_PAGE_SUPPRESSIONS,
+  DOCS_PAGE_BOUNCES,
+  ...DOCS_DNS_PAGES_REGISTRARS,
+  ...DOCS_DNS_PAGES_CLOUDS,
+  ...DOCS_BOUNCE_PAGES,
   DOCS_PAGE_WEBHOOKS,
   DOCS_PAGE_CONNECTIONS,
   DOCS_PAGE_MIGRATE,

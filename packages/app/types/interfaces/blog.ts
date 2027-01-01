@@ -196,6 +196,7 @@ export interface BlogPostFacts {
 
 export interface BlogPostHead extends BlogPostFacts {
   title: string
+  searchTitle?: string
   description: string
   words: number
   sources: string[]
@@ -203,6 +204,7 @@ export interface BlogPostHead extends BlogPostFacts {
 
 export interface BlogPost extends BlogPostFacts {
   title: () => string
+  searchTitle?: () => string
   description: () => string
   cover: BlogCoverSpec
   tldr: () => string[]
@@ -322,6 +324,7 @@ export interface BlogCoverRowsProps {
 
 export interface BlogMetaInput {
   title: string
+  searchTitle?: string
   description: string
   path: string
   kind: string

@@ -1,3 +1,6 @@
+import { DOCS_BOUNCE_LOADERS } from '@/constants/docs-bounce-loaders'
+import { DOCS_DNS_LOADERS_CLOUDS } from '@/constants/docs-dns-loaders-clouds'
+import { DOCS_DNS_LOADERS_REGISTRARS } from '@/constants/docs-dns-loaders-registrars'
 import { DOCS_GUIDE_HEADS } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
@@ -5,6 +8,11 @@ import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import type { DocsPageLoader } from '@/types/types/docs'
 
 export const DOCS_PAGE_LOADERS: Record<string, DocsPageLoader> = {
+  [DOCS_HEADS.DNS.slug]: () =>
+    import('@/constants/docs-pages-dns').then((file) => file.DOCS_PAGE_DNS),
+  ...DOCS_DNS_LOADERS_REGISTRARS,
+  ...DOCS_DNS_LOADERS_CLOUDS,
+  ...DOCS_BOUNCE_LOADERS,
   [DOCS_HEADS.QUICKSTARTS.slug]: () =>
     import('@/constants/docs-pages-quickstarts').then((file) => file.DOCS_PAGE_QUICKSTARTS),
   [DOCS_GUIDE_HEADS.NODEJS.slug]: () =>

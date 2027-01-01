@@ -2,6 +2,8 @@ export const SITE_META_DESCRIPTION: string = 'description'
 
 export const SITE_META_ROBOTS: string = 'robots'
 
+export const SITE_META_TITLE_SHOWN: number = 60
+
 export const SITE_META_LOCALE: string = 'en_US'
 
 export const SITE_META_PAGE_KIND: string = 'WebPage'
@@ -28,6 +30,12 @@ export const SITE_META_SOFTWARE_CATEGORY: string = 'DeveloperApplication'
 export const SITE_META_SOFTWARE_SYSTEM: string = 'Web'
 
 export const SITE_META_CODE_LANGUAGE: string = 'TypeScript'
+
+export const SITE_META_TOOL_KIND: string = 'WebApplication'
+
+export const SITE_META_TOOL_SYSTEM: string = 'Any'
+
+export const SITE_META_TOOL_NEEDS: string = 'JavaScript'
 
 export const SITE_META_CODE_RUNTIMES: string[] = ['Node.js', 'Bun', 'Deno']
 

@@ -239,6 +239,8 @@ export interface DocsViews {
   LANGUAGES: 'languages'
   FRAMEWORKS: 'frameworks'
   PLATFORMS: 'platforms'
+  DNS_REGISTRARS: 'dns-registrars'
+  DNS_CLOUDS: 'dns-clouds'
 }
 
 export interface DocsSurfaces {
@@ -525,6 +527,17 @@ export interface DocsGuideGroup {
   heads: DocsGuideHead[]
 }
 
+export interface DocsListedHead extends DocsPageHead {
+  label: string
+  mark?: string
+}
+
+export interface DocsHeadGroup {
+  id: DocsView
+  label: () => string
+  heads: DocsListedHead[]
+}
+
 export interface DocsPage extends DocsPageHead {
   sections: DocsSection[]
   links?: Record<string, string>
@@ -585,6 +598,7 @@ export interface DocsHeads {
   RECEIVING: DocsPageHead
   INBOXES: DocsPageHead
   DOMAINS: DocsPageHead
+  DNS: DocsPageHead
   TEMPLATES: DocsPageHead
   BROADCASTS: DocsPageHead
   AUTOMATIONS: DocsPageHead
@@ -1016,5 +1030,5 @@ export interface DocsTopicPageProps {
 }
 
 export interface DocsGuidesListProps {
-  group: DocsGuideGroup
+  group: DocsHeadGroup
 }

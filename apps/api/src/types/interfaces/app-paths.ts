@@ -118,6 +118,8 @@ export interface AppPaths {
   DOCS_MCP_RESOURCE: '/docs/mcp/:resource'
   DOCS_MCP_METHOD: '/docs/mcp/:resource/:method'
   SELF_HOST: '/self-host'
+  TOOLS: '/tools'
+  TOOL: '/tools/:tool'
   PROVIDER: '/providers/:provider'
   HOSTING_CHOICE: '/cloud-or-self-host'
   CHANGELOG: '/changelog'

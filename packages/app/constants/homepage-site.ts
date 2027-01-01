@@ -3,6 +3,7 @@ import { SITE_BUILT_FOR_IDS, SITE_BUILT_FOR_STRIP } from '@/constants/site-built
 import { HOMEPAGE_QUICKSTART_LINKS } from '@/constants/homepage-quickstart-links'
 import { SITE_MIGRATE_HUB, SITE_MIGRATE_LINKS } from '@/constants/site-migrate-links'
 import { SITE_SENDING_WAYS, siteSendingWayNote } from '@/constants/site-sending'
+import { SITE_TOOLS_HUB } from '@/constants/site-tools'
 import type {
   HomepageFooterMenu,
   HomepageSiteGroupKinds,
@@ -14,6 +15,7 @@ import type { SiteBuiltForLink } from '@/types/interfaces/site-built-for'
 import type { HomepageIcon } from '@/types/types/homepage'
 import {
   AppWindow,
+  ArrowUUpLeft,
   BookOpen,
   BracketsCurly,
   ChartLine,
@@ -21,8 +23,8 @@ import {
   ClockCounterClockwise,
   Cloud,
   Code,
-  Flask,
   CreditCard,
+  Flask,
   FlowArrow,
   GitPullRequest,
   Globe,
@@ -517,6 +519,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             icon: BRAND_ICONS.REACT_EMAIL,
             to: APP_PATHS.REACT_EMAIL,
           },
+          SITE_TOOLS_HUB,
           {
             id: 'changelog',
             title: () => m['homepage.pages.changelogTitle'](),
@@ -643,6 +646,22 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
             icon: Pulse,
             href: STATUS_PAGE_HREF,
             status: true,
+          },
+          {
+            id: 'dns-guides',
+            title: () => m['homepage.pages.docsDnsTitle'](),
+            lede: () => m['homepage.pages.docsDnsLede'](),
+            menuLine: () => m['homepage.menu.docsDnsLine'](),
+            icon: Globe,
+            to: topic('dns'),
+          },
+          {
+            id: 'bounce-codes',
+            title: () => m['homepage.pages.docsBouncesTitle'](),
+            lede: () => m['homepage.pages.docsBouncesLede'](),
+            menuLine: () => m['homepage.menu.docsBouncesLine'](),
+            icon: ArrowUUpLeft,
+            to: topic('bounce-codes'),
           },
           SITE_MIGRATE_HUB,
         ],

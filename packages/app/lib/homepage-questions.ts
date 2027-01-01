@@ -6,6 +6,7 @@ import {
   DASHBOARD_TEST_KEY_PREFIX,
   dashboardSandboxAddress,
 } from '@repo/api/constants/dashboard-sandbox'
+import { PRODUCT_NAMESAKE } from '@/constants/product-namesake'
 import type { HomepageQuestionGroup } from '@/types/interfaces/homepage-questions'
 import { siteCliNoted, siteLanguagesNoted } from '@/constants/site-changelog-npm'
 import { SITE_PROVIDER_ANSWER, SITE_SOON_ANSWER } from '@/constants/site-services'
@@ -28,7 +29,10 @@ const basics = (): FaqEntry[] => [
     q: m['site.about.whoQ']({ product: PRODUCT_NAME }),
     a: m['site.about.whoA']({ platform: APP_NAME }),
   },
-  { q: m['site.about.cloudQ'](), a: m['site.about.cloudA']() },
+  {
+    q: m['homepage.questions.nameQ']({ product: PRODUCT_NAME }),
+    a: m['homepage.questions.nameA'](PRODUCT_NAMESAKE),
+  },
   {
     q: m['homepage.questions.partQ']({ product: PRODUCT_NAME }),
     a: m['homepage.questions.partA']({ product: PRODUCT_NAME }),

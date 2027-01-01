@@ -11,7 +11,7 @@ const HIGHLIGHTER = join(PRODUCT_CODE, '../ui/components/docs/highlight.ts')
 const EM_DASH = '—'
 const NAMED_VERSION = /This is version ([\d.]+\d)\./
 const CODE_SPAN = /`[^`]*`/g
-const LINK_TAG = /<([a-zA-Z]+)>([^<]*)<\/([a-zA-Z]+)>/g
+const LINK_TAG = /<([a-zA-Z][a-zA-Z0-9]*)>([^<]*)<\/([a-zA-Z][a-zA-Z0-9]*)>/g
 const LOOSE_TAG = /<\/?[a-zA-Z]+>/
 
 const READ_SCRIPT = `
@@ -187,14 +187,17 @@ describe('the pages of the docs', () => {
     expect(wrong).toEqual([])
   })
 
-  test('a link a page brings itself is used on it, leaves over https and hides no link of the docs', () => {
+  test('a link a page brings itself is used on it, leaves over https or opens the record helper at the provider of the page, and hides no link of the docs', () => {
     const own = read.pages.flatMap((page) =>
       Object.entries(page.links ?? {}).map(([name, href]) => ({ page: page.slug, name, href })),
     )
     const said = (slug: string) => prose.filter(({ page }) => page === slug).map(({ plain }) => plain).join(' ')
     expect(own.length).toBeGreaterThan(0)
     expect(own.filter(({ page, name }) => !said(page).includes(`<${name}>`))).toEqual([])
-    expect(own.filter(({ href }) => !href.startsWith('https://'))).toEqual([])
+    const helperOf = (slug: string) => `/tools/dns-record-helper?provider=${slug.replace(/-dns$/, '')}`
+    expect(
+      own.filter(({ page, href }) => !href.startsWith('https://') && href !== helperOf(page)),
+    ).toEqual([])
     expect(own.filter(({ name }) => read.links.includes(name))).toEqual([])
   })
 

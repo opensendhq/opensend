@@ -21,7 +21,7 @@ export function HomepageNavGroup({ group }: HomepageNavGroupProps) {
   const stars = useHomepageStars()
   const badgeOf = (link: SiteLink): string | undefined => {
     if (link.note) return HOMEPAGE_LINK_NOTE_LABELS[link.note]()
-    if (link.stars) return `${HOMEPAGE_STAR_SYMBOL} ${homepageStarsLabel(stars)}`
+    if (link.stars && stars !== null) return `${HOMEPAGE_STAR_SYMBOL} ${homepageStarsLabel(stars)}`
     return undefined
   }
 

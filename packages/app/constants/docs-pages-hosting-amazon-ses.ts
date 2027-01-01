@@ -155,7 +155,7 @@ export const DOCS_PAGE_AMAZON_SES: DocsPage = {
           `Your server uses nothing that the ${AMAZON_SES_PLAN_PRICES.ESSENTIALS.name} plan adds. To pay the lower price, open Pricing plan in the SES console, in the Region you send from, and press Cancel plan. <amazonPlans>Amazon says</amazonPlans> that the first change away from a plan you never chose holds at once, and any later one from the next month of billing. The blog has <postSesPricing>both prices at each size</postSesPricing>.`,
         ),
         docsText(
-          'S3, SNS and, past its free requests, SQS are billed by themselves, and are small next to it.',
+          'S3, SNS and, past its free requests, SQS are billed by themselves, and are small next to it. For a month of your own, use the <toolAmazonSesCostCalculator>Amazon SES cost calculator</toolAmazonSesCostCalculator>.',
         ),
       ],
     },

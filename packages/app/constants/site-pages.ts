@@ -1,5 +1,5 @@
 import { DOCS_MOVE_HEADS } from '@/constants/docs-move-heads'
-import { HOMEPAGE_SITE_MENUS } from '@/constants/homepage-site'
+import { SITE_AGENT_CLIENT_LOADERS } from '@/constants/site-agent-client-loaders'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import { siteMigratePath } from '@/constants/site-migrate-links'
 import {
@@ -8,6 +8,7 @@ import {
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
 } from '@/constants/site-sending'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import type {
   SiteMethodsProps,
   SitePageLoader,
@@ -37,21 +38,10 @@ export const SITE_METHODS_VIEW: LazyExoticComponent<ComponentType<SiteMethodsPro
   })),
 )
 
-export const SITE_CLIENT_LOADER: SitePageLoader = () =>
-  import('@/components/site/pages/site-agent-client').then((module) => ({
-    default: module.SiteAgentClient,
-  }))
-
 export const SITE_CHANGELOG_LOADER: SitePageLoader = () =>
   import('@/components/site/pages/site-changelog').then((module) => ({
     default: module.SiteChangelog,
   }))
-
-export const SITE_CLIENT_PATHS: string[] = HOMEPAGE_SITE_MENUS.filter(
-  (menu) => menu.id === SITE_CLIENT_MENU,
-)
-  .flatMap((menu) => menu.groups.flatMap((group) => group.links))
-  .flatMap((link) => (link.to ? [link.to] : []))
 
 export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
   [APP_PATHS.FEATURES]: () =>
@@ -113,6 +103,40 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
   [APP_PATHS.REACT_EMAIL]: () =>
     import('@/components/site/pages/site-react-email').then((module) => ({
       default: module.SiteReactEmail,
+    })),
+  [APP_PATHS.TOOLS]: () =>
+    import('@/components/site/pages/site-tools').then((module) => ({ default: module.SiteTools })),
+  [siteToolPath(SITE_TOOL_IDS.BOUNCE_DECODER)]: () =>
+    import('@/components/site/pages/site-tool-bounce-decoder').then((module) => ({
+      default: module.SiteToolBounceDecoder,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.DNS_RECORD_HELPER)]: () =>
+    import('@/components/site/pages/site-tool-dns-record-helper').then((module) => ({
+      default: module.SiteToolDnsRecordHelper,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.DMARC_REPORT_VIEWER)]: () =>
+    import('@/components/site/pages/site-tool-dmarc-report-viewer').then((module) => ({
+      default: module.SiteToolDmarcReportViewer,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.DKIM_KEY_GENERATOR)]: () =>
+    import('@/components/site/pages/site-tool-dkim-key-generator').then((module) => ({
+      default: module.SiteToolDkimKeyGenerator,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.HTML_EMAIL_CHECKER)]: () =>
+    import('@/components/site/pages/site-tool-html-email-checker').then((module) => ({
+      default: module.SiteToolHtmlEmailChecker,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.EML_VIEWER)]: () =>
+    import('@/components/site/pages/site-tool-eml-viewer').then((module) => ({
+      default: module.SiteToolEmlViewer,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.WEBHOOK_SIGNATURE_CHECKER)]: () =>
+    import('@/components/site/pages/site-tool-webhook-signature-checker').then((module) => ({
+      default: module.SiteToolWebhookSignatureChecker,
+    })),
+  [siteToolPath(SITE_TOOL_IDS.SES_COST_CALCULATOR)]: () =>
+    import('@/components/site/pages/site-tool-ses-cost-calculator').then((module) => ({
+      default: module.SiteToolSesCostCalculator,
     })),
   [APP_PATHS.AGENTS]: () =>
     import('@/components/site/pages/site-agents').then((module) => ({ default: module.SiteAgents })),
@@ -176,5 +200,5 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-accessibility').then((module) => ({
       default: module.SiteAccessibility,
     })),
-  ...Object.fromEntries(SITE_CLIENT_PATHS.map((path) => [path, SITE_CLIENT_LOADER])),
+  ...SITE_AGENT_CLIENT_LOADERS,
 }

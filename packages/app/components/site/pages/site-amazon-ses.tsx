@@ -6,6 +6,7 @@ import { HomepageMarkAmazonSes } from '@/components/homepage/homepage-mark-amazo
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteSettingValues } from '@/components/site/pages/site-setting-values'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
@@ -29,6 +30,7 @@ import {
   siteAmazonSesValues,
 } from '@/constants/site-amazon-ses'
 import { SITE_SENDING_WAY_IDS, siteSendingNoteOf } from '@/constants/site-sending'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import { dashboardDay } from '@/lib/dashboard-format'
 import {
   ArrowSquareOut,
@@ -131,6 +133,11 @@ export function SiteAmazonSes() {
         rest={m['site.cloudflare.questionsRest']()}
         items={siteAmazonSesQuestions()}
       />
+      <SiteEndStrip line={m['site.tools.strips.costs']()}>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.SES_COST_CALCULATOR)}>
+          {m['site.tools.sesCostCalculator.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

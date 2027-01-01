@@ -1,5 +1,14 @@
 import { AGENT_INSTALL_CLAUDE_SECTION } from '@/constants/agent-installs'
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
+import { DOCS_FACES, DOCS_TABS, DOCS_TOOL_TAG } from '@/constants/docs'
+import {
+  DOCS_BOUNCE_GROUP_ORDER,
+  DOCS_BOUNCE_GROUP_TITLES,
+  DOCS_BOUNCE_HEADS,
+  DOCS_BOUNCE_HUB,
+} from '@/constants/docs-bounce-heads'
+import { DOCS_DNS_GROUPS, DOCS_DNS_GUIDES } from '@/constants/docs-dns-heads'
+import { DOCS_DNS_ICON, DOCS_DNS_ICONS } from '@/constants/docs-dns-icons'
 import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
@@ -10,8 +19,8 @@ import {
 } from '@/constants/docs-hosting'
 import { DOCS_WAY_HEADS, DOCS_WAY_PAGES } from '@/constants/docs-way-heads'
 import { DOCS_WAY_ICONS } from '@/constants/docs-way-icons'
+import { SITE_TOOLS, siteToolPath } from '@/constants/site-tools'
 import { DASHBOARD_SURFACE_ORIGIN } from '@/constants/web-surfaces'
-import { DOCS_FACES, DOCS_SLUG_HYPHEN, DOCS_TABS } from '@/constants/docs'
 import {
   docsFaceMethodPath,
   docsFaceMethods,
@@ -19,6 +28,7 @@ import {
 } from '@/constants/docs-faces'
 import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
 import { HOMEPAGE_AGENT_LINKS, HOMEPAGE_BUILDER_LINKS } from '@/constants/homepage-site'
+import { docsTagOf } from '@/lib/docs-tag'
 import type {
   DocsNavGroup,
   DocsNavItem,
@@ -76,6 +86,31 @@ const quickstartsItem: DocsNavItem = {
   ),
 }
 
+const dnsItem: DocsNavItem = {
+  ...pageItem(DOCS_HEADS.DNS),
+  items: DOCS_DNS_GROUPS.flatMap((group) =>
+    group.heads.map((head, index) => ({
+      ...pageItem(head),
+      ...(head.mark ? { mark: head.mark } : { icon: DOCS_DNS_ICONS[head.slug] ?? DOCS_DNS_ICON }),
+      aside: true,
+      ...(index === 0 ? { caption: group.label } : {}),
+    })),
+  ),
+}
+
+const bouncesItem: DocsNavItem = {
+  ...pageItem(DOCS_BOUNCE_HUB),
+  items: DOCS_BOUNCE_GROUP_ORDER.flatMap((group) =>
+    Object.values(DOCS_BOUNCE_HEADS)
+      .filter((head) => head.group === group)
+      .map((head, index) => ({
+        ...pageItem(head),
+        aside: true,
+        ...(index === 0 ? { caption: () => DOCS_BOUNCE_GROUP_TITLES[group] } : {}),
+      })),
+  ),
+}
+
 const migrateItem: DocsNavItem = {
   ...pageItem(DOCS_HEADS.MIGRATE),
   items: DOCS_MOVE_GUIDES.map((head) => ({ ...pageItem(head), mark: head.mark, aside: true })),
@@ -123,10 +158,12 @@ export const DOCS_EMAIL_PAGES: DocsPageHead[] = [
   DOCS_HEADS.RECEIVING,
   DOCS_HEADS.INBOXES,
   DOCS_HEADS.DOMAINS,
+  DOCS_HEADS.DNS,
   DOCS_HEADS.TEMPLATES,
   DOCS_HEADS.BROADCASTS,
   DOCS_HEADS.AUTOMATIONS,
   DOCS_HEADS.SUPPRESSIONS,
+  DOCS_BOUNCE_HUB,
 ]
 
 export const DOCS_INTEGRATE_PAGES: DocsPageHead[] = [
@@ -154,6 +191,8 @@ export const DOCS_NAV_PAGES: DocsPageHead[] = [
   ...DOCS_START_PAGES,
   ...DOCS_GUIDE_PAGES,
   ...DOCS_EMAIL_PAGES,
+  ...DOCS_DNS_GUIDES,
+  ...Object.values(DOCS_BOUNCE_HEADS),
   ...DOCS_INTEGRATE_PAGES,
   ...DOCS_MOVE_GUIDES,
   ...DOCS_HOSTING_PAGES,
@@ -261,7 +300,14 @@ export const DOCS_DOCUMENTATION_TAB: DocsNavTab = {
         page === DOCS_HEADS.QUICKSTARTS ? quickstartsItem : pageItem(page),
       ),
     },
-    { id: 'email', label: () => m['docs.nav.email'](), items: DOCS_EMAIL_PAGES.map(pageItem) },
+    {
+      id: 'email',
+      label: () => m['docs.nav.email'](),
+      items: DOCS_EMAIL_PAGES.map((page) => {
+        if (page === DOCS_HEADS.DNS) return dnsItem
+        return page === DOCS_BOUNCE_HUB ? bouncesItem : pageItem(page)
+      }),
+    },
     {
       id: 'integrate',
       label: () => m['docs.nav.integrate'](),
@@ -355,9 +401,6 @@ export const DOCS_NAV_LINKS: DocsNavLink[] = DOCS_NAV.flatMap((tab) =>
   ),
 )
 
-const tagOf = (slug: string): string =>
-  slug.replace(DOCS_SLUG_HYPHEN, (_, letter: string) => letter.toUpperCase())
-
 const refKey = (namespace: string): string =>
   `ref${namespace.charAt(0).toUpperCase()}${namespace.slice(1)}`
 
@@ -365,7 +408,7 @@ export const DOCS_LINKS: Record<string, string> = {
   start: APP_PATHS.DOCS,
   ...Object.fromEntries(
     DOCS_NAV_PAGES.filter((page) => page.slug).map((page) => [
-      tagOf(page.slug),
+      docsTagOf(page.slug),
       docsPagePath(page.slug),
     ]),
   ),
@@ -374,6 +417,9 @@ export const DOCS_LINKS: Record<string, string> = {
       refKey(resource.namespace),
       docsResourcePath(resource.id),
     ]),
+  ),
+  ...Object.fromEntries(
+    SITE_TOOLS.map((tool) => [docsTagOf(`${DOCS_TOOL_TAG}${tool.id}`), siteToolPath(tool.id)]),
   ),
   dashboardKeys: `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_API_KEYS}`,
   dashboardDomains: `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD_DOMAINS}`,
@@ -400,6 +446,7 @@ export const DOCS_LINKS: Record<string, string> = {
   postSesPricing: fillPath(APP_PATHS.BLOG_POST, { post: BLOG_SLUGS.SES_PRICING }),
   postSesSandbox: fillPath(APP_PATHS.BLOG_POST, { post: BLOG_SLUGS.SES_SANDBOX }),
   reactEmail: APP_PATHS.REACT_EMAIL,
+  gallery: APP_PATHS.TEMPLATES,
   privacy: APP_PATHS.PRIVACY,
   support: APP_PATHS.SUPPORT,
 }

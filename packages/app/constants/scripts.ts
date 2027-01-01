@@ -87,7 +87,7 @@ export const BLOG_CHECK_DAY: RegExp = /^\d{4}-\d{2}-\d{2}$/
 
 export const BLOG_CHECK_EM_DASH: string = '\u2014'
 
-export const BLOG_CHECK_TAG: RegExp = /<([a-z][a-zA-Z]*)>/g
+export const BLOG_CHECK_TAG: RegExp = /<([a-z][a-zA-Z0-9]*)>/g
 
 export const BLOG_CHECK_PLAIN_TAGS: string[] = ['b', 'c']
 
@@ -232,7 +232,14 @@ export const TEMPLATE_SHOTS_SETTLE_MS: number = 120
 
 export const TEMPLATE_SHOTS_WAIT_MS: number = 15000
 
-export const TEMPLATE_SHOTS_RESERVED: string[] = ['preview', 'thumbs', 'cards', 'category']
+export const TEMPLATE_SHOTS_DIGEST: string = 'sha256'
+
+export const TEMPLATE_SHOTS_DIGEST_LENGTH: number = 16
+
+export const TEMPLATE_SHOTS_DRAWN_HEAD: string =
+  'export const TEMPLATE_SHOTS_DRAWN: Record<string, string> = '
+
+export const TEMPLATE_SHOTS_RESERVED: string[] = ['preview', 'code', 'thumbs', 'cards', 'category']
 
 export const TEMPLATE_CHECK_PROBLEMS: TemplateCheckProblems = {
   reserved: 'the id is a folder of the templates pages',

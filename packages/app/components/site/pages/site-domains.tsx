@@ -10,6 +10,7 @@ import { SiteDomainsTracking } from '@/components/site/pages/site-domains-tracki
 import { SiteDomainsVerify } from '@/components/site/pages/site-domains-verify'
 import { SiteOperationsPart } from '@/components/site/pages/site-operations-part'
 import { SiteBand } from '@/components/site/site-band'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
@@ -42,8 +43,10 @@ import {
   DOCS_SAMPLE_DOMAINS_UPDATE,
   DOCS_SAMPLE_DOMAINS_VERIFY,
 } from '@/constants/docs-samples/domains.generated'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import { Globe, ListChecks, Pulse, Robot } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SiteDomains() {
@@ -170,6 +173,14 @@ export function SiteDomains() {
         rest={m['site.domains.questionsRest']()}
         items={SITE_DOMAINS_QUESTIONS()}
       />
+      <SiteEndStrip line={m['site.tools.strips.domains']()}>
+        <MoreLink to={docsPagePath('dns')}>
+          {m['homepage.pages.docsDnsTitle']()}
+        </MoreLink>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.DNS_RECORD_HELPER)}>
+          {m['site.tools.dnsRecordHelper.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

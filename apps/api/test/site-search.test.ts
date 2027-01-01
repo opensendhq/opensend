@@ -29,6 +29,7 @@ const CUT = '...'
 const HEADER_RULES_MAX = 100
 const HEADER_LINE_MAX = 2000
 const CARD_LINE_MAX = 100
+const REPEATED_PAGE = /^\/docs\/(?:sdk|cli|mcp)\/./
 const OWN_COPY_ELSEWHERE = ['/docs', '/templates', '/blog', '/changelog']
 
 const SITE_SCRIPT = `
@@ -41,7 +42,9 @@ import { DOCS_NAV_PAGES } from '@/constants/docs-nav'
 import { DOCS_PAGES } from '@/constants/docs-pages'
 import { SHARE_CARD_LEDE_MAX } from '@/constants/site-share'
 import { siteDescriptionWithin } from '@/lib/site-description'
+import { siteCanonicalOf, siteIsOwnPage } from '@/lib/site-canonical'
 import { siteApiCatalog, siteHeaderLines, siteHeaderRules } from '@/lib/site-headers'
+import { docsMeta } from '@/lib/docs'
 import { shareCards } from '@/lib/site-share'
 import { SITE_LLMS_LINK } from '@/constants/site-headers'
 import { SITE_FILES_REDIRECTS } from '@/constants/scripts'
@@ -115,6 +118,12 @@ console.log(JSON.stringify({
     'no head',
   ].map(scriptsLast),
   redirects: SITE_FILES_REDIRECTS,
+  canonicals: JSON.parse(readFileSync('../../apps/web/prerender-routes.json', 'utf8'))
+    .filter((path) => !siteIsOwnPage(path))
+    .map((path) => [path, siteCanonicalOf(path)]),
+  named: ['/docs/cli/emails/send', '/docs/cli', '/docs/api/emails/send'].map((path) =>
+    docsMeta('Title', 'Description', path).filter((tag) => tag.rel === 'canonical' || tag.property === 'og:url' || tag.type === 'text/markdown').map((tag) => tag.href ?? tag.content),
+  ),
   java: { out: siteNpmRelease(SITE_CHANGELOG_TRACKS.JAVA)?.version, install: JSON.stringify(docsJavaInstall()) },
 }))`
 
@@ -152,13 +161,15 @@ type Site = {
   skills: { skills: { name: string; url: string; digest: string }[] }
   ordered: string[]
   redirects: string[]
+  canonicals: [path: string, shown: string][]
+  named: string[][]
   java: { out: string; install: string }
 }
 
 const readSite = (): Site => {
   const run = Bun.spawnSync(['bun', '-e', SITE_SCRIPT], {
     cwd: PRODUCT_CODE,
-    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
+    env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', VITE_PUBLIC_SITE_URL: SITE },
   })
   if (run.exitCode !== 0) throw new Error(run.stderr.toString())
   return JSON.parse(run.stdout.toString())
@@ -282,6 +293,33 @@ describe('what the site tells a program', () => {
       '! Link',
       `Link: <${SITE}/>; rel="canonical"`,
     ])
+  })
+
+  test('a page of the SDK, the CLI or MCP names the page of the API it repeats', () => {
+    expect(site.canonicals.length).toBeGreaterThan(500)
+    expect(site.canonicals.filter(([path]) => !REPEATED_PAGE.test(path))).toEqual([])
+    expect(site.canonicals.filter(([, shown]) => !pages.includes(shown))).toEqual([])
+    expect(pages.filter((path) => REPEATED_PAGE.test(path)).length).toBe(site.canonicals.length)
+
+    const reference = `${SITE}/docs/api/emails/send`
+    expect(site.named).toEqual([
+      ['/docs/cli/emails/send.md', reference, reference],
+      ['/docs/cli.md', `${SITE}/docs/cli`, `${SITE}/docs/cli`],
+      ['/docs/api/emails/send.md', reference, reference],
+    ])
+    for (const face of ['sdk', 'cli', 'mcp']) {
+      expect(headersOf(`/docs/${face}/*.md`)).toEqual([
+        '! Link',
+        `Link: <${SITE}/docs/api/:splat>; rel="canonical"`,
+      ])
+    }
+  })
+
+  test('the sitemap and the list of changed pages leave the repeated pages out', () => {
+    const script = readFileSync(SITE_FILES_SCRIPT, 'utf8')
+    expect(script).toContain('const ownPages = pages.filter(siteIsOwnPage)')
+    expect(script).toContain('...ownPages.map((path) => {')
+    expect(script).toContain('changed.filter(siteIsOwnPage)')
   })
 
   test('the rules fit what the host reads, and add to the ones in the public folder', () => {

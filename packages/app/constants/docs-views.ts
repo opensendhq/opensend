@@ -14,6 +14,8 @@ export const DOCS_VIEWS: DocsViews = {
   LANGUAGES: 'languages',
   FRAMEWORKS: 'frameworks',
   PLATFORMS: 'platforms',
+  DNS_REGISTRARS: 'dns-registrars',
+  DNS_CLOUDS: 'dns-clouds',
 }
 
 export const DOCS_LIGHT_VIEWS: DocsView[] = [
@@ -21,6 +23,8 @@ export const DOCS_LIGHT_VIEWS: DocsView[] = [
   DOCS_VIEWS.LANGUAGES,
   DOCS_VIEWS.FRAMEWORKS,
   DOCS_VIEWS.PLATFORMS,
+  DOCS_VIEWS.DNS_REGISTRARS,
+  DOCS_VIEWS.DNS_CLOUDS,
 ]
 
 export const DOCS_VIEW_TABLE_FILE: string = 'docs-view-table'

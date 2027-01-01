@@ -137,6 +137,9 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
         docsNote(
           `The example request above is real. Signed with the secret \`${DOCS_INDEX.delivery.secret}\`, its body gives exactly the signature shown, so you can test your own check against it.`,
         ),
+        docsText(
+          'Does a signature not match? Paste the request into the <toolWebhookSignatureChecker>webhook signature checker</toolWebhookSignatureChecker>. It says whether the body, the secret, the time or the encoding is at fault, and it runs in your browser.',
+        ),
       ],
     },
     {

@@ -87,7 +87,8 @@ bun scripts/comments/index.ts --check <files>
   dashboard at the root of the app on `app.`, and its API under `/v1`. Running it locally on
   production's data or a contributor's local database, the route groups, how a screen reads and
   writes, the sections of the homepage, the pricing page, the pages behind the menus (their kit, their registry and
-  the rules a page follows) and where their copy lives, the Worker group, declaring a
+  the rules a page follows) and where their copy lives, the free tools under `/tools` and the rules one
+  follows, the Worker group, declaring a
   method once for REST, tRPC, OpenAPI and MCP, the store and its D1 database, sign-in, visits, the
   activity a person leaves, the platform link, sending and receiving, OpenEmail, Cloudflare Email and Amazon SES as the other services a server of one's own sends through, inboxes with their threads, labels, notes, drafts and the
   agent, webhooks, contacts with their audiences, topics and properties,

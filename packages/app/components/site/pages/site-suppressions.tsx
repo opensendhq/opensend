@@ -4,6 +4,7 @@ import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteSuppressionsList } from '@/components/site/pages/site-suppressions-list'
 import { SiteBand } from '@/components/site/site-band'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SiteMethods } from '@/components/site/site-methods'
@@ -28,9 +29,11 @@ import {
   DOCS_SAMPLE_SUPPRESSIONS_LIST,
   DOCS_SAMPLE_SUPPRESSIONS_REMOVE,
 } from '@/constants/docs-samples/suppressions.generated'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import { ListChecks, PaperPlaneTilt, ShieldCheck } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import { m } from '@repo/messages/paraglide/messages'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -95,6 +98,14 @@ export function SiteSuppressions() {
         rest={m['site.suppressions.questionsRest']()}
         items={SITE_SUPPRESSIONS_QUESTIONS()}
       />
+      <SiteEndStrip line={m['site.tools.strips.bounces']()}>
+        <MoreLink to={docsPagePath('bounce-codes')}>
+          {m['homepage.pages.docsBouncesTitle']()}
+        </MoreLink>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.BOUNCE_DECODER)}>
+          {m['site.tools.bounceDecoder.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

@@ -92,6 +92,8 @@ export const PRODUCT_SITE_ROUTES: Array<[path: string, id: string]> = [
   [APP_PATHS.PROVIDER, 'site-provider'],
   [APP_PATHS.HOSTING_CHOICE, 'site-hosting-choice'],
   [APP_PATHS.REACT_EMAIL, 'site-react-email'],
+  [APP_PATHS.TOOLS, 'site-tools'],
+  [APP_PATHS.TOOL, 'site-tool'],
   [APP_PATHS.AGENTS, 'site-agents'],
   [APP_PATHS.DEVELOPERS, 'site-developers'],
   [APP_PATHS.MARKETING, 'site-marketing'],

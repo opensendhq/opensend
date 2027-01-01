@@ -259,6 +259,10 @@ export const DOCS_LIST_CLASS: string =
 export const DOCS_CODE_CLASS: string =
   'bg-muted text-foreground rounded-[5px] px-1.5 py-0.5 font-mono text-[0.86em] break-words'
 
+export const DOCS_LEAD_CODE: RegExp = /^`[^`]{1,18}`$/
+
+export const DOCS_LEAD_CODE_CLASS: string = 'whitespace-nowrap'
+
 export const DOCS_META_ROW_CLASS: string =
   'text-muted-foreground flex flex-wrap items-center gap-2 text-[13px]'
 
@@ -309,11 +313,13 @@ export const DOCS_QUERY_MARK: string = '?'
 
 export const DOCS_PATH_SEPARATOR: string = '/'
 
-export const DOCS_TEXT_TAGS: RegExp = /<\/?[a-zA-Z]+>/g
+export const DOCS_TEXT_TAGS: RegExp = /<\/?[a-zA-Z][a-zA-Z0-9]*>/g
 
-export const DOCS_TAGGED: RegExp = /<([a-z][a-zA-Z]*)>([\s\S]*?)<\/\1>/g
+export const DOCS_TAGGED: RegExp = /<([a-z][a-zA-Z0-9]*)>([\s\S]*?)<\/\1>/g
 
 export const DOCS_SLUG_HYPHEN: RegExp = /-([a-z0-9])/g
+
+export const DOCS_TOOL_TAG: string = 'tool-'
 
 export const DOCS_FENCE: string = '```'
 

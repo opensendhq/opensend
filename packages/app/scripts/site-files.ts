@@ -59,6 +59,7 @@ import {
   siteSkillPath,
   siteSkillsIndex,
 } from '@/lib/site-agent-files'
+import { siteIsOwnPage } from '@/lib/site-canonical'
 import { siteApiCatalog, siteHeaderLines } from '@/lib/site-headers'
 import { sitePageDays, sitePageDaysHeld, sitePageDigest } from '@/lib/site-page-days'
 import {
@@ -86,6 +87,8 @@ const listed = JSON.parse(
 ) as string[]
 
 const pages = [...new Set([APP_PATHS.HOME, ...listed])]
+
+const ownPages = pages.filter(siteIsOwnPage)
 
 const safe = (text: string): string =>
   text.replace(SITE_FILES_XML_UNSAFE, (sign) => SITE_FILES_XML_ENTITIES[sign] ?? sign)
@@ -226,13 +229,16 @@ if (origin) {
   const held = await sitePageDaysHeld(origin)
   const { days, changed } = sitePageDays(digests, held, new Date())
   writeJson(SYSTEM_PATHS.PAGE_DAYS_FILE, days)
-  writeFileSync(join(appDir, SYSTEM_PATHS.CHANGED_PAGES_FILE), JSON.stringify({ origin, paths: changed }))
+  writeFileSync(
+    join(appDir, SYSTEM_PATHS.CHANGED_PAGES_FILE),
+    JSON.stringify({ origin, paths: changed.filter(siteIsOwnPage) }),
+  )
   writeText(SITE_INDEX_NOW_FILE, SITE_INDEX_NOW_KEY)
 
   write(SYSTEM_PATHS.SITEMAP_FILE, [
     SITE_FILES_XML_HEAD,
     SITE_FILES_SITEMAP_OPEN,
-    ...pages.map((path) => {
+    ...ownPages.map((path) => {
       const day = changedOn(path) ?? days[path]?.day
       const images = picturesOn(path).map(
         (picture) =>
@@ -317,6 +323,6 @@ if (unpictured.length > 0) {
 
 console.log(
   origin
-    ? `site files: robots, the headers, the installer, ${backend ? 'the API catalog, ' : ''}the files for agents, a sitemap of ${pages.length} pages, the blog feed and the changelog feeds`
+    ? `site files: robots, the headers, the installer, ${backend ? 'the API catalog, ' : ''}the files for agents, a sitemap of ${ownPages.length} pages (${pages.length - ownPages.length} more name one of them as the page to show), the blog feed and the changelog feeds`
     : `site files: robots and the installer only, because ${SITE_FILES_ORIGIN_ENV} is empty`,
 )

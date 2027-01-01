@@ -3,7 +3,7 @@ import type { RichTextProps } from '#ui/types/interfaces/ui'
 import { Fragment, type ReactNode } from 'react'
 
 export function RichText({ text, links, renderers }: RichTextProps) {
-  const pattern = /<([a-z][a-zA-Z]*)>([\s\S]*?)<\/\1>/g
+  const pattern = /<([a-z][a-zA-Z0-9]*)>([\s\S]*?)<\/\1>/g
   const nodes: ReactNode[] = []
   let cursor = 0
 

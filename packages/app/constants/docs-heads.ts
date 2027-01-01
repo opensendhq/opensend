@@ -17,7 +17,7 @@ export const DOCS_HEADS: DocsHeads = {
     title: 'Quickstarts',
     lede: 'Pick the language, the framework or the platform you build with. Each page goes from an empty project to a sent email and a checked webhook, and every file on it was run before it was printed.',
     meta: {
-      title: 'Quickstarts for every language and framework',
+      title: 'Quickstarts by language and framework',
       description:
         'Send your first email with the language or framework you build with: Node.js, Next.js, Python, Django, Ruby on Rails, Go, PHP, Laravel and more.',
     },
@@ -66,6 +66,16 @@ export const DOCS_HEADS: DocsHeads = {
       title: 'Sending domains',
       description:
         'A domain is where your mail comes from. Add one, publish its SPF, DKIM and DMARC records and have them checked before the first email goes out.',
+    },
+  },
+  DNS: {
+    slug: 'dns',
+    title: 'DNS records for email',
+    lede: 'Find out who runs your DNS, open the guide of that provider, and publish SPF, DKIM, DMARC and MX without the usual mistakes.',
+    meta: {
+      title: 'DNS records for email: SPF, DKIM, DMARC, MX',
+      description:
+        'Add SPF, DKIM, DMARC and MX records at GoDaddy, Namecheap, Cloudflare and other DNS providers: what to type as the name, and why one is not found.',
     },
   },
   TEMPLATES: {

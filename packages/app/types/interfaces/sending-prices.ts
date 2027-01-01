@@ -32,6 +32,19 @@ export interface AmazonSesPrices {
   archivedGigabyteMonthly: number
   mailManagerEndpoint: number
   mailManagerProcessed: number
+  globalEndpoints: number
+  globalDeliverability: number
+  ownAddressesLeast: number
+  pieceKilobytes: number
+  freeCharges: number
+  credits: number
+}
+
+export interface AmazonSesPlanIncludes {
+  PRO_VALIDATIONS: number
+  ENTERPRISE_VALIDATIONS: number
+  ENTERPRISE_TENANTS: number
+  ENTERPRISE_ENDPOINTS: number
 }
 
 export interface CloudflareEmailPrices {

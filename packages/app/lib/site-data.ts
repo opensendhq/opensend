@@ -15,6 +15,9 @@ import {
   SITE_META_SOFTWARE_CATEGORY,
   SITE_META_SOFTWARE_SYSTEM,
   SITE_META_SUPPORT_KIND,
+  SITE_META_TOOL_KIND,
+  SITE_META_TOOL_NEEDS,
+  SITE_META_TOOL_SYSTEM,
 } from '@/constants/site-meta'
 import type { BlogStructuredData } from '@/types/interfaces/blog'
 import type { SiteCrumb, SitePageEntry, SiteSoftwareEntry } from '@/types/interfaces/site-meta'
@@ -174,6 +177,30 @@ export const siteSoftware = (description: string): Record<string, unknown> =>
         url: siteAbsolute(APP_PATHS.PRICING),
       }),
     ),
+  })
+
+export const siteFreeTool = (
+  path: string,
+  name: string,
+  description: string,
+): Record<string, unknown> =>
+  siteFilled({
+    '@type': SITE_META_TOOL_KIND,
+    '@id': siteNamed(path, 'tool'),
+    name,
+    description,
+    url: siteAbsolute(path),
+    applicationCategory: SITE_META_SOFTWARE_CATEGORY,
+    operatingSystem: SITE_META_TOOL_SYSTEM,
+    browserRequirements: SITE_META_TOOL_NEEDS,
+    isAccessibleForFree: true,
+    inLanguage: BLOG_LANGUAGE,
+    publisher: { '@id': siteNamed(APP_PATHS.HOME, 'organization') },
+    offers: {
+      '@type': 'Offer',
+      price: (0).toFixed(SITE_META_PRICE_DIGITS),
+      priceCurrency: HOMEPAGE_PRICE_FORMAT.currency,
+    },
   })
 
 export const siteQuestions = (path: string, entries: FaqEntry[]): Record<string, unknown> => ({

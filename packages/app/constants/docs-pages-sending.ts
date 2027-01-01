@@ -262,7 +262,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
             ['`sent`', 'On its way to the receiving mail server.'],
             ['`delivered`', 'Taken by the receiving mail server.'],
             ['`delayed`', 'The receiving mail server asked to try again later.'],
-            ['`bounced`', 'Refused by the receiving mail server for good.'],
+            ['`bounced`', 'Refused by the receiving mail server for good. <bounceCodes>What its code means</bounceCodes>.'],
             ['`complained`', 'Marked as spam by the recipient.'],
             ['`failed`', 'It could not be sent at all, or nobody it was for gets its topic.'],
             ['`opened`, `clicked`', 'The recipient opened it or followed a link, when tracking is on.'],

@@ -50,7 +50,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
       title: 'Why an address is on it',
       blocks: [
         docsList(
-          '`bounce`: mail to the address was refused for good.',
+          '`bounce`: mail to the address was refused for good. <bounceCodes>Bounce codes</bounceCodes> says what the other server meant.',
           '`complaint`: the person marked your mail as spam.',
           '`manual`: you put the address there.',
         ),

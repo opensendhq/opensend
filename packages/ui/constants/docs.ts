@@ -315,6 +315,7 @@ export const TOKEN_CLASS: Record<TokenKind, string> = {
 export const TILES: Record<string, { short: string; className: string }> = {
   shell: { short: '>_', className: 'bg-zinc-700 text-zinc-50 dark:bg-zinc-600' },
   http: { short: '{}', className: 'bg-slate-600 text-slate-50' },
+  html: { short: '<>', className: 'bg-slate-600 text-slate-50' },
   text: { short: '¶', className: 'bg-muted-foreground/20 text-foreground/70' },
 }
 

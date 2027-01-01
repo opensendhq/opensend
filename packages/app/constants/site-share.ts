@@ -2,6 +2,8 @@ import { BLOG_AUTHOR_IDS } from '@/constants/blog-author-ids'
 import { BLOG_COVER_PLATE_CLASS } from '@/constants/blog-covers'
 import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
+import { DOCS_BOUNCE_HEADS, DOCS_BOUNCE_HUB } from '@/constants/docs-bounce-heads'
+import { DOCS_DNS_GUIDES } from '@/constants/docs-dns-heads'
 import { DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
@@ -24,6 +26,7 @@ import {
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
 } from '@/constants/site-sending'
+import { SITE_TOOLS, siteToolPath } from '@/constants/site-tools'
 import type { BlogCoverStickerSlot } from '@/types/interfaces/blog'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
@@ -101,11 +104,21 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
 export const SHARE_CARD_GUIDE_PATHS: string[] = [
   ...DOCS_MOVE_GUIDES.filter((head) => head !== DOCS_HEADS.RESEND),
   ...DOCS_GUIDE_PAGES,
+  DOCS_HEADS.DNS,
+  ...DOCS_DNS_GUIDES,
+  DOCS_BOUNCE_HUB,
+  ...Object.values(DOCS_BOUNCE_HEADS),
 ].map((head) => fillPath(APP_PATHS.DOCS_TOPIC, { topic: head.slug }))
+
+export const SHARE_CARD_TOOL_PATHS: string[] = [
+  APP_PATHS.TOOLS,
+  ...SITE_TOOLS.map((tool) => siteToolPath(tool.id)),
+]
 
 export const SHARE_CARD_LAST_PATHS: string[] = [
   ...SHARE_CARD_APPENDED_PATHS,
   ...SHARE_CARD_GUIDE_PATHS,
+  ...SHARE_CARD_TOOL_PATHS,
 ]
 
 export const SHARE_CARD_RETIRED_LINKS: Record<string, string> = { status: APP_PATHS.STATUS }

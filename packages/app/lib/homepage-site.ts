@@ -9,6 +9,7 @@ import {
 } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
 import { SITE_RELATED_COLUMNS } from '@/constants/site'
+import { SITE_TOOL_LINKS } from '@/constants/site-tools'
 import type {
   HomepageFooterMenu,
   HomepageSiteGroup,
@@ -106,9 +107,11 @@ export const homepageSitePage = (pathname: string): HomepageSitePage | null => {
   if (link) return { link }
 
   const track = SITE_CHANGELOG_TRACK_LINKS.find((candidate) => candidate.to === path)
-  if (!track) return null
-  const parent = homepageSitePage(APP_PATHS.CHANGELOG)
-  return { link: track, menu: parent?.menu, parent: parent?.link }
+  const tool = SITE_TOOL_LINKS.find((candidate) => candidate.to === path)
+  const child = track ?? tool
+  if (!child) return null
+  const parent = homepageSitePage(track ? APP_PATHS.CHANGELOG : APP_PATHS.TOOLS)
+  return { link: child, menu: parent?.menu, parent: parent?.link }
 }
 
 export const homepageSiblingColumns = (count: number): number =>

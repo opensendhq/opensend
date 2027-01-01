@@ -22,11 +22,13 @@ import {
   SITE_CHANGELOG_UNPICTURED,
 } from '@/constants/site-changelog-sets'
 import { SITE_DESCRIPTION_SENTENCE_END } from '@/constants/site-description'
+import { SITE_TOOL_LINKS, SITE_TOOLS_HUB } from '@/constants/site-tools'
 import type { BlogGroup } from '@/types/interfaces/blog'
 import type { DocsPageHead } from '@/types/interfaces/docs'
 import type { HomepageSiteLink } from '@/types/interfaces/homepage'
 import {
   SHARE_CARD_GUIDE_PATHS,
+  SHARE_CARD_TOOL_PATHS,
   SHARE_CARD_RETIRED_LINKS,
   SHARE_CARD_LAST_PATHS,
   SHARE_CARD_LEDE_MAX,
@@ -143,6 +145,9 @@ const trackDrafts = (): ShareCardDraft[] =>
       : [],
   )
 
+const toolDrafts = (): ShareCardDraft[] =>
+  SITE_TOOL_LINKS.flatMap((link) => linkDrafts(link, SITE_TOOLS_HUB.title()))
+
 const builtForDrafts = (): ShareCardDraft[] =>
   HOMEPAGE_BUILT_FOR_LINKS.map((link) => ({
     path: link.to,
@@ -183,6 +188,7 @@ export const shareCards = (): ShareCard[] => {
     ...docsDrafts(),
     ...otherDrafts(),
     ...trackDrafts(),
+    ...toolDrafts(),
     ...builtForDrafts(),
     ...blogDrafts(),
     ...authorDrafts(),
@@ -204,7 +210,9 @@ export const shareCards = (): ShareCard[] => {
     if (draft.retired) return []
     const id = shareCardId(draft.path)
     const seed = seedOf(id)
-    const place = SHARE_CARD_GUIDE_PATHS.includes(draft.path) ? seed : index
+    const own =
+      SHARE_CARD_GUIDE_PATHS.includes(draft.path) || SHARE_CARD_TOOL_PATHS.includes(draft.path)
+    const place = own ? seed : index
 
     return [
       {

@@ -23,7 +23,7 @@ import {
 } from '@/constants/docs-faces'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { DOCS_RESOURCES } from '@/constants/docs-resources.generated'
-import { DOCS_GUIDE_GROUPS } from '@/constants/docs-guide-heads'
+import { DOCS_HEAD_GROUPS } from '@/constants/docs-head-groups'
 import { DOCS_LINKS, docsPagePath, docsResourcePath } from '@/constants/docs-nav'
 import { DOCS_SCENE_LABELS } from '@/constants/docs-scenes'
 import { docsFieldSections, docsMethodSummary, docsReturnsNote } from '@/lib/docs'
@@ -115,7 +115,7 @@ const view = (name: DocsView, origin: string): string => {
       ),
     )
   }
-  const guides = DOCS_GUIDE_GROUPS.find((group) => group.id === name)
+  const guides = DOCS_HEAD_GROUPS.find((group) => group.id === name)
   if (guides) {
     return guides.heads
       .map(

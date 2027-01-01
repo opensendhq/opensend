@@ -5,6 +5,7 @@ import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteInboundEmail } from '@/components/site/pages/site-inbound-email'
 import { SiteInboundLive } from '@/components/site/pages/site-inbound-live'
 import { SiteBand } from '@/components/site/site-band'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
@@ -29,8 +30,10 @@ import {
   DOCS_SAMPLE_INBOUND_GET,
   DOCS_SAMPLE_INBOUND_LIST,
 } from '@/constants/docs-samples/inbound.generated'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import { EnvelopeSimpleOpen, Robot, TrayArrowDown } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -105,6 +108,11 @@ export function SiteInbound() {
         rest={m['site.inbound.questionsRest']()}
         items={SITE_INBOUND_QUESTIONS()}
       />
+      <SiteEndStrip line={m['site.tools.strips.eml']()}>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.EML_VIEWER)}>
+          {m['site.tools.emlViewer.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

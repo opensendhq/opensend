@@ -1,3 +1,5 @@
+import { SiteEndStrip } from '@/components/site/site-end-strip'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import {
   SITE_WEBHOOKS_BODY,
   SITE_WEBHOOKS_ENDPOINT,
@@ -19,6 +21,7 @@ import { HomepageFactCards } from '@/components/homepage/homepage-fact-cards'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { HTTP_METHODS } from '@repo/ui/constants/http-methods'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import { SiteSnippet } from '@/components/site/site-snippet'
@@ -127,6 +130,11 @@ export function SiteWebhooks() {
         rest={m['site.webhooks.questionsRest']()}
         items={SITE_WEBHOOKS_QUESTIONS()}
       />
+      <SiteEndStrip line={m['site.tools.strips.signatures']()}>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.WEBHOOK_SIGNATURE_CHECKER)}>
+          {m['site.tools.webhookSignatureChecker.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

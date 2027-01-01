@@ -207,6 +207,9 @@ export const BLOG_POST_SES_BOUNCES: BlogPost = {
           ],
         ),
         docsText(
+          'The code in the bounce tells a missing mailbox from a full one. <bounceCodes>Bounce codes</bounceCodes> has both, and what to do.',
+        ),
+        docsText(
           'So your own sum will never match. Amazon also does not count a week or a month. It looks at a "representative volume" of what you usually send, which is different for each account, and it does not say how much that is.',
         ),
         docsText(

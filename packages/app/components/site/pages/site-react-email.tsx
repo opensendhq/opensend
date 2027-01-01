@@ -1,6 +1,7 @@
 import { HomepageFacts } from '@/components/homepage/homepage-facts'
 import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
@@ -16,12 +17,14 @@ import {
   SITE_REACT_EMAIL_QUESTIONS,
   SITE_REACT_EMAIL_SEND,
 } from '@/constants/site-react-email'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import { TEMPLATE_FEATURED_COUNT } from '@/constants/templates'
 import { siteTemplateLooks, siteTemplates, templatesFeatured } from '@/lib/templates'
 import { ArrowRight, Layout, Stack } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { Button } from '@repo/ui/components/button'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { Reveal } from '@repo/ui/components/reveal'
 import { COMPANY_ICONS } from '@repo/ui/constants/company-icons'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
@@ -117,6 +120,11 @@ export function SiteReactEmail() {
         rest={m['site.reactEmail.questionsRest']()}
         items={SITE_REACT_EMAIL_QUESTIONS()}
       />
+      <SiteEndStrip line={m['site.tools.strips.html']()}>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.HTML_EMAIL_CHECKER)}>
+          {m['site.tools.htmlEmailChecker.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

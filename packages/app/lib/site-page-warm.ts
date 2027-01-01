@@ -20,6 +20,11 @@ const loadBlogPost = async (slug: string): Promise<void> => {
   if (blogPostLoads(slug)) await blogPostLoading(slug)
 }
 
+const loadTemplateNotes = async (id: string): Promise<void> => {
+  const { warmTemplateNotes } = await import('@/lib/template-notes-loading')
+  await warmTemplateNotes(id)
+}
+
 export const loadSitePage = async (pathname: string): Promise<void> => {
   const page = canonicalPath(pathname)
   const topic = matchPath(APP_PATHS.DOCS_TOPIC, page)?.params.topic
@@ -30,6 +35,8 @@ export const loadSitePage = async (pathname: string): Promise<void> => {
   if (resource) return loadDocsMethods(resource)
   const post = matchPath(APP_PATHS.BLOG_POST, page)?.params.post
   if (post) return loadBlogPost(post)
+  const template = matchPath(APP_PATHS.TEMPLATE, page)?.params.template
+  if (template) return loadTemplateNotes(template)
   if (!homepageSitePage(page)) return
   const { SITE_PAGE_LOADERS } = await import('@/constants/site-pages')
   const load = SITE_PAGE_LOADERS[page]

@@ -57,6 +57,7 @@ import {
   SITE_META_ARTICLE_KIND,
   SITE_META_DESCRIPTION,
   SITE_META_REFERENCE_KIND,
+  SITE_META_TITLE_SHOWN,
 } from '@/constants/site-meta'
 import { docsPlain } from '@/lib/docs-plain'
 import { siteDescriptionWithin } from '@/lib/site-description'
@@ -106,6 +107,11 @@ export const docsTrail = (pathname: string, title: string): SiteCrumb[] => {
   ]
 }
 
+const docsTitleOf = (title: string): string => {
+  const whole = productTitle(m['docs.meta.title']({ page: title }))
+  return whole.length > SITE_META_TITLE_SHOWN ? productTitle(title) : whole
+}
+
 export const docsMeta = (
   title: string,
   description: string,
@@ -115,7 +121,7 @@ export const docsMeta = (
   withShareMeta(
     pathname,
     [
-      { title: productTitle(m['docs.meta.title']({ page: title })) },
+      { title: docsTitleOf(title) },
       { name: SITE_META_DESCRIPTION, content: siteDescriptionWithin(docsPlain(description)) },
     ],
     {

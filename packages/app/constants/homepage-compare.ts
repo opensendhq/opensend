@@ -69,7 +69,7 @@ export const HOMEPAGE_COMPARE_RIVALS: HomepageRival[] = [
 export const HOMEPAGE_COMPARE_SENDIO: HomepageRival = {
   id: 'sendio',
   name: 'send.io',
-  source: 'https://send.io/pricing',
+  source: 'https://www.send.io/pricing',
   freeEmails: 5_000,
   freeContacts: 0,
   floor: false,

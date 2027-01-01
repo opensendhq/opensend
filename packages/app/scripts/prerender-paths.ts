@@ -3,6 +3,7 @@ import { BLOG_POSTS } from '@/constants/blog-posts'
 import { DOCS_LINKS, DOCS_NAV_LINKS } from '@/constants/docs-nav'
 import { HOMEPAGE_SITE_MENUS, HOMEPAGE_SITE_PAGES } from '@/constants/homepage-site'
 import { SITE_CHANGELOG_TRACK_LINKS } from '@/constants/site-changelog-sets'
+import { SITE_TOOL_LINKS } from '@/constants/site-tools'
 import {
   BLOG_CHECK_DAY,
   BLOG_CHECK_EM_DASH,
@@ -189,6 +190,7 @@ const sitePaths = [
   ...HOMEPAGE_SITE_MENUS.flatMap((menu) => homepageSiteLinks(menu)),
   ...HOMEPAGE_SITE_PAGES,
   ...SITE_CHANGELOG_TRACK_LINKS,
+  ...SITE_TOOL_LINKS,
 ].flatMap((link) => (link.to ? [link.to] : []))
 
 const paths = [

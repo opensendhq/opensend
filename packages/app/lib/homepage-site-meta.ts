@@ -1,7 +1,8 @@
 import { SITE_META_COPY } from '@/constants/site-meta-copy'
 import { homepageSitePage } from '@/lib/homepage-site'
-import { siteSoftware } from '@/lib/site-data'
+import { siteFreeTool, siteSoftware } from '@/lib/site-data'
 import { withShareMeta } from '@/lib/site-meta'
+import { siteToolAt } from '@/lib/site-tools'
 import type { SiteMetaExtra } from '@/types/interfaces/site-meta'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
@@ -16,6 +17,7 @@ export const homepageSiteMeta = (pathname: string, extra: SiteMetaExtra = {}): M
   const path = canonicalPath(pathname)
   const overview = page.menu?.overview
   const copy = SITE_META_COPY[path]
+  const tool = siteToolAt(path)
 
   return withShareMeta(
     pathname,
@@ -45,6 +47,7 @@ export const homepageSiteMeta = (pathname: string, extra: SiteMetaExtra = {}): M
         ...(path === APP_PATHS.PRICING
           ? [siteSoftware(m['homepage.meta.description']({ product: PRODUCT_NAME }))]
           : []),
+        ...(tool ? [siteFreeTool(path, tool.title(), tool.description())] : []),
         ...(extra.data ?? []),
       ],
     },

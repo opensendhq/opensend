@@ -219,7 +219,7 @@ export const BLOG_POST_SES_PRICING: BlogPost = {
           `Pro costs ${sendingPrice(AMAZON_SES_PLAN_PRICES.PRO.monthly)} before the first email. In it are IP addresses of your own that Amazon warms up, a check of each recipient before you write to them, and tests of where your mail lands at other providers. At these sizes almost nobody needs that.`,
         ),
         docsText(
-          `For any other size up to ten million, divide your emails a month by 1,000 and multiply by the price. With Pro, add the ${sendingPrice(AMAZON_SES_PLAN_PRICES.PRO.monthly)}. Count each recipient, not each message.`,
+          `For any other size up to ten million, divide your emails a month by 1,000 and multiply by the price. With Pro, add the ${sendingPrice(AMAZON_SES_PLAN_PRICES.PRO.monthly)}. Count each recipient, not each message. The <toolAmazonSesCostCalculator>cost calculator</toolAmazonSesCostCalculator> does it for you, with attachments and received mail.`,
         ),
       ],
     },
