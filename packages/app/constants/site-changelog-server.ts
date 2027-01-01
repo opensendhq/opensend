@@ -3,7 +3,10 @@ import {
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
 } from '@/constants/site-changelog-inboxes'
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
-import { SITE_CHANGELOG_BROADCAST_REASONS } from '@/constants/site-changelog-server-ways'
+import {
+  SITE_CHANGELOG_BROADCAST_REASONS,
+  SITE_CHANGELOG_PAGE_KEPT,
+} from '@/constants/site-changelog-server-ways'
 import { SITE_PAST_PATHS } from '@/constants/site-past-paths'
 import { SITE_SELF_HOST_ENV } from '@/constants/site-self-host-env'
 import {
@@ -127,6 +130,28 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
           }),
         to: docs('self-hosting'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.DEVELOPERS,
+        lead: () => m['site.changelog.notes.serverWaysUnsureLead'](),
+        line: () =>
+          m['site.changelog.notes.serverUnsureLine']({
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
+            amazon: AMAZON_SES_NAME,
+          }),
+        to: docs('sending'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverLooksLead'](),
+        line: () =>
+          m['site.changelog.notes.serverLooksLine']({
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
+            amazon: AMAZON_SES_NAME,
+          }),
+        to: docs('self-hosting'),
+      },
       SITE_CHANGELOG_BROADCAST_REASONS,
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
@@ -134,6 +159,28 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.serverScreensLead'](),
         line: () => m['site.changelog.notes.serverScreensLine']({ openEmail: OPEN_EMAIL_NAME }),
         to: SITE_OPEN_EMAIL_PATH,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.limitHelpsLead'](),
+        line: () => m['site.changelog.notes.serverLimitHelpsLine'](),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.EMAILS,
+        lead: () => m['site.changelog.notes.blockedUncountedLead'](),
+        line: () =>
+          m['site.changelog.notes.serverBlockedUncountedLine']({ amazon: AMAZON_SES_NAME }),
+        to: docs('limits'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverKeyUnreadLead'](),
+        line: () => m['site.changelog.notes.serverKeyUnreadLine'](),
+        to: docs('self-hosting'),
       },
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
@@ -149,6 +196,14 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.serverCheckAsksLine'](),
         to: docs('self-hosting'),
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.serverSavesLead'](),
+        line: () => m['site.changelog.notes.serverSavesLine'](),
+        to: docs('self-hosting'),
+      },
+      SITE_CHANGELOG_PAGE_KEPT,
       {
         kind: SITE_CHANGELOG_KINDS.FIXED,
         area: SITE_CHANGELOG_AREAS.DEVELOPERS,

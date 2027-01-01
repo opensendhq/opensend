@@ -22,6 +22,7 @@ import {
   DASHBOARD_PLATFORM_KEY_PLACEHOLDER,
   DASHBOARD_SECRET_ACCESS_KEY_PLACEHOLDER,
 } from '@/constants/dashboard-placeholders'
+import type { AmazonSesRegion } from '@repo/api/types/interfaces/amazon-ses-names'
 import type { DashboardServerSending } from '@repo/api/types/types/dashboard-host'
 import { DASHBOARD_SERVER_SENDINGS } from '@repo/api/constants/dashboard-host'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
@@ -267,13 +268,26 @@ export const DASHBOARD_SERVER_SENDING_REGION_LABEL = (): string =>
 export const DASHBOARD_SERVER_SENDING_REGION_PLACEHOLDER = (): string =>
   m['dashboard.server.sendingRegionPlaceholder']()
 
+export const DASHBOARD_SERVER_REGION_NOTE_JOIN: string = '. '
+
+const regionNotesOf = ({ isOffAtFirst, receives }: AmazonSesRegion): string =>
+  [
+    receives ? '' : m['dashboard.server.sendingRegionOnlySends'](),
+    isOffAtFirst ? m['dashboard.server.sendingRegionOff']() : '',
+  ]
+    .filter(Boolean)
+    .join(DASHBOARD_SERVER_REGION_NOTE_JOIN)
+
 export const DASHBOARD_SERVER_SENDING_REGIONS = (): SearchSelectOption[] =>
-  AMAZON_SES_REGIONS.map(({ id, name, receives }) => ({
-    value: id,
-    label: name,
-    hint: id,
-    ...(receives ? {} : { description: m['dashboard.server.sendingRegionOnlySends']() }),
-  }))
+  AMAZON_SES_REGIONS.map((region) => {
+    const notes = regionNotesOf(region)
+    return {
+      value: region.id,
+      label: region.name,
+      hint: region.id,
+      ...(notes ? { description: notes } : {}),
+    }
+  })
 
 export const DASHBOARD_SERVER_SENDING_ACCESS_KEY_ID_LABEL = (): string =>
   m['dashboard.server.sendingAccessKeyIdLabel']()

@@ -204,7 +204,7 @@ export const DOCS_PAGE_WEBHOOKS: DocsPage = {
           '`domain.created` and `domain.deleted`: a domain is added or removed.',
           '`domain.updated`: its status, its records or its tracking change, whether you checked it or the platform did. A check that finds nothing new tells nothing.',
           '`suppression.added`: an address is put on the suppression list, by you or after a bounce or a complaint. The platform keeps the list and says so a moment later.',
-          '`suppression.removed`: you take an address off the list, with `suppressions.remove` or in the dashboard. An address that complained cannot be taken off.',
+          '`suppression.removed`: you take an address off the list, with `suppressions.remove` or in the dashboard. An entry that is not `removable`, as that of an address that complained, cannot be taken off.',
           "In the `resend` format a domain is `{ id, name, status, created_at, region, capabilities, records }`, each record `{ record, name, type, ttl, status, value, priority }`, and an entry of the list `{ id, email, origin, source_id, created_at }`, where `origin` is `bounce`, `complaint` or `manual` and `source_id` is always `null`.",
         ),
       ],

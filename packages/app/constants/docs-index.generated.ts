@@ -1666,12 +1666,12 @@ export const DOCS_INDEX: DashboardDocsIndex = {
     },
     {
       "type": "email.opened",
-      "description": "The recipient opened the email. Sent when open tracking is on for the domain.",
+      "description": "The recipient opened the email. Sent when open tracking is on for the domain, and never on a server of your own that sends through OpenEmail or Cloudflare Email.",
       "payload": "{\n  \"id\": \"evt_16\",\n  \"type\": \"email.opened\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_15\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {
       "type": "email.clicked",
-      "description": "The recipient followed a link. `detail` is the link. Sent when click tracking is on for the domain.",
+      "description": "The recipient followed a link. `detail` is the link. Sent when click tracking is on for the domain, and never on a server of your own that sends through OpenEmail or Cloudflare Email.",
       "payload": "{\n  \"id\": \"evt_17\",\n  \"type\": \"email.clicked\",\n  \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n  \"data\": {\n    \"emailId\": \"em_16\",\n    \"from\": \"Acme <hello@mail.example.com>\",\n    \"to\": [\n      \"ada@example.com\"\n    ],\n    \"subject\": \"Your receipt for November\",\n    \"tags\": {\n      \"category\": \"receipt\"\n    },\n    \"detail\": \"https://example.com/receipts/november\",\n    \"createdAt\": \"2026-11-27T09:30:00.000Z\",\n    \"templateId\": null,\n    \"broadcastId\": null,\n    \"mode\": \"live\"\n  }\n}"
     },
     {

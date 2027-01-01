@@ -1,3 +1,4 @@
+import { amazonSesRegionOf } from '#api/constants/amazon-ses-names'
 import {
   AWS_ANSWER_MAX_BYTES,
   AWS_BUSY_STATUS,
@@ -14,6 +15,7 @@ import {
   AWS_FAILURE_MAX,
   AWS_FORBIDDEN_STATUS,
   AWS_HOST_STEMS,
+  AWS_KEY_OR_REGION,
   AWS_KEY_REFUSALS,
   AWS_KEY_TEMPORARY,
   AWS_LATE,
@@ -145,10 +147,13 @@ const refusalIn = (answer: Response, text: string): AwsRefusal => {
   }
 }
 
-const keyRefused = ({ accessKeyId }: AwsKey, status: number): AwsFailure => {
+const keyRefused = ({ accessKeyId, region }: AwsKey, status: number): AwsFailure => {
   const refusal = awsRefusal(AWS_CODES.KEY_REFUSED, status)
-  return AWS_TEMPORARY_KEY_ID.test(accessKeyId)
-    ? new AwsFailure({ ...refusal, message: AWS_KEY_TEMPORARY })
+  if (AWS_TEMPORARY_KEY_ID.test(accessKeyId)) {
+    return new AwsFailure({ ...refusal, message: AWS_KEY_TEMPORARY })
+  }
+  return amazonSesRegionOf(region)?.isOffAtFirst
+    ? new AwsFailure({ ...refusal, message: AWS_KEY_OR_REGION })
     : refusal
 }
 

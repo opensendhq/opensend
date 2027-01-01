@@ -16,8 +16,8 @@ import {
   SITE_SUPPRESSIONS_GUARDS,
   SITE_SUPPRESSIONS_QUESTIONS,
   SITE_SUPPRESSIONS_REASONS,
-  SITE_SUPPRESSIONS_REFUSAL_BODY,
-  SITE_SUPPRESSIONS_REFUSAL_STATUS,
+  SITE_SUPPRESSIONS_ANSWER_BODY,
+  SITE_SUPPRESSIONS_ANSWER_STATUS,
   SITE_SUPPRESSIONS_RESOURCES,
   SITE_SUPPRESSIONS_STEP_IDS,
   SITE_SUPPRESSIONS_STEPS,
@@ -54,10 +54,10 @@ export function SiteSuppressions() {
         facts={SITE_SUPPRESSIONS_GUARDS}
       >
         <SiteSnippet
-          code={SITE_SUPPRESSIONS_REFUSAL_BODY}
+          code={SITE_SUPPRESSIONS_ANSWER_BODY}
           language={CODE_LANGUAGES.JSON}
-          caption={m['site.suppressions.refusalCaption']({
-            status: SITE_SUPPRESSIONS_REFUSAL_STATUS,
+          caption={m['site.suppressions.answerCaption']({
+            status: SITE_SUPPRESSIONS_ANSWER_STATUS,
           })}
           copyLabel={m['site.suppressions.copy']()}
           className="text-foreground shadow-overlay"

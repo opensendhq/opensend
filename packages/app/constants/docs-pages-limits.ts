@@ -59,6 +59,7 @@ import {
   DASHBOARD_KEY_REQUESTS_PERIOD_SECONDS,
   DASHBOARD_RETRY_AFTER_HEADER,
 } from '@repo/api/constants/dashboard-key-requests'
+import { AMAZON_SES_HEADERS_MAX, AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import type { DocsPage } from '@/types/interfaces/docs'
 import { DOCS_SAMPLE_BILLING_PLANS } from '@/constants/docs-samples/billing.generated'
 import { DOCS_SAMPLE_WORKSPACE_GET } from '@/constants/docs-samples/workspace.generated'
@@ -83,7 +84,10 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
               'HTML body, and text body',
               `${docsNumber(DASHBOARD_BODY_MAX)} characters each, and ${docsNumber(DASHBOARD_FILLED_MAX)} once the variables are filled in`,
             ],
-            ['Headers of your own', `${DASHBOARD_EMAIL_HEADERS_MAX}`],
+            [
+              'Headers of your own',
+              `${DASHBOARD_EMAIL_HEADERS_MAX}, or ${AMAZON_SES_HEADERS_MAX} on a server of your own that sends through ${AMAZON_SES_NAME}`,
+            ],
             ['Tags', `${DASHBOARD_EMAIL_TAGS_MAX}`],
             ['Attachments', `${DASHBOARD_ATTACHMENTS_MAX} files, 10 MB together`],
             [
@@ -126,7 +130,7 @@ export const DOCS_PAGE_LIMITS: DocsPage = {
           'Extra emails are billed after each month of the plan, also when it is paid by the year. On a plan paid by the month they are on the invoice that renews it, and while that one is not paid the whole plan is on hold. On a plan paid by the year they have an invoice of their own. While that one is not paid the plan goes on, `plan.owes` is true and sending stops at the limit.',
           'An invoice for extra emails stays due after the plan is over, and `plan.owes` is true then too. Until it is paid, `billing.checkout` answers `plan_overdue`.',
           'An email scheduled for later counts on a paid plan when it goes out, so one you cancel costs nothing. One set for after the time the plan is paid until, or for the last day before it, counts when it is accepted, as every scheduled email on the free plan does. Cancelling it gives the count back, in a later month too. When that month then has fewer extra emails, they come off your next invoice, and an invoice you have paid stays as it is.',
-          `An email whose every address is on the suppression list reaches nobody and is not counted. It is kept with the status \`failed\`. On a server of your own that sends through <selfHostingAmazonSes>Amazon SES</selfHostingAmazonSes> it does count, because Amazon takes the email first and says so a moment later.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
+          `An email whose every address is on the suppression list reaches nobody and is not counted. It is kept with the status \`failed\`. On a server of your own that sends through <selfHostingAmazonSes>Amazon SES</selfHostingAmazonSes> it does count, because Amazon takes the email first and says so a moment later.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)} With <selfHostingOpenEmail>OpenEmail</selfHostingOpenEmail> it is refused with \`send_refused\`, and nothing is kept.`,
           'On the free plan sending stops at the limit. An email, a batch or a broadcast that would pass the number of the month is refused with `email_limit`, until the count starts again or the workspace moves to a paid plan. A broadcast that is going out waits, and an automation that would send pauses itself. Both say so with `limit` in `pausedReason`, and both go on by themselves when there is room again. No plan has a daily sending limit.',
           'No plan changes by itself. A larger plan starts as soon as it is paid, and what is left of the period you paid for counts toward its price. A smaller plan starts when that period ends, and until then `workspace.get` names it as `next`. A cancelled plan runs to the end of the period, which is its `endsAt`. While a payment that failed is tried again, the paid plan waits in `onHold`. Until it is paid, the workspace has the limits of the free plan, or is locked when its owner has another free workspace.',
           'While an invoice is open the plan can only be cancelled, and while a payment is still on its way no larger one starts. `billing.edit` answers `plan_overdue` then, and the message says which of the two it is. Two people cannot change the plan in the same moment: the second one gets `amount_changed`, and nothing is charged for it.',

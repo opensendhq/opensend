@@ -18,7 +18,6 @@ import { homepageCount, homepageLargestEmails, homepageMoney } from '@/lib/homep
 import type { BlogPost } from '@/types/interfaces/blog'
 import type { HomepageCompared } from '@/types/interfaces/homepage-compare'
 import { CurrencyDollar } from '@phosphor-icons/react'
-import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { getLocale } from '@repo/messages/paraglide/runtime'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
@@ -174,7 +173,7 @@ export const BLOG_POST_PRICING: BlogPost = {
         docsList(
           'You only send transactional email, at a size where Resend costs less: there is no reason in the price to move.',
           'You send to a list as well: add the contacts to the comparison, because that is where the two differ most.',
-          `You want to run it yourself: <postSelfHosted>${PRODUCT_NAME} runs on your own server</postSelfHosted>, with no plan to buy. You pay your host, and ${APP_NAME} only for the mail you send through it.`,
+          `You want to run it yourself: <postSelfHosted>${PRODUCT_NAME} runs on your own server</postSelfHosted>, with no plan to buy. You pay your host, and the service you send through, if you choose one.`,
         ),
         docsText(
           'Price is one reason among several. <postAlternatives>Seven alternatives are compared here</postAlternatives>, and <postMigration>moving takes six steps</postMigration>.',

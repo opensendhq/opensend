@@ -263,9 +263,9 @@ export const DASHBOARD_DOCS_EVENT_DETAILS: Record<DashboardWebhookEvent, string>
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_BOUNCED]:
     'The receiving mail server refused the email for good. `detail` is its reason.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_OPENED]:
-    'The recipient opened the email. Sent when open tracking is on for the domain.',
+    'The recipient opened the email. Sent when open tracking is on for the domain, and never on a server of your own that sends through OpenEmail or Cloudflare Email.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_CLICKED]:
-    'The recipient followed a link. `detail` is the link. Sent when click tracking is on for the domain.',
+    'The recipient followed a link. `detail` is the link. Sent when click tracking is on for the domain, and never on a server of your own that sends through OpenEmail or Cloudflare Email.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_COMPLAINED]:
     'The recipient marked the email as spam.',
   [DASHBOARD_WEBHOOK_EVENTS.EMAIL_FAILED]:

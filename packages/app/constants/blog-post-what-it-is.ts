@@ -114,7 +114,7 @@ export const BLOG_POST_WHAT_IT_IS: BlogPost = {
         ),
         docsTable('The plans', homepagePricingHead(), homepagePricingRows()),
         docsText(
-          `On a server of your own there is no plan to buy. You pay your host for the server, and ${APP_NAME} only for the mail you send through it: its own engine sends at no further cost. The <pricing>pricing page</pricing> has a calculator for your own numbers.`,
+          `On a server of your own there is no plan to buy. You pay your host for the server, and the service you send through, if you choose one: its own engine sends at no further cost. The <pricing>pricing page</pricing> has a calculator for your own numbers.`,
         ),
       ],
     },

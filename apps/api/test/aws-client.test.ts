@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { AWS_KEY_TEMPORARY } from '#api/constants/aws'
+import { AMAZON_SES_REGIONS } from '#api/constants/amazon-ses-names'
+import { AWS_KEY_OR_REGION, AWS_KEY_TEMPORARY } from '#api/constants/aws'
 import { awsClient, awsFailureOf, awsReasonOf } from '#api/lib/dashboard/aws-client'
 import { awsQuery, awsQueue, awsRest } from '#api/lib/dashboard/aws-protocols'
 import { awsEncoded, awsQueryOf, awsSigned } from '#api/lib/dashboard/aws-signature'
@@ -222,6 +223,22 @@ describe('the client of AWS', () => {
     expect({ code, message }).toEqual({ code: 'key_refused', message: AWS_KEY_TEMPORARY })
     expect((await failure(world([refused()]).ask(call))).message).toStartWith('AWS did not accept the access key.')
     expect((await world([new Response('{}')], { key }).ask(call)).status).toBe(200)
+  })
+
+  test('names a region that is off in an account until somebody turns it on, where AWS knows no key', async () => {
+    const refused = (code: string) =>
+      new Response('{"message":"The security token included in the request is invalid."}', {
+        status: 403,
+        headers: { 'x-amzn-errortype': code },
+      })
+    const off: AwsKey = { ...KEY, region: 'eu-south-1' }
+    for (const code of ['UnrecognizedClientException', 'InvalidClientTokenId']) {
+      const { code: told, message } = await failure(world([refused(code)], { key: off }).ask(call))
+      expect({ code: told, message }).toEqual({ code: 'key_refused', message: AWS_KEY_OR_REGION })
+    }
+    const temporary: AwsKey = { ...off, accessKeyId: 'ASIAIOSFODNN7EXAMPLE' }
+    expect((await failure(world([refused('InvalidClientTokenId')], { key: temporary }).ask(call))).message).toBe(AWS_KEY_TEMPORARY)
+    expect(AMAZON_SES_REGIONS.filter(({ isOffAtFirst }) => isOffAtFirst)).toHaveLength(14)
   })
 
   test('waits and asks again when AWS is busy, but not for a call that may have worked', async () => {

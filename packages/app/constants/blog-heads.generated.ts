@@ -249,7 +249,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "self-hosting"
     ],
-    "words": 1032,
+    "words": 1050,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/dashboard/inboxes/introduction",
@@ -363,7 +363,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "dns",
       "deliverability"
     ],
-    "words": 1171,
+    "words": 1180,
     "sources": [
       "https://cloudinit.readthedocs.io/",
       "https://caddyserver.com/",

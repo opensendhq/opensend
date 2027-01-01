@@ -219,6 +219,8 @@ export const AWS_REASONS: Record<string, string> = {
 
 export const AWS_TEMPORARY_KEY_ID: RegExp = /^ASIA/
 
+export const AWS_KEY_OR_REGION: string = `${AWS_NAME} did not accept the access key. This region is off in an account until you turn it on there, and until then ${AWS_NAME} does not know the key in it. If it is on, check that the id and the secret of the key are whole, and that it is still active.`
+
 export const AWS_KEY_TEMPORARY: string = `This is a temporary access key, which ${AWS_NAME} gives out for some hours and only together with a token. Enter the access key of a user in IAM, whose id starts with AKIA.`
 
 export const awsNotAllowed = (actions: readonly string[]): string =>

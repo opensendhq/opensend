@@ -379,7 +379,7 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty."
+        "description": "Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty."
       },
       {
         "path": "from",

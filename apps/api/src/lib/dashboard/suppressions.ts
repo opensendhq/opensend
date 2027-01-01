@@ -39,7 +39,7 @@ export const suppressionView = z.object({
   detail: z.string().nullable().describe('More about the reason, or `null`.'),
   removable: z
     .boolean()
-    .describe('Whether the entry can be removed. An address that complained cannot.'),
+    .describe('Whether the entry can be removed. One that complained cannot, unless the service a server of your own sends through allows it.'),
   createdAt: dashboardTime.describe('When the address was put on the list.'),
 })
 

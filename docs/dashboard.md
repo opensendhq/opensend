@@ -5006,8 +5006,10 @@ Cloudflare that cannot be reached does, so that nothing is left behind there. A 
 way has the domain looked at within a minute, which puts back what is gone. Two things stay. Its DMARC
 record, since Cloudflare leaves it. And Email Routing with its `MX` records, since other addresses of the
 zone may use it by then: mail to the domain still goes to Cloudflare and no longer comes here. Who moves
-that mail elsewhere switches it off there (Email Routing, Settings, Disable Email Routing), and the docs
-say so.
+that mail elsewhere does it there, in the order Cloudflare's own documentation gives, and our docs say it
+in the same order: unlock the `MX` records, add those of the next service, delete Cloudflare's, wait for as long as their
+TTL says (five minutes at Auto), and disable Email Routing last. That ends it for the whole zone, so only
+when no other address of it uses it. Cloudflare unlocks the records of the main domain only, not those of a subdomain.
 
 **The relay.** One Worker and one queue in each account, both named `<slug>-mail-` and ten
 characters made from the secret (`cloudflareRelayNameOf`), so two servers on one account do not
@@ -5430,6 +5432,12 @@ GovCloud is a partition of its own, where everything has other names. And AWS re
 lists. It asks its customers there to move, and on 2026-12-31 the address of SES answered in neither. Each
 comes back with one line in the list, once https://health.aws.amazon.com/health/status says that it works
 again. Any Region that is not on the list is refused, in the settings file and by `server.update`.
+
+Fourteen of the 31 are off in an AWS account until it enables them (`isOffAtFirst`, read from Amazon's
+list of Regions on 2027-01-01): Calgary, Mexico, Zurich, Milan, Spain, Cape Town, Tel Aviv, Hyderabad, Taipei, Jakarta,
+Melbourne, Malaysia, New Zealand and Thailand. Amazon does not know a key in a Region that is off, and
+answers as if the key were wrong. So there the refusal names the Region first (`AWS_KEY_OR_REGION`), and the list the owner
+chooses from marks them.
 
 A domain belongs to the account and the Region that took it. So while the server has a domain, a key of
 another account or for another Region is refused (`partedFrom` in `server-sending.ts`), and a new key of
@@ -14203,8 +14211,8 @@ changelog has a `published` day, the site and the docs say that the two ways com
 `PRODUCT_IMAGE_VERSION` stays 0.5.0. Its image goes out before its package, because the package ships
 `coolify.yaml`, which names an image by its version: a 0.6.0 package with a file that installs 0.5.0 would
 bring neither way. So the cut is pushed first, then comes `bun run image:publish`, then a push that raises
-`PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with the sentence of the root `README.md` that names
-the version of the image and calls 0.6.0 the next one, then the package from that commit, and last the
+`PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with the two sentences of the root `README.md` that name
+the version of the image and the ways a server sends, which do not name Cloudflare Email and Amazon SES before they are out, then the package from that commit, and last the
 `published` day.
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
 started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes

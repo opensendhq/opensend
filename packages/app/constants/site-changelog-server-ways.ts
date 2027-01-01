@@ -21,6 +21,13 @@ export const SITE_CHANGELOG_BROADCAST_REASONS: SiteChangelogChange = {
   to: fillPath(APP_PATHS.DOCS_TOPIC, { topic: DOCS_HEADS.BROADCASTS.slug }),
 }
 
+export const SITE_CHANGELOG_PAGE_KEPT: SiteChangelogChange = {
+  kind: SITE_CHANGELOG_KINDS.FIXED,
+  area: SITE_CHANGELOG_AREAS.OPERATIONS,
+  lead: () => m['site.changelog.notes.pageKeptLead'](),
+  line: () => m['site.changelog.notes.pageKeptLine'](),
+}
+
 export const SITE_CHANGELOG_SERVER_WAYS_CHANGES: SiteChangelogChange[] = [
   {
     kind: SITE_CHANGELOG_KINDS.NEW,

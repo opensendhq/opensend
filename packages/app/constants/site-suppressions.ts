@@ -13,7 +13,8 @@ import {
   XCircle,
 } from '@phosphor-icons/react'
 import {
-  DASHBOARD_REFUSALS,
+  DASHBOARD_EMAIL_STATUSES,
+  DASHBOARD_OBJECTS,
   DASHBOARD_SUPPRESSION_REASONS,
 } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SUPPRESSED_COLUMNS } from '@/constants/dashboard-suppressed-lists'
@@ -22,7 +23,6 @@ import type { DashboardSuppressed } from '@/types/interfaces/dashboard-lists'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
 import type { HomepageFact } from '@/types/interfaces/homepage'
-import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 import { APP_NAME } from '@repo/api/constants/app-config'
 import type { DataColumn } from '@repo/ui/types/types/ui'
@@ -141,25 +141,16 @@ export const SITE_SUPPRESSIONS_GUARDS: HomepageFact[] = [
   },
 ]
 
-export const SITE_SUPPRESSIONS_REFUSAL_CODE: string = DASHBOARD_REFUSALS.SEND_REFUSED
+export const SITE_SUPPRESSIONS_ANSWER_STATUS: number = 200
 
-export const SITE_SUPPRESSIONS_REFUSAL_REQUEST: string = 'req_5f2c81d09ab3'
-
-export const SITE_SUPPRESSIONS_REFUSAL_STATUS: number =
-  DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)?.status ?? 0
-
-export const SITE_SUPPRESSIONS_REFUSAL_BODY: string = JSON.stringify(
+export const SITE_SUPPRESSIONS_ANSWER_BODY: string = JSON.stringify(
   {
-    error: {
-      type:
-        DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)?.type ??
-        '',
-      code: SITE_SUPPRESSIONS_REFUSAL_CODE,
-      message:
-        DOCS_INDEX.errors.find((error) => error.code === SITE_SUPPRESSIONS_REFUSAL_CODE)?.message ??
-        '',
-      requestId: SITE_SUPPRESSIONS_REFUSAL_REQUEST,
-    },
+    object: DASHBOARD_OBJECTS.EMAIL,
+    id: 'em_5f2c81d09ab3',
+    from: 'Acme <hello@mail.example.com>',
+    to: ['old-address@example.net'],
+    subject: 'Your receipt for November',
+    status: DASHBOARD_EMAIL_STATUSES.FAILED,
   },
   null,
   2,
@@ -197,7 +188,7 @@ export const SITE_SUPPRESSIONS_WAYS: HomepageFact[] = [
     id: 'single',
     icon: EnvelopeSimple,
     title: () => m['site.suppressions.singleLabel'](),
-    line: () => m['site.suppressions.singleLine']({ code: SITE_SUPPRESSIONS_REFUSAL_CODE }),
+    line: () => m['site.suppressions.singleLine'](),
   },
   {
     id: 'batch',
@@ -215,7 +206,7 @@ export const SITE_SUPPRESSIONS_WAYS: HomepageFact[] = [
     id: 'flow',
     icon: FlowArrow,
     title: () => m['site.suppressions.flowLabel'](),
-    line: () => m['site.suppressions.flowLine']({ code: SITE_SUPPRESSIONS_REFUSAL_CODE }),
+    line: () => m['site.suppressions.flowLine'](),
   },
 ]
 

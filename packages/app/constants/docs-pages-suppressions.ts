@@ -55,7 +55,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
           '`manual`: you put the address there.',
         ),
         docsText(
-          'The list belongs to the workspace and is kept by the sending platform. On a server of your own, <selfHostingChoose>the way it sends</selfHostingChoose> decides who keeps it, and whether its workspaces share one list or have one each. An email to an address on it is not sent: it ends `failed`.',
+          'The list belongs to the workspace and is kept by the sending platform. On a server of your own, <selfHostingChoose>the way it sends</selfHostingChoose> decides who keeps it, and whether its workspaces share one list or have one each. An email to an address on it is not sent: it ends `failed`. With OpenEmail it is refused with `send_refused` instead, and nothing is kept.',
         ),
         docsExample(DOCS_SAMPLE_SUPPRESSIONS_LIST),
         docsAnswer(DOCS_SAMPLE_SUPPRESSIONS_LIST),
@@ -79,7 +79,7 @@ export const DOCS_PAGE_SUPPRESSIONS: DocsPage = {
       title: 'Send to an address again',
       blocks: [
         docsText(
-          'Take the entry off the list by its id. An address that complained stays: its entry has `removable` set to `false`.',
+          'Take the entry off the list by its id. An address that complained stays: its entry has `removable` set to `false`. On a server of your own that sends through Cloudflare Email, Cloudflare decides that for each entry, so one that complained may be `removable` there.',
         ),
         docsExample(DOCS_SAMPLE_SUPPRESSIONS_REMOVE),
       ],

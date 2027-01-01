@@ -2,6 +2,7 @@ export interface AmazonSesRegion {
   id: string
   name: string
   receives: boolean
+  isOffAtFirst: boolean
 }
 
 export interface AmazonSesStatement {

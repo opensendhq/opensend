@@ -54,6 +54,10 @@ export const SITE_AMAZON_SES_CHECKED: string = '2026-12-31'
 export const SITE_AMAZON_SES_SOURCE: string =
   'https://docs.aws.amazon.com/ses/latest/dg/Welcome.html'
 
+export const SITE_AMAZON_SES_OFF: number = AMAZON_SES_REGIONS.filter(
+  ({ isOffAtFirst }) => isOffAtFirst,
+).length
+
 export const SITE_AMAZON_SES_RECEIVING: number = AMAZON_SES_REGIONS.filter(
   ({ receives }) => receives,
 ).length
@@ -200,6 +204,7 @@ export const SITE_AMAZON_SES_RULES: HomepageFact[] = [
       m['site.amazonSes.ruleReceivingLine']({
         count: SITE_AMAZON_SES_RECEIVING,
         total: AMAZON_SES_REGIONS.length,
+        off: SITE_AMAZON_SES_OFF,
       }),
   },
   {

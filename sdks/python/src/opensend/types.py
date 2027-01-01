@@ -4045,8 +4045,9 @@ MetricsInspectOutput = TypedDict(
 """What metrics.inspect answers with.
 
 `connected`: Whether the sending platform can be asked about this workspace. It is
-false while sending is not connected, and on a server whose workspaces share one
-platform workspace, and then every figure is zero and every list is empty.
+false while sending is not connected, and on a server of your own whose workspaces
+share one platform workspace or that sends through OpenEmail, Cloudflare Email or
+Amazon SES. Then every figure is zero and every list is empty.
 
 `from`: The start of the period: midnight of its first day, in UTC or in `timezone`.
 
@@ -5428,7 +5429,9 @@ class SuppressionsCreateOutput(TypedDict):
     detail: str | None
     """More about the reason, or `null`."""
     removable: bool
-    """Whether the entry can be removed. An address that complained cannot."""
+    """Whether the entry can be removed. One that complained cannot, unless the service
+    a server of your own sends through allows it.
+    """
     createdAt: str
     """When the address was put on the list."""
 

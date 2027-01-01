@@ -1,5 +1,6 @@
 import {
   AMAZON_NAME,
+  AMAZON_SES_HEADERS_MAX,
   AMAZON_SES_NAME,
   AMAZON_SES_STEM,
   amazonSesRegionOf,
@@ -92,8 +93,6 @@ export const AMAZON_SES_CODES: AmazonSesCodes = {
   BUCKET_TAKEN: 'bucket_taken',
   NO_ACCOUNT: 'no_account',
 }
-
-export const AMAZON_SES_HEADERS_MAX: number = 15
 
 export const AMAZON_SES_CONTENT_ID_MAX: number = 78
 

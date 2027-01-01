@@ -104,21 +104,6 @@ type WorkspaceGetOutputViewer = {
   /** Their role in the workspace, or `null` for an API key. */
   role: 'owner' | 'admin' | 'member' | 'viewer' | null
 }
-type SuppressionsCreateOutput = {
-  object: 'suppression'
-  /** The id of the entry. */
-  id: string
-  /** The address that is not sent to. */
-  email: string
-  /** Why it is on the list: `bounce`, `complaint` or `manual` when you put it there. */
-  reason: 'bounce' | 'complaint' | 'manual'
-  /** More about the reason, or `null`. */
-  detail: string | null
-  /** Whether the entry can be removed. An address that complained cannot. */
-  removable: boolean
-  /** When the address was put on the list. */
-  createdAt: string
-}
 type AutomationsCreateOutputStats = {
   /** How many runs have started. */
   entered: number
@@ -148,6 +133,21 @@ type AutomationsCreateOutputProblems = {
   message: string
   /** `true` when it has to be fixed before the automation can be published. */
   blocking: boolean
+}
+type SuppressionsCreateOutput = {
+  object: 'suppression'
+  /** The id of the entry. */
+  id: string
+  /** The address that is not sent to. */
+  email: string
+  /** Why it is on the list: `bounce`, `complaint` or `manual` when you put it there. */
+  reason: 'bounce' | 'complaint' | 'manual'
+  /** More about the reason, or `null`. */
+  detail: string | null
+  /** Whether the entry can be removed. One that complained cannot, unless the service a server of your own sends through allows it. */
+  removable: boolean
+  /** When the address was put on the list. */
+  createdAt: string
 }
 type EventsCreateOutput = {
   object: 'event'
@@ -5707,7 +5707,7 @@ export interface OpenSendOutputs {
     /** Retrieve platform statistics. What the sending platform measured for a period: how many emails it accepted and where each of their recipients stands, as totals and as a series, with the kinds of email, the senders and the suppression list. The metrics count the events of your emails as they reach the API, and these statistics are what the sending platform measured itself. */
     inspect: {
       object: 'statistics'
-      /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty. */
+      /** Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty. */
       connected: boolean
       /** The start of the period: midnight of its first day, in UTC or in `timezone`. */
       from: string

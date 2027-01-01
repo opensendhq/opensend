@@ -7,7 +7,11 @@ import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import { docsList, docsNote, docsTable, docsText } from '@/constants/docs'
 import { BLOG_RESEND_INBOXES_READ_ON, BLOG_SOURCES_READ_ON } from '@/constants/blog'
-import { SITE_SERVER_ENGINE_VERSION } from '@/constants/site-server-versions'
+import { siteServerHas } from '@/constants/site-changelog-npm'
+import {
+  SITE_SERVER_AMAZON_SES_VERSION,
+  SITE_SERVER_ENGINE_VERSION,
+} from '@/constants/site-server-versions'
 import {
   HOMEPAGE_COMPARE_MAILGUN,
   HOMEPAGE_COMPARE_READ_ON,
@@ -63,7 +67,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
   tldr: () => [
     'Resend is a good email API. People look for an alternative for three reasons: the price at their size, wanting the code, or wanting to host it.',
     `Amazon SES, Postmark, Mailgun and SendGrid are hosted services. useSend, Plunk and ${PRODUCT_NAME} publish their code and can run on your own server.`,
-    `Of the open source three, useSend and Plunk send through your own Amazon SES account. ${PRODUCT_NAME} sends through ${APP_NAME} on our cloud, and in the way you choose on a server of your own.`,
+    `Of the open source three, useSend and Plunk send through your own Amazon SES account. ${PRODUCT_NAME} sends through ${APP_NAME} on our cloud, and in the way you choose on a server of your own.${siteServerHas(SITE_SERVER_AMAZON_SES_VERSION) ? ' Your own Amazon SES account is one of those ways.' : ''}`,
     `${PRODUCT_NAME} is the one that answers Resend's own API calls, so an app keeps its code.`,
     `We make one of the seven. Every fact about the others was read from their own pages on ${blogDate(BLOG_SOURCES_READ_ON)}, the prices of Resend and Mailgun on ${blogDate(HOMEPAGE_COMPARE_READ_ON)}, and what Resend says about its inboxes on ${blogDate(BLOG_RESEND_INBOXES_READ_ON)}.`,
   ],
@@ -184,7 +188,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           "SendGrid's page offers a free trial.",
           'useSend is free to host yourself. Its cloud starts at $10 a month and is pay as you go after that.',
           'Plunk has a plan it calls "Free forever", with 1,000 emails a month.',
-          `${PRODUCT_NAME} has a free plan. On a server of your own there is no plan to buy: you pay your host, and ${APP_NAME} only for the mail you send through it. The <pricing>pricing page</pricing> has the numbers.`,
+          `${PRODUCT_NAME} has a free plan. On a server of your own there is no plan to buy: you pay your host, and the service you send through, if you choose one. The <pricing>pricing page</pricing> has the numbers.`,
         ),
       ],
     },
@@ -214,7 +218,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
           'You want a hosted service with separate streams for transactional and broadcast mail: Postmark.',
           'You want validation and testing from the vendor that sends: Mailgun.',
           'You are a Twilio customer already: SendGrid.',
-          'You want the code, and you have an Amazon SES account: useSend.',
+          `You want the code, and you have an Amazon SES account: useSend, or ${PRODUCT_NAME} on a server of your own${siteServerHas(SITE_SERVER_AMAZON_SES_VERSION) ? '' : `, from version ${SITE_SERVER_AMAZON_SES_VERSION} of it, which is not out yet`}.`,
           'You want the code and a Docker Compose install: Plunk.',
           `You have code written against the Resend SDK and want to keep it: ${PRODUCT_NAME}. <postMigration>Moving takes six steps</postMigration>.`,
         ),

@@ -117,7 +117,7 @@ export const statisticsView = z.object({
   connected: z
     .boolean()
     .describe(
-      'Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server whose workspaces share one platform workspace, and then every figure is zero and every list is empty.',
+      'Whether the sending platform can be asked about this workspace. It is false while sending is not connected, and on a server of your own whose workspaces share one platform workspace or that sends through OpenEmail, Cloudflare Email or Amazon SES. Then every figure is zero and every list is empty.',
     ),
   from: dashboardTime.describe(
     'The start of the period: midnight of its first day, in UTC or in `timezone`.',

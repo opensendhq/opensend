@@ -3,7 +3,10 @@ import { DOCS_HEADS } from '@/constants/docs-heads'
 import { docsPagePath } from '@/constants/docs-nav'
 import { siteServerHas } from '@/constants/site-changelog-npm'
 import { SITE_SERVER_SIZES } from '@/constants/site-server-size'
-import { SITE_SERVER_CLOUDFLARE_VERSION } from '@/constants/site-server-versions'
+import {
+  SITE_SERVER_CLOUDFLARE_VERSION,
+  SITE_SERVER_OPEN_EMAIL_VERSION,
+} from '@/constants/site-server-versions'
 import { siteOtherServices, siteServices, siteServicesNoted } from '@/constants/site-services'
 import { homepageCount, homepageMoney } from '@/lib/homepage-pricing'
 import type { HomepageFact } from '@/types/interfaces/homepage'
@@ -612,5 +615,8 @@ export const siteHostingChoiceQuestions = (): FaqEntry[] => [
       : m['site.hostingChoice.answerLose']({ openEmail: OPEN_EMAIL_NAME }),
   },
   { q: m['site.hostingChoice.questionMove'](), a: m['site.hostingChoice.answerMove']() },
-  { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },
+  {
+    q: m['site.selfHost.questionUpdates'](),
+    a: m['site.selfHost.answerUpdates']({ version: SITE_SERVER_OPEN_EMAIL_VERSION }),
+  },
 ]

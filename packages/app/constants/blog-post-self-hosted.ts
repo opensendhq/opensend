@@ -93,7 +93,7 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
           `One program serves the dashboard, the API and the MCP server from one address, and the docs stay on our site. It keeps everything in one folder: a SQLite database and the files of your emails. It also runs the schedule that sends broadcasts and moves automations along, once a minute.`,
         ),
         docsText(
-          'It is the same code as our cloud, so the docs hold on your server too, apart from plans and billing.',
+          'It is the same code as our cloud, so the docs hold on your server too, apart from plans and billing, and from what your way of sending does differently.',
         ),
       ],
     },

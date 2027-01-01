@@ -318,7 +318,10 @@ export const siteSelfHostQuestions = (): FaqEntry[] => [
     ),
   },
   { q: m['site.selfHost.questionData'](), a: m['site.selfHost.answerData']() },
-  { q: m['site.selfHost.questionUpdates'](), a: m['site.selfHost.answerUpdates']() },
+  {
+    q: m['site.selfHost.questionUpdates'](),
+    a: m['site.selfHost.answerUpdates']({ version: SITE_SERVER_OPEN_EMAIL_VERSION }),
+  },
   { q: m['site.selfHost.questionAgents'](), a: m['site.selfHost.answerAgents']() },
   { q: m['site.selfHost.questionSmtp'](), a: m['site.selfHost.answerSmtp']() },
   { q: m['site.selfHost.questionOneClick'](), a: m['site.selfHost.answerOneClick']() },

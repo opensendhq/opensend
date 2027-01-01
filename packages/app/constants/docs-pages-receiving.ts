@@ -86,7 +86,7 @@ export const DOCS_PAGE_RECEIVING: DocsPage = {
         ),
         docsList(
           'On a server of your own that sends through OpenEmail, a domain you add only sends until you turn receiving on for it at OpenEmail. <selfHostingOpenEmail>Self-hosting</selfHostingOpenEmail> says how.',
-          `On a server of your own that sends through Cloudflare Email, mail arrives once you press Turn on receiving on the page of the domain. On a subdomain it arrives for the addresses of your <inboxes>inboxes</inboxes> alone. <selfHostingCloudflare>Self-hosting</selfHostingCloudflare> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
+          `On a server of your own that sends through Cloudflare Email, mail arrives once you press Turn on receiving on the page of the domain. On a subdomain it arrives for the addresses of your <inboxes>inboxes</inboxes> alone. Cloudflare marks no email as spam, so \`spam\` is always \`false\`, and it does not search files for viruses. <selfHostingCloudflare>Self-hosting</selfHostingCloudflare> says more.${docsServerNext(SITE_SERVER_CLOUDFLARE_VERSION)}`,
           `On a server of your own that sends through Amazon SES, mail arrives in the Regions of AWS that receive it, and in the others a domain only sends. <selfHostingAmazonSes>Self-hosting</selfHostingAmazonSes> says more.${docsServerNext(SITE_SERVER_AMAZON_SES_VERSION)}`,
         ),
         docsText(

@@ -27,11 +27,12 @@ export const DOCS_HOSTING_AMAZON_SES: DocsSection = {
       `${AMAZON_SES_NAME} is the email service of Amazon Web Services. Your server can send and receive through it with an access key of your own AWS account, broadcasts included, in place of another service or of the engine. The server asks Amazon whether the access key works before it keeps it, sealed, and it never shows the key again.`,
     ),
     docsSteps(
-      `In the SES console, choose the Region you want to send from and <amazonProduction>ask for production access</amazonProduction>. Until Amazon gives it, the account sends 200 emails a day, and only to addresses and domains you verified there.`,
+      'In the SES console, choose the Region you want to send from. A new account sends 200 emails a day there, and only to addresses and domains you verified, until Amazon gives it production access.',
       '<amazonUsers>Make a user in AWS IAM</amazonUsers> with the policy below, and an access key for that user. The ID of such a key starts with `AKIA`. One that starts with `ASIA` is temporary, and is refused.',
       `Choose ${AMAZON_SES_NAME} on the setup page or under Settings, Server, choose the same Region, enter both parts of the access key and save.`,
       'Add your domain in the dashboard and publish the records it shows. Where its DNS is at GoDaddy or Cloudflare, the page of the domain also links to a page there on which you approve the records for sending at once.',
       'Check the domain, or wait: the server looks again by itself. It is verified once Amazon finds the signing records, and sending is on.',
+      '<amazonProduction>Ask for production access</amazonProduction> once the domain is verified, which Amazon says gets you an answer sooner. The first one comes within 96 hours. Choose Marketing there when most of what you send are broadcasts.',
     ),
     {
       ...docsCode(DOCS_JSON, AMAZON_SES_POLICY_TEXT, 'The policy of the user in IAM'),
@@ -77,7 +78,7 @@ export const DOCS_HOSTING_AMAZON_SES: DocsSection = {
       [
         [
           'Regions',
-          `The server offers ${AMAZON_SES_REGIONS.length} Regions, and the list you choose from marks the ones where Amazon receives no mail. AWS GovCloud is not among them. Neither are Bahrain and the United Arab Emirates, which AWS has reported as disrupted since March 2026: it asks its customers there to move to another Region`,
+          `The server offers ${AMAZON_SES_REGIONS.length} Regions. The list you choose from marks the ones where Amazon receives no mail, and the ${AMAZON_SES_REGIONS.filter(({ isOffAtFirst }) => isOffAtFirst).length} that are off in an AWS account until you enable them there, such as Milan, Zurich and Cape Town. Until then Amazon does not know your access key in them. AWS GovCloud is not offered, and neither are Bahrain and the United Arab Emirates, which AWS has reported as disrupted since March 2026: it asks its customers there to move to another Region`,
         ],
         [
           'Limits',

@@ -72,7 +72,7 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
         "depth": 0,
         "type": "boolean",
         "required": true,
-        "description": "Whether the entry can be removed. An address that complained cannot."
+        "description": "Whether the entry can be removed. One that complained cannot, unless the service a server of your own sends through allows it."
       },
       {
         "path": "createdAt",
@@ -190,7 +190,7 @@ export const DOCS_METHODS_SUPPRESSIONS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "boolean",
         "required": true,
-        "description": "Whether the entry can be removed. An address that complained cannot."
+        "description": "Whether the entry can be removed. One that complained cannot, unless the service a server of your own sends through allows it."
       },
       {
         "path": "data[].createdAt",

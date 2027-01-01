@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { AMAZON_SES_HEADERS_MAX, AMAZON_SES_HEADERS_RELAYED } from '#api/constants/amazon-ses'
+import { AMAZON_SES_HEADERS_RELAYED } from '#api/constants/amazon-ses'
+import { AMAZON_SES_HEADERS_MAX } from '#api/constants/amazon-ses-names'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_SMTP_AGENT } from '#api/constants/dashboard-smtp'
 import { amazonSesHeadersTaken } from '#api/lib/dashboard/amazon-ses-headers'

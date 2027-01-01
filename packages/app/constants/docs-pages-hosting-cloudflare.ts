@@ -83,7 +83,10 @@ export const DOCS_HOSTING_CLOUDFLARE: DocsSection = {
       `In your account the server makes one Worker and one queue for all its domains there, both named \`${CLOUDFLARE_RELAY_NAME}\` and ten more characters, and one event subscription for each domain. Through them Cloudflare reports what became of each email and hands over the mail that arrives. Cloudflare allows one subscription for a domain, so while there is one of your own, nothing is reported here until you delete it. The server keeps the Worker and the queue up to date, and takes both away with the last domain you remove.`,
     ),
     docsText(
-      'Removing a domain takes away its routing rules, its subscription and, when the server had turned its sending on, its sending at Cloudflare. Its DMARC record stays, and where receiving was on, so does Email Routing with its `MX` records. From then on Cloudflare refuses the mail that came to your server. So move that mail first: at Cloudflare, under Email Routing, Settings, unlock the `MX` records, add those of the next service, delete those of Cloudflare, and disable Email Routing last.',
+      'Removing a domain takes away its routing rules, its subscription and, when the server had turned its sending on, its sending at Cloudflare. Its DMARC record stays, and where receiving was on, so does Email Routing with its `MX` records. From then on Cloudflare refuses the mail that came to your server, so move that mail first.',
+    ),
+    docsText(
+      'For the main domain of a zone: at Cloudflare, under Email Routing, Settings, unlock the `MX` records, add those of the next service beside them, delete those of Cloudflare, and wait five minutes at least, or as long as their TTL says. Then disable Email Routing, but only when no other address of the zone uses it, because that ends it for the whole zone. Cloudflare does not unlock the records of a subdomain, so give the next service another subdomain.',
     ),
     docsText(
       'Cloudflare writes the records without asking for proof that a domain is yours, and the token reaches every zone you gave it. So only you, the owner of the server, can add a domain, and in a workspace you own its admins and API keys can too. Make nobody an admin there whom you would not trust with your domains. A domain belongs to one workspace of the server.',
@@ -98,7 +101,7 @@ export const DOCS_HOSTING_CLOUDFLARE: DocsSection = {
         ],
         [
           'Limits and cost',
-          'Those of your Cloudflare account. In December 2026 Workers Paid cost $5 a month with 3,000 emails in it, and $0.35 for every 1,000 more. A new account started with a low daily limit that grows as it sends, and you can ask Cloudflare for a higher one under Limits, in the settings of the account. One zone took 30 domains at most, the main one and its subdomains together. At a limit of emails, or while your account may not send, the API answers with the reason, so the request can be repeated. A scheduled email and the step of an automation are tried again for about a day. After that the email ends as `failed`, the run fails, and nothing sends them by itself any more',
+          'Those of your Cloudflare account. In December 2026 Workers Paid cost $5 a month with 3,000 emails in it, and $0.35 for every 1,000 more. A new account started with a low daily limit that grows as it sends, and you can ask Cloudflare for a higher one under Limits, in the settings of the account. An email to ten people counts as ten. The Worker and the queue are in the same plan, up to 10 million requests and a million queue operations a month, and cost a little beyond that. One zone took 30 domains at most, the main one and its subdomains together. At a limit of emails, or while your account may not send, the API answers with the reason, so the request can be repeated. A scheduled email and the step of an automation are tried again for about a day. After that the email ends as `failed`, the run fails, and nothing sends them by itself any more',
         ],
         [
           'How fast',
