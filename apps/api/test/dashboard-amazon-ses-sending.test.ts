@@ -232,6 +232,28 @@ describe.each(Object.keys(STORES))('sending through Amazon SES on the %s store',
     expect((await call('GET', EMAILS)).body.total).toBe(before)
   })
 
+  test('names the right to say what is tracked when the key lacks that alone', async () => {
+    const { api, call, ready } = amazonWorld(kind)
+    await ready()
+    api.state.lacking = ['ses:ApplyTrackingConfigurationOverrides']
+    const refused = await call('POST', EMAILS, letter)
+    expect(refused.status).toBe(422)
+    expect(refused.body.error.message).toContain('The access key may not do this at AWS: ses:ApplyTrackingConfigurationOverrides.')
+    expect(api.state.sends).toHaveLength(0)
+  })
+
+  test('ties a domain to its workspace again when Amazon lost the tie, and sends the email it refused for that', async () => {
+    const { api, call, did, ready } = amazonWorld(kind)
+    await ready()
+    const [tenant] = Object.values(api.state.tenants)
+    const tied = [...tenant!.resources]
+    tenant!.resources = tied.filter((resource) => !resource.includes(':identity/'))
+    expect((await call('POST', EMAILS, letter)).status).toBe(200)
+    expect(tenant!.resources.toSorted()).toEqual(tied.toSorted())
+    expect(did('SendEmail')).toHaveLength(2)
+    expect(api.state.sends).toHaveLength(1)
+  })
+
   test('says that the account is in the sandbox when that is why a recipient was refused', async () => {
     const { api, call, ready } = amazonWorld(kind)
     api.state.account.production = false

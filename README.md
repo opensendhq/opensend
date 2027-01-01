@@ -119,13 +119,23 @@ Coming from SendGrid, Mailgun, Postmark, Mailchimp or Customer.io, the code chan
 
 ## Self-hosting
 
-OpenSend also runs on a server of your own: the dashboard, the API and the database in one program, which sends with its own engine or through Nextmail or OpenEmail. One line installs it on any Linux server, with Docker, https and the mail ports set up, and ends with the link to its setup page:
+OpenSend also runs on a server of your own: the dashboard, the API and the database in one program. It sends with its own engine, or through a service you have a key for. One line installs it on any Linux server, with Docker, https and the mail ports set up, and ends with the link to its setup page:
 
 ```bash
 curl -fsSL https://opensend.sh/install.sh | sudo bash
 ```
 
 The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.5.0 since 29 December. It sends with its own engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. The next version, 0.6.0, adds Cloudflare Email, for transactional email, and Amazon SES. That choice comes with a server of your own: our cloud sends through Nextmail. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
+
+| A server of your own sends through | What it needs |
+| --- | --- |
+| [Nextmail](https://opensend.sh/docs/nextmail) | An API key of your account |
+| [Its own engine](https://opensend.sh/docs/engine) | Port 25 and a `PTR` record. No sending service in between |
+| [OpenEmail](https://opensend.sh/docs/openemail) | An account API key |
+| [Cloudflare Email](https://opensend.sh/docs/cloudflare-email) | An API token and a domain whose DNS is at Cloudflare. Transactional email only, from version 0.6.0 |
+| [Amazon SES](https://opensend.sh/docs/amazon-ses) | An access key of your AWS account. Broadcasts too, from version 0.6.0 |
+
+Any program that speaks SMTP can send through your server as well: [SMTP on your own server](https://opensend.sh/docs/smtp).
 
 ### Performance
 

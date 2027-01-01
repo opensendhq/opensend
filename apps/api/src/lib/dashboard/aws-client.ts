@@ -32,6 +32,7 @@ import {
   AWS_THROTTLES,
   AWS_TIMEOUT_MS,
   AWS_TURNS_AGAIN,
+  AWS_UNTIED,
   awsAnswered,
   awsNotAllowed,
 } from '#api/constants/aws'
@@ -170,7 +171,8 @@ const refusedBy = (
   if (AWS_KEY_REFUSALS.includes(code)) return keyRefused(key, status)
   if (AWS_LATE.includes(code)) return awsRefusal(AWS_CODES.CLOCK_WRONG, status)
   if (AWS_CLOSED.includes(code)) return awsRefusal(AWS_CODES.REGION_CLOSED, status)
-  const shut = AWS_NOT_ALLOWED.includes(code) || (status === AWS_FORBIDDEN_STATUS && !read.code)
+  const isRight = AWS_NOT_ALLOWED.includes(code) && !AWS_UNTIED.test(read.message)
+  const shut = isRight || (status === AWS_FORBIDDEN_STATUS && !read.code)
   if (shut) {
     const [, denied = request.needs] = AWS_DENIED_ACTION.exec(read.message) ?? []
     return awsRefusal(awsNotAllowedCode(denied), status)

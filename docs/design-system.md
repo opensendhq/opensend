@@ -1004,6 +1004,9 @@ action on that everywhere").
 - A link inside the shell navigates with a view transition: the page column fades out and the next
   one rises in, while the sidebar stays still (`shell-main` in `design-system.css`). Pass
   `viewTransition` to a `Link`, or `{ viewTransition: true }` to `navigate`.
+- A `Notice` fades in, since it mostly tells of something that has just happened. One that is part of
+  a page from the start, as every note in the docs, takes `still`: what fades in on the first screen of
+  a public page counts as painted only after the scripts (`docs/dashboard.md`, Pages made at build time).
 - The content of a tab fades in (`TabsContent`, which also gives the tab its panel to point at).
   `SegmentedTabs` with no content of its own names no panel, so no tab points at something that is
   not on the page.

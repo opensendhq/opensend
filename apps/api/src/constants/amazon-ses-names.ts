@@ -51,6 +51,7 @@ export const AMAZON_SES_SENDING_ACTIONS: readonly string[] = [
   'ses:GetAccount',
   'ses:SendEmail',
   'ses:SendRawEmail',
+  'ses:ApplyTrackingConfigurationOverrides',
   'ses:CreateEmailIdentity',
   'ses:TagResource',
   'ses:GetEmailIdentity',

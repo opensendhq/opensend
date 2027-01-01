@@ -1,7 +1,7 @@
 # @open-send/server
 
-The whole product on a server of your own: the dashboard, the API and its database in one
-process. It sends with its own engine, which needs port 25 open both ways, or through the
+A self-hosted email platform: the [email API](https://opensend.sh/docs/api), the dashboard, shared
+inboxes, broadcasts and the database in one process. It sends with its own engine, which needs port 25 open both ways, or through the
 hosted platform, OpenEmail, Cloudflare Email or Amazon SES with a key of your account there. The
 installer adds the engine (`@nextmail/engine`) beside this package. The command is
 `opensend-server`, and it needs [Bun](https://bun.sh) 1.3 or newer.
@@ -148,7 +148,16 @@ records of your domains at `dns.google`, so a firewall has to let it out to that
 | Mail that arrives | Comes to this server once the records of the domain are published | A domain this server adds only sends until you turn receiving on for it at OpenEmail | Comes to this server once you turn receiving on for the domain. On a subdomain, only for the addresses of your inboxes | Comes to this server once the MX record is published, in a Region that receives mail |
 | Suppression list | The platform's | The do-not-send list of the account, and the addresses that complained | The suppression list of the account | One for each workspace, kept by Amazon |
 
-The self-hosting page of the docs has the steps and every difference of each way.
+The docs have the steps and every difference of each way, with what the service charges:
+
+- [Amazon SES](https://opensend.sh/docs/amazon-ses)
+- [Cloudflare Email](https://opensend.sh/docs/cloudflare-email)
+- [OpenEmail](https://opensend.sh/docs/openemail)
+- [The hosted platform](https://opensend.sh/docs/nextmail)
+- [The engine on your own server](https://opensend.sh/docs/engine)
+
+[Self-hosting](https://opensend.sh/docs/self-hosting) has the rest: the size of a server, every
+platform it runs on, its settings and its limits.
 
 Cloudflare Email is for a domain whose DNS is at Cloudflare, in an account the token reaches.
 The token needs `Zone: Read`, `Zone Settings: Edit` and `Email Routing Rules: Edit` for the zones
@@ -200,6 +209,8 @@ reads, and its settings file already names them, so only `SERVER_SMTP_PORT=465` 
 there. With `install-docker.sh`, add `SMTP_PORT=465` to `/opt/opensend/.env` and run
 `opensend-server start`. Open the port, and set it only once that copy exists: the server does
 not start without it. Our hosted service does not offer SMTP yet.
+
+[SMTP on your own server](https://opensend.sh/docs/smtp) has every reply and every limit.
 
 ## What the server around it needs
 

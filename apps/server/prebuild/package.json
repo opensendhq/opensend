@@ -2,7 +2,11 @@
   "name": "@open-send/server",
   "version": "0.6.0",
   "license": "MIT",
-  "description": "The whole product on a server of your own: the dashboard, the API and its database in one process.",
+  "description": "A self-hosted email platform: an email API, a dashboard, shared inboxes, broadcasts and SMTP in one process. It sends through Amazon SES, Cloudflare Email or another service with your own key, or with its own engine.",
+  "homepage": "https://opensend.sh/self-host",
+  "bugs": {
+    "url": "https://opensend.sh/support"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/opensendhq/opensend.git",
@@ -45,9 +49,16 @@
     "self-hosted",
     "email",
     "email api",
+    "email server",
     "send email",
     "transactional email",
+    "newsletter",
     "dashboard",
+    "amazon ses",
+    "aws ses",
+    "cloudflare email",
+    "smtp",
+    "mcp",
     "bun"
   ]
 }

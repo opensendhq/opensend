@@ -21,8 +21,10 @@ import {
   FAKE_AMAZON_SPECIAL,
   FAKE_AMAZON_STORED_HEADERS,
   FAKE_AMAZON_TAGGING,
+  FAKE_AMAZON_TRACKING,
+  FAKE_AMAZON_UNTRACKED,
   FAKE_AMAZON_UNLIMITED,
-  FAKE_AMAZON_USER,
+  FAKE_AMAZON_USER_ARN,
   FAKE_AMAZON_WILD,
 } from '#api/constants/fake-amazon-ses'
 import type {
@@ -309,11 +311,15 @@ export const fakeForbidden = (
   if (FAKE_AMAZON_FREE.includes(action)) return null
   const resource = resourceOf(state, call)
   const tags = operation === 'CreateEmailIdentity' && body.Tags !== undefined
+  const tracks = operation === 'SendEmail' && body.ConfigurationOverrides !== undefined
   const denied = [action, ...(tags ? [FAKE_AMAZON_TAGGING] : [])].find(
     (each) => !mayDo(state, each, resource),
   )
-  if (!denied) return null
-  const message = `User: arn:aws:iam::${FAKE_AMAZON_ACCOUNT}:user/${FAKE_AMAZON_USER} is not authorized to perform: ${denied} on resource: ${resource} because no identity-based policy allows the ${denied} action`
+  if (!denied) {
+    if (!tracks || mayDo(state, FAKE_AMAZON_TRACKING, resource)) return null
+    return { status: 403, code: 'AccessDeniedException', message: FAKE_AMAZON_UNTRACKED }
+  }
+  const message = `User: ${FAKE_AMAZON_USER_ARN} is not authorized to perform: ${denied} on resource: ${resource} because no identity-based policy allows the ${denied} action`
   const old = speaksXml(call) || service === 's3'
   const code = service === 'sns' ? 'AuthorizationError' : 'AccessDenied'
   return { status: 403, code: old ? code : 'AccessDeniedException', message }

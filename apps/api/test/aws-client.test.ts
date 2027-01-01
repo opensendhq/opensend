@@ -202,6 +202,9 @@ describe('the client of AWS', () => {
       [new Response('{"__type":"com.amazonaws.sqs#QueueDoesNotExist","message":"The specified queue does not exist."}', { status: 400 }), 'QueueDoesNotExist', 'AWS answered: The specified queue does not exist.'],
       [new Response('', { status: 403 }), 'not_allowed|ses:GetAccount', 'The access key may not do this at AWS: ses:GetAccount.'],
       [new Response('{"message":"User: x is not authorized to perform: ses:GetTenant on resource: y"}', { status: 403, headers: { 'x-amzn-errortype': 'AccessDeniedException' } }), 'not_allowed|ses:GetTenant', 'The access key may not do this at AWS: ses:GetTenant.'],
+      [new Response(`{"message":"User 'arn:aws:iam::1:user/x' is not authorized to perform 'ses:ApplyTrackingConfigurationOverrides'"}`, { status: 403, headers: { 'x-amzn-errortype': 'AccessDeniedException' } }), 'not_allowed|ses:ApplyTrackingConfigurationOverrides', 'The access key may not do this at AWS: ses:ApplyTrackingConfigurationOverrides.'],
+      [new Response('{"message":"User `arn:aws:iam::1:user/x\' is not authorized to perform `ses:SendEmail\' on resource `arn:aws:ses:us-east-1:1:identity/acme.test\'"}', { status: 403, headers: { 'x-amzn-errortype': 'AccessDeniedException' } }), 'not_allowed|ses:SendEmail', 'The access key may not do this at AWS: ses:SendEmail.'],
+      [new Response('{"message":"Tenant not associated with resources [arn:aws:ses:us-east-1:1:identity/acme.test]."}', { status: 403, headers: { 'x-amzn-errortype': 'AccessDeniedException' } }), 'AccessDeniedException', 'AWS answered: Tenant not associated with resources'],
       [new Response('{"message":"Another reason"}', { status: 403, headers: { 'x-amzn-errortype': 'AccountSuspendedException' } }), 'AccountSuspendedException', 'AWS answered: Another reason'],
       [new Response('', { status: 418 }), 'http_418', 'AWS answered: http_418.'],
     ]

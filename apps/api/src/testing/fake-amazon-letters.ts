@@ -570,18 +570,24 @@ const sendsHandled = (world: FakeAmazonWorld): Record<string, FakeAmazonHandler>
     if (set && !state.sets[set]) return unknown(call, `Configuration set <${set}> does not exist.`)
     if (!tenantName) return null
     const tenant = state.tenants[tenantName]
-    if (!tenant) return unknown(call, `Tenant <${tenantName}> does not exist.`)
+    if (!tenant) {
+      return unknown(call, `Tenant ${tenantName} for AwsAccountId ${FAKE_AMAZON_ACCOUNT} not found.`)
+    }
     const identity = fakeIdentityFor(state, from)?.name ?? ''
     const needed = [
       arnOf('ses', `identity/${identity}`),
       ...(set ? [arnOf('ses', `configuration-set/${set}`)] : []),
     ]
-    const lacking = needed.find((resource) => !tenant.resources.includes(resource))
-    if (lacking) {
-      return bad(call, `Resource <${lacking}> is not associated with tenant <${tenantName}>.`)
+    const untied = needed.filter((resource) => !tenant.resources.includes(resource))
+    if (untied.length > 0) {
+      return fakeRefused(call, {
+        status: 403,
+        code: 'AccessDeniedException',
+        message: `Tenant not associated with resources [${untied.join(', ')}].`,
+      })
     }
     return tenant.sending === FAKE_AMAZON_TENANT_STOPPED
-      ? fakeRefused(call, { status: 400, code: REJECTED, message: 'Sending is not enabled.' })
+      ? fakeRefused(call, { status: 400, code: REJECTED, message: `Sending disabled for <${arnOf('ses', `tenant/${tenantName}`)}>. For more information, please check the resource configuration and status.` })
       : null
   }
 

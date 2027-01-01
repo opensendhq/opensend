@@ -204,7 +204,10 @@ export const AWS_LATE: readonly string[] = [
   'RequestInTheFuture',
 ]
 
-export const AWS_DENIED_ACTION: RegExp = /not authorized to perform: ([a-z0-9-]{2,30}:[A-Za-z]{2,60})/
+export const AWS_DENIED_ACTION: RegExp =
+  /not authorized to perform:? [`'"]?([a-z0-9-]{2,30}:[A-Za-z]{2,60})/
+
+export const AWS_UNTIED: RegExp = /not associated with/i
 
 export const AWS_CLOSED: readonly string[] = ['OptInRequired', 'SubscriptionRequiredException']
 

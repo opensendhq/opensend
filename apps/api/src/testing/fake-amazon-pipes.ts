@@ -5,7 +5,7 @@ import {
   FAKE_AMAZON_QUEUE_REST_MS,
   FAKE_AMAZON_REFUSALS,
   FAKE_AMAZON_SECOND_MS,
-  FAKE_AMAZON_USER,
+  FAKE_AMAZON_USER_ARN,
   FAKE_AMAZON_VISIBILITY,
   FAKE_AMAZON_VISIBILITY_SECONDS,
 } from '#api/constants/fake-amazon-ses'
@@ -300,7 +300,7 @@ export const fakePipesHandled = (
       fakeXml(
         call.operation,
         'https://sts.amazonaws.com/doc/2011-06-15/',
-        `<Arn>arn:aws:iam::${FAKE_AMAZON_ACCOUNT}:user/${FAKE_AMAZON_USER}</Arn><UserId>AIDA</UserId><Account>${FAKE_AMAZON_ACCOUNT}</Account>`,
+        `<Arn>${FAKE_AMAZON_USER_ARN}</Arn><UserId>AIDA</UserId><Account>${FAKE_AMAZON_ACCOUNT}</Account>`,
       ),
   },
   sns: topicsHandled(world),

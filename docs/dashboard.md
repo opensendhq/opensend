@@ -5411,13 +5411,24 @@ web app reads the Regions and the policy from it. Its paths are `AMAZON_SES_API_
 (Cloudflare Email). There is no package of Amazon's in the tree, and `packages/sdk` is not involved.
 
 **What it was read from.** Amazon's developer guide and the models of its API in botocore, the library
-behind Amazon's own command line, both on 2026-12-31. Nothing here has been run against the real
-service: that needs an AWS account and a domain. The stand-in for Amazon
+behind Amazon's own command line, both on 2026-12-31. The stand-in for Amazon
 (`src/testing/fake-amazon-ses.ts` and the four files beside it) answers for SES in both versions of its
 API, SNS, SQS, S3 and STS. It checks the signature of every request, holds the key to the policy the
 dashboard hands out, holds SES and the topic to the policies the server writes on the topic, the queue
 and the bucket, and refuses an email past the limits the models name. The signature itself is tested
 against the examples Amazon publishes.
+
+On 2027-01-01 the server also ran against AWS's own emulator of its services
+(https://github.com/aws/aws-emulator, in a container, with `AWS_SES_API_URL` on its address) and with
+the key of a user who has the policy above and nothing else. It took the key, added a domain and had it
+verified by its DNS records, sent to each address of Amazon's mailbox simulator and heard what became of
+it through the queue, sent a broadcast, read the suppression list and took an address off it, and
+removed the domain again. That run found what the stand-in had not asked for: the right
+`ses:ApplyTrackingConfigurationOverrides`, without which Amazon refuses every email that says what of it
+is tracked, which is every email of a workspace. The stand-in asks for it since, in Amazon's words. The
+emulator takes mail in only for a domain that was added through the older version of the API, so a
+received email was put into the bucket by hand, with the notice Amazon documents. The real service has
+still not been used: that needs an AWS account and a domain.
 
 **The access key.** One of a user in AWS IAM, with the policy the form, the docs and the site show
 (`AMAZON_SES_POLICY`): the actions of SES on everything, and those of SNS, SQS and S3 on names that
@@ -5639,6 +5650,13 @@ things are ours to settle:
   who is not verified, so a key that may not read the account gets the same answer. A broadcast waits for it
   instead, with that sentence, and who is verified gets theirs meanwhile. Until 2027-01-01 it counted
   everybody as not sent, was over, and gave no reason.
+- **A right that is missing, and a tie that is lost.** Amazon answers both with the same code
+  (`AccessDeniedException`), and only its words tell them apart. A key that may send and may not say what is
+  tracked is refused for `ses:ApplyTrackingConfigurationOverrides`, which the sentence here names
+  (`AWS_DENIED_ACTION` reads the action out of each of Amazon's ways to write it). A tenant that is no
+  longer tied to the domain or to the configuration set is refused as not associated (`AWS_UNTIED`): the
+  server ties both again and sends the email once more (`link.repaired`, once a minute at most). Until
+  2027-01-01 that read as a missing right, and nothing was repaired.
 - **A refusal that is not about the email.** As with Cloudflare Email, `emails.send` answers the reason
   at once, and a held email, a broadcast and the step of an automation wait with it: when the access key
   was not accepted or lacks a right, when the account was stopped or paused
@@ -5651,7 +5669,8 @@ things are ours to settle:
   pauses itself with the reason `sender`, as with every way of sending, and goes on once somebody resumes it.
 - **One workspace can be paused alone.** Amazon watches the bounces and complaints of each tenant and may
   pause one, and so may a person in the SES console. Its documentation names no code for the refusal that
-  follows, so after a refusal that is not about the domain of the sender the server reads the tenant
+  follows, and its emulator answers `MessageRejected` with "Sending disabled for" and the name of the
+  tenant. So after a refusal that is not about the domain of the sender the server reads the tenant
   (`amazonSesPauseFound`, `GetTenant`, once in five seconds at most). When it is paused, `emails.send`
   answers that (`AMAZON_SES_PAUSED`), a broadcast waits with it, and a held email and a
   step wait a day. The domain is looked at within a minute. It stays `verified`, since nothing about it
@@ -11845,8 +11864,8 @@ constant in `docs-pages-*.ts` that starts with that head, one entry in a list of
 `bun run share:pictures` there with `bun run dev` running (Pages made at build
 time).
 
-**How a server sends.** The guide to self-hosting had grown to 22,500 words in one page, which took 4.5
-seconds to show on a phone, and a search for one service led into the middle of it. So since 2027-01-01
+**How a server sends.** The guide to self-hosting had grown to 22,500 words in one page, and a search for
+one service led into the middle of it. So since 2027-01-01
 each way a server of one's own can send has a page of its own, and SMTP one more: `/docs/nextmail`,
 `/docs/engine`, `/docs/openemail`, `/docs/cloudflare-email`, `/docs/amazon-ses` and `/docs/smtp`. Their heads are
 `DOCS_WAY_HEADS` (`constants/docs-way-heads.ts`), their texts `docs-pages-hosting-<way>.ts`, and the names of
@@ -12672,6 +12691,11 @@ file. A full build takes about twenty seconds.
 - **What moves rests when nobody sees it.** A pixel field, a figure that plays and a part that fades in
   use no processor while they are off the screen (`docs/design-system.md`, Motion). A homepage left open
   does 214 ms of work a second on that phone, where it did 269.
+- **What a page opens with is there at once.** A part that fades in counts as painted only when its
+  animation has run, which on a slow phone is after the scripts. The note at the top of the guide to
+  self-hosting did that, and was the largest thing on the first screen, so the guide counted as shown
+  after 11.6 s on a simulated phone. Since 2027-01-01 a note in the docs stands still (`Notice still`,
+  `docs/design-system.md`, Motion), and with the guide cut into pages (How a server sends) it is 1.5 s.
 - **Nothing jumps, while a page loads or after.** Search engines add up how far a page moves by itself
   for as long as it is open, and accept 0.1. Three things moved ours, each with its rule: a figure
   whose code comes late (The pages behind the menus, A figure whose code comes late is in the page

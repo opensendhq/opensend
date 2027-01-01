@@ -157,6 +157,7 @@ export const AMAZON_SES_PART_WAITS_MS: readonly number[] = [1_500, 3_000]
 export const AMAZON_SES_LOST: RegExp = /\b(?:tenants?|configuration set)\b/i
 
 export const AMAZON_SES_LOST_CODES: readonly string[] = [
+  'AccessDeniedException',
   'NotFoundException',
   'BadRequestException',
   'ConfigurationSetDoesNotExist',

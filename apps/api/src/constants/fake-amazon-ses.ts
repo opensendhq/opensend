@@ -13,6 +13,8 @@ export const FAKE_AMAZON_ACCOUNT: string = '123456789012'
 
 export const FAKE_AMAZON_USER: string = 'opensend'
 
+export const FAKE_AMAZON_USER_ARN: string = `arn:aws:iam::${FAKE_AMAZON_ACCOUNT}:user/${FAKE_AMAZON_USER}`
+
 export const FAKE_AMAZON_ID_PAD: number = 8
 
 export const FAKE_AMAZON_SKEW_MS: number = 300_000
@@ -63,6 +65,10 @@ export const FAKE_AMAZON_OBJECT_HEADERS: readonly string[] = [
 ]
 
 export const FAKE_AMAZON_TAGGING: string = 'ses:TagResource'
+
+export const FAKE_AMAZON_TRACKING: string = 'ses:ApplyTrackingConfigurationOverrides'
+
+export const FAKE_AMAZON_UNTRACKED: string = `User '${FAKE_AMAZON_USER_ARN}' is not authorized to perform '${FAKE_AMAZON_TRACKING}'`
 
 export const FAKE_AMAZON_RULE_FIELD: string = 'Rule.Actions.member.1.S3Action.'
 
