@@ -3370,9 +3370,15 @@ small package that names one MCP server and carries at least one skill. The rule
     methods or the upload of a file as text. 137 of the 159 tools are left. A new method is a tool
     there too, unless its name or its namespace joins those lists.
   - **Its hints.** OpenAI wants `destructiveHint: false` on a tool that only adds something, and
-    `openWorldHint` on one that can reach strangers. `CHATGPT_ADDING_METHODS` and
-    `CHATGPT_REACHING_METHODS` name them. Adding a contact counts as reaching, because an automation
-    may answer it with an email, and the four tools that can start one say so.
+    `openWorldHint: true` on one that reaches strangers or the public internet. `CHATGPT_ADDING_METHODS`
+    and `CHATGPT_REACHING_METHODS` name them. Adding a contact counts as reaching, because an automation
+    may answer it with an email. So do three kinds its scan found on 2027-01-01, in twelve tools:
+    whatever saves a message, since its images and fonts are fetched from any address (the list is
+    `DASHBOARD_IMAGE_SAVING_METHODS`, so a method that joins it is marked by itself, and it brought five
+    more that copy or restore one), a draft, since a file can be given by its address, and a topic, since
+    readers see it on the page where they manage their mail. Each of these tools says why in its
+    description (`CHATGPT_TOOL_NOTES`). The list every other client gets keeps its own hints and
+    descriptions.
   - **The size of one tool.** ChatGPT refuses a server with a tool of more than 5,000 tokens. That is
     in its forum and not in its documentation, and `automations_create` had 5,406, so the shapes in it
     that another tool writes out are briefed there. The test fails past `CHATGPT_TOOL_BYTES_MAX`.

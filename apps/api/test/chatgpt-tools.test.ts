@@ -6,10 +6,12 @@ import {
   CHATGPT_STARTING_METHODS,
   CHATGPT_STARTS_NOTE,
   CHATGPT_TOOL_BYTES_MAX,
+  CHATGPT_TOOL_NOTES,
   CHATGPT_TOOL_WORDING,
   CHATGPT_WITHHELD_METHODS,
   CHATGPT_WITHHELD_NAMESPACES,
 } from '#api/constants/chatgpt-tools'
+import { DASHBOARD_IMAGE_SAVING_METHODS } from '#api/constants/dashboard-images'
 import { DASHBOARD_INBOX_FROM_NAME } from '#api/constants/dashboard-inboxes'
 import { DASHBOARD_REFUSAL_DETAILS, DASHBOARD_REFUSAL_VARIANTS } from '#api/constants/dashboard-refusals'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
@@ -138,6 +140,28 @@ describe('the tools ChatGPT gets', () => {
     }
   })
 
+  test('counts what fetches a file, or shows readers something, as reaching people and places outside', () => {
+    const inside = tools.filter(({ tool }) => !tool.annotations.openWorldHint)
+    expect(inside.map(({ method }) => method.name).filter((name) => DASHBOARD_IMAGE_SAVING_METHODS.includes(name))).toEqual([])
+    const carrying = tools.filter(({ tool }) =>
+      ['html', 'design', 'steps', 'attachments'].some((field) => tool.inputSchema.properties?.[field]),
+    )
+    const names = carrying.map(({ method }) => method.name)
+    for (const name of ['templates.create', 'broadcasts.update', 'automations.update', 'drafts.create', 'drafts.update']) expect(names).toContain(name)
+    expect(carrying.filter((entry) => inside.includes(entry)).map(({ method }) => method.name)).toEqual(['templates.render'])
+    expect(inside.map(({ method }) => method.name)).not.toContain('topics.create')
+    expect(inside.map(({ method }) => method.name)).not.toContain('topics.update')
+  })
+
+  test('says in the description why a tool reaches outside, where it would surprise', () => {
+    for (const { method, tool } of tools) {
+      const told = CHATGPT_TOOL_NOTES.filter(({ note }) => tool.description.includes(note))
+      const owed = CHATGPT_TOOL_NOTES.filter((entry) => entry.methods.includes(method.name))
+      expect({ tool: tool.name, told }).toEqual({ tool: tool.name, told: owed })
+      if (owed.length > 0) expect(tool.annotations.openWorldHint).toBe(true)
+    }
+  })
+
   test('says when a tool can start an automation, which can email a person', () => {
     for (const { method, tool } of tools) {
       const starts = CHATGPT_STARTING_METHODS.includes(method.name)
@@ -181,7 +205,7 @@ describe('the tools ChatGPT gets', () => {
     for (const method of everyMethod) {
       const { annotations, description } = dashboardToolOf(method, SITE)
       expect(annotations.destructiveHint).toBe(!annotations.readOnlyHint)
-      expect(description).not.toContain(CHATGPT_STARTS_NOTE)
+      for (const { note } of CHATGPT_TOOL_NOTES) expect(description).not.toContain(note)
     }
   })
 })

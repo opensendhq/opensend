@@ -1,5 +1,7 @@
+import { DASHBOARD_IMAGE_SAVING_METHODS } from '#api/constants/dashboard-images'
 import { DASHBOARD_NAMESPACES } from '#api/constants/dashboard-sets'
 import type {
+  DashboardToolNote,
   DashboardToolRewrite,
   DashboardToolWording,
 } from '#api/types/interfaces/dashboard-surfaces'
@@ -55,8 +57,15 @@ export const CHATGPT_STARTING_METHODS: string[] = [
   'contacts.update',
 ]
 
+export const CHATGPT_ATTACHING_METHODS: string[] = ['drafts.create', 'drafts.update']
+
+export const CHATGPT_SHOWING_METHODS: string[] = ['topics.create', 'topics.update']
+
 export const CHATGPT_REACHING_METHODS: string[] = [
   ...CHATGPT_STARTING_METHODS,
+  ...DASHBOARD_IMAGE_SAVING_METHODS,
+  ...CHATGPT_ATTACHING_METHODS,
+  ...CHATGPT_SHOWING_METHODS,
   'automations.publish',
   'automations.resume',
   'emails.update',
@@ -65,6 +74,22 @@ export const CHATGPT_REACHING_METHODS: string[] = [
 
 export const CHATGPT_STARTS_NOTE: string =
   'If an active automation listens for this, it starts for the person and can email them.'
+
+export const CHATGPT_COPIES_NOTE: string =
+  'Saving it fetches the images and fonts it links from their addresses on the internet and keeps a copy, unless there is one already.'
+
+export const CHATGPT_ATTACHES_NOTE: string =
+  'A file given by its address is fetched from the internet.'
+
+export const CHATGPT_SHOWS_NOTE: string =
+  'Readers see a public topic, with its name and description, on the page where they manage their mail.'
+
+export const CHATGPT_TOOL_NOTES: DashboardToolNote[] = [
+  { methods: CHATGPT_STARTING_METHODS, note: CHATGPT_STARTS_NOTE },
+  { methods: DASHBOARD_IMAGE_SAVING_METHODS, note: CHATGPT_COPIES_NOTE },
+  { methods: CHATGPT_ATTACHING_METHODS, note: CHATGPT_ATTACHES_NOTE },
+  { methods: CHATGPT_SHOWING_METHODS, note: CHATGPT_SHOWS_NOTE },
+]
 
 const CHATGPT_TEST_SHAPE: string =
   'Each is shaped like a test in the `trigger.conditions` of `automations_update`.'

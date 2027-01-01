@@ -35,6 +35,6 @@ export const CHATGPT_HINT_REASONS: ChatgptHintReasons = {
   REPLACES: 'It replaces, starts or stops something that exists.',
   ADDS: 'It only adds something new and leaves everything that exists as it is.',
   REACHES:
-    'It reaches beyond the workspace: the people who get email, a DNS provider, the public DNS or an address on the internet.',
+    'It reaches beyond the workspace: the people who get email or see a topic, a DNS provider, the public DNS or an address on the internet.',
   STAYS: 'It stays inside the workspace the person chose.',
 }

@@ -152,6 +152,11 @@ export interface DashboardToolRewrite {
   to: string
 }
 
+export interface DashboardToolNote {
+  methods: readonly string[]
+  note: string
+}
+
 export interface DashboardPageText {
   Q: string
   LIMIT: string

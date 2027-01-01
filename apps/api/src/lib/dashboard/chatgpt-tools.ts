@@ -2,13 +2,17 @@ import {
   CHATGPT_ADDING_METHODS,
   CHATGPT_REACHING_METHODS,
   CHATGPT_REWRITES,
-  CHATGPT_STARTING_METHODS,
-  CHATGPT_STARTS_NOTE,
+  CHATGPT_TOOL_NOTES,
   CHATGPT_TOOL_WORDING,
   isChatgptTool,
 } from '#api/constants/chatgpt-tools'
 import { dashboardToolMethods } from '#api/lib/dashboard/methods'
 import type { DashboardMethod } from '#api/types/interfaces/dashboard'
+
+const describedForChatgpt = ({ name, description, asTool }: DashboardMethod): string => {
+  const notes = CHATGPT_TOOL_NOTES.filter(({ methods }) => methods.includes(name))
+  return [asTool?.description ?? description, ...notes.map(({ note }) => note)].join(' ')
+}
 
 const asChatgptMethod = (method: DashboardMethod): DashboardMethod => ({
   ...method,
@@ -19,13 +23,9 @@ const asChatgptMethod = (method: DashboardMethod): DashboardMethod => ({
   },
   asTool: {
     ...method.asTool,
+    description: describedForChatgpt(method),
     ...CHATGPT_TOOL_WORDING[method.name],
     rewrites: CHATGPT_REWRITES,
-    ...(CHATGPT_STARTING_METHODS.includes(method.name)
-      ? {
-          description: `${method.asTool?.description ?? method.description} ${CHATGPT_STARTS_NOTE}`,
-        }
-      : {}),
   },
 })
 
