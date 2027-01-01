@@ -21,6 +21,10 @@ import {
   DASHBOARD_IMAGE_MAX_MEGABYTES,
   DASHBOARD_IMAGES_PER_SAVE,
 } from '@repo/api/constants/dashboard-images'
+import {
+  DASHBOARD_STARTER_SOURCE_REACT_OLDER_PACKAGE,
+  DASHBOARD_STARTER_SOURCE_REACT_PACKAGE,
+} from '@repo/api/constants/dashboard-starter-source'
 import { PRODUCT_APP_HOST } from '@repo/api/constants/product-config'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import {
@@ -180,6 +184,23 @@ export const DOCS_PAGE_TEMPLATES: DocsPage = {
           '`style` goes with `starter` only, and an id or a style that does not exist is refused the same way, by name.',
           'A starter written for a mailing list ends with an unsubscribe link whose address is `{{unsubscribe_url}}`. That is the name a broadcast fills in for each contact, and so does an email sent with a `topicId`. Sent without a topic, it needs a value.',
           'A <broadcasts>broadcast</broadcasts> can start from a starter too, with the same `starter` and `style`.',
+        ),
+      ],
+    },
+    {
+      id: 'gallery',
+      title: 'Copy one without an account',
+      blocks: [
+        docsText(
+          'Every starter has a page in the <gallery>gallery</gallery> with its HTML, its <reactEmail>React Email</reactEmail> component and its plain text, in each style. Copy the code or save it as a file, and send it with whatever you use.',
+        ),
+        docsText(
+          'In the HTML and the text a variable stays in its place as `{{NAME}}`, for your own code to fill. A picture is a variable too, such as `{{heroImage}}`: give it the address of a file you host. So a copy loads nothing from us or from anybody else, and the gallery shows a grey box where a picture goes.',
+        ),
+        docsList(
+          `The component is the default export of a \`.tsx\` file and imports from \`${DASHBOARD_STARTER_SOURCE_REACT_PACKAGE}\`, version 6. In an older project take the same names from \`${DASHBOARD_STARTER_SOURCE_REACT_OLDER_PACKAGE}\`.`,
+          'Each variable is a prop, a string, and `PreviewProps` holds a sample value for every one.',
+          'The starters are part of the API, which is under the MIT licence, so you may change the code and use it in paid work.',
         ),
       ],
     },

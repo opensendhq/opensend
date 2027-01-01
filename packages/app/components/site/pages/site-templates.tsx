@@ -7,6 +7,7 @@ import { SiteTemplatesBlocks } from '@/components/site/pages/site-templates-bloc
 import { SiteTemplatesStudio } from '@/components/site/pages/site-templates-studio'
 import { SiteTemplatesVersions } from '@/components/site/pages/site-templates-versions'
 import { SiteBand } from '@/components/site/site-band'
+import { SiteEndStrip } from '@/components/site/site-end-strip'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
@@ -35,6 +36,7 @@ import {
   DOCS_SAMPLE_TEMPLATES_PUBLISH,
   DOCS_SAMPLE_TEMPLATES_TEST,
 } from '@/constants/docs-samples/templates.generated'
+import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import {
   ClockCounterClockwise,
   EnvelopeOpen,
@@ -44,6 +46,7 @@ import {
 } from '@phosphor-icons/react'
 import { DASHBOARD_TEMPLATE_VERSIONS_MAX } from '@repo/api/constants/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
+import { MoreLink } from '@repo/ui/components/more-link'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
@@ -135,6 +138,11 @@ export function SiteTemplates() {
         rest={m['site.templates.questionsRest']()}
         items={SITE_TEMPLATES_QUESTIONS()}
       />
+      <SiteEndStrip line={m['site.tools.strips.html']()}>
+        <MoreLink to={siteToolPath(SITE_TOOL_IDS.HTML_EMAIL_CHECKER)}>
+          {m['site.tools.htmlEmailChecker.title']()}
+        </MoreLink>
+      </SiteEndStrip>
     </SitePage>
   )
 }

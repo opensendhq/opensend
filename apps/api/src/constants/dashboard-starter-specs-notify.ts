@@ -12,7 +12,8 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 const DASHBOARD_STARTER_NOTIFICATION_SPEC: DashboardStarterSpec = {
   slug: 'notification',
   name: 'Notification',
-  description: 'The plain one: a headline, a line, an optional quote and a link.',
+  description:
+    'Tells a person about one event: a headline, a line, a quote if there is one, and a link.',
   category: DASHBOARD_STARTER_CATEGORIES.NOTIFY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -194,8 +195,9 @@ const DASHBOARD_STARTER_DIGEST_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_BOOKING_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'booking-confirmed',
-  name: 'Booking confirmed',
-  description: 'An appointment confirmation, with the time zone spelled out.',
+  name: 'Booking confirmation',
+  description:
+    'Confirms a booking with the date, the length and the place, and the time zone spelled out.',
   category: DASHBOARD_STARTER_CATEGORIES.NOTIFY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -304,7 +306,8 @@ const DASHBOARD_STARTER_BOOKING_CONFIRMED_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_FEEDBACK_REQUEST_SPEC: DashboardStarterSpec = {
   slug: 'feedback-request',
   name: 'Feedback request',
-  description: 'Asks about one named interaction rather than in general.',
+  description:
+    'Asks how one order, call or visit went, with a link to answer and an easy way to say no.',
   category: DASHBOARD_STARTER_CATEGORIES.NOTIFY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,

@@ -1,6 +1,7 @@
 import { SiteWindow } from '@/components/site/site-window'
+import { TemplateLooks } from '@/components/templates/template-looks'
 import { TEMPLATE_DEVICE_CLASSES, TEMPLATE_DEVICES, TEMPLATE_FRAME_CLASS } from '@/constants/templates'
-import { siteTemplateLooks, templateLookLabel, templatePreviewPath } from '@/lib/templates'
+import { templatePreviewPath } from '@/lib/templates'
 import type { TemplatePreviewProps } from '@/types/interfaces/templates'
 import type { TemplateDevice } from '@/types/types/templates'
 import { m } from '@repo/messages/paraglide/messages'
@@ -8,22 +9,13 @@ import { ChoiceChips } from '@repo/ui/components/choice-chips'
 import { cn } from '@repo/ui/lib/utils'
 import { useState } from 'react'
 
-export function TemplatePreview({ template }: TemplatePreviewProps) {
-  const [look, setLook] = useState(template.style)
+export function TemplatePreview({ template, look, onLookChange }: TemplatePreviewProps) {
   const [device, setDevice] = useState<TemplateDevice>(TEMPLATE_DEVICES.DESKTOP)
 
   return (
     <div className="grid min-w-0 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <ChoiceChips
-          aria-label={m['templates.look']()}
-          value={look}
-          onValueChange={setLook}
-          options={siteTemplateLooks().map((entry) => ({
-            value: entry,
-            label: templateLookLabel(entry),
-          }))}
-        />
+        <TemplateLooks look={look} onLookChange={onLookChange} />
         <ChoiceChips
           aria-label={m['templates.device']()}
           value={device}

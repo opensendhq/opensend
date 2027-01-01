@@ -14,8 +14,9 @@ and propose changes to them, under LICENSE-PROPRIETARY, and the MIT licence does
    they are under the MIT licence, apart from the logos and pictures of the brand among them,
    which TRADEMARKS.md covers, and the fonts, which keep their own licence.
 2. The content of the website kept in the shared packages: the blog posts
-   (packages/app/constants/blog-post-*.ts) and the words of the marketing pages, the blog and the
-   template gallery (the "homepage", "site", "blog" and "templates" messages in
+   (packages/app/constants/blog-post-*.ts), the notes of the template gallery
+   (packages/app/constants/template-notes-*.ts) and the words of the marketing pages, the blog and
+   the template gallery (the "homepage", "site", "blog" and "templates" messages in
    packages/messages/messages/en.json).
 3. The admin panel: apps/admin, apps/api/wrangler.admin.jsonc, and the admin API in apps/api,
    which is src/lib/admin, src/routes/admin-group.ts, src/workers/admin.ts,

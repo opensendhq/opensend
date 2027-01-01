@@ -1,9 +1,13 @@
 import {
+  DASHBOARD_SITE_TEMPLATES_CODE_DIR,
+  DASHBOARD_SITE_TEMPLATES_CODE_SUFFIX,
   DASHBOARD_SITE_TEMPLATES_FILE,
   DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR,
   DASHBOARD_SITE_TEMPLATES_PREVIEW_SUFFIX,
 } from '#api/constants/dashboard-site-templates'
 import {
+  siteTemplateCodeFile,
+  siteTemplateCodes,
   siteTemplatePreviews,
   siteTemplates,
   siteTemplatesFile,
@@ -14,24 +18,41 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const constants = resolve(here, '../../../packages/app/constants')
-const folder = resolve(here, '../../web/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
+const site = resolve(here, '../../web/public')
+const previewFolder = join(site, DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
+const codeFolder = join(site, DASHBOARD_SITE_TEMPLATES_CODE_DIR)
 
 const templates = await siteTemplates()
 const previews = await siteTemplatePreviews()
+const codes = await siteTemplateCodes()
+
+const write = (file: string, content: string): void => {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, content)
+}
+
+const removeGone = (folder: string): number => {
+  const held = existsSync(folder) ? readdirSync(folder) : []
+  const gone = held.filter((name) => !templates.items.some((item) => item.id === name))
+  for (const name of gone) rmSync(join(folder, name), { recursive: true })
+  return gone.length
+}
 
 writeFileSync(resolve(constants, DASHBOARD_SITE_TEMPLATES_FILE), siteTemplatesFile(templates))
 
-const written = previews.map((preview) => {
-  const file = join(folder, preview.id, `${preview.style}${DASHBOARD_SITE_TEMPLATES_PREVIEW_SUFFIX}`)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, preview.html)
-  return file
-})
+for (const { id, style, html } of previews) {
+  write(join(previewFolder, id, `${style}${DASHBOARD_SITE_TEMPLATES_PREVIEW_SUFFIX}`), html)
+}
 
-const held = existsSync(folder) ? readdirSync(folder) : []
-const gone = held.filter((name) => !templates.items.some((item) => item.id === name))
-for (const name of gone) rmSync(join(folder, name), { recursive: true })
+for (const code of codes) {
+  write(
+    join(codeFolder, code.id, `${code.style}${DASHBOARD_SITE_TEMPLATES_CODE_SUFFIX}`),
+    siteTemplateCodeFile(code),
+  )
+}
+
+const removed = removeGone(previewFolder) + removeGone(codeFolder)
 
 console.log(
-  `templates: ${templates.items.length} written in ${templates.looks.length} looks, ${written.length} previews, ${gone.length} old folders removed`,
+  `templates: ${templates.items.length} written in ${templates.looks.length} looks, ${previews.length} previews, ${codes.length} files of code, ${removed} old folders removed`,
 )

@@ -79,9 +79,9 @@ const starterPath = (id: string, query = ''): string => `${fillPath(API_PATHS.DA
 
 const COUNTS: Record<string, number> = {
   account: 8,
-  commerce: 8,
+  commerce: 11,
   notify: 4,
-  marketing: 3,
+  marketing: 6,
   events: 7,
   hospitality: 4,
   health: 4,
@@ -247,9 +247,9 @@ const linked = (appUrl?: string) => {
 }
 
 describe('the ready-made templates', () => {
-  test('there are 63 of them in 13 categories, each with an id of its own', () => {
-    expect(DASHBOARD_STARTER_SPECS).toHaveLength(63)
-    expect(new Set(DASHBOARD_STARTER_SPECS.map((spec) => spec.slug)).size).toBe(63)
+  test('there are 69 of them in 13 categories, each with an id of its own', () => {
+    expect(DASHBOARD_STARTER_SPECS).toHaveLength(69)
+    expect(new Set(DASHBOARD_STARTER_SPECS.map((spec) => spec.slug)).size).toBe(69)
     const counted = Object.fromEntries(
       DASHBOARD_STARTER_CATEGORY_ORDER.map((category) => [
         category,
@@ -302,7 +302,7 @@ describe('the ready-made templates', () => {
   })
 
   test('every starter in every style builds a design the validator accepts as it stands', () => {
-    expect(drawings).toHaveLength(63 * 6)
+    expect(drawings).toHaveLength(69 * 6)
     for (const { spec, style, name } of drawings) {
       const built = starterDesign(spec, style)
       const checked = designInput.safeParse(built)
@@ -468,7 +468,7 @@ describe('the list of starters', () => {
     expect(first.status).toBe(200)
     expect({ object: first.body.object, total: first.body.total, hasMore: first.body.hasMore, length: first.body.data.length }).toEqual({
       object: 'list',
-      total: 63,
+      total: 69,
       hasMore: true,
       length: 25,
     })
@@ -482,14 +482,14 @@ describe('the list of starters', () => {
       expect(Object.keys(starter).sort()).toEqual(['category', 'defaultStyle', 'description', 'id', 'name', 'object', 'styles', 'subject'])
     }
     const last = await call('GET', `${STARTERS}?limit=10&offset=60`)
-    expect({ length: last.body.data.length, hasMore: last.body.hasMore, total: last.body.total }).toEqual({ length: 3, hasMore: false, total: 63 })
+    expect({ length: last.body.data.length, hasMore: last.body.hasMore, total: last.body.total }).toEqual({ length: 9, hasMore: false, total: 69 })
   })
 
   test('filters by category and by a text in the name or the description', async () => {
     const { call } = appWith()
     const marketing = await call('GET', `${STARTERS}?category=marketing`)
-    expect(marketing.body.data.map((starter: any) => starter.id)).toEqual(['product-announcement', 'announcement', 'waitlist-invite'])
-    expect(marketing.body.total).toBe(3)
+    expect(marketing.body.data.map((starter: any) => starter.id)).toEqual(['newsletter', 'product-announcement', 'abandoned-cart', 'win-back', 'announcement', 'waitlist-invite'])
+    expect(marketing.body.total).toBe(6)
     const receipts = await call('GET', `${STARTERS}?q=RECEIPT&limit=100`)
     expect(receipts.body.total).toBeGreaterThan(1)
     for (const starter of receipts.body.data) {
@@ -518,7 +518,7 @@ describe('the list of starters', () => {
     expect(byId.get('order-shipped').variables.map((variable: any) => variable.name)).not.toContain('unsubscribe_url')
     expect(byId.get('waitlist-invite').variables).toContainEqual({ name: 'unsubscribe_url', label: 'Unsubscribe link', kind: 'url', default: null })
     const mailings = [...byId.values()].filter((starter: any) => starter.variables.some((variable: any) => variable.name === 'unsubscribe_url'))
-    expect(mailings.map((starter: any) => starter.id).sort()).toEqual(['announcement', 'fundraising-appeal', 'meetup-announcement', 'new-listing-match', 'open-house-invitation', 'waitlist-invite'])
+    expect(mailings.map((starter: any) => starter.id).sort()).toEqual(['abandoned-cart', 'announcement', 'fundraising-appeal', 'meetup-announcement', 'new-listing-match', 'newsletter', 'open-house-invitation', 'waitlist-invite', 'win-back'])
     expect(byId.get('welcome').variables.find((variable: any) => variable.name === 'productName').default).toBe(PRODUCT_NAME)
   })
 })
@@ -1031,7 +1031,7 @@ describe('the starter examples in the guides', () => {
     const { result: template, logged } = await ranAsPrinted(DASHBOARD_DOCS_SNIPPET_FILES.templateStarter, 'template')
     expect(logged).toEqual([
       [
-        8,
+        11,
         'Your order {{orderId}} has shipped',
         {
           storeName: 'Northwind Supply',

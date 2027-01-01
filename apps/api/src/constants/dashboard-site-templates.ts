@@ -12,6 +12,10 @@ export const DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR: string = 'templates/preview'
 
 export const DASHBOARD_SITE_TEMPLATES_PREVIEW_SUFFIX: string = '.html'
 
+export const DASHBOARD_SITE_TEMPLATES_CODE_DIR: string = 'templates/code'
+
+export const DASHBOARD_SITE_TEMPLATES_CODE_SUFFIX: string = '.json'
+
 export const DASHBOARD_SITE_TEMPLATES_PICTURE: RegExp = /(<img\b[^>]*\bsrc=")[^"]*(")/g
 
 export const DASHBOARD_SITE_TEMPLATES_PLACEHOLDER: string =

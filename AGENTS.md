@@ -601,9 +601,11 @@ it covers commands, environment and architecture.
    it is given `--apply`, a price only with `--prices` too, and makes the webhook, whose secret turns
    payments on, only with `--webhook` too
 6. After changing a template starter or one of its looks, run `bun run site:templates` in
-   `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/web`.
-   They rewrite what the public template pages show (`docs/dashboard.md`, The template gallery).
-   A test fails while the first is stale
+   `apps/api`, then `bun run templates:shots` and `bun run prerender:paths` in `apps/web`, and
+   `bun run docs:reference` in `apps/api`, since the docs print a list of the starters.
+   They rewrite what the public template pages show, the code to copy included (`docs/dashboard.md`,
+   The template gallery). A test fails while any of it is stale. A new starter also needs notes of its
+   own (`packages/app/constants/template-notes-<kind>.ts`), which another test asks for
 7. After changing a letter of the product's own mail or the look of that mail, run
    `bun run mail:previews` in `apps/api`, which rewrites the previews the catalog shows. A
    test fails while they are stale. After changing the logo, run `bun run brand:assets` in
@@ -1608,7 +1610,8 @@ The prose of the docs pages and the blog posts, titles and descriptions included
 constants too (`packages/app/constants/docs-pages-*.ts`, `docs-guides-*.ts`, `docs-dns-*.ts` and
 `docs-bounce-*.ts`, with the titles in `docs-heads.ts` and the `docs-*-heads.ts` files, and
 `blog-post-*.ts`), because it is built from the API's constants and the generated reference. Their
-labels and table heads are message keys, under `docs` and `blog`.
+labels and table heads are message keys, under `docs` and `blog`. The notes that each template of the
+public gallery has of its own are typed constants as well (`template-notes-*.ts`).
 
 The dashboard's copy is in `en.json` too, under `dashboard`, each key named
 after the code that reads it (`docs/dashboard.md`, The web app). The

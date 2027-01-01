@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  DASHBOARD_SITE_TEMPLATES_CODE_DIR,
+  DASHBOARD_SITE_TEMPLATES_CODE_SUFFIX,
   DASHBOARD_SITE_TEMPLATES_FILE,
   DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR,
   DASHBOARD_SITE_TEMPLATES_PREVIEW_SUFFIX,
@@ -10,6 +12,8 @@ import {
 } from '#api/constants/dashboard-site-templates'
 import { DASHBOARD_STARTER_STYLE_ORDER } from '#api/constants/dashboard-starter-kit'
 import {
+  siteTemplateCodeFile,
+  siteTemplateCodes,
   siteTemplatePreviews,
   siteTemplates,
   siteTemplatesFile,
@@ -19,6 +23,7 @@ import { starterSpecs } from '#api/lib/dashboard/starters'
 const here = dirname(fileURLToPath(import.meta.url))
 const constants = resolve(here, '../../../packages/app/constants')
 const folder = resolve(here, '../../web/public', DASHBOARD_SITE_TEMPLATES_PREVIEW_DIR)
+const codeFolder = resolve(here, '../../web/public', DASHBOARD_SITE_TEMPLATES_CODE_DIR)
 const productCode = resolve(here, '../../../packages/app')
 
 const LETTERS_SCRIPT = `
@@ -35,7 +40,32 @@ console.log(JSON.stringify({
   kinds: read(SITE_LETTERS_KINDS),
 }))`
 
+const HEADS_SCRIPT = `
+import { SITE_META_TITLE_SHOWN } from '@/constants/site-meta'
+import { TEMPLATE_SHOTS_DRAWN } from '@/constants/template-shots.generated'
+import { templateShotDigest } from '@/lib/template-shots'
+import { siteTemplates, templatePreviewPath } from '@/lib/templates'
+import { templateMeta } from '@/lib/templates-meta'
+import { m } from '@repo/messages/paraglide/messages'
+import { readFileSync } from 'node:fs'
+const preview = (template) =>
+  readFileSync('../../apps/web/public' + new URL(templatePreviewPath(template, template.style), 'https://example.com').pathname, 'utf8')
+console.log(JSON.stringify({
+  shown: SITE_META_TITLE_SHOWN,
+  pages: siteTemplates().map((template) => {
+    const tags = templateMeta(template)
+    return {
+      id: template.id,
+      title: tags.find((tag) => tag.title)?.title ?? '',
+      description: tags.find((tag) => tag.name === 'description')?.content ?? '',
+      whole: m['templates.templateLine']({ description: template.description }),
+      picture: TEMPLATE_SHOTS_DRAWN[template.id] === templateShotDigest(preview(template)),
+    }
+  }),
+}))`
+
 type Letter = { id: string; said: string[]; picture: string }
+type Head = { id: string; title: string; description: string; whole: string; picture: boolean }
 
 describe('the templates the public site shows', () => {
   test('the generated file is what the starters make now (run bun run site:templates)', async () => {
@@ -59,6 +89,38 @@ describe('the templates the public site shows', () => {
       .map(({ file }) => file)
     expect(stale).toEqual([])
   }, 120_000)
+
+  test('every look of every template has its code to copy, made by the starters as they are now', async () => {
+    const codes = await siteTemplateCodes()
+    expect(codes).toHaveLength((await starterSpecs()).length * DASHBOARD_STARTER_STYLE_ORDER.length)
+    const stale = codes
+      .map((code) => ({
+        file: join(codeFolder, code.id, `${code.style}${DASHBOARD_SITE_TEMPLATES_CODE_SUFFIX}`),
+        content: siteTemplateCodeFile(code),
+      }))
+      .filter(({ file, content }) => !existsSync(file) || readFileSync(file, 'utf8') !== content)
+      .map(({ file }) => file)
+    expect(stale).toEqual([])
+  }, 120_000)
+
+  test('no preview and no code is left of a template that is gone', async () => {
+    const ids = (await starterSpecs()).map((spec) => spec.slug).sort()
+    for (const held of [folder, codeFolder]) {
+      expect({ held, ids: readdirSync(held).sort() }).toEqual({ held, ids })
+    }
+  })
+
+  test('every page has a title and a line of its own that a search result shows whole, and a picture of the email as it is now', () => {
+    const run = Bun.spawnSync(['bun', '-e', HEADS_SCRIPT], { cwd: productCode })
+    expect(run.stderr.toString()).toBe('')
+    const { shown, pages } = JSON.parse(run.stdout.toString()) as { shown: number; pages: Head[] }
+    expect(pages.length).toBeGreaterThan(0)
+    expect(pages.filter(({ title }) => title.length > shown).map(({ title }) => title)).toEqual([])
+    expect(pages.filter(({ description, whole }) => description !== whole).map(({ id }) => id)).toEqual([])
+    expect(new Set(pages.map(({ title }) => title)).size).toBe(pages.length)
+    expect(new Set(pages.map(({ description }) => description)).size).toBe(pages.length)
+    expect(pages.filter(({ picture }) => !picture).map(({ id }) => id)).toEqual([])
+  })
 
   test('a preview loads nothing from elsewhere and its links lead nowhere', async () => {
     for (const preview of await siteTemplatePreviews()) {

@@ -11,7 +11,7 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 
 const DASHBOARD_STARTER_APPLICATION_RECEIVED_SPEC: DashboardStarterSpec = {
   slug: 'application-received',
-  name: 'Application received',
+  name: 'Job application received',
   description:
     'Confirms an application arrived, with a status track and each next step and roughly when it happens.',
   category: DASHBOARD_STARTER_CATEGORIES.RECRUITING,
@@ -188,9 +188,9 @@ const DASHBOARD_STARTER_INTERVIEW_INVITATION_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_INTERVIEW_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'interview-confirmed',
-  name: 'Interview confirmed',
+  name: 'Interview confirmation',
   description:
-    'Confirms an interview with the date and time, the format, who the candidate will meet and a link to join.',
+    'Confirms an interview: the date and time, the format, who the candidate will meet and a link to join.',
   category: DASHBOARD_STARTER_CATEGORIES.RECRUITING,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -310,7 +310,7 @@ const DASHBOARD_STARTER_INTERVIEW_CONFIRMED_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_APPLICATION_UPDATE_SPEC: DashboardStarterSpec = {
   slug: 'application-update',
-  name: 'Application update',
+  name: 'Job application rejection',
   description:
     'A respectful decline that thanks the candidate, gives the decision plainly and offers feedback.',
   category: DASHBOARD_STARTER_CATEGORIES.RECRUITING,
@@ -385,7 +385,7 @@ const DASHBOARD_STARTER_APPLICATION_UPDATE_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_OFFER_READY_SPEC: DashboardStarterSpec = {
   slug: 'offer-ready',
-  name: 'Offer ready to sign',
+  name: 'Job offer',
   description:
     'An offer ready to review and sign, with the start date, the manager and the date to sign by.',
   category: DASHBOARD_STARTER_CATEGORIES.RECRUITING,

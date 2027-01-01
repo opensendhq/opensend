@@ -168,6 +168,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.templateCodeLead'](),
+        line: () => m['site.changelog.notes.templateCodeLine'](),
+        to: APP_PATHS.TEMPLATES,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,
         lead: () => m['site.changelog.notes.paymentLettersLead'](),
         line: () => m['site.changelog.notes.paymentLettersLine'](),

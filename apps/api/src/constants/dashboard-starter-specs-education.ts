@@ -11,8 +11,9 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 
 const DASHBOARD_STARTER_ENROLMENT_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'enrolment-confirmed',
-  name: 'Enrolment confirmed',
-  description: 'Confirms a place on a course, with the start date and the details of the first lesson.',
+  name: 'Course enrolment confirmation',
+  description:
+    'Confirms a place on a course, with the start date and the details of the first lesson.',
   category: DASHBOARD_STARTER_CATEGORIES.EDUCATION,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -128,7 +129,7 @@ const DASHBOARD_STARTER_ENROLMENT_CONFIRMED_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_CLASS_STARTING_SOON_SPEC: DashboardStarterSpec = {
   slug: 'class-starting-soon',
-  name: 'Class starting soon',
+  name: 'Online class reminder',
   description: 'A reminder shortly before a live class, with the join link and what to prepare.',
   category: DASHBOARD_STARTER_CATEGORIES.EDUCATION,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -243,7 +244,7 @@ const DASHBOARD_STARTER_CLASS_STARTING_SOON_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_ASSIGNMENT_DUE_SPEC: DashboardStarterSpec = {
   slug: 'assignment-due',
-  name: 'Assignment due',
+  name: 'Assignment reminder',
   description: 'A reminder that an assignment is due, with the deadline and a link to submit it.',
   category: DASHBOARD_STARTER_CATEGORIES.EDUCATION,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -340,8 +341,9 @@ const DASHBOARD_STARTER_ASSIGNMENT_DUE_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_CERTIFICATE_EARNED_SPEC: DashboardStarterSpec = {
   slug: 'certificate-earned',
-  name: 'Certificate earned',
-  description: 'A centred certificate email for a finished course, with links to download and share it.',
+  name: 'Course completion certificate',
+  description:
+    'A centred certificate email for a finished course, with links to download and share it.',
   category: DASHBOARD_STARTER_CATEGORIES.EDUCATION,
   layout: DASHBOARD_STARTER_LAYOUTS.CENTERED,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,

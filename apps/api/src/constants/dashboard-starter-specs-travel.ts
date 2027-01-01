@@ -11,7 +11,7 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 
 const DASHBOARD_STARTER_TRIP_ITINERARY_SPEC: DashboardStarterSpec = {
   slug: 'trip-itinerary',
-  name: 'Trip itinerary',
+  name: 'Travel itinerary',
   description:
     'Every leg of a trip in date order, with the times and references a traveller is asked for.',
   category: DASHBOARD_STARTER_CATEGORIES.TRAVEL,
@@ -161,7 +161,7 @@ const DASHBOARD_STARTER_TRIP_ITINERARY_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_CHECK_IN_OPEN_SPEC: DashboardStarterSpec = {
   slug: 'check-in-open',
-  name: 'Check-in open',
+  name: 'Flight check-in',
   description:
     'Says online check-in is open, with the flight, the baggage allowance and the time check-in closes.',
   category: DASHBOARD_STARTER_CATEGORIES.TRAVEL,
@@ -288,7 +288,7 @@ const DASHBOARD_STARTER_CHECK_IN_OPEN_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_BOOKING_CHANGED_SPEC: DashboardStarterSpec = {
   slug: 'booking-changed',
-  name: 'Booking changed',
+  name: 'Travel schedule change',
   description:
     'A schedule change with the original and new times, and a choice to accept or ask for another option.',
   category: DASHBOARD_STARTER_CATEGORIES.TRAVEL,
@@ -394,7 +394,7 @@ const DASHBOARD_STARTER_BOOKING_CHANGED_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_TRIP_STARTS_SOON_SPEC: DashboardStarterSpec = {
   slug: 'trip-starts-soon',
-  name: 'Trip starts soon',
+  name: 'Trip reminder',
   description:
     'A reminder before departure, with when and where the trip starts and a checklist of documents.',
   category: DASHBOARD_STARTER_CATEGORIES.TRAVEL,

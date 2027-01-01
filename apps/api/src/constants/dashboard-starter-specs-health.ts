@@ -11,8 +11,9 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 
 const DASHBOARD_STARTER_APPOINTMENT_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'appointment-confirmed',
-  name: 'Appointment confirmed',
-  description: 'Confirms an appointment with the clinician, the place or video link, and what to bring.',
+  name: 'Appointment confirmation',
+  description:
+    'Confirms an appointment with the clinician, the place or video link, and what to bring.',
   category: DASHBOARD_STARTER_CATEGORIES.HEALTH,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -138,7 +139,8 @@ const DASHBOARD_STARTER_APPOINTMENT_CONFIRMED_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_APPOINTMENT_REMINDER_SPEC: DashboardStarterSpec = {
   slug: 'appointment-reminder',
   name: 'Appointment reminder',
-  description: 'A reminder of an upcoming appointment that asks the patient to confirm or reschedule.',
+  description:
+    'A reminder of an upcoming appointment that asks the patient to confirm or reschedule.',
   category: DASHBOARD_STARTER_CATEGORIES.HEALTH,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -241,8 +243,9 @@ const DASHBOARD_STARTER_APPOINTMENT_REMINDER_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_SECURE_MESSAGE_SPEC: DashboardStarterSpec = {
   slug: 'secure-message',
-  name: 'Secure message',
-  description: 'Tells a patient a message is waiting in their account, without putting it in email.',
+  name: 'Patient portal message',
+  description:
+    'Tells a patient a message is waiting in their account, without putting it in email.',
   category: DASHBOARD_STARTER_CATEGORIES.HEALTH,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -300,7 +303,8 @@ const DASHBOARD_STARTER_SECURE_MESSAGE_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_PRESCRIPTION_READY_SPEC: DashboardStarterSpec = {
   slug: 'prescription-ready',
   name: 'Prescription ready',
-  description: 'Tells a patient a prescription is ready to collect, with a reference and pickup hours.',
+  description:
+    'Tells a patient a prescription is ready to collect, with a reference and pickup hours.',
   category: DASHBOARD_STARTER_CATEGORIES.HEALTH,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,

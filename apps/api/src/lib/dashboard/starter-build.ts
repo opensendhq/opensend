@@ -55,6 +55,7 @@ import type {
   DashboardStarterLineItemsPart,
   DashboardStarterLink,
   DashboardStarterLinkPart,
+  DashboardStarterListItem,
   DashboardStarterQuotePart,
   DashboardStarterSpec,
   DashboardStarterStatusPart,
@@ -438,6 +439,31 @@ const codePart = (
   }
 }
 
+const itemTitle = (
+  canvas: DashboardStarterCanvas,
+  id: string,
+  { title, href }: DashboardStarterListItem,
+): DashboardDesignBlock => {
+  const { tokens } = canvas
+  const style: DashboardDesignStyle = {
+    color: tokens.text,
+    fontFamily: tokens.bodyFamily,
+    fontSize: px(tokens.bodySize + 1),
+    fontWeight: '600',
+    lineHeight: px(tokens.bodyLineHeight),
+    textAlign: alignOf(canvas),
+    margin: '0',
+  }
+  if (!href) return textBlock(id, title, style)
+  return {
+    kind: DASHBOARD_DESIGN_KINDS.LINK,
+    id,
+    href,
+    text: title,
+    style: { ...style, color: tokens.accent, display: 'block', textDecoration: 'underline' },
+  }
+}
+
 const itemsPart = (
   canvas: DashboardStarterCanvas,
   part: DashboardStarterItemsPart,
@@ -457,15 +483,7 @@ const itemsPart = (
       valign: DASHBOARD_DESIGN_VALIGNS.TOP,
       style: { ...rules, textAlign: alignOf(canvas) },
       children: [
-        textBlock(`${part.id}-item-title-${n}`, item.title, {
-          color: tokens.text,
-          fontFamily: tokens.bodyFamily,
-          fontSize: px(tokens.bodySize + 1),
-          fontWeight: '600',
-          lineHeight: px(tokens.bodyLineHeight),
-          textAlign: alignOf(canvas),
-          margin: '0',
-        }),
+        itemTitle(canvas, `${part.id}-item-title-${n}`, item),
         ...(item.text
           ? [
               textBlock(`${part.id}-item-text-${n}`, item.text, {

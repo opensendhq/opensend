@@ -12,7 +12,7 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 
 const DASHBOARD_STARTER_NEW_LISTING_MATCH_SPEC: DashboardStarterSpec = {
   slug: 'new-listing-match',
-  name: 'New listing match',
+  name: 'New property listing',
   description: 'A new property that matches a saved search, with a photo, the price and the rooms.',
   category: DASHBOARD_STARTER_CATEGORIES.REAL_ESTATE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -140,8 +140,9 @@ const DASHBOARD_STARTER_NEW_LISTING_MATCH_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_VIEWING_BOOKED_SPEC: DashboardStarterSpec = {
   slug: 'viewing-booked',
-  name: 'Viewing booked',
-  description: 'Confirms a property viewing with the address, the agent meeting you and a reschedule link.',
+  name: 'Property viewing confirmation',
+  description:
+    'Confirms a property viewing with the address, the agent meeting you and a reschedule link.',
   category: DASHBOARD_STARTER_CATEGORIES.REAL_ESTATE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -244,7 +245,7 @@ const DASHBOARD_STARTER_VIEWING_BOOKED_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_OFFER_UPDATE_SPEC: DashboardStarterSpec = {
   slug: 'offer-update',
-  name: 'Offer accepted',
+  name: 'Property offer accepted',
   description: 'Tells a buyer their offer was accepted, with a progress track and the next steps.',
   category: DASHBOARD_STARTER_CATEGORIES.REAL_ESTATE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -342,7 +343,8 @@ const DASHBOARD_STARTER_OFFER_UPDATE_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_OPEN_HOUSE_INVITATION_SPEC: DashboardStarterSpec = {
   slug: 'open-house-invitation',
   name: 'Open house invitation',
-  description: 'Invites buyers to an open house, with the time window, the address and a reply link.',
+  description:
+    'Invites buyers to an open house, with the time window, the address and a reply link.',
   category: DASHBOARD_STARTER_CATEGORIES.REAL_ESTATE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.MARKETING,

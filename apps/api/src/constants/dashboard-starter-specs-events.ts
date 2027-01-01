@@ -204,7 +204,7 @@ const DASHBOARD_STARTER_SAVE_THE_DATE_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_RSVP_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'rsvp-confirmed',
-  name: 'RSVP confirmed',
+  name: 'RSVP confirmation',
   description:
     'Confirms a reply to an invitation: the answer, the number of guests and a link to change it.',
   category: DASHBOARD_STARTER_CATEGORIES.EVENTS,
@@ -319,7 +319,7 @@ const DASHBOARD_STARTER_EVENT_REMINDER_SPEC: DashboardStarterSpec = {
   slug: 'event-reminder',
   name: 'Event reminder',
   description:
-    'A reminder before the day with the time, the place and directions, and a link for anyone who cannot come.',
+    'A reminder before the day with the time, the place, directions and a link for anyone who cannot come.',
   category: DASHBOARD_STARTER_CATEGORIES.EVENTS,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,

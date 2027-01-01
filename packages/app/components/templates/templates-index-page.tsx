@@ -17,6 +17,8 @@ import {
   siteTemplatesIn,
   templateCategoryLabel,
   templateCategoryPath,
+  templateCategoryTitle,
+  templateNamesIn,
 } from '@/lib/templates'
 import type { TemplatesIndexPageProps } from '@/types/interfaces/templates'
 import { Layout } from '@phosphor-icons/react'
@@ -37,7 +39,6 @@ export function TemplatesIndexPage({ category }: TemplatesIndexPageProps) {
   const looks = siteTemplateLooks().length
   const kinds = shown ? [shown] : siteTemplateCategories()
   const count = shown ? siteTemplatesIn(shown).length : siteTemplates().length
-  const label = shown ? templateCategoryLabel(shown) : ''
 
   return (
     <HomepageFrame>
@@ -65,7 +66,7 @@ export function TemplatesIndexPage({ category }: TemplatesIndexPageProps) {
               className={cn(SITE_DISPLAY_CLASS, 'mt-7 max-w-[18ch] text-balance')}
             >
               {shown
-                ? m['templates.categoryLead']({ category: label })
+                ? m['templates.categoryLead']({ title: templateCategoryTitle(shown) })
                 : m['templates.heroLead']({ count })}
             </Reveal>
             <Reveal
@@ -75,7 +76,7 @@ export function TemplatesIndexPage({ category }: TemplatesIndexPageProps) {
               className={cn(HOMEPAGE_LEDE_CLASS, 'mt-6 max-w-[52ch] text-pretty')}
             >
               {shown
-                ? m['templates.categoryLine']({ count, category: label.toLowerCase(), looks })
+                ? m['templates.categoryLine']({ count, names: templateNamesIn(shown) })
                 : m['templates.heroRest']({ looks })}
             </Reveal>
             <Reveal when="load" delay={0.18} className="mt-9">
@@ -93,7 +94,7 @@ export function TemplatesIndexPage({ category }: TemplatesIndexPageProps) {
                 />
                 {shown ? null : (
                   <MoreLink to={templateCategoryPath(kind)}>
-                    {m['templates.categoryTitle']({ category: templateCategoryLabel(kind) })}
+                    {templateCategoryTitle(kind)}
                   </MoreLink>
                 )}
               </div>

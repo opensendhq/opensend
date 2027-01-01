@@ -6643,13 +6643,19 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   to the autosave. The New broadcast dialog is the gallery of starters (Starters, below), as New
   template is.
 - **Starters: the ready-made templates.** A new template or a new broadcast can begin with one of
-  63 ready-made messages in 13 categories, each drawn in one of six styles (`minimal`, `modern`, `bold`,
+  69 ready-made messages in 13 categories, each drawn in one of six styles (`minimal`, `modern`, `bold`,
   `classic`, `dark`, `soft`). A starter is a spec (`DashboardStarterSpec` in
   `types/interfaces/dashboard-starters.ts`): a headline, a list of parts of 15 kinds (text,
   details, action, code, items, line items, quote, image, divider, note, sign-off, date, status,
-  link and callout), a footer and its variables. The specs are the owner's content, carried over
-  word for word from the product this one was cut from: one file for each category
-  (`constants/dashboard-starter-specs-<category>.ts`), joined in `dashboard-starter-specs.ts`.
+  link and callout), a footer and its variables. 63 of the specs are the owner's content, carried over
+  word for word from the product this one was cut from. On 2027-01-01 31 of them got the name a person
+  would search for, and their descriptions new words (The template gallery and the React Email page, The
+  names). Their ids stayed, and so did their letters but for two lines that read wrong while a value was
+  missing: when a parcel is expected (`shipping-update`) and since when somebody waits
+  (`waitlist-invite`). Six were written for the public gallery on that day, for
+  letters people search for and it did not have: order confirmation, thank you for your
+  purchase, abandoned cart, win back, payment reminder and newsletter. There is one file for each
+  category (`constants/dashboard-starter-specs-<category>.ts`), joined in `dashboard-starter-specs.ts`.
   The six looks are tokens in `constants/dashboard-starter-styles.ts`. The sets, the order of the
   categories and of the styles and the line that describes each style are in
   `constants/dashboard-starter-kit.ts`, which the web app reads too. `starterDesign` in
@@ -6691,7 +6697,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   the variable. The two of the marketing category had pictures of placehold.co as defaults until
   2026-12-12, when every picture the product shows had to come from our own storage, and
   `test/files-our-own.test.ts` holds every starter to it. The `unsubscribeUrl` of a spec is
-  `unsubscribe_url` here, the name a broadcast fills for each contact, and only the six starters
+  `unsubscribe_url` here, the name a broadcast fills for each contact, and only the nine starters
   that draw the link list it. Two defaults named the old product: the product name is
   `PRODUCT_NAME` now, and the billing address is on `example.com`.
   `templates.starters` (GET `/v1/template-starters`, the `templates:read` scope) lists them, by
@@ -13086,55 +13092,114 @@ its entry in the same change as the version bump.
 The owner asked for them on 2026-12-05: "we want to show the templates publicly, and we want a
 page for react email", with the homepage's templates leading to them ("view all") and
 "all the seo things". They are public pages, rendered at build time like the rest of the site.
+Until 2027-01-01 a visitor without an account could look at a template there and not copy its HTML.
+Since that day each page has the code to copy.
 
 | Address | What it is | Route file in `packages/app/app/templates` |
 | --- | --- | --- |
 | `/templates` | Every ready-made template, grouped by kind | `index.tsx` |
 | `/templates/category/:category` | The templates of one kind | `category.tsx` |
-| `/templates/:template` | One template: a live preview in each look, its subject, its variables, the blocks it is built from, its plain text and the call that makes a template from it | `template.tsx` |
+| `/templates/:template` | One template: a live preview in each look, its subject, its code as HTML, React Email and text, notes on when to send it, its variables and the call that makes a template from it | `template.tsx` |
 | `/react-email` | How React Email fits: sending a component of one's own, keeping it as a template, the blocks as data, and a way into the gallery | a site page (`components/site/pages/site-react-email.tsx`) |
 
-The templates are the starters of the API (Templates, Start from a ready-made template), so
-nothing is written twice. What the site needs from them is generated:
+The 69 templates in 13 kinds are the starters of the API (Templates, Start from a ready-made
+template), so no email is written twice. What the site needs from them is generated:
 
 1. `bun run site:templates` in `apps/api` (`scripts/build-site-templates.ts`,
-   `lib/dashboard/site-templates.ts`) writes `packages/app/constants/site-templates.generated.ts`:
-   every starter with its name, description, kind, subject, preview line, default look,
-   variables, the kinds of block it uses and its plain text, and no HTML. It also writes one
-   file for each look of each starter, `apps/web/public/templates/preview/<id>/<look>.html`
-   (378 files, 4.7 MB), which the template page shows in a frame. In those files every picture
-   is a grey placeholder and no link can be clicked, so a preview loads nothing from another
-   site and leads nowhere. Since 2026-12-11 they hold the dark rules of the starter (Starters),
-   and the frame has no scheme of its own, so a browser that hands the visitor's dark mode to a
-   frame shows the dark colours there. `test/dashboard-site-templates.test.ts` fails while the
-   data or a preview is stale, and while a preview would load something from elsewhere.
-2. `bun run templates:shots` in `apps/web` (`packages/app/scripts/template-shots.ts`)
-   opens the default look of each in a headless Chrome, in the light scheme, and writes a
-   thumbnail (`public/templates/thumbs/<id>.webp`, 640 by 800) and a share picture
-   (`public/templates/cards/<id>.jpg`, 1200 by 630). It reads the files from disk, so it needs
-   no dev server. The pictures there were drawn before the dark colours came, which change
-   nothing in the light scheme, so they did not need drawing again.
+   `lib/dashboard/site-templates.ts`) writes three things, and removes the files of a starter that
+   is gone. `packages/app/constants/site-templates.generated.ts` has every starter with its name,
+   description, kind, subject, preview line, default look and variables, and no HTML.
+   `apps/web/public/templates/preview/<id>/<look>.html` (414 files, 4.8 MB) is what the template
+   page shows in a frame. In those files every picture is a grey placeholder and no link can be
+   clicked, so a preview loads nothing from another site and leads nowhere. They hold the dark
+   rules of the starter (Starters), and the frame has no scheme of its own, so a browser that hands
+   the visitor's dark mode to a frame shows the dark colours there.
+   `apps/web/public/templates/code/<id>/<look>.json` (414 files, 11.3 MB) is the code to copy (below).
+2. `bun run templates:shots` in `apps/web` (`packages/app/scripts/template-shots.ts`) opens the
+   default look of a template in a headless Chrome, in the light scheme, and writes a thumbnail
+   (`public/templates/thumbs/<id>.webp`, 640 by 800) and a share picture
+   (`public/templates/cards/<id>.jpg`, 1200 by 630). It reads the files from disk, so it needs no dev
+   server. Since 2027-01-01 it draws only what changed: `constants/template-shots.generated.ts` keeps
+   a digest of the preview each picture was drawn from, and a template is skipped while its preview
+   still has that digest and both pictures are there. Before, every run drew all of them again. An id
+   after the command draws that template whatever the digest says.
 3. `bun run prerender:paths` there lists the pages and refuses while a preview, a thumbnail or a
    share picture is missing.
 
-So after a change to a starter or to a look: the three commands, in that order.
+So after a change to a starter or to a look: the three commands, in that order, and
+`bun run docs:reference` in `apps/api`, because the docs print a list of starters.
+
+**The code to copy.** A code file holds one look of one template as `html`, `react` and `text`. The
+HTML is the one a send makes, broken into lines, with its invisible characters written by name
+(`lib/dashboard/starter-source-html.ts`). The React Email component is written from the blocks of the
+design, never from the HTML (`lib/dashboard/starter-source-react.ts`). It is the default export of a
+`.tsx` file, each variable is a prop, and `PreviewProps` has a sample value for each
+(`constants/dashboard-starter-samples.ts`). It imports from `react-email`, which has held every
+component since version 6. An older project takes the same names from `@react-email/components`, which
+the docs page about templates says.
+
+In the HTML and the text a variable stays in its place as `{{name}}`, and a picture is one too
+(`src="{{heroImage}}"`), for the visitor to fill with the address of a file of their own. The grey
+picture of the previews is an SVG, which most mail apps do not show, an address of ours would have
+every copied email load from us, and a placeholder service is another company's server. So a copy
+loads nothing from anywhere, web fonts included.
+
+The three codes are one card with a tab each, a copy button and a download
+(`components/templates/template-code-card.tsx`). The code of the default look is in the HTML of the
+page, folded, where a crawler reads it: the build takes it from disk (`lib/built-file.ts`). The code
+of another look is fetched when it is chosen, and no code is in the bundle. The look and the tab are
+in the address (`?look=bold&code=react`).
+
+**The notes.** Pages built from one list of parts read alike, and a search engine keeps one of two
+near copies. So each template has notes of its own, written by hand, 90 to 140 words: when to send
+it, three points that belong in it, three subject lines with its variables, and one thing to leave
+out. They state no figure and no law. They are typed constants, one file for each kind
+(`constants/template-notes-<kind>.ts`), and not part of what the API answers. A page loads the file of
+its own kind before it is drawn and no other (`constants/template-note-loaders.ts`,
+`lib/template-notes-loading.ts`), so the text is in its HTML and in its Markdown twin. Where two
+templates are close, such as a magic link and a verification code, the notes say which one to take
+and link it: `<verifyCode>Verification code</verifyCode>`, the id of the other in camel case around
+its name.
+
+**The names.** The title of a page is "<name> email template", so a name is what a person types into
+a search. On 2027-01-01 31 starters were renamed for that: "Stay confirmed" is "Hotel booking
+confirmation", "Welcome card" is "Account created" and "Order shipped" is "Shipping confirmation".
+Their ids stayed, because programs use them. The names are the starters' own, so the dashboard and
+`templates.starters` show them too, and there the kind "Announcements" is "Marketing" since that day.
+The names were a choice of the build and not the owner's words.
+
+To add a template, write its spec in the file of its kind (`dashboard-starter-specs-<kind>.ts`), a
+sample for each variable that has no default, and its notes, then run the commands above. Three tests
+in `apps/api` hold the result:
+
+- `test/dashboard-site-templates.test.ts` fails while the data, a preview, a code file or a picture is
+  older than its starter, while files of a starter that is gone are left, while a title is longer than
+  60 characters or a description is cut or used twice, and while a preview would load something from
+  elsewhere.
+- `test/dashboard-starter-source.test.ts` puts all 414 components through the type checker, renders
+  them and holds each to the email a send makes, tag for tag, and each copied HTML to the same email.
+- `test/site-template-notes.test.ts` holds every template to one set of notes, every `{{name}}` in a
+  subject line to the variables of that template, every link to the name the other template has now,
+  and no sentence to two templates.
 
 The pages (`components/templates/`) are built from the site's kit. The gallery shows
-pictures, never live frames: 63 frames on one page would be heavy on a phone. Only the page of
+pictures, never live frames: 69 frames on one page would be heavy on a phone. Only the page of
 one template holds a frame, and its switches (the look, desktop or phone) are `ChoiceChips`.
 The labels of the kinds and the looks come from `constants/dashboard-starters.ts`, and the
-looks themselves from the generated file, so a new look or a new kind reaches the pages with no
-edit.
+looks themselves from the generated file, so a new look reaches the pages with no edit. A new kind
+needs a title for its page (`constants/templates-categories.ts`) and a file of notes.
 
 What search reads: each page has its own title and description, the canonical address and
 share tags (`withShareMeta`, with the template's own share picture on its page), and one JSON-LD
 graph, which `lib/templates-meta.ts` adds its part to: an `ItemList` on the gallery and on a kind,
 and a `CreativeWork` on a template, each the `mainEntity` of its page (What a crawler reads in the
-head, below). The gallery is "Free email templates, ready to send" in a search result
-(`templates.searchTitle`) and keeps its short name everywhere else. Every page is
-in the sitemap and has a Markdown twin. The pages link to each other: the gallery to the
-kinds, a template to its kind and to three more of it, all of them to `/react-email`, and that
-page back to the gallery.
+head, below). The description of a template says that its HTML and its React Email code are there to
+copy, free and without an account, and its `CreativeWork` says the same: `isAccessibleForFree`, the
+`license`, and a `SoftwareSourceCode` for each of the two in `hasPart`. The gallery is "Free email
+templates: HTML and React Email" in a search result (`templates.searchTitle`) and keeps its short name
+everywhere else. Every page is in the sitemap and has a Markdown twin. The pages link to each other:
+the gallery to the kinds, a template to its kind, to three more of it and to the ones its notes name,
+all of them to `/react-email`, and that page back to the gallery.
 
 Where they are linked from: the Docs menu of the site map ("Template gallery" and "React
 Email"), so the header and the footer have them, and the Templates section of the homepage,
@@ -13143,7 +13208,8 @@ homepage's own small gallery lead to their template's page too, and since 2026-1
 the HTML a crawler reads. Only the emails inside them wait until the gallery comes near. Four site pages show
 finished emails with a way into their kind, and those are in the HTML: Templates, Broadcasts,
 Marketing teams and Product teams (`SiteLetters`, whose templates and kinds are named in
-`constants/site-letters.ts`, since 2026-12-22). A card there and in the gallery is one component
+`constants/site-letters.ts`, since 2026-12-22). The docs page about templates links the gallery since
+2027-01-01. A card there and in the gallery is one component
 (`TemplateThumb`), and an address of the gallery is built in `lib/template-addresses.ts`, which
 brings none of the gallery's data along.
 
@@ -14338,7 +14404,8 @@ What was prepared that day:
   server of one's own, the docs, the copy of the Nextmail SDK in `packages/sdk` and the tooling
   that builds them. It lists three parts that are published but not open source, under
   `LICENSE-PROPRIETARY` (read them, propose changes, nothing else without permission): `apps/web`
-  (with an exception for the files the dashboard copies from it), the blog posts and the
+  (with an exception for the files the dashboard copies from it), the blog posts, the notes of the
+  template gallery (`template-notes-*.ts`, since 2027-01-01) and the
   marketing copy kept in the shared packages (the `homepage`, `site`, `blog` and `templates`
   messages), and the admin panel with its API, its own constants and types, `admin-role.ts`, the
   admin scripts at the root (`admin-smoke`, `dev-admin-api.sh`, `dev-admin-web.sh`) and its
@@ -14346,7 +14413,10 @@ What was prepared that day:
   admin files and the `blog` and `templates` messages were added on 2026-12-15, when the owner
   asked for the open items to be cleared: which files fall under his words was read from the code
   and was not his choice.
-  `apps/web/LICENSE` and `apps/admin/LICENSE` point there.
+  `apps/web/LICENSE` and `apps/admin/LICENSE` point there. The code to copy on a template page is
+  written from the starters, which are part of the API, so the page and the docs call it MIT. Its files
+  lie in `apps/web/public/templates/code`, and an exception for that folder in `LICENSE`, which would
+  say so there too, is the owner's to add.
   `TRADEMARKS.md` keeps the name and the logo out of both. The line is drawn at whole folders and
   named files because the code is shared: the dashboard and the docs import about 70 modules from
   the homepage, site and design-system folders of `packages/app` (the sign-in frame's hero card,

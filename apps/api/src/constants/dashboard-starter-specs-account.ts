@@ -85,7 +85,7 @@ const DASHBOARD_STARTER_WELCOME_SPEC: DashboardStarterSpec = {
   slug: 'welcome',
   name: 'Welcome',
   description:
-    'A signup welcome with a wordmark, short greeting, one primary call-to-action and a plain sign-off.',
+    'Greets somebody who just signed up and asks them to confirm their address, with one button.',
   category: DASHBOARD_STARTER_CATEGORIES.ACCOUNT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -152,7 +152,7 @@ const DASHBOARD_STARTER_PASSWORD_RESET_SPEC: DashboardStarterSpec = {
   slug: 'password-reset',
   name: 'Password reset',
   description:
-    'A plain, single-action security email with a reset button, a pasteable fallback link, and an explicit expiry-and-ignore line.',
+    'A password reset email with one button, the same link to paste, and when the link stops working.',
   category: DASHBOARD_STARTER_CATEGORIES.ACCOUNT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -223,8 +223,9 @@ const DASHBOARD_STARTER_PASSWORD_RESET_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_WELCOME_CARD_SPEC: DashboardStarterSpec = {
   slug: 'welcome-card',
-  name: 'Welcome card',
-  description: 'A first message after signup, with one primary action.',
+  name: 'Account created',
+  description:
+    'Says a new account is ready, with one button to open it and the same link to paste.',
   category: DASHBOARD_STARTER_CATEGORIES.ACCOUNT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -331,7 +332,8 @@ const DASHBOARD_STARTER_VERIFY_CODE_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_MAGIC_LINK_SPEC: DashboardStarterSpec = {
   slug: 'magic-link',
   name: 'Magic link',
-  description: 'Passwordless sign-in, with the link printed as well as linked.',
+  description:
+    'Signs a person in without a password, with one button, the same link to paste and its expiry.',
   category: DASHBOARD_STARTER_CATEGORIES.ACCOUNT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -393,7 +395,7 @@ const DASHBOARD_STARTER_MAGIC_LINK_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_RESET_PASSWORD_SPEC: DashboardStarterSpec = {
   slug: 'reset-password',
-  name: 'Password reset card',
+  name: 'Forgot password',
   description: 'A reset link, and a plain statement that nothing has changed yet.',
   category: DASHBOARD_STARTER_CATEGORIES.ACCOUNT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -462,8 +464,9 @@ const DASHBOARD_STARTER_RESET_PASSWORD_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_SECURITY_ALERT_SPEC: DashboardStarterSpec = {
   slug: 'security-alert',
-  name: 'New sign-in',
-  description: 'A sign-in notice with the detail needed to recognise yourself.',
+  name: 'New sign-in alert',
+  description:
+    'Tells a person about a new login to their account, with the time, the device and the place.',
   category: DASHBOARD_STARTER_CATEGORIES.ACCOUNT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,

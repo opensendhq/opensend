@@ -10,16 +10,17 @@ import {
   DASHBOARD_STARTER_CATEGORY_ORDER,
   DASHBOARD_STARTER_STYLE_ORDER,
 } from '#api/constants/dashboard-starter-kit'
+import { compileDesign } from '#api/lib/dashboard/design-render'
+import { starterDesign } from '#api/lib/dashboard/starter-build'
+import { starterSourceHtml } from '#api/lib/dashboard/starter-source-html'
+import { starterSourceReact } from '#api/lib/dashboard/starter-source-react'
 import { starterDrawn, starterSpecs } from '#api/lib/dashboard/starters'
-import type { DashboardDesignBlock } from '#api/types/interfaces/dashboard-design'
 import type {
   DashboardSiteTemplate,
+  DashboardSiteTemplateCode,
   DashboardSiteTemplatePreview,
   DashboardSiteTemplates,
 } from '#api/types/interfaces/dashboard-site-templates'
-
-const kindsIn = (blocks: DashboardDesignBlock[]): string[] =>
-  blocks.flatMap((block) => [block.kind, ...kindsIn(block.children ?? [])])
 
 const templateOf = async (id: string): Promise<DashboardSiteTemplate> => {
   const drawn = await starterDrawn({ id })
@@ -39,8 +40,6 @@ const templateOf = async (id: string): Promise<DashboardSiteTemplate> => {
       kind: variable.kind,
       default: variable.default,
     })),
-    kinds: [...new Set(kindsIn(drawn.design.body))].sort(),
-    text: drawn.text,
   }
 }
 
@@ -77,6 +76,26 @@ export const siteTemplatePreviews = async (): Promise<DashboardSiteTemplatePrevi
   }
   return previews
 }
+
+export const siteTemplateCodes = async (): Promise<DashboardSiteTemplateCode[]> => {
+  const specs = await starterSpecs()
+  const codes: DashboardSiteTemplateCode[] = []
+  for (const spec of specs) {
+    for (const style of DASHBOARD_STARTER_STYLE_ORDER) {
+      const design = starterDesign(spec, style)
+      const { html, text } = await compileDesign(design)
+      codes.push({
+        id: spec.slug,
+        style,
+        source: { html: starterSourceHtml(html), react: starterSourceReact(spec, design), text },
+      })
+    }
+  }
+  return codes
+}
+
+export const siteTemplateCodeFile = ({ source }: DashboardSiteTemplateCode): string =>
+  `${JSON.stringify(source)}\n`
 
 export const siteTemplatesFile = (templates: DashboardSiteTemplates): string =>
   `${DASHBOARD_SITE_TEMPLATES_HEAD.join('\n')}${JSON.stringify(templates, null, DASHBOARD_SITE_TEMPLATES_INDENT)}\n`

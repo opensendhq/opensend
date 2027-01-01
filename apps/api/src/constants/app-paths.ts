@@ -39,6 +39,7 @@ export const APP_PATHS: AppPaths = {
   TEMPLATE: '/templates/:template',
   TEMPLATE_CATEGORY: '/templates/category/:category',
   TEMPLATE_PREVIEW: '/templates/preview/:template/:style.html',
+  TEMPLATE_CODE: '/templates/code/:template/:style.json',
   TEMPLATE_THUMB: '/templates/thumbs/:template.webp',
   TEMPLATE_CARD: '/templates/cards/:template.jpg',
   REACT_EMAIL: '/react-email',

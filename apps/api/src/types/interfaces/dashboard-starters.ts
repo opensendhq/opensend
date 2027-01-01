@@ -98,6 +98,7 @@ export interface DashboardStarterDetailRow {
 export interface DashboardStarterListItem {
   title: string
   text?: string
+  href?: string
 }
 
 export interface DashboardStarterLineItem {

@@ -11,7 +11,7 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 
 const DASHBOARD_STARTER_TABLE_RESERVATION_SPEC: DashboardStarterSpec = {
   slug: 'table-reservation',
-  name: 'Table reservation',
+  name: 'Restaurant reservation',
   description: 'Confirms a table booking with the party size, the time and the cancellation terms.',
   category: DASHBOARD_STARTER_CATEGORIES.HOSPITALITY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -135,7 +135,7 @@ const DASHBOARD_STARTER_TABLE_RESERVATION_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_STAY_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'stay-confirmed',
-  name: 'Stay confirmed',
+  name: 'Hotel booking confirmation',
   description: 'A hotel booking confirmation with the dates, the room and the confirmation number.',
   category: DASHBOARD_STARTER_CATEGORIES.HOSPITALITY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -236,8 +236,9 @@ const DASHBOARD_STARTER_STAY_CONFIRMED_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_BEFORE_YOU_ARRIVE_SPEC: DashboardStarterSpec = {
   slug: 'before-you-arrive',
-  name: 'Before you arrive',
-  description: 'A pre-arrival email with check-in and parking details, and a link to send special requests.',
+  name: 'Hotel pre-arrival',
+  description:
+    'A pre-arrival email with check-in and parking details, and a link to send special requests.',
   category: DASHBOARD_STARTER_CATEGORIES.HOSPITALITY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -341,7 +342,7 @@ const DASHBOARD_STARTER_BEFORE_YOU_ARRIVE_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_REVIEW_YOUR_STAY_SPEC: DashboardStarterSpec = {
   slug: 'review-your-stay',
-  name: 'Review your stay',
+  name: 'Hotel review request',
   description: 'A short request for a review after checkout, with one link to write it.',
   category: DASHBOARD_STARTER_CATEGORIES.HOSPITALITY,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,

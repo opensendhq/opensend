@@ -10,11 +10,201 @@ import {
 import { PRODUCT_NAME } from '#api/constants/product-config'
 import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-starters'
 
+const DASHBOARD_STARTER_ORDER_CONFIRMATION_SPEC: DashboardStarterSpec = {
+  slug: 'order-confirmation',
+  name: 'Order confirmation',
+  description:
+    'Confirms an order: the items with their prices, the delivery address and the day it should arrive.',
+  category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
+  layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
+  audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
+  defaultStyle: DASHBOARD_STARTER_STYLES.MODERN,
+  subject: 'Your order {{orderNumber}} is confirmed',
+  preview: 'What you ordered, what it cost and when it should arrive.',
+  brand: '{{merchantName}}',
+  headline: 'Your order is confirmed',
+  parts: [
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.TEXT,
+      id: 'lede',
+      tone: DASHBOARD_STARTER_TONES.LEAD,
+      text: 'Hi {{firstName}}, thank you for your order. We are getting it ready and will email you again when it ships.',
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.STATUS,
+      id: 'progress',
+      steps: ['Ordered', 'Shipped', 'Out for delivery', 'Delivered'],
+      current: 0,
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.DETAILS,
+      id: 'order-details',
+      rows: [
+        { label: 'Order number', value: '{{orderNumber}}' },
+        { label: 'Placed on', value: '{{orderDate}}' },
+        { label: 'Estimated delivery', value: '{{estimatedDelivery}}' },
+      ],
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.LINE_ITEMS,
+      id: 'order',
+      items: [
+        { name: '{{itemName1}}', detail: '{{itemDetail1}}', amount: '{{itemPrice1}}' },
+        { name: '{{itemName2}}', detail: '{{itemDetail2}}', amount: '{{itemPrice2}}' },
+        { name: '{{itemName3}}', detail: '{{itemDetail3}}', amount: '{{itemPrice3}}' },
+        { name: 'Delivery', detail: '{{deliveryMethod}}', amount: '{{deliveryPrice}}' },
+      ],
+      total: { label: 'Total', value: '{{orderTotal}}' },
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.DETAILS,
+      id: 'delivery',
+      rows: [
+        { label: 'Delivery address', value: '{{shipTo}}' },
+        { label: 'Paid with', value: '{{paymentMethod}}' },
+      ],
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.ACTION,
+      id: 'cta',
+      primary: { text: 'View your order', href: '{{actionUrl}}' },
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.NOTE,
+      id: 'help',
+      text: 'Is something not right? Reply to this email before the order ships and we will change it.',
+    },
+  ],
+  footer: 'You are receiving this because you placed an order with {{merchantName}}.',
+  variables: [
+    {
+      name: 'merchantName',
+      label: 'Store name',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'firstName',
+      label: 'First name',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: 'there',
+    },
+    {
+      name: 'orderNumber',
+      label: 'Order number',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'orderDate',
+      label: 'Order date',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'estimatedDelivery',
+      label: 'Estimated delivery',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: '3 to 5 business days',
+    },
+    {
+      name: 'itemName1',
+      label: 'Item 1',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemDetail1',
+      label: 'Item 1, size or quantity',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemPrice1',
+      label: 'Price 1',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemName2',
+      label: 'Item 2',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemDetail2',
+      label: 'Item 2, size or quantity',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemPrice2',
+      label: 'Price 2',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemName3',
+      label: 'Item 3',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemDetail3',
+      label: 'Item 3, size or quantity',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'itemPrice3',
+      label: 'Price 3',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'deliveryMethod',
+      label: 'Delivery method',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: 'Standard delivery',
+    },
+    {
+      name: 'deliveryPrice',
+      label: 'Delivery price',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: 'Free',
+    },
+    {
+      name: 'orderTotal',
+      label: 'Total',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'shipTo',
+      label: 'Delivery name and address',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'paymentMethod',
+      label: 'Payment method',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'actionUrl',
+      label: 'Order link',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.URL,
+      default: null,
+    },
+  ],
+}
+
 const DASHBOARD_STARTER_ORDER_SHIPPED_SPEC: DashboardStarterSpec = {
   slug: 'order-shipped',
-  name: 'Order shipped',
+  name: 'Shipping confirmation',
   description:
-    'A shipping notification with the order number, carrier and estimated delivery in a bordered details table, plus a tracking button.',
+    'Says an order has shipped, with its number, the carrier, the delivery date and a tracking button.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -118,7 +308,7 @@ const DASHBOARD_STARTER_ORDER_SHIPPED_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_INVOICE_RECEIPT_SPEC: DashboardStarterSpec = {
   slug: 'invoice-receipt',
-  name: 'Receipt',
+  name: 'Payment receipt',
   description:
     'A payment receipt with the amount charged, the line details, and a link to the full invoice.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
@@ -235,7 +425,8 @@ const DASHBOARD_STARTER_INVOICE_RECEIPT_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_RECEIPT_SPEC: DashboardStarterSpec = {
   slug: 'receipt',
   name: 'Order receipt',
-  description: 'An order confirmation with up to three line items and a total.',
+  description:
+    'A receipt for an order: up to three items with their prices, the total and a link to the order.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -429,10 +620,104 @@ const DASHBOARD_STARTER_INVOICE_SPEC: DashboardStarterSpec = {
   ],
 }
 
+const DASHBOARD_STARTER_PAYMENT_REMINDER_SPEC: DashboardStarterSpec = {
+  slug: 'payment-reminder',
+  name: 'Payment reminder',
+  description:
+    'A polite reminder of an unpaid invoice, with the amount, the day it was due and a button to pay it.',
+  category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
+  layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
+  audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
+  defaultStyle: DASHBOARD_STARTER_STYLES.CLASSIC,
+  subject: 'Reminder: invoice {{invoiceNumber}} from {{merchantName}}',
+  preview: '{{amountDue}} was due on {{dueDate}}, and you can pay it online.',
+  brand: '{{merchantName}}',
+  headline: 'A reminder about your invoice',
+  parts: [
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.TEXT,
+      id: 'lede',
+      tone: DASHBOARD_STARTER_TONES.LEAD,
+      text: 'Hi {{firstName}}, invoice {{invoiceNumber}} was due on {{dueDate}}, and we have not received the payment yet. If it slipped your mind, you can pay it now.',
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.DETAILS,
+      id: 'invoice-details',
+      rows: [
+        { label: 'Invoice', value: '{{invoiceNumber}}' },
+        { label: 'Issued', value: '{{issueDate}}' },
+        { label: 'Due', value: '{{dueDate}}' },
+      ],
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.LINE_ITEMS,
+      id: 'amount-due',
+      items: [],
+      total: { label: 'Amount due', value: '{{amountDue}}' },
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.ACTION,
+      id: 'cta',
+      primary: { text: 'Pay this invoice', href: '{{actionUrl}}' },
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.CALLOUT,
+      id: 'already-paid',
+      title: 'Already paid?',
+      text: 'Thank you, and please ignore this email. A payment can take a few days to reach us.',
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.NOTE,
+      id: 'help',
+      text: 'Is something on the invoice wrong, or do you need more time? Reply to this email and we will work it out with you.',
+    },
+  ],
+  footer: 'You are receiving this because an invoice from {{merchantName}} is still open.',
+  variables: [
+    {
+      name: 'merchantName',
+      label: 'Business name',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'firstName',
+      label: 'First name',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: 'there',
+    },
+    {
+      name: 'invoiceNumber',
+      label: 'Invoice number',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'issueDate',
+      label: 'Issued',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    { name: 'dueDate', label: 'Due', kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT, default: null },
+    {
+      name: 'amountDue',
+      label: 'Amount due',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'actionUrl',
+      label: 'Payment link',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.URL,
+      default: null,
+    },
+  ],
+}
+
 const DASHBOARD_STARTER_SHIPPING_UPDATE_SPEC: DashboardStarterSpec = {
   slug: 'shipping-update',
   name: 'Shipping update',
-  description: 'A dispatch notice with the tracking number set in mono.',
+  description: 'A dispatch notice with the tracking number and the day the parcel should arrive.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -445,7 +730,7 @@ const DASHBOARD_STARTER_SHIPPING_UPDATE_SPEC: DashboardStarterSpec = {
       part: DASHBOARD_STARTER_PART_KINDS.TEXT,
       id: 'lede',
       tone: DASHBOARD_STARTER_TONES.LEAD,
-      text: 'Order {{orderNumber}} has left us with {{carrierName}}. Expected around {{estimatedDelivery}}. Carriers revise this, so treat it as a guide.',
+      text: 'Order {{orderNumber}} has left us with {{carrierName}}. Estimated delivery: {{estimatedDelivery}}. Carriers revise this, so treat it as a guide.',
     },
     {
       part: DASHBOARD_STARTER_PART_KINDS.STATUS,
@@ -498,7 +783,7 @@ const DASHBOARD_STARTER_SHIPPING_UPDATE_SPEC: DashboardStarterSpec = {
       name: 'estimatedDelivery',
       label: 'Estimated delivery',
       kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
-      default: 'shortly',
+      default: '3 to 5 business days',
     },
     {
       name: 'shipTo',
@@ -521,10 +806,118 @@ const DASHBOARD_STARTER_SHIPPING_UPDATE_SPEC: DashboardStarterSpec = {
   ],
 }
 
+const DASHBOARD_STARTER_THANK_YOU_SPEC: DashboardStarterSpec = {
+  slug: 'thank-you-for-your-purchase',
+  name: 'Thank you for your purchase',
+  description:
+    'Thanks a customer after the order arrives, says how to get help or return it, and asks for a review.',
+  category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
+  layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
+  audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
+  defaultStyle: DASHBOARD_STARTER_STYLES.SOFT,
+  subject: 'Thank you for your purchase',
+  preview: 'A note from {{merchantName}}, with where to get help and how to send something back.',
+  brand: '{{merchantName}}',
+  headline: 'Thank you for your purchase',
+  parts: [
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.TEXT,
+      id: 'lede',
+      tone: DASHBOARD_STARTER_TONES.LEAD,
+      text: 'Hi {{firstName}}, thank you for ordering from {{merchantName}}. We hope {{itemName}} is just what you wanted.',
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.ITEMS,
+      id: 'good-to-know',
+      items: [
+        {
+          title: 'If you need a hand',
+          text: 'Reply to this email and tell us what is going on. Your order number is {{orderNumber}}.',
+        },
+        {
+          title: 'If it is not right',
+          text: 'You can send it back within {{returnPeriod}}. The return starts on your order page.',
+        },
+        {
+          title: 'If you like it',
+          text: 'Tell other people. A short review helps them choose.',
+        },
+      ],
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.ACTION,
+      id: 'cta',
+      primary: { text: 'Write a review', href: '{{reviewUrl}}' },
+      secondary: { text: 'View your order', href: '{{actionUrl}}' },
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.SIGN_OFF,
+      id: 'closing',
+      text: 'Thank you again,',
+    },
+    {
+      part: DASHBOARD_STARTER_PART_KINDS.SIGN_OFF,
+      id: 'signature',
+      text: '{{senderName}}',
+    },
+  ],
+  footer: 'You are receiving this because you placed an order with {{merchantName}}.',
+  variables: [
+    {
+      name: 'merchantName',
+      label: 'Store name',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'firstName',
+      label: 'First name',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: 'there',
+    },
+    {
+      name: 'itemName',
+      label: 'What they bought, such as the canvas tote',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: 'your order',
+    },
+    {
+      name: 'orderNumber',
+      label: 'Order number',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'returnPeriod',
+      label: 'Time to return it, such as 30 days',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+    {
+      name: 'reviewUrl',
+      label: 'Review link',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.URL,
+      default: null,
+    },
+    {
+      name: 'actionUrl',
+      label: 'Order link',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.URL,
+      default: null,
+    },
+    {
+      name: 'senderName',
+      label: 'Signed by, name and role',
+      kind: DASHBOARD_STARTER_VARIABLE_KINDS.TEXT,
+      default: null,
+    },
+  ],
+}
+
 const DASHBOARD_STARTER_TRIAL_ENDING_SPEC: DashboardStarterSpec = {
   slug: 'trial-ending',
   name: 'Trial ending',
-  description: 'A trial reminder that says what actually happens on the day.',
+  description: 'Says when a trial ends, what happens on that day and where to choose a plan.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -598,7 +991,7 @@ const DASHBOARD_STARTER_TRIAL_ENDING_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_SUBSCRIPTION_RENEWAL_SPEC: DashboardStarterSpec = {
   slug: 'subscription-renewal',
-  name: 'Renewal notice',
+  name: 'Subscription renewal',
   description: 'Advance notice of a renewal, with the amount and the date.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
@@ -668,7 +1061,8 @@ const DASHBOARD_STARTER_SUBSCRIPTION_RENEWAL_SPEC: DashboardStarterSpec = {
 const DASHBOARD_STARTER_PAYMENT_FAILED_SPEC: DashboardStarterSpec = {
   slug: 'payment-failed',
   name: 'Payment failed',
-  description: 'A declined charge, with the retry date and the consequence.',
+  description:
+    'Says a card was declined, when the charge is tried again and what happens if that fails too.',
   category: DASHBOARD_STARTER_CATEGORIES.COMMERCE,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -737,11 +1131,14 @@ const DASHBOARD_STARTER_PAYMENT_FAILED_SPEC: DashboardStarterSpec = {
 }
 
 export const DASHBOARD_STARTER_COMMERCE_SPECS: DashboardStarterSpec[] = [
+  DASHBOARD_STARTER_ORDER_CONFIRMATION_SPEC,
   DASHBOARD_STARTER_ORDER_SHIPPED_SPEC,
   DASHBOARD_STARTER_INVOICE_RECEIPT_SPEC,
   DASHBOARD_STARTER_RECEIPT_SPEC,
   DASHBOARD_STARTER_INVOICE_SPEC,
+  DASHBOARD_STARTER_PAYMENT_REMINDER_SPEC,
   DASHBOARD_STARTER_SHIPPING_UPDATE_SPEC,
+  DASHBOARD_STARTER_THANK_YOU_SPEC,
   DASHBOARD_STARTER_TRIAL_ENDING_SPEC,
   DASHBOARD_STARTER_SUBSCRIPTION_RENEWAL_SPEC,
   DASHBOARD_STARTER_PAYMENT_FAILED_SPEC,

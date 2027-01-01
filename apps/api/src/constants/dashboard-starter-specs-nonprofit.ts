@@ -13,7 +13,8 @@ import type { DashboardStarterSpec } from '#api/types/interfaces/dashboard-start
 const DASHBOARD_STARTER_DONATION_RECEIPT_SPEC: DashboardStarterSpec = {
   slug: 'donation-receipt',
   name: 'Donation receipt',
-  description: 'A receipt for one gift, with the amount, the date and the tax statement a donor keeps.',
+  description:
+    'A receipt for one gift, with the amount, the date and the tax statement a donor keeps.',
   category: DASHBOARD_STARTER_CATEGORIES.NONPROFIT,
   layout: DASHBOARD_STARTER_LAYOUTS.STANDARD,
   audience: DASHBOARD_STARTER_AUDIENCES.TRANSACTIONAL,
@@ -101,7 +102,7 @@ const DASHBOARD_STARTER_DONATION_RECEIPT_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_MONTHLY_GIFT_WELCOME_SPEC: DashboardStarterSpec = {
   slug: 'monthly-gift-welcome',
-  name: 'Monthly gift welcome',
+  name: 'Monthly donor welcome',
   description:
     'A welcome for a new monthly donor, with the amount, the first payment and what regular gifts pay for.',
   category: DASHBOARD_STARTER_CATEGORIES.NONPROFIT,
@@ -211,7 +212,7 @@ const DASHBOARD_STARTER_MONTHLY_GIFT_WELCOME_SPEC: DashboardStarterSpec = {
 
 const DASHBOARD_STARTER_VOLUNTEER_SHIFT_CONFIRMED_SPEC: DashboardStarterSpec = {
   slug: 'volunteer-shift-confirmed',
-  name: 'Volunteer shift confirmed',
+  name: 'Volunteer shift confirmation',
   description:
     'A shift confirmation with the role, the time and place, who to ask for and what to bring.',
   category: DASHBOARD_STARTER_CATEGORIES.NONPROFIT,
