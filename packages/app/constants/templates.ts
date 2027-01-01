@@ -30,6 +30,17 @@ export const TEMPLATE_ALL_KINDS: string = 'all'
 export const TEMPLATE_FRAME_CLASS: string =
   'mx-auto block h-[46rem] w-full rounded-lg border bg-white'
 
+export const TEMPLATE_KIND_CLASS: string =
+  'bg-card text-foreground rounded-md border px-2 py-1 font-mono text-xs'
+
+export const TEMPLATE_TEXT_CLASS: string =
+  'bg-card text-muted-foreground rounded-surface max-h-[26rem] overflow-auto whitespace-pre-wrap border p-5 font-mono text-[13px] leading-6'
+
+export const TEMPLATE_WORDS_CLASS: string = 'mt-6 min-h-[12rem]'
+
+export const TEMPLATE_VARIABLE_CLASS: string =
+  '-my-1 inline-flex min-w-0 items-center gap-1 font-mono text-xs'
+
 export const TEMPLATE_LIST_ID: string = 'templates'
 
 export const TEMPLATE_WORK_ID: string = 'template'

@@ -49,12 +49,10 @@ export interface TemplateThumbProps {
 
 export interface TemplateCardProps {
   template: DashboardSiteTemplate
-  brief?: boolean
 }
 
 export interface TemplateGridProps {
   templates: DashboardSiteTemplate[]
-  brief?: boolean
   className?: string
 }
 
@@ -76,6 +74,15 @@ export interface TemplatePreviewProps {
   template: DashboardSiteTemplate
   look: string
   onLookChange: (look: string) => void
+}
+
+export interface TemplateLookProps {
+  template: DashboardSiteTemplate
+  look: string
+}
+
+export interface TemplateVariableNameProps {
+  name: string
 }
 
 export interface TemplateCodeProps {

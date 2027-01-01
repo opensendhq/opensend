@@ -76,6 +76,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because somebody invited you."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -105,6 +113,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -140,6 +156,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "60"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -175,6 +199,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you created an account."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -210,6 +242,13 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because somebody asked to sign in."
         }
+      ],
+      "kinds": [
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -245,6 +284,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because somebody asked to sign in."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -286,6 +333,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because a password reset was requested."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -333,6 +388,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because it affects your account security."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -464,6 +527,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -523,6 +594,16 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "there"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Hr",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -588,6 +669,16 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "there"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Hr",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -671,6 +762,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you placed an order."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -724,6 +823,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you have an account with us."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -777,6 +884,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -836,6 +951,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you placed an order."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -895,6 +1018,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -942,6 +1074,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you started a trial."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -989,6 +1129,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you have an active subscription."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1042,6 +1190,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you have an active subscription."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1095,6 +1251,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because of your notification settings."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1178,6 +1342,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you subscribed to updates."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1249,6 +1421,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because you made a booking."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1290,6 +1471,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "You are receiving this because of a recent interaction."
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1403,6 +1592,16 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Img",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1450,6 +1649,16 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Img",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1539,6 +1748,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1628,6 +1846,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1699,6 +1926,17 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Hr",
+        "Img",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1746,6 +1984,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1817,6 +2064,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1876,6 +2132,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -1953,6 +2217,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "the day before the event"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2030,6 +2302,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2065,6 +2346,13 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2130,6 +2418,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2159,6 +2455,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2242,6 +2546,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2313,6 +2625,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2372,6 +2692,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2407,6 +2736,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2490,6 +2827,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "24"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2561,6 +2907,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "24"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2590,6 +2945,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2637,6 +3000,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "14"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2714,6 +3085,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2791,6 +3170,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2856,6 +3243,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2909,6 +3304,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -2992,6 +3396,16 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": ""
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Img",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3063,6 +3477,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3110,6 +3533,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3205,6 +3636,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": ""
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3264,6 +3704,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3323,6 +3771,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3406,6 +3862,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3507,6 +3972,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": ""
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3620,6 +4094,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3709,6 +4191,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "60 minutes"
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3774,6 +4265,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3845,6 +4345,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3880,6 +4388,13 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "two weeks"
         }
+      ],
+      "kinds": [
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -3933,6 +4448,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4016,6 +4539,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4051,6 +4583,13 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": "12 months"
         }
+      ],
+      "kinds": [
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4110,6 +4649,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4151,6 +4698,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "text",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4258,6 +4814,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": ""
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4341,6 +4906,15 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Link",
+        "Row",
+        "Text"
       ]
     },
     {
@@ -4418,6 +4992,14 @@ export const SITE_TEMPLATES: DashboardSiteTemplates = {
           "kind": "url",
           "default": null
         }
+      ],
+      "kinds": [
+        "Button",
+        "Column",
+        "Container",
+        "Heading",
+        "Row",
+        "Text"
       ]
     }
   ]

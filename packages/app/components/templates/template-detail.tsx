@@ -3,10 +3,13 @@ import { HomepageHeading } from '@/components/homepage/homepage-heading'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SitePage } from '@/components/site/site-page'
 import { SiteSnippet } from '@/components/site/site-snippet'
+import { TemplateBlocks } from '@/components/templates/template-blocks'
 import { TemplateCode } from '@/components/templates/template-code'
 import { TemplateGrid } from '@/components/templates/template-grid'
 import { TemplateNotes } from '@/components/templates/template-notes'
 import { TemplatePreview } from '@/components/templates/template-preview'
+import { TemplateReactBand } from '@/components/templates/template-react-band'
+import { TemplateVariables } from '@/components/templates/template-variables'
 import { docsPagePath } from '@/constants/docs-nav'
 import {
   HOMEPAGE_INSET_CLASS,
@@ -18,11 +21,12 @@ import { TEMPLATE_RELATED_COUNT } from '@/constants/templates'
 import { TEMPLATE_CODE_ID } from '@/constants/templates-code'
 import { useTemplateView } from '@/hooks/use-template-view'
 import {
+  siteTemplateLooks,
   templateCategoryLabel,
   templateCategoryPath,
   templateCategoryTitle,
+  templateLookLabel,
   templateSnippet,
-  templateVariableItems,
   templatesRelatedTo,
 } from '@/lib/templates'
 import type { TemplateDetailProps } from '@/types/interfaces/templates'
@@ -115,6 +119,12 @@ export function TemplateDetail({ template }: TemplateDetailProps) {
                 items={[
                   { id: 'subject', label: m['templates.subject'](), value: template.subject },
                   { id: 'preview', label: m['templates.previewLine'](), value: template.preview },
+                  { id: 'kind', label: m['templates.kind'](), value: category },
+                  {
+                    id: 'looks',
+                    label: m['templates.looks'](),
+                    value: siteTemplateLooks().map(templateLookLabel).join(', '),
+                  },
                 ]}
               />
             </Reveal>
@@ -124,16 +134,7 @@ export function TemplateDetail({ template }: TemplateDetailProps) {
         <Suspense key={template.id} fallback={null}>
           <TemplateNotes template={template} />
         </Suspense>
-        {template.variables.length > 0 ? (
-          <HomepageSection>
-            <div className={cn(HOMEPAGE_INSET_CLASS, 'py-12 lg:py-16')}>
-              <HomepageHeading lead={m['templates.variablesLead']()} />
-              <Reveal className="mt-8">
-                <PropertyList items={templateVariableItems(template)} />
-              </Reveal>
-            </div>
-          </HomepageSection>
-        ) : null}
+        <TemplateVariables template={template} />
         <HomepageSection>
           <div
             className={cn(
@@ -142,7 +143,7 @@ export function TemplateDetail({ template }: TemplateDetailProps) {
             )}
           >
             <div className="min-w-0">
-              <HomepageHeading lead={m['templates.useLead']()} />
+              <HomepageHeading lead={m['templates.useLead']()} rest={m['templates.useRest']()} />
               <MoreLink to={docsPagePath('templates')} className="mt-6">
                 {m['templates.useGuide']()}
               </MoreLink>
@@ -157,6 +158,7 @@ export function TemplateDetail({ template }: TemplateDetailProps) {
             </Reveal>
           </div>
         </HomepageSection>
+        <TemplateBlocks template={template} look={view.look} />
         {related.length > 0 ? (
           <HomepageSection>
             <div className={cn(HOMEPAGE_INSET_CLASS, 'py-12 lg:py-16')}>
@@ -166,10 +168,11 @@ export function TemplateDetail({ template }: TemplateDetailProps) {
                   {templateCategoryTitle(template.category)}
                 </MoreLink>
               </div>
-              <TemplateGrid brief templates={related} className="mt-10" />
+              <TemplateGrid templates={related} className="mt-10" />
             </div>
           </HomepageSection>
         ) : null}
+        <TemplateReactBand />
       </SitePage>
     </HomepageFrame>
   )

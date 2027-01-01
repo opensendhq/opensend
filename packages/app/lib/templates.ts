@@ -12,7 +12,6 @@ import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import { PRODUCT_CLASS, PRODUCT_PACKAGE, PRODUCT_SLUG } from '@repo/api/constants/product-config'
 import type { DashboardSiteTemplate } from '@repo/api/types/interfaces/dashboard-site-templates'
-import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 
 export const siteTemplates = (): DashboardSiteTemplate[] => SITE_TEMPLATES.items
 
@@ -67,17 +66,6 @@ export const templateSnippet = (template: DashboardSiteTemplate, look: string): 
     `  style: ${JSON.stringify(look)},`,
     '})',
   ].join('\n')
-
-export const templateVariableItems = ({
-  variables,
-}: DashboardSiteTemplate): PropertyListItem[] =>
-  variables.map(({ name, label }) => ({
-    id: name,
-    label,
-    value: `{{${name}}}`,
-    copy: `{{${name}}}`,
-    mono: true,
-  }))
 
 const withinSentence = (name: string): string =>
   TEMPLATE_NAME_CAPITALS.test(name) ? name : `${name.charAt(0).toLowerCase()}${name.slice(1)}`

@@ -15,12 +15,16 @@ import { starterDesign } from '#api/lib/dashboard/starter-build'
 import { starterSourceHtml } from '#api/lib/dashboard/starter-source-html'
 import { starterSourceReact } from '#api/lib/dashboard/starter-source-react'
 import { starterDrawn, starterSpecs } from '#api/lib/dashboard/starters'
+import type { DashboardDesignBlock } from '#api/types/interfaces/dashboard-design'
 import type {
   DashboardSiteTemplate,
   DashboardSiteTemplateCode,
   DashboardSiteTemplatePreview,
   DashboardSiteTemplates,
 } from '#api/types/interfaces/dashboard-site-templates'
+
+const kindsIn = (blocks: DashboardDesignBlock[]): string[] =>
+  blocks.flatMap((block) => [block.kind, ...kindsIn(block.children ?? [])])
 
 const templateOf = async (id: string): Promise<DashboardSiteTemplate> => {
   const drawn = await starterDrawn({ id })
@@ -40,6 +44,7 @@ const templateOf = async (id: string): Promise<DashboardSiteTemplate> => {
       kind: variable.kind,
       default: variable.default,
     })),
+    kinds: [...new Set(kindsIn(drawn.design.body))].sort(),
   }
 }
 

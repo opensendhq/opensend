@@ -13305,7 +13305,7 @@ Since that day each page has the code to copy.
 | --- | --- | --- |
 | `/templates` | Every ready-made template, grouped by kind | `index.tsx` |
 | `/templates/category/:category` | The templates of one kind | `category.tsx` |
-| `/templates/:template` | One template: a live preview in each look, its subject, its code as HTML, React Email and text, notes on when to send it, its variables and the call that makes a template from it | `template.tsx` |
+| `/templates/:template` | One template: a live preview in each look, its subject, kind and looks, its code as HTML, React Email and text, notes on when to send it, a table of its variables, the call that makes a template from it, the blocks it is built from beside its words, and three more of its kind | `template.tsx` |
 | `/react-email` | How React Email fits: sending a component of one's own, keeping it as a template, the blocks as data, and a way into the gallery | a site page (`components/site/pages/site-react-email.tsx`) |
 
 The 69 templates in 13 kinds are the starters of the API (Templates, Start from a ready-made
@@ -13387,6 +13387,14 @@ in `apps/api` hold the result:
 - `test/site-template-notes.test.ts` holds every template to one set of notes, every `{{name}}` in a
   subject line to the variables of that template, every link to the name the other template has now,
   and no sentence to two templates.
+
+On 2027-01-01 the code and the notes took the place of four things the page had: the table that says
+what each variable holds and what it says when nothing is sent, the blocks beside the words of the
+email, the line under each related template, and the band about React Email at the end. The owner had
+all of it put back the same night (Analytics, the same words). So the page has both, and a new part is
+added beside what is there. The words (`TemplateWords`) are the text of the code file the code card has
+loaded already, so they cost no request, and they follow the look. They are left out of the Markdown
+twin, which holds the same text in the code card.
 
 The pages (`components/templates/`) are built from the site's kit. The gallery shows
 pictures, never live frames: 69 frames on one page would be heavy on a phone. Only the page of

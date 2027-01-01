@@ -17,6 +17,7 @@ export interface DashboardSiteTemplate {
   preview: string
   style: string
   variables: DashboardSiteTemplateVariable[]
+  kinds: string[]
 }
 
 export interface DashboardSiteTemplates {
