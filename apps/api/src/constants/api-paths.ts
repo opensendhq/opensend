@@ -273,6 +273,7 @@ export const API_PATHS: ApiPaths = {
   OPENAI_DOMAIN_PROOF: '/.well-known/openai-apps-challenge',
   OAUTH_SERVER_METADATA: '/.well-known/oauth-authorization-server',
   SECURITY_TXT: '/.well-known/security.txt',
+  ROBOTS: '/robots.txt',
   DASHBOARD_OAUTH_REGISTER: '/v1/oauth/register',
   DASHBOARD_OAUTH_AUTHORIZE: '/v1/oauth/authorize',
   DASHBOARD_OAUTH_REQUEST: '/v1/oauth/request',

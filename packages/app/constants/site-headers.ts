@@ -11,6 +11,8 @@ export const SITE_HEADERS_LINK_CLEARED: string = '! Link'
 
 export const SITE_HEADERS_ANY_ORIGIN: string = 'Access-Control-Allow-Origin: *'
 
+export const SITE_HEADERS_FRAME_ONLY: string = 'X-Robots-Tag: noindex, indexifembedded'
+
 export const SITE_HEADERS_LIST_JOIN: string = ', '
 
 export const SITE_HTML_TYPE: string = 'text/html'

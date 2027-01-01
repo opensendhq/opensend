@@ -7,6 +7,7 @@ import {
   SITE_FEED_TYPE,
   SITE_HEADERS_ANY_ORIGIN,
   SITE_HEADERS_CONTENT_TYPE,
+  SITE_HEADERS_FRAME_ONLY,
   SITE_HEADERS_INDENT,
   SITE_HEADERS_KEPT_DAY,
   SITE_HEADERS_KEPT_HOUR,
@@ -112,6 +113,10 @@ export const siteHeaderRules = (origin: string): SiteHeaderRule[] => [
     headers: [typeHeader(`${SITE_FEED_TYPE}${SITE_CHARSET}`)],
   })),
   ...SITE_PICTURE_PATHS.map((path) => ({ path, headers: [SITE_HEADERS_KEPT_DAY] })),
+  ...[SYSTEM_PATHS.HEADERS_TEMPLATE_PREVIEWS, SYSTEM_PATHS.HEADERS_MAIL_PREVIEWS].map((path) => ({
+    path,
+    headers: [SITE_HEADERS_FRAME_ONLY],
+  })),
 ]
 
 export const siteHeaderLines = (origin: string): string[] =>

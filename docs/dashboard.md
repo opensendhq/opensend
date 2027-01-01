@@ -13631,6 +13631,23 @@ file. A full build takes about twenty seconds.
   drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed like the catalog. One thing
   is outside the code: Cloudflare can block AI crawlers for a whole zone in its own dashboard,
   and that setting wins over this file.
+- **The API tells crawlers what is not for them.** `api.` has a `robots.txt` of its own since 2027-01-01
+  (`apiRobots` in `apps/api/src/lib/dashboard/api-robots.ts`). Until then it had none, Cloudflare answered
+  with a text that forbids nothing, and a crawler that followed the addresses in the docs' examples got a
+  401 for want of a key. The file closes the first part of every method's address (`/v1/emails`,
+  `/v1/domains` and so on), which it reads from the one list of methods, and the two other ways in that
+  need a key, `/v1/resend` and `/v1/trpc`. It names what is closed and not what is open, so that nothing
+  a mail program or its proxy opens can be shut by mistake: pictures, downloads, opens, links and the
+  unsubscribe page stay open, and so do the OpenAPI document and the addresses a program signs in with.
+  The addresses it closes move to "Blocked by robots.txt" in Search Console, which is what is wanted.
+- **An email in a frame is no page of its own.** The previews of the templates (`/templates/preview/`)
+  and of the product's own letters (`/brand/mail/`) are the only HTML files of the site that are not
+  pages: 455 of them, with no title. Until 2027-01-01 a search engine could list each one by itself, and
+  an email that says a payment failed and answers 200 reads as an error page with the wrong status. They
+  are sent with `X-Robots-Tag: noindex, indexifembedded` since (`SITE_HEADERS_FRAME_ONLY`): Google counts
+  the words of a preview for the template page that shows it and lists no preview alone. They are not in
+  `robots.txt`, since a crawler has to open a file to see the rule. `test/site-search.test.ts` fails when
+  an HTML file is added to `apps/web/public` outside those two folders.
 - **What a crawler reads in the head.** `withShareMeta` (`lib/site-meta.ts`) gives every public
   page the same set: its canonical address, `robots` with `max-image-preview:large` (without
   it a search result shows a small picture), a link to its Markdown twin, the Open Graph and

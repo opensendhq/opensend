@@ -175,6 +175,8 @@ import {
 import { recordVisit, visitBodyOf, visitInput } from '#api/lib/dashboard/visits'
 import { activityBodyOf, activityInput, recordActivity } from '#api/lib/dashboard/activity'
 import { activityWayOf } from '#api/lib/dashboard/activity-record'
+import { apiRobots } from '#api/lib/dashboard/api-robots'
+import { ROBOTS_TYPE } from '#api/constants/robots'
 import { apiRouteOf, isMcpPath } from '#api/lib/dashboard/mcp-route'
 import {
   billingBody,
@@ -509,6 +511,9 @@ export const dashboardGroupApp = (slots: DashboardGroupSlots) =>
       const canonical = ports.apiUrl ? `${ports.apiUrl}${API_PATHS.SECURITY_TXT}` : null
       return c.body(securityTxt(canonical), 200, { 'content-type': SECURITY_TXT_TYPE })
     })
+    .get(API_PATHS.ROBOTS, (c) =>
+      c.body(apiRobots(dashboardMethods()), 200, { 'content-type': ROBOTS_TYPE }),
+    )
     .get(API_PATHS.MCP_FAVICON, (c) => {
       const { siteUrl } = portsOf(slots, c)
       return siteUrl ? c.redirect(`${siteUrl}${APP_PATHS.FAVICON}`) : c.body(null, 404)

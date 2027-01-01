@@ -8,7 +8,7 @@ import {
   PRODUCT_SITE_URL,
   PRODUCT_SLUG,
 } from '#api/constants/product-config'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
 import { join, resolve } from 'node:path'
 
@@ -47,7 +47,7 @@ import { siteApiCatalog, siteHeaderLines, siteHeaderRules } from '@/lib/site-hea
 import { docsMeta } from '@/lib/docs'
 import { shareCards } from '@/lib/site-share'
 import { SITE_LLMS_LINK } from '@/constants/site-headers'
-import { SITE_FILES_REDIRECTS } from '@/constants/scripts'
+import { SITE_FILES_REDIRECTS, SITE_FILES_ROBOTS_BLOCKED } from '@/constants/scripts'
 import { docsJavaInstall } from '@/constants/docs-installs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
@@ -107,6 +107,7 @@ console.log(JSON.stringify({
   },
   rules: siteHeaderRules(${JSON.stringify(SITE)}),
   lines: siteHeaderLines(${JSON.stringify(SITE)}),
+  blocked: SITE_FILES_ROBOTS_BLOCKED,
   catalog: siteApiCatalog(${JSON.stringify(SITE)}, ${JSON.stringify(API)}),
   llms: SITE_LLMS_LINK,
   agentCatalog: siteAiCatalog(${JSON.stringify(SITE)}, registered),
@@ -152,6 +153,7 @@ type Site = {
   shareMax: number
   within: { short: string; sentences: string; long: string }
   rules: { path: string; headers: string[] }[]
+  blocked: string[]
   lines: string[]
   catalog: { linkset: Linked[] }
   llms: { rel: string; type: string; href: string }
@@ -395,6 +397,20 @@ describe('what the site tells a program', () => {
       '! Link',
       'Access-Control-Allow-Origin: *',
     ])
+  })
+
+  test('an email shown in a frame is listed in search as no page of its own, and stays open to a crawler', () => {
+    const framed = ['/templates/preview/', '/brand/mail/']
+    const files = readdirSync(join(SITE_FOLDER, 'public'), { recursive: true })
+      .map((file) => `/${file}`)
+      .filter((file) => file.endsWith('.html'))
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((file) => !framed.some((folder) => file.startsWith(folder)))).toEqual([])
+    expect(framed.filter((folder) => !files.some((file) => file.startsWith(folder)))).toEqual([])
+    for (const folder of framed) {
+      expect(headersOf(`${folder}*`)).toEqual(['X-Robots-Tag: noindex, indexifembedded'])
+      expect(site.blocked.filter((closed) => folder.startsWith(closed))).toEqual([])
+    }
   })
 
   test('the scripts of a page come after what its first paint needs', () => {

@@ -1560,6 +1560,36 @@ describe.each(Object.keys(STORES))('the dashboard group on the %s store', (kind)
     expect((await own.app.fetch(new Request(`${ORIGIN}${API_PATHS.SECURITY_TXT}`), DEMO)).status).toBe(404)
   })
 
+  test('keeps crawlers out of what needs a key, and out of nothing a mail program opens', async () => {
+    const { app } = appWith(undefined, { apiUrl: 'https://api.opensend.test' })
+    const answer = await app.fetch(new Request(`${ORIGIN}${API_PATHS.ROBOTS}`), DEMO)
+    expect(answer.status).toBe(200)
+    expect(answer.headers.get('content-type')).toContain('text/plain')
+    const [first, ...rules] = (await answer.text()).trim().split('\n')
+    expect(first).toBe('User-agent: *')
+    expect(rules.every((rule) => rule.startsWith(`Disallow: ${API_PATHS.DASHBOARD}/`))).toBe(true)
+    const closed = rules.map((rule) => rule.slice('Disallow: '.length))
+    const isClosed = (path: string): boolean => closed.some((start) => path.startsWith(start))
+    expect(
+      dashboardMethods().flatMap(({ http }) => (isClosed(http.path) ? [] : [http.path])),
+    ).toEqual([])
+    expect(isClosed(API_PATHS.DASHBOARD_RESEND_EMAILS)).toBe(true)
+    expect(
+      [
+        API_PATHS.DASHBOARD_FILE,
+        API_PATHS.DASHBOARD_DOWNLOAD,
+        API_PATHS.DASHBOARD_INLINE,
+        API_PATHS.DASHBOARD_TRACKED_OPEN,
+        API_PATHS.DASHBOARD_TRACKED_LINK,
+        API_PATHS.DASHBOARD_UNSUBSCRIBE,
+        API_PATHS.DASHBOARD_OPENAPI,
+        API_PATHS.DASHBOARD_MCP,
+        API_PATHS.OAUTH_SERVER_METADATA,
+        API_PATHS.SECURITY_TXT,
+      ].filter(isClosed),
+    ).toEqual([])
+  })
+
   test('every method has a REST route under the group root and a unique name', () => {
     const methods = dashboardMethods()
     expect(new Set(methods.map((method) => method.name)).size).toBe(methods.length)
