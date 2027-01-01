@@ -125,15 +125,15 @@ OpenSend also runs on a server of your own: the dashboard, the API and the datab
 curl -fsSL https://opensend.sh/install.sh | sudo bash
 ```
 
-The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.5.0 since 29 December. It sends with its built-in engine, or through Nextmail or OpenEmail with an API key, as you choose on the setup page. The next version, 0.6.0, adds Cloudflare Email, for transactional email, and Amazon SES. That choice comes with a server of your own: our cloud sends through Nextmail. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
+The image, `ghcr.io/opensendhq/opensend`, is out since 13 December, and at 0.6.0 since 1 January. It sends with its built-in engine, or through Nextmail, OpenEmail, Cloudflare Email or Amazon SES with a key of your account there, as you choose on the setup page. Cloudflare Email takes transactional email only. That choice comes with a server of your own: our cloud sends through Nextmail. [Self-hosting](https://opensend.sh/docs/self-hosting) describes every way to run it, and [CONTRIBUTING.md](CONTRIBUTING.md) runs it from the source.
 
 | A server of your own sends through | What it needs |
 | --- | --- |
 | [The OpenSend Engine](https://opensend.sh/docs/engine) | Built in, by Nextmail, and what a new server starts with. Port 25 and a `PTR` record, and no sending service in between |
 | [Nextmail](https://opensend.sh/docs/nextmail) | An API key of your account |
 | [OpenEmail](https://opensend.sh/docs/openemail) | An account API key |
-| [Cloudflare Email](https://opensend.sh/docs/cloudflare-email) | An API token and a domain whose DNS is at Cloudflare. Transactional email only, from version 0.6.0 |
-| [Amazon SES](https://opensend.sh/docs/amazon-ses) | An access key of your AWS account. Broadcasts too, from version 0.6.0 |
+| [Cloudflare Email](https://opensend.sh/docs/cloudflare-email) | An API token and a domain whose DNS is at Cloudflare. Transactional email only |
+| [Amazon SES](https://opensend.sh/docs/amazon-ses) | An access key of your AWS account. Broadcasts too |
 
 Any program that speaks SMTP can send through your server as well: [SMTP on your own server](https://opensend.sh/docs/smtp).
 

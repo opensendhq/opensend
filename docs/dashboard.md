@@ -14568,11 +14568,10 @@ once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. T
 0.6.0 was cut on 2026-12-31 with Cloudflare Email and Amazon SES (both above). It also stops answering `/v1/mcp`, the
 address of the MCP server before `/mcp`, and it asks for the engine at 0.3.0. The package went to npm on
 2027-01-01, from `7db5c3f3`, at the owner's word, and the site turned its two ways from Soon to New with the
-`published` day of its changelog entry. Its image follows, as with 0.4.0 and 0.5.0, since it waits for the
-owner's sign-in to the registry. Until then the site names which installer has the new ways
-(`siteImageBehind`, above). With the image comes a push that raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml`
-and `fly.toml`, with the two sentences of the root `README.md` that name the version of the image and the
-ways a server sends.
+`published` day of its changelog entry. Its image followed on 2027-01-01, from `583f6224`, once the owner had
+signed in to the registry. In between the site named which installer had the new ways (`siteImageBehind`,
+above). With an image comes a push that raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with
+the sentences of the root `README.md` that name the version of the image and the ways a server sends.
 The package ships a copy of `coolify.yaml` too, which names the image of the day it was packed. So since
 2027-01-01 its README leads to the file in the repository, which names the newest one.
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
@@ -14917,10 +14916,14 @@ The login is the owner's: `gh auth refresh -h github.com -s write:packages`, onc
 `gh auth token | docker login ghcr.io -u <his GitHub name> --password-stdin`. That keeps his GitHub
 token readable in `~/.docker/config.json`, so `docker logout ghcr.io` belongs at the end. Between the
 two an agent runs `bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and
-`fly.toml`. 0.4.0 went out that way in 77 seconds, and 0.5.0 on 2026-12-29 in 61. Each was then pulled
-again with no login. The two platforms held the same files of ours, byte for byte (3,956 in 0.5.0), with
-Bun's own program as the one difference, and a filled server of the version before moved to it on its own
-volume with its owner, sessions, contacts and keys. The `amd64`
+`fly.toml`. 0.4.0 went out that way in 77 seconds, 0.5.0 on 2026-12-29 in 61 and 0.6.0 on 2027-01-01 in
+20, right after a check whose layers it used. Each was then pulled again with no login. The two platforms
+held the same files of ours, byte for byte (3,980 in 0.6.0), with Bun's own program as the one difference,
+and a filled server of the version before moved to it on its own volume with its owner, sessions, contacts
+and keys. The first try of 0.6.0 stopped with `exec format error` at the first step for `linux/amd64`, and
+nothing had been pushed: the emulation was no longer registered in the machine
+(`/proc/sys/fs/binfmt_misc`), most likely since containers with a systemd of their own had run in it, while
+`docker buildx inspect` still listed the platform. `colima restart` registers it again. The `amd64`
 image cannot be tried on such a Mac: Bun crashes in QEMU's emulation (`CPU lacks AVX support`, a
 segmentation fault), with 0.2.0 and 0.3.0 as well, which run on real x86 servers (Checked, below).
 
