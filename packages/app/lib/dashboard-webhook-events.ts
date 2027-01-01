@@ -3,8 +3,8 @@ import {
   dashboardWebhookOwnEvents,
 } from '@/constants/dashboard-webhook-copy'
 import {
-  DASHBOARD_WEBHOOK_EVENTS_FIELDS,
   DASHBOARD_WEBHOOK_EVENT_SETS,
+  dashboardWebhookEventsFields,
 } from '@/constants/dashboard-webhook-lists'
 import type { DashboardCreateField } from '@/types/interfaces/dashboard-lists'
 
@@ -16,9 +16,12 @@ export const webhookEventSetOf = (events: string[]): string | null => {
   return found?.[0] ?? null
 }
 
-export const webhookEventFieldsOf = (events: string[]): DashboardCreateField[] => {
+export const webhookEventFieldsOf = (
+  events: string[],
+  untracked: string | null,
+): DashboardCreateField[] => {
   const set = webhookEventSetOf(events)
-  return DASHBOARD_WEBHOOK_EVENTS_FIELDS().map((field) =>
+  return dashboardWebhookEventsFields(untracked).map((field) =>
     set ? { ...field, initial: set } : field,
   )
 }

@@ -8,6 +8,7 @@ import {
 import {
   DASHBOARD_SUPPRESSED_COLUMNS,
   DASHBOARD_SUPPRESSED_OFF,
+  DASHBOARD_SUPPRESSED_PARTLY,
   DASHBOARD_SUPPRESSION_FIELDS,
   DASHBOARD_SUPPRESSION_FILTERS,
 } from '@/constants/dashboard-suppressed-lists'
@@ -45,7 +46,7 @@ import { SEARCH_TOOLBAR_CLASS } from '@repo/ui/constants/ui'
 import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardFailed, dashboardFailureText } from '@/lib/dashboard-toasts'
 import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Trash } from '@phosphor-icons/react'
@@ -178,11 +179,14 @@ export function DashboardSuppressed() {
           itemKey={(row) => row.id}
           isLoading={list.isPending}
           isError={list.isError}
+          error={{ description: dashboardFailureText(list.error) }}
           onRetry={() => void list.refetch()}
           empty={
-            connected
-              ? dashboardEmpty(DASHBOARD_SCREENS.SUPPRESSED, narrowed)
-              : DASHBOARD_SUPPRESSED_OFF()
+            !connected
+              ? DASHBOARD_SUPPRESSED_OFF()
+              : list.hasNextPage
+                ? DASHBOARD_SUPPRESSED_PARTLY()
+                : dashboardEmpty(DASHBOARD_SCREENS.SUPPRESSED, narrowed)
           }
         />
         {list.hasNextPage ? (

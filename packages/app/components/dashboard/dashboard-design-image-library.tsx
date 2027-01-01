@@ -78,7 +78,7 @@ export function DashboardDesignImageLibrary({
           {DASHBOARD_IMAGE_MANAGE()}
         </Button>
       </div>
-      {library.isError ? (
+      {library.isError && !library.data ? (
         <EmptySlot
           framed
           size={EMPTY_SLOT_SIZES.COMPACT}

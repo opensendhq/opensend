@@ -5,7 +5,6 @@ import { DashboardServerSendingToken } from '@/components/dashboard/dashboard-se
 import {
   DASHBOARD_SERVER_ERROR_DESCRIPTION,
   DASHBOARD_SERVER_RETRY,
-  DASHBOARD_SERVER_SENDING_DROPS_LISTS,
   DASHBOARD_SERVER_SENDING_ERROR_TITLE,
   DASHBOARD_SERVER_SENDING_FORM_CLASS,
   DASHBOARD_SERVER_SENDING_FROM_FILE,
@@ -15,6 +14,7 @@ import {
   DASHBOARD_SERVER_SENDING_RUNNING,
   DASHBOARD_SERVER_SENDING_SAVE,
   DASHBOARD_SERVER_SENDING_SAVE_CLASS,
+  dashboardServerSendingUnread,
 } from '@/constants/dashboard-server'
 import { useDashboardServerSending } from '@/hooks/use-dashboard-server-sending'
 import type { DashboardServerSendingProps } from '@/types/interfaces/dashboard-server'
@@ -64,11 +64,16 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
         <Notice tone={STATUS_TONES.GOOD} icon={CheckCircle}>
           {DASHBOARD_SERVER_SENDING_RUNNING[data.running]?.()}
         </Notice>
-      ) : (
+      ) : state.isUnread ? null : (
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>
           {DASHBOARD_SERVER_SENDING_OFF()}
         </Notice>
       )}
+      {state.isUnread && data.way ? (
+        <Notice tone={STATUS_TONES.WARN} icon={Warning}>
+          {dashboardServerSendingUnread(data.way)}
+        </Notice>
+      ) : null}
       <DashboardServerSendingChoices
         value={state.way}
         blocked={state.blocked}
@@ -111,9 +116,9 @@ export function DashboardServerSending({ initial, wide, onSaved }: DashboardServ
       {data.way === null && data.running ? (
         <Notice icon={Info}>{DASHBOARD_SERVER_SENDING_FROM_FILE()}</Notice>
       ) : null}
-      {state.dropsLists ? (
+      {state.listsWarning ? (
         <Notice tone={STATUS_TONES.WARN} icon={Warning}>
-          {DASHBOARD_SERVER_SENDING_DROPS_LISTS()}
+          {state.listsWarning}
         </Notice>
       ) : null}
       <Button

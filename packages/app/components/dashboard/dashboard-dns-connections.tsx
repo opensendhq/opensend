@@ -96,7 +96,7 @@ export function DashboardDnsConnections({ open, onOpenChange }: DashboardDnsConn
   )
 
   const data = connections.data
-  const body = connections.isError ? (
+  const body = connections.isError && !data ? (
     <EmptySlot
       tone={TONE_VALUES.ERROR}
       size={EMPTY_SLOT_SIZES.COMPACT}

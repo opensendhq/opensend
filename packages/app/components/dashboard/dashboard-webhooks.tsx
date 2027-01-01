@@ -17,8 +17,8 @@ import {
 import {
   DASHBOARD_WEBHOOK_COLUMNS,
   DASHBOARD_WEBHOOK_EVENT_SETS,
-  DASHBOARD_WEBHOOK_FIELDS,
   DASHBOARD_WEBHOOK_STATUS_FILTERS,
+  dashboardWebhookFields,
 } from '@/constants/dashboard-webhook-lists'
 import {
   DASHBOARD_DELIVERY_STATES,
@@ -26,6 +26,7 @@ import {
   DASHBOARD_WEBHOOK_STATUSES,
 } from '@repo/api/constants/dashboard-sets'
 import { webhookEventFieldsOf, webhookEventsDescriptionOf } from '@/lib/dashboard-webhook-events'
+import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { DashboardWebhookDeliveries } from '@/components/dashboard/dashboard-webhook-deliveries'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Funnel, ListChecks, PaperPlaneTilt, Pause, Play, Trash } from '@phosphor-icons/react'
@@ -63,7 +64,8 @@ import { useMemo, useState } from 'react'
 
 export function DashboardWebhooks() {
   const webhookStatusFilters = useMemo(() => DASHBOARD_WEBHOOK_STATUS_FILTERS(), [])
-  const webhookFields = useMemo(() => DASHBOARD_WEBHOOK_FIELDS(), [])
+  const untracked = useDashboardUntracked()
+  const webhookFields = useMemo(() => dashboardWebhookFields(untracked), [untracked])
   const api = useDashboard()
   const queryClient = useQueryClient()
   const { creating, setCreating } = useDesignSystemCreate()
@@ -329,7 +331,7 @@ export function DashboardWebhooks() {
         }}
         title={DASHBOARD_WEBHOOK_EVENTS_TITLE()}
         description={webhookEventsDescriptionOf(tunedEvents)}
-        fields={webhookEventFieldsOf(tunedEvents)}
+        fields={webhookEventFieldsOf(tunedEvents, untracked)}
         submitLabel={DASHBOARD_WEBHOOK_EVENTS_SUBMIT()}
         onCreate={(values) =>
           tuning

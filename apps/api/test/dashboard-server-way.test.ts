@@ -5,7 +5,12 @@ const PRODUCT_CODE = resolve(import.meta.dir, '../../../packages/app')
 const TIMEOUT_MS = 30_000
 
 const SCRIPT = `
-import { dashboardListsDropped, dashboardServerWayOf } from '@/lib/dashboard-server-way'
+import {
+  dashboardListsAtRisk,
+  dashboardListsDropped,
+  dashboardServerKeyUnread,
+  dashboardServerWayOf,
+} from '@/lib/dashboard-server-way'
 import { domainEventOf, domainReasonOf } from '@/lib/dashboard-domain-rows'
 import { inboxesNeverArrive } from '@/lib/dashboard-inbox-address'
 
@@ -15,6 +20,7 @@ const listed = { name: 'in.acme.test', receives: false, sendsOnly: false, turnsO
 const never = (domains, ...way) => inboxesNeverArrive(domains, wayOf(...way))
 const checked = [{ title: 'Checked', detail: 'identity PENDING, DKIM PENDING' }]
 const amazon = (domains) => ({ running: 'ses', amazonSesRegion: 'eu-west-1', domains })
+const unread = (way, running, kept = {}) => dashboardServerKeyUnread({ way, running, key: false, cloudflareToken: false, ...kept })
 const toneOf = (title, status) => domainEventOf({ id: 'evt', title, status, detail: '', at: '2026-12-31T10:00:00.000Z' }).tone
 
 console.log(
@@ -53,6 +59,22 @@ console.log(
       withDomains: dashboardListsDropped(amazon(3), 'ses', 'us-east-1'),
       fromElsewhere: dashboardListsDropped({ running: 'openemail', amazonSesRegion: null, domains: 0 }, 'ses', 'us-east-1'),
     },
+    listsAtRisk: {
+      newKey: dashboardListsAtRisk(amazon(0), 'ses', 'AKIAOTHER'),
+      noKey: dashboardListsAtRisk(amazon(0), 'ses', ' '),
+      withDomains: dashboardListsAtRisk(amazon(2), 'ses', 'AKIAOTHER'),
+      otherWay: dashboardListsAtRisk(amazon(0), 'engine', 'AKIAOTHER'),
+      fromElsewhere: dashboardListsAtRisk({ running: 'cloudflare', domains: 0 }, 'ses', 'AKIAOTHER'),
+    },
+    unreadKey: {
+      none: dashboardServerKeyUnread(undefined),
+      nothingChosen: unread(null, null),
+      runs: unread('cloudflare', 'cloudflare', { cloudflareToken: true }),
+      sendsNothing: unread('cloudflare', null, { cloudflareToken: true }),
+      sendsAnotherWay: unread('cloudflare', 'openemail', { cloudflareToken: true }),
+      noKeyKept: unread('cloudflare', null),
+      engine: unread('engine', null),
+    },
   }),
 )
 process.exit(0)
@@ -60,7 +82,7 @@ process.exit(0)
 
 describe('what the screens know of the way a server sends', () => {
   test(
-    'is what the service can do, what it says in words for people, and what a change would delete',
+    'is what the service can do, what it says in words for people, what a change would or may delete, and a key that cannot be read',
     () => {
       const run = Bun.spawnSync(['bun', '-e', SCRIPT], { cwd: PRODUCT_CODE, stderr: 'pipe' })
       if (run.exitCode !== 0) throw new Error(run.stderr.toString())
@@ -91,6 +113,22 @@ describe('what the screens know of the way a server sends', () => {
           sameRegion: false,
           withDomains: false,
           fromElsewhere: false,
+        },
+        listsAtRisk: {
+          newKey: true,
+          noKey: false,
+          withDomains: false,
+          otherWay: false,
+          fromElsewhere: false,
+        },
+        unreadKey: {
+          none: false,
+          nothingChosen: false,
+          runs: false,
+          sendsNothing: true,
+          sendsAnotherWay: true,
+          noKeyKept: false,
+          engine: false,
         },
       })
     },

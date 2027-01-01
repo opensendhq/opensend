@@ -17,6 +17,7 @@ import {
 } from '@/constants/dashboard-domain-copy'
 import { DashboardDomainPublishDialog } from '@/components/dashboard/dashboard-domain-publish-dialog'
 import { domainReceives, publishStuck } from '@/lib/dashboard-domain-rows'
+import { useDashboardDomainDns } from '@/hooks/use-dashboard-domain-dns'
 import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
@@ -32,13 +33,13 @@ import {
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { Button } from '@repo/ui/components/button'
 import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 export function DashboardDomainPublish({ domainId, onPublished }: DashboardDomainPublishProps) {
   const api = useDashboard()
   const queryClient = useQueryClient()
-  const reading = useQuery(api.domains.dns.queryOptions({ id: domainId }))
+  const reading = useDashboardDomainDns(domainId)
   const [asking, setAsking] = useState<DashboardDnsPublishState>(DASHBOARD_DNS_PUBLISH_IDLE)
   const [connectionId, setConnectionId] = useState('')
   const candidates = reading.data?.candidates ?? []

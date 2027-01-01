@@ -1,6 +1,8 @@
 import {
+  DASHBOARD_SERVER_SENDING_DROPS_LISTS,
   DASHBOARD_SERVER_SENDING_FAILED,
   DASHBOARD_SERVER_SENDING_KEPT_DESCRIPTION,
+  DASHBOARD_SERVER_SENDING_MAY_DROP_LISTS,
   DASHBOARD_SERVER_SENDING_NO_ENGINE,
   DASHBOARD_SERVER_SENDING_NOTHING_TYPED,
   DASHBOARD_SERVER_SENDING_SAVED_DESCRIPTION,
@@ -9,7 +11,12 @@ import {
   dashboardServerSendingLocked,
 } from '@/constants/dashboard-server'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
-import { dashboardListsDropped } from '@/lib/dashboard-server-way'
+import { useDashboardServerInspect } from '@/hooks/use-dashboard-server-inspect'
+import {
+  dashboardListsAtRisk,
+  dashboardListsDropped,
+  dashboardServerKeyUnread,
+} from '@/lib/dashboard-server-way'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
   DashboardServerSendingProps,
@@ -28,7 +35,7 @@ import type { DashboardServerSending } from '@repo/api/types/types/dashboard-hos
 import { errorData, keyedMessage } from '@repo/client/lib/query-errors'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { toast } from '@repo/ui/lib/toast'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 export function useDashboardServerSending({
@@ -38,7 +45,7 @@ export function useDashboardServerSending({
   const api = useDashboard()
   const queryClient = useQueryClient()
   const owner = useDashboardServer().data?.owner === true
-  const read = useQuery(api.server.inspect.queryOptions({}))
+  const read = useDashboardServerInspect()
   const [picked, setPicked] = useState<DashboardServerSending | null>(null)
   const [written, setWritten] = useState<Partial<DashboardServerSendingTyped>>({})
   const [problem, setProblem] = useState('')
@@ -93,10 +100,16 @@ export function useDashboardServerSending({
     if (data && locked && other !== locked) blocked[other] ??= dashboardServerSendingLocked(domains)
   }
 
-  const dropsLists = dashboardListsDropped(data, way, typed.region)
+  const mayDropLists = dashboardListsAtRisk(data, way, typed.accessKeyId)
+  const listsWarning = dashboardListsDropped(data, way, typed.region)
+    ? DASHBOARD_SERVER_SENDING_DROPS_LISTS()
+    : mayDropLists
+      ? DASHBOARD_SERVER_SENDING_MAY_DROP_LISTS()
+      : null
   const untouched = Object.values(written).every((part) => part.trim() === '')
   const idle = !owner || !data || Boolean(blocked[way]) || (way === data.way && untouched)
   const saved = secret !== null && data !== undefined && secret.saved(data)
+  const isUnread = dashboardServerKeyUnread(data)
 
   return {
     loading: read.isPending,
@@ -107,11 +120,12 @@ export function useDashboardServerSending({
     way,
     secret,
     saved,
+    isUnread,
     typed,
     problem,
     refusals,
     blocked,
-    dropsLists,
+    listsWarning,
     idle,
     saving: update.isPending,
     choose: (next) => {

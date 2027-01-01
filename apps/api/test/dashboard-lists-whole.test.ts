@@ -65,6 +65,36 @@ describe('a list saved whole', () => {
     expect(list.state.most).toBe(1)
   })
 
+  test('goes on past a page that holds nothing while the next one is named, and ends where none is', async () => {
+    const asked: (string | undefined)[] = []
+    const pages: Record<string, { data: { id: number }[]; hasMore: boolean; next: string | null }> = {
+      '': { data: [], hasMore: true, next: 'b' },
+      b: { data: [{ id: 1 }], hasMore: true, next: 'c' },
+      c: { data: [], hasMore: true, next: 'd' },
+      d: { data: [{ id: 2 }], hasMore: false, next: null },
+    }
+    const page = async ({ cursor }: Window) => {
+      asked.push(cursor)
+      return pages[cursor ?? '']!
+    }
+    expect(await dashboardExportRows(page)).toEqual([{ id: 1 }, { id: 2 }])
+    expect(asked).toEqual([undefined, 'b', 'c', 'd'])
+    asked.length = 0
+    const standing = async ({ cursor }: Window) => {
+      asked.push(cursor)
+      return { data: [], hasMore: true, next: 'same' }
+    }
+    expect(await dashboardExportRows(standing)).toEqual([])
+    expect(asked).toEqual([undefined, 'same'])
+    asked.length = 0
+    const unnamed = async ({ cursor }: Window) => {
+      asked.push(cursor)
+      return { data: [], hasMore: true }
+    }
+    expect(await dashboardExportRows(unnamed)).toEqual([])
+    expect(asked).toHaveLength(1)
+  })
+
   test('says so when one of its pages could not be read', async () => {
     const list = listOf(500)
     const failing = (window: Window) =>

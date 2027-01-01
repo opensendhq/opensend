@@ -31,6 +31,7 @@ import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { DASHBOARD_SIGN_UPS } from '@repo/api/constants/dashboard-sets'
 import { useDashboardServer } from '@/hooks/use-dashboard-server'
+import { useDashboardServerInspect } from '@/hooks/use-dashboard-server-inspect'
 import { signInOptions } from '@repo/client/lib/dashboard-auth'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
@@ -47,7 +48,7 @@ export function DashboardSettingsServer() {
   const queryClient = useQueryClient()
   const server = useDashboardServer()
   const ways = useQuery({ queryKey: ['dashboard', 'sign-in-options'], queryFn: signInOptions }).data
-  const inspected = useQuery(api.server.inspect.queryOptions({})).data
+  const inspected = useDashboardServerInspect().data
   const noWayIn = ways !== undefined && !ways.email && !ways.google && !ways.github
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const data = server.data

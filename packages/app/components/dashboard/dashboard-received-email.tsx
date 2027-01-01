@@ -71,7 +71,7 @@ export function DashboardReceivedEmail() {
       void navigate(dashboardPath(DASHBOARD_SCREENS.RECEIVED), { viewTransition: true }),
   })
 
-  if (email.isError) {
+  if (email.isError && !email.data) {
     return (
       <DashboardMissing
         eyebrow={DASHBOARD_RECEIVED_EMAIL_EYEBROW()}

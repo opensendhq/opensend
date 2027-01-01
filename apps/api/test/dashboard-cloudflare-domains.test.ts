@@ -218,6 +218,7 @@ describe.each(Object.keys(STORES))('a domain at Cloudflare on the %s store', (ki
     api.state.standing = 'suspended'
     const stopped = await verified(made.id)
     expect(stopped.status).toBe('failed')
+    expect(stopped.events.at(-1).title).toBe('Not verified')
     expect(stopped.events.at(-1).detail).toContain('suspended the sending')
     api.state.standing = 'healthy'
     api.state.mode = 'arbitrary'

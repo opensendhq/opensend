@@ -78,6 +78,7 @@ export interface DashboardAskFacts {
   page: string
   tools: string
   files: boolean
+  untracked: string | null
 }
 
 export interface DashboardAskFileKinds {

@@ -185,6 +185,11 @@ export const DASHBOARD_SERVER_SENDING_RUNNING: Record<DashboardServerSending, ()
 
 export const DASHBOARD_SERVER_SENDING_OFF = (): string => m['dashboard.server.sendingOff']()
 
+export const dashboardServerSendingUnread = (way: DashboardServerSending): string =>
+  m['dashboard.server.sendingUnread']({
+    name: DASHBOARD_SERVER_SENDING_CHOICES().find(({ value }) => value === way)?.label ?? way,
+  })
+
 export const DASHBOARD_SERVER_SENDING_FROM_FILE = (): string =>
   m['dashboard.server.sendingFromFile']()
 
@@ -198,6 +203,9 @@ export const dashboardServerSendingLocked = (domains: number): string =>
 
 export const DASHBOARD_SERVER_SENDING_DROPS_LISTS = (): string =>
   m['dashboard.server.sendingDropsLists']({ name: AMAZON_NAME })
+
+export const DASHBOARD_SERVER_SENDING_MAY_DROP_LISTS = (): string =>
+  m['dashboard.server.sendingMayDropLists']({ name: AMAZON_NAME })
 
 export const DASHBOARD_SERVER_SENDING_KEY_LABEL = (): string =>
   m['dashboard.server.sendingKeyLabel']({ appName: APP_NAME })

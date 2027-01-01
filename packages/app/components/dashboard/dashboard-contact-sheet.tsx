@@ -179,7 +179,7 @@ export function DashboardContactSheet({ contactId, onClose }: DashboardContactSh
           {m['dashboard.contactSheet.oneContactWithTheir']()}
         </SheetDescription>
         <ScrollFade className="flex flex-1 flex-col gap-6 p-4">
-          {contact.isError ? (
+          {contact.isError && !data ? (
             <Notice tone="bad" icon={Warning}>
               {m['dashboard.contactSheet.thisContactCouldNot']()}
             </Notice>

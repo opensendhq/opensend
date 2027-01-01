@@ -5647,9 +5647,9 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. */
+          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
           opened: number
-          /** How many had a link clicked. */
+          /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
           /** How many bounced. */
           bounced: number
@@ -5675,9 +5675,9 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. */
+          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
           opened: number
-          /** How many had a link clicked. */
+          /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
           /** How many bounced. */
           bounced: number
@@ -5692,9 +5692,9 @@ export interface OpenSendOutputs {
           sent: number
           /** How many were delivered. */
           delivered: number
-          /** How many were opened. */
+          /** How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do. */
           opened: number
-          /** How many had a link clicked. */
+          /** How many had a link clicked. Always zero where opens are not counted. */
           clicked: number
           /** How many bounced. */
           bounced: number

@@ -155,7 +155,7 @@ export const DASHBOARD_WEBHOOK_STATUS_FILTERS = (): DesignSystemOption[] => [
   },
 ]
 
-export const DASHBOARD_WEBHOOK_EVENT_OPTIONS = (): DesignSystemOption[] => [
+export const dashboardWebhookEventOptions = (untracked: string | null): DesignSystemOption[] => [
   {
     value: 'all',
     label: m['dashboard.lists.webhookEventOptions.all.label'](),
@@ -169,7 +169,10 @@ export const DASHBOARD_WEBHOOK_EVENT_OPTIONS = (): DesignSystemOption[] => [
   {
     value: 'engagement',
     label: m['dashboard.lists.webhookEventOptions.engagement.label'](),
-    description: m['dashboard.lists.webhookEventOptions.engagement.description'](),
+    description:
+      untracked === null
+        ? m['dashboard.lists.webhookEventOptions.engagement.description']()
+        : m['dashboard.lists.webhookEventOptions.engagement.never']({ name: untracked }),
   },
   {
     value: 'failures',
@@ -242,12 +245,12 @@ export const DASHBOARD_WEBHOOK_EVENT_SETS: Record<string, DashboardWebhookEvent[
   ],
 }
 
-export const DASHBOARD_WEBHOOK_EVENTS_FIELDS = (): DashboardCreateField[] => [
+export const dashboardWebhookEventsFields = (untracked: string | null): DashboardCreateField[] => [
   {
     id: 'events',
     label: m['dashboard.lists.webhookEventsFields.events.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
-    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS(),
+    options: dashboardWebhookEventOptions(untracked),
   },
 ]
 
@@ -264,7 +267,7 @@ export const DASHBOARD_WEBHOOK_FORMAT_OPTIONS = (): DesignSystemOption[] => [
   },
 ]
 
-export const DASHBOARD_WEBHOOK_FIELDS = (): DashboardCreateField[] => [
+export const dashboardWebhookFields = (untracked: string | null): DashboardCreateField[] => [
   {
     id: 'url',
     label: m['dashboard.lists.webhookFields.url.label'](),
@@ -276,7 +279,7 @@ export const DASHBOARD_WEBHOOK_FIELDS = (): DashboardCreateField[] => [
     id: 'events',
     label: m['dashboard.lists.webhookFields.events.label'](),
     kind: DASHBOARD_FIELD_KINDS.SELECT,
-    options: DASHBOARD_WEBHOOK_EVENT_OPTIONS(),
+    options: dashboardWebhookEventOptions(untracked),
   },
   {
     id: 'format',

@@ -3,6 +3,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { FAKE_RESEND_FULL_KEY } from '#api/constants/fake-resend'
 import { fillPath } from '#api/constants/paths'
 import { advanceImports } from '#api/lib/dashboard/import-run'
+import { serverOwnerNamed } from '#api/lib/dashboard/server'
 import { deliverDueWebhooks } from '#api/lib/dashboard/webhook-delivery'
 import { fakeCloudflareEmail } from '#api/testing/fake-cloudflare-email'
 import { fakeResend } from '#api/testing/fake-resend'
@@ -74,6 +75,16 @@ describe.each(Object.keys(STORES))('an import on a server that sends through Clo
     expect(notes.broadcasts).toContain('Cloudflare Email carries transactional email only')
     expect(notes.automations).toContain('They arrive as drafts')
     expect(notes.automations).toContain('turn off the setting that respects unsubscribes')
+  })
+
+  test('says ahead that no domain comes into a workspace the owner of the server does not own', async () => {
+    const { call, ports, store } = importing(kind)
+    expect(await serverOwnerNamed(store, ports, 'usr_elsewhere')).toBe(true)
+    const { body } = await call('POST', API_PATHS.DASHBOARD_IMPORT_INSPECT, { apiKey: FAKE_RESEND_FULL_KEY })
+    const notes = Object.fromEntries(body.resources.map(({ resource, note }: any) => [resource, note]))
+    expect(notes.domains).toBe(
+      'They do not come over into this workspace: only the owner of this server can add a domain, because the service it sends through asks for no proof that it is yours.',
+    )
   })
 
   test('brings over the domains whose zone is there, verified, and says what cannot leave through it', async () => {

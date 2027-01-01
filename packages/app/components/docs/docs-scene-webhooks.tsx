@@ -20,7 +20,7 @@ import {
 } from '@/constants/docs-scenes'
 import {
   DASHBOARD_DELIVERY_EMPTY,
-  DASHBOARD_WEBHOOK_FIELDS,
+  dashboardWebhookFields,
 } from '@/constants/dashboard-webhook-lists'
 import { DocsSceneWebhooksPage } from '@/components/docs/docs-scene-webhooks-page'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
@@ -39,7 +39,7 @@ import { useMemo } from 'react'
 export function DocsSceneWebhooks({ scene, mark, step }: DocsSceneWebhooksProps) {
   const docsSceneDeliveryColumns = useMemo(() => DOCS_SCENE_DELIVERY_COLUMNS(), [])
   const deliveryEmpty = useMemo(() => DASHBOARD_DELIVERY_EMPTY(), [])
-  const webhookFields = useMemo(() => DASHBOARD_WEBHOOK_FIELDS(), [])
+  const webhookFields = useMemo(() => dashboardWebhookFields(null), [])
   const page = (
     <DocsSceneWebhooksPage
       added={scene === DOCS_SCENES.WEBHOOK_DELIVERIES}

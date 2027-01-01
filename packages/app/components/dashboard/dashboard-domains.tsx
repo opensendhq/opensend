@@ -52,6 +52,7 @@ import { dashboardFilterOf } from '@/lib/dashboard-filters'
 import { DataTable } from '@repo/ui/components/data-table'
 import { domainRowOf } from '@/lib/dashboard-domain-rows'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { domainReasonOf } from '@/lib/dashboard-domain-rows'
 import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { domainPace } from '@/lib/dashboard-live'
@@ -87,12 +88,15 @@ export function DashboardDomains() {
     DASHBOARD_FILTER_ALL,
     DASHBOARD_REGION_FILTERS().map((option) => option.value),
   )
+  const wantedRegion = hasRegions
+    ? dashboardFilterOf(region, valuesOf(DASHBOARD_REGIONS))
+    : undefined
   const exporter = useDashboardExport(DASHBOARD_SCREENS.DOMAINS, (window) =>
     queryClient.query(
       api.domains.list.queryOptions({
         q: rows.search,
         status: dashboardFilterOf(status, valuesOf(DASHBOARD_DOMAIN_STATUSES)),
-        region: dashboardFilterOf(region, valuesOf(DASHBOARD_REGIONS)),
+        region: wantedRegion,
         limit: window.limit,
         offset: window.offset,
       }),
@@ -103,7 +107,7 @@ export function DashboardDomains() {
       {
         q: rows.search,
         status: dashboardFilterOf(status, valuesOf(DASHBOARD_DOMAIN_STATUSES)),
-        region: dashboardFilterOf(region, valuesOf(DASHBOARD_REGIONS)),
+        region: wantedRegion,
         ...rows.window,
       },
       {
@@ -118,6 +122,13 @@ export function DashboardDomains() {
       onSuccess: (domain) => {
         void queryClient.invalidateQueries(api.domains.pathFilter())
         void queryClient.invalidateQueries(api.workspace.pathFilter())
+        if (domain.status === DASHBOARD_DOMAIN_STATUSES.FAILED) {
+          toast.warning(m['dashboard.domain.cannotSend'](), {
+            description:
+              domainReasonOf(way, domain.events) || m['dashboard.domain.someRecordsHaveNot'](),
+          })
+          return
+        }
         toast.success(m['dashboard.domains.domainAdded'](), {
           description:
             domain.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED
@@ -131,7 +142,7 @@ export function DashboardDomains() {
     }),
   )
   const narrowed =
-    Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL || region !== DASHBOARD_FILTER_ALL
+    Boolean(rows.search) || status !== DASHBOARD_FILTER_ALL || wantedRegion !== undefined
 
   return (
     <ShellPage

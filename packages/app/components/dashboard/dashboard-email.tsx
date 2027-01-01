@@ -105,7 +105,7 @@ export function DashboardEmail() {
   )
   const cancel = useDashboardEmailCancel({ onDone: () => setCancelling(false) })
 
-  if (email.isError) {
+  if (email.isError && !email.data) {
     return (
       <DashboardMissing
         eyebrow={DASHBOARD_EMAIL_EYEBROW()}

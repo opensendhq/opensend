@@ -6,6 +6,7 @@ import {
   dashboardDnsHeldBy,
 } from '@/constants/dashboard-domain-copy'
 import { DashboardDnsConnections } from '@/components/dashboard/dashboard-dns-connections'
+import { useDashboardDomainDns } from '@/hooks/use-dashboard-domain-dns'
 import type { DashboardDomainDnsProps } from '@/types/interfaces/dashboard-dns'
 import { ArrowSquareOut, GlobeSimple } from '@phosphor-icons/react'
 import { DASHBOARD_DNS_WRITABLE_ZONES } from '@repo/api/constants/dashboard-dns'
@@ -16,9 +17,9 @@ import { Notice } from '@repo/ui/components/notice'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
-export function DashboardDomainDns({ domainId }: DashboardDomainDnsProps) {
+export function DashboardDomainDns({ domainId, settled }: DashboardDomainDnsProps) {
   const api = useDashboard()
-  const reading = useQuery(api.domains.dns.queryOptions({ id: domainId })).data
+  const reading = useDashboardDomainDns(domainId).data
   const domain = useQuery(api.domains.get.queryOptions({ id: domainId })).data
   const receives = domain !== undefined && receivingRecordOf(domain) !== null
   const [connecting, setConnecting] = useState(false)
@@ -44,7 +45,7 @@ export function DashboardDomainDns({ domainId }: DashboardDomainDnsProps) {
     )
   }
 
-  if (!reading?.connected || reading.zone === null) return null
+  if (settled || !reading?.connected || reading.zone === null) return null
   if (!DASHBOARD_DNS_WRITABLE_ZONES.includes(reading.zone)) return null
   if (reading.connectionId === null && reading.candidates.length === 0) return null
 

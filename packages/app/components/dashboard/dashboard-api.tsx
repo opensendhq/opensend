@@ -124,7 +124,7 @@ export function DashboardApi({ screen, subject, onClose }: DashboardApiProps) {
         </Hint>
       </header>
       <p className="sr-only">{DASHBOARD_API_PANEL_NOTE()}</p>
-      {methods.isError ? (
+      {methods.isError && !methods.data ? (
         <EmptySlot
           tone={TONE_VALUES.ERROR}
           title={DASHBOARD_NOT_LOADED_TITLE()}

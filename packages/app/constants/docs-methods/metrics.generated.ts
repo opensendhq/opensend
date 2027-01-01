@@ -102,14 +102,14 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many were opened."
+        "description": "How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do."
       },
       {
         "path": "totals.clicked",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many had a link clicked."
+        "description": "How many had a link clicked. Always zero where opens are not counted."
       },
       {
         "path": "totals.bounced",
@@ -193,14 +193,14 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many were opened."
+        "description": "How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do."
       },
       {
         "path": "days[].clicked",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many had a link clicked."
+        "description": "How many had a link clicked. Always zero where opens are not counted."
       },
       {
         "path": "days[].bounced",
@@ -249,14 +249,14 @@ export const DOCS_METHODS_METRICS: DashboardDocsMethod[] = [
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many were opened."
+        "description": "How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do."
       },
       {
         "path": "domains[].clicked",
         "depth": 1,
         "type": "integer",
         "required": true,
-        "description": "How many had a link clicked."
+        "description": "How many had a link clicked. Always zero where opens are not counted."
       },
       {
         "path": "domains[].bounced",

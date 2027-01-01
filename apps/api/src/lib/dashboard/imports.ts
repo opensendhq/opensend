@@ -2,6 +2,7 @@ import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_FOREIGN_KEY } from '#api/constants/dashboard'
 import { dashboardMarketingProblem } from '#api/constants/dashboard-automations'
 import {
+  DASHBOARD_IMPORT_DOMAINS_OWNER,
   DASHBOARD_IMPORT_HOW,
   DASHBOARD_IMPORT_INSPECT_CALLS,
   DASHBOARD_IMPORT_NO_PROVIDER_YET,
@@ -36,6 +37,7 @@ import {
   importIsActive,
 } from '#api/lib/dashboard/import-run'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
+import { serverOwnerAsks } from '#api/lib/dashboard/domain-sharing'
 import { isoOf, isoOrNull, pageOf } from '#api/lib/dashboard/page'
 import { byId, dashboardTime, listOf, pageInput } from '#api/lib/dashboard/schemas'
 import { resendSource } from '#api/lib/dashboard/source-resend'
@@ -124,7 +126,7 @@ export const importInventoryView = z.object({
 const sourceKey = z.string().trim().regex(DASHBOARD_FOREIGN_KEY)
 
 const importNote = async (
-  { ports: { bulkRefusal, dns, sendsOnly, suppressions } }: DashboardContext,
+  { actor, ports: { bulkRefusal, dns, sendsOnly, suppressions }, store }: DashboardContext,
   { count, resource }: DashboardSourceFound,
 ): Promise<string> => {
   const how = DASHBOARD_IMPORT_HOW[resource] ?? ''
@@ -134,7 +136,11 @@ const importNote = async (
     const closed = count > 0 ? await suppressions.closed?.() : null
     return closed ? dashboardImportListLater(closed) : how
   }
-  if (resource === DOMAINS && dns?.writer) return dashboardImportWrittenDomains(dns.writer)
+  if (resource === DOMAINS && dns?.writer) {
+    return (await serverOwnerAsks(store, actor, null))
+      ? dashboardImportWrittenDomains(dns.writer)
+      : DASHBOARD_IMPORT_DOMAINS_OWNER
+  }
   if (resource === INBOXES && sendsOnly) return dashboardImportInboxesNever(how, sendsOnly)
   if (!bulkRefusal || (resource !== BROADCASTS && resource !== AUTOMATIONS)) return how
   const off = resource === AUTOMATIONS ? dashboardMarketingProblem(bulkRefusal) : bulkRefusal

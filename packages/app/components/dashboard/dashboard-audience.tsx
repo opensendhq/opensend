@@ -182,7 +182,7 @@ export function DashboardAudience() {
     }),
   )
 
-  if (audience.isError) {
+  if (audience.isError && !audience.data) {
     return (
       <DashboardMissing
         eyebrow={DASHBOARD_AUDIENCE_EYEBROW()}

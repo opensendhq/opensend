@@ -91,6 +91,14 @@ describe('ask on the dashboard group', () => {
     expect(answer.body.error.code).toBe('ask_off')
   })
 
+  test('is told where opens and clicks are not counted, so that a zero is not read as nobody', async () => {
+    const { ask, seen } = asking([{ text: 'They are not counted here.' }], { untracked: 'Cloudflare Email' })
+    expect((await ask('How many people opened our emails?')).status).toBe(200)
+    const system = JSON.stringify(seen[0].prompt[0])
+    expect(system).toContain('This server sends through Cloudflare Email, which counts no opens and no clicks.')
+    expect(system).toContain('never that nobody opened or clicked')
+  })
+
   test('answers a question by looking it up with the methods of the API', async () => {
     const { ask, call, seen } = asking([
       { calls: [{ name: 'domains_list', args: {} }] },
@@ -110,6 +118,7 @@ describe('ask on the dashboard group', () => {
     const system = JSON.stringify(seen[0].prompt[0])
     expect(system).toContain('They are on this page of the dashboard: Domains.')
     expect(system).toContain('Never say that a change was made')
+    expect(system).not.toContain('counts no opens')
     expect(seen[0].temperature).toBe(0)
     const offered = seen[0].tools.map((tool: any) => tool.name)
     expect(offered).toContain('emails_send')

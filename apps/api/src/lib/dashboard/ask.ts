@@ -465,6 +465,7 @@ export const answerAsk = async (
         page: oneLine(input.page ?? ''),
         tools: connection.instructions,
         files: files.length > 0,
+        untracked: context.ports.untracked,
       }),
       messages: modelMessagesOf(messages, parts),
       tools,

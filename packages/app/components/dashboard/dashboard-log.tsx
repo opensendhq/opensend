@@ -29,7 +29,7 @@ export function DashboardLog() {
   const log = useQuery(api.logs.get.queryOptions({ id }))
   const keys = useQuery(api.apiKeys.list.queryOptions({ limit: DASHBOARD_LIST_LIMIT }))
 
-  if (log.isError) {
+  if (log.isError && !log.data) {
     return (
       <DashboardMissing
         eyebrow={m['dashboard.log.log']()}

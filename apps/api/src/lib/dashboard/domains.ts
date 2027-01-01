@@ -19,6 +19,7 @@ import {
   DASHBOARD_DOMAIN_ADDED_TITLE,
   DASHBOARD_DOMAIN_NAME,
   DASHBOARD_DOMAIN_NAME_FIELD,
+  DASHBOARD_DOMAIN_FAILED_TITLE,
   DASHBOARD_DOMAIN_PENDING_TITLE,
   DASHBOARD_DOMAIN_SENDING_TITLE,
   DASHBOARD_DOMAIN_VERIFIED_TITLE,
@@ -102,6 +103,7 @@ const domainEventId = (row: DashboardDomainRow, now: number): string => {
 }
 
 const domainTitleOf = ({ status, records }: DashboardDomainLinked): string => {
+  if (status === DASHBOARD_DOMAIN_STATUSES.FAILED) return DASHBOARD_DOMAIN_FAILED_TITLE
   if (status !== DASHBOARD_DOMAIN_STATUSES.VERIFIED) return DASHBOARD_DOMAIN_PENDING_TITLE
   return records.every((record) => record.status === DASHBOARD_DOMAIN_STATUSES.VERIFIED)
     ? DASHBOARD_DOMAIN_VERIFIED_TITLE

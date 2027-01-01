@@ -51,7 +51,7 @@ import { useDashboardServerWay } from '@/hooks/use-dashboard-server-way'
 import { useDashboardUntracked } from '@/hooks/use-dashboard-untracked'
 import { MenuActionItem } from '@repo/ui/components/menu-action-item'
 import { SectionHeading } from '@repo/ui/components/section-heading'
-import { ArrowsClockwise, Info, Trash } from '@phosphor-icons/react'
+import { ArrowsClockwise, Info, Trash, Warning } from '@phosphor-icons/react'
 import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
@@ -59,7 +59,9 @@ import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
 import { DataTable } from '@repo/ui/components/data-table'
 import { PageTabs } from '@repo/ui/components/page-tabs'
 import { MoreMenu } from '@repo/ui/components/more-menu'
-import { dashboardFailed } from '@/lib/dashboard-toasts'
+import { dashboardFailed, dashboardFailureText } from '@/lib/dashboard-toasts'
+import { useDashboardDomainDns } from '@/hooks/use-dashboard-domain-dns'
+import { DASHBOARD_RETRY_LABEL } from '@/constants/dashboard-live'
 import { Timeline } from '@repo/ui/components/timeline'
 import { m } from '@repo/messages/paraglide/messages'
 import { useNavigate, useParams } from 'react-router'
@@ -81,7 +83,7 @@ export function DashboardDomain() {
   const untracked = useDashboardUntracked()
   const way = useDashboardServerWay()
   const writer = way?.writer ?? null
-  const dns = useQuery({ ...api.domains.dns.queryOptions({ id }), enabled: writer !== null })
+  const dns = useDashboardDomainDns(id)
   const domainTabItems = useMemo(() => dashboardDomainTabItems(id), [id])
   const [chosen] = useDashboardFilter(
     DASHBOARD_LIST_PARAMS.TAB,
@@ -116,7 +118,7 @@ export function DashboardDomain() {
   const [removing, setRemoving] = useState(false)
   const [published, setPublished] = useState<DashboardApiDomainPublish | null>(null)
 
-  if (domain.isError) {
+  if (domain.isError && !domain.data) {
     return (
       <DashboardMissing
         eyebrow={DASHBOARD_DOMAIN_EYEBROW()}
@@ -186,7 +188,25 @@ export function DashboardDomain() {
             ) : reason ? (
               <Notice icon={Info}>{reason}</Notice>
             ) : null}
-            {data && !settled ? <DashboardDomainDns domainId={id} /> : null}
+            {data ? <DashboardDomainDns domainId={id} settled={settled} /> : null}
+            {writer !== null && dns.isError && !dns.data ? (
+              <Notice tone="warn" icon={Warning}>
+                <span className="min-w-0 flex-1 basis-56">
+                  {m['dashboard.domain.receivingNotRead']({
+                    reason: dashboardFailureText(dns.error),
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={dns.isFetching}
+                  onClick={() => void dns.refetch()}
+                >
+                  {DASHBOARD_RETRY_LABEL()}
+                </Button>
+              </Notice>
+            ) : null}
             <div data-demo="dns-records">
               <SectionHeading
                 title={DASHBOARD_DOMAIN_RECORDS_TITLE()}

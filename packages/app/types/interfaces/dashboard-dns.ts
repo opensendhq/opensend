@@ -32,6 +32,7 @@ export interface DashboardDomainPublishedProps {
 
 export interface DashboardDomainDnsProps {
   domainId: string
+  settled: boolean
 }
 
 export interface DashboardDnsPublishState {

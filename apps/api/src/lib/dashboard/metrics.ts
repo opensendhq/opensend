@@ -32,8 +32,8 @@ import { z } from 'zod'
 export const metricCountsView = z.object({
   sent: z.number().int().nonnegative().describe('How many recipients were sent to, counting every address in `to`, `cc` and `bcc`.'),
   delivered: z.number().int().nonnegative().describe('How many were delivered.'),
-  opened: z.number().int().nonnegative().describe('How many were opened.'),
-  clicked: z.number().int().nonnegative().describe('How many had a link clicked.'),
+  opened: z.number().int().nonnegative().describe('How many were opened. Always zero on a server of your own that sends through a service that counts none, as OpenEmail and Cloudflare Email do.'),
+  clicked: z.number().int().nonnegative().describe('How many had a link clicked. Always zero where opens are not counted.'),
   bounced: z.number().int().nonnegative().describe('How many bounced.'),
   complained: z
     .number()

@@ -9,7 +9,7 @@ import { DASHBOARD_SUPPRESSION_REASONS } from '@repo/api/constants/dashboard-set
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import type { DataColumn, DataTableSlot } from '@repo/ui/types/types/ui'
-import { EnvelopeSimple } from '@phosphor-icons/react'
+import { EnvelopeSimple, MagnifyingGlass } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { Badge } from '@repo/ui/components/badge'
 
@@ -17,6 +17,12 @@ export const DASHBOARD_SUPPRESSED_OFF = (): DataTableSlot => ({
   icon: EnvelopeSimple,
   title: m['dashboard.lists.suppressedOff.title'](),
   description: m['dashboard.lists.suppressedOff.description'](),
+})
+
+export const DASHBOARD_SUPPRESSED_PARTLY = (): DataTableSlot => ({
+  icon: MagnifyingGlass,
+  title: m['dashboard.lists.suppressedPartly.title'](),
+  description: m['dashboard.lists.suppressedPartly.description'](),
 })
 
 export const DASHBOARD_SUPPRESSION_LOOKS = (): Record<

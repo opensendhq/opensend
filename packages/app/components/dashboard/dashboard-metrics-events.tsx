@@ -19,7 +19,11 @@ import {
   SelectValue,
 } from '@repo/ui/components/select'
 import { DESIGN_SYSTEM_METRICS_DEFAULT_TIME } from '@/constants/dashboard-list-windows'
-import { CONTROL_TRIGGER_SIZES, CONTROL_TRIGGER_WIDTHS } from '@repo/ui/constants/ui'
+import {
+  CONTROL_TRIGGER_SIZES,
+  CONTROL_TRIGGER_WIDTHS,
+  TONE_VALUES,
+} from '@repo/ui/constants/ui'
 import { DashboardMetricsTabs } from '@/components/dashboard/dashboard-metrics-tabs'
 import { TimeRangeFilter } from '@repo/ui/components/analytics/time-range-filter'
 import { StackedColumns } from '@repo/ui/components/analytics/stacked-columns'
@@ -43,6 +47,10 @@ import { useDashboardTime } from '@/hooks/use-dashboard-time'
 import { dashboardWindowOf } from '@/lib/dashboard-filters'
 import { Panel } from '@repo/ui/components/overview/panel'
 import { DataTable } from '@repo/ui/components/data-table'
+import { EmptySlot } from '@repo/ui/components/empty-slot'
+import { retryAction } from '@repo/ui/lib/empty-slot'
+import { dashboardFailureText } from '@/lib/dashboard-toasts'
+import { DASHBOARD_NOT_LOADED_TITLE } from '@/constants/dashboard-live'
 import { TIME_RANGES } from '@repo/api/constants/ranges'
 import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
@@ -86,6 +94,7 @@ export function DashboardMetricsEvents() {
     [isUncounted],
   )
   const loading = metrics.isPending
+  const failed = metrics.isError && !metrics.data
 
   return (
     <ShellPage
@@ -130,144 +139,154 @@ export function DashboardMetricsEvents() {
         </>
       }
     >
-      <div className="grid gap-4">
-        <div className={DASHBOARD_METRICS_TILES_CLASS}>
-          <StatTile
-            label={m['dashboard.metricsEvents.emails']()}
-            value={sent.toLocaleString()}
-            detail={view.hint}
-            loading={loading}
-          />
-          <StatTile
-            label={m['dashboard.metricsEvents.deliverability']()}
-            value={designSystemPercent(rates?.delivered ?? 0)}
-            detail={m['dashboard.metricsEvents.accepted']({
-              delivered: events.delivered.toLocaleString(),
-            })}
-            loading={loading}
-          />
-          <StatTile
-            label={m['dashboard.metricsEvents.openRate']()}
-            value={
-              uncounted === null
-                ? designSystemPercent(rates?.opened ?? 0)
-                : m['dashboard.metricsEvents.notCounted']()
-            }
-            detail={
-              uncounted === null
-                ? m['dashboard.metricsEvents.openedClicked']({
-                    opened: events.opened.toLocaleString(),
-                    clicked: events.clicked.toLocaleString(),
-                  })
-                : m['dashboard.metricsEvents.notCountedBy']({ name: uncounted })
-            }
-            loading={loading}
-          />
-          <StatTile
-            label={m['dashboard.metricsEvents.bounceRate']()}
-            value={designSystemPercent(rates?.bounced ?? 0)}
-            detail={m['dashboard.metricsEvents.returnedComplaints']({
-              bounced: events.bounced.toLocaleString(),
-              complained: events.complained.toLocaleString(),
-            })}
-            loading={loading}
-          />
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel
-            wide
-            title={m['dashboard.metricsEvents.events']()}
-            hint={view.hint}
-            action={
-              <Select value={event} onValueChange={setEvent}>
-                <SelectTrigger
-                  aria-label={m['dashboard.metricsEvents.events2']()}
-                  data-demo="metrics-event"
-                  size={CONTROL_TRIGGER_SIZES.SM}
-                  width={CONTROL_TRIGGER_WIDTHS.FILTER}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>
-                    {m['dashboard.metricsEvents.allEvents']()}
-                  </SelectItem>
-                  {DESIGN_SYSTEM_METRICS_EVENT_LIST.filter(({ id }) =>
-                    dashboardMetricsShown(id, isUncounted),
-                  ).map((entry) => (
-                    <SelectItem key={entry.id} value={entry.id}>
-                      {entry.label()}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            }
-          >
-            <EntityStack
-              overlaid
-              series={view.series}
-              rows={view.rows}
-              height={DESIGN_SYSTEM_METRICS_CHART_HEIGHT}
+      {failed ? (
+        <EmptySlot
+          framed
+          tone={TONE_VALUES.ERROR}
+          title={DASHBOARD_NOT_LOADED_TITLE()}
+          description={dashboardFailureText(metrics.error)}
+          action={retryAction(() => void metrics.refetch())}
+        />
+      ) : (
+        <div className="grid gap-4">
+          <div className={DASHBOARD_METRICS_TILES_CLASS}>
+            <StatTile
+              label={m['dashboard.metricsEvents.emails']()}
+              value={sent.toLocaleString()}
+              detail={view.hint}
+              loading={loading}
             />
-          </Panel>
-          <Panel
-            wide
-            title={m['dashboard.metricsEvents.byDomain']()}
-            hint={m['dashboard.metricsEvents.pickARowTo']()}
-          >
-            <DataTable
-              items={view.domains}
-              columns={columns}
-              itemKey={(row) => row.id}
-              rowLabel={(row) => row.name}
-              rowCurrent={(row) => row.id === domain}
-              onRowClick={(row) =>
-                setDomain(row.id === domain ? DESIGN_SYSTEM_METRICS_ALL : row.id)
+            <StatTile
+              label={m['dashboard.metricsEvents.deliverability']()}
+              value={designSystemPercent(rates?.delivered ?? 0)}
+              detail={m['dashboard.metricsEvents.accepted']({
+                delivered: events.delivered.toLocaleString(),
+              })}
+              loading={loading}
+            />
+            <StatTile
+              label={m['dashboard.metricsEvents.openRate']()}
+              value={
+                uncounted === null
+                  ? designSystemPercent(rates?.opened ?? 0)
+                  : m['dashboard.metricsEvents.notCounted']()
               }
-              isLoading={loading}
-              isError={metrics.isError}
-              onRetry={() => void metrics.refetch()}
-              empty={{ title: m['dashboard.metricsEvents.noDomainsYet']() }}
+              detail={
+                uncounted === null
+                  ? m['dashboard.metricsEvents.openedClicked']({
+                      opened: events.opened.toLocaleString(),
+                      clicked: events.clicked.toLocaleString(),
+                    })
+                  : m['dashboard.metricsEvents.notCountedBy']({ name: uncounted })
+              }
+              loading={loading}
             />
-          </Panel>
-          <Panel
-            title={m['dashboard.metricsEvents.bounceRate2']()}
-            hint={DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT()}
-          >
-            <ActivityArea
-              data={view.bounceRate}
-              label={m['dashboard.metricsEvents.bounceRate3']()}
-              format={(value) => `${value}%`}
+            <StatTile
+              label={m['dashboard.metricsEvents.bounceRate']()}
+              value={designSystemPercent(rates?.bounced ?? 0)}
+              detail={m['dashboard.metricsEvents.returnedComplaints']({
+                bounced: events.bounced.toLocaleString(),
+                complained: events.complained.toLocaleString(),
+              })}
+              loading={loading}
             />
-          </Panel>
-          <Panel
-            title={m['dashboard.metricsEvents.complaintRate']()}
-            hint={DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT()}
-          >
-            <ActivityArea
-              data={view.complaintRate}
-              label={m['dashboard.metricsEvents.complaintRate2']()}
-              format={(value) => `${value}%`}
-            />
-          </Panel>
-          <Panel
-            title={m['dashboard.metricsEvents.byWeekday']()}
-            hint={
-              isUncounted
-                ? m['dashboard.metricsEvents.deliveredAndBounced']()
-                : m['dashboard.metricsEvents.deliveredOpenedAndBounced']()
-            }
-          >
-            <StackedColumns series={view.weekdaySeries} rows={view.weekdays} />
-          </Panel>
-          <Panel
-            title={m['dashboard.metricsEvents.topSendingDomains']()}
-            hint={m['dashboard.metricsEvents.byEmailsAccepted']()}
-          >
-            <RankedBars rows={view.ranked} />
-          </Panel>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel
+              wide
+              title={m['dashboard.metricsEvents.events']()}
+              hint={view.hint}
+              action={
+                <Select value={event} onValueChange={setEvent}>
+                  <SelectTrigger
+                    aria-label={m['dashboard.metricsEvents.events2']()}
+                    data-demo="metrics-event"
+                    size={CONTROL_TRIGGER_SIZES.SM}
+                    width={CONTROL_TRIGGER_WIDTHS.FILTER}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={DESIGN_SYSTEM_METRICS_ALL}>
+                      {m['dashboard.metricsEvents.allEvents']()}
+                    </SelectItem>
+                    {DESIGN_SYSTEM_METRICS_EVENT_LIST.filter(({ id }) =>
+                      dashboardMetricsShown(id, isUncounted),
+                    ).map((entry) => (
+                      <SelectItem key={entry.id} value={entry.id}>
+                        {entry.label()}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              }
+            >
+              <EntityStack
+                overlaid
+                series={view.series}
+                rows={view.rows}
+                height={DESIGN_SYSTEM_METRICS_CHART_HEIGHT}
+              />
+            </Panel>
+            <Panel
+              wide
+              title={m['dashboard.metricsEvents.byDomain']()}
+              hint={m['dashboard.metricsEvents.pickARowTo']()}
+            >
+              <DataTable
+                items={view.domains}
+                columns={columns}
+                itemKey={(row) => row.id}
+                rowLabel={(row) => row.name}
+                rowCurrent={(row) => row.id === domain}
+                onRowClick={(row) =>
+                  setDomain(row.id === domain ? DESIGN_SYSTEM_METRICS_ALL : row.id)
+                }
+                isLoading={loading}
+                isError={metrics.isError}
+                onRetry={() => void metrics.refetch()}
+                empty={{ title: m['dashboard.metricsEvents.noDomainsYet']() }}
+              />
+            </Panel>
+            <Panel
+              title={m['dashboard.metricsEvents.bounceRate2']()}
+              hint={DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT()}
+            >
+              <ActivityArea
+                data={view.bounceRate}
+                label={m['dashboard.metricsEvents.bounceRate3']()}
+                format={(value) => `${value}%`}
+              />
+            </Panel>
+            <Panel
+              title={m['dashboard.metricsEvents.complaintRate']()}
+              hint={DESIGN_SYSTEM_METRICS_COMPLAINT_LIMIT()}
+            >
+              <ActivityArea
+                data={view.complaintRate}
+                label={m['dashboard.metricsEvents.complaintRate2']()}
+                format={(value) => `${value}%`}
+              />
+            </Panel>
+            <Panel
+              title={m['dashboard.metricsEvents.byWeekday']()}
+              hint={
+                isUncounted
+                  ? m['dashboard.metricsEvents.deliveredAndBounced']()
+                  : m['dashboard.metricsEvents.deliveredOpenedAndBounced']()
+              }
+            >
+              <StackedColumns series={view.weekdaySeries} rows={view.weekdays} />
+            </Panel>
+            <Panel
+              title={m['dashboard.metricsEvents.topSendingDomains']()}
+              hint={m['dashboard.metricsEvents.byEmailsAccepted']()}
+            >
+              <RankedBars rows={view.ranked} />
+            </Panel>
+          </div>
         </div>
-      </div>
+      )}
     </ShellPage>
   )
 }

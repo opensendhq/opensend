@@ -199,6 +199,7 @@ const WAITS_FOR_AN_ANSWER: Record<string, string[]> = {
   '/metrics': ['server.inspect'],
   '/settings': ['metrics.get'],
   '/settings?tab=billing': ['metrics.get'],
+  '/webhooks': ['server.inspect'],
 }
 
 const ASKED_BY_LATE_CODE: Record<string, string[]> = {

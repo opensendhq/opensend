@@ -356,6 +356,8 @@ export const DASHBOARD_DOMAIN_SENDING_TITLE: string = 'Verified for sending'
 
 export const DASHBOARD_DOMAIN_PENDING_TITLE: string = 'Some records are missing'
 
+export const DASHBOARD_DOMAIN_FAILED_TITLE: string = 'Not verified'
+
 export const DASHBOARD_EVENT_ID_PREFIX: string = 'evt'
 
 export const DASHBOARD_DEMO_WORKSPACE_ID: string = 'ws_demo'

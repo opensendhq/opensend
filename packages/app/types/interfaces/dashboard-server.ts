@@ -82,11 +82,12 @@ export interface DashboardServerSendingState {
   way: DashboardServerSending
   secret: DashboardServerSendingSecret | null
   saved: boolean
+  isUnread: boolean
   typed: DashboardServerSendingTyped
   problem: string
   refusals: number
   blocked: DashboardServerSendingBlocked
-  dropsLists: boolean
+  listsWarning: string | null
   idle: boolean
   saving: boolean
   choose: (way: string) => void

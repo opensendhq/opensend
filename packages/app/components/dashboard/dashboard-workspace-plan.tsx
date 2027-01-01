@@ -34,7 +34,7 @@ export function DashboardWorkspacePlan({
   const offers = paid.filter((plan) => planSoldBy(plan, interval))
 
   if (plans.isPending) return <Spinner />
-  if (plans.isError) {
+  if (!plans.data) {
     return (
       <Notice tone="bad" icon={Warning}>
         <span className="min-w-0 flex-1 basis-40">

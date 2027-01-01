@@ -119,7 +119,7 @@ export function DashboardAutomationRunSheet({
           {DASHBOARD_EDITOR_RUN_SHEET_DESCRIPTION()}
         </SheetDescription>
         <ScrollFade className="flex flex-1 flex-col gap-6 p-4">
-          {run.isError ? (
+          {run.isError && !data ? (
             <Notice tone="bad" icon={Warning}>
               {DASHBOARD_EDITOR_RUN_MISSING()}
             </Notice>

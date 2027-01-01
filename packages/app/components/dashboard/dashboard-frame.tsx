@@ -44,6 +44,7 @@ import { DashboardSignedOut } from '@/components/dashboard/dashboard-signed-out'
 import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
 import { DashboardLatePage } from '@/components/dashboard/dashboard-late-page'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
+import { useDashboardServerSettling } from '@/hooks/use-dashboard-server-settling'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { useDashboardHeldText } from '@/hooks/use-dashboard-held-text'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
@@ -109,6 +110,7 @@ export function DashboardFrame() {
   const toggle = (which: DashboardPanel) => setPanel((open) => (open === which ? null : which))
   const session = useDashboardAsk(asking)
   const workspace = useDashboardWorkspace()
+  const settling = useDashboardServerSettling()
   const arriving = useDashboardArrivingWorkspace()
   const writing = useDashboardHeldText()
   const settingsTabs = useDashboardSettingsTabs()
@@ -189,7 +191,7 @@ export function DashboardFrame() {
   const unreachable = !workspace.data && workspace.errorUpdatedAt > 0
   const gates = !writing || !workspace.data
 
-  if (workspace.isPending && !unreachable) return <DashboardHydrateFallback />
+  if ((workspace.isPending || settling) && !unreachable) return <DashboardHydrateFallback />
   if (gates && workspace.isError && errorCode(workspace.error) === DASHBOARD_GATE_UNAUTHORIZED) {
     return <DashboardSignedOut to={dashboardSignInPath(`${pathname}${search}`)} />
   }

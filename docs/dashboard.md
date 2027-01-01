@@ -236,7 +236,8 @@ const create = useMutation(
   takes a function that fetches one page with the screen's own filters, reads the pages up to
   `DASHBOARD_EXPORT_MAX_ROWS` (`dashboardExportRows`: the first page says how many there are, and
   the rest come six at a time, `DASHBOARD_EXPORT_PAGES_AT_ONCE`, in their own order; a list that
-  goes by a cursor, as the suppressions do, is read page after page), and saves a CSV whose columns are the fields
+  goes by a cursor, as the suppressions do, is read page after page, past an empty one too as long as it
+  names the next), and saves a CSV whose columns are the fields
   the API returned (`saveCsv` in `packages/ui/lib/csv.ts`, which quotes what needs it and puts an
   apostrophe before what a spreadsheet would run as a formula: at the start of a cell, and since
   2026-12-23 after a semicolon, a tab or a line break in it too, where a spreadsheet that splits on
@@ -276,6 +277,10 @@ const create = useMutation(
   what was typed stays (Inboxes, The screens). The timer stops while the tab is hidden, and every query older than
   thirty seconds is asked again when the tab gets the focus back. A form keeps what was typed
   through a poll, because it only starts over when the row's id, status or saved time changes.
+  A poll that fails keeps what is shown: a page, a sheet or a tab shows its error state only while it has
+  nothing to show (`query.isError && !query.data`), which `test/dashboard-failed-polls.test.ts` holds every
+  screen to. Until 2027-01-01 one lost request replaced the whole page of a domain, an email, a received
+  email, an audience or a log entry, and the tiles of Metrics read zero when their read had failed.
 - A switch shows what was asked for at once. `wantedValue(mutation, field, held)`
   (`lib/wanted-value.ts`) answers the value on its way while a change runs and the stored one
   otherwise, so a switch turns when it is pressed and turns back by itself when the change is
@@ -4023,8 +4028,10 @@ three tabs, its view in the address as `?tab=` (`constants/dashboard-domain-tabs
 owner's request of 2026-12-16): DNS, the default, with the records, what is missing and the offer
 to publish them; Settings, with the tracking switches and the Danger zone; and History, with the
 timeline. A line there is titled "Every record verified" once that is so, "Verified for sending" while the
-domain may send and another record, such as the one for receiving, is still missing, and "Some records are
-missing" otherwise (`domainTitleOf` in `domains.ts`). Check again and the three dots stay in the header on every tab. A domain
+domain may send and another record, such as the one for receiving, is still missing, "Not verified" when the domain
+failed, whatever the reason, and "Some records are
+missing" otherwise (`domainTitleOf` in `domains.ts`). A domain that has failed by the time it was added is not
+called added: the toast says that it cannot send, and why. Check again and the three dots stay in the header on every tab. A domain
 another account holds answers 409 `domain_refused`. The refusal carries its reason as a value
 (`refusedBecause`), and the sentence the dashboard shows has a place for it
 (`errors.dashboard.domainRefused`): until 2026-12-13 it had none, so the dashboard said "It may
@@ -5302,17 +5309,24 @@ the docs say, with where to switch it off.
 (`packages/app/constants/dashboard-server.ts`): its name, whether it tracks, whether it takes
 broadcasts, whether it receives and who writes the DNS records. `useDashboardServerWay` reads the way that
 runs (`dashboardServerWayOf`, which also knows a Region of Amazon that receives no mail), and these things
-follow from the table instead of from a name:
+follow from the table instead of from a name. On a server of one's own the frame draws nothing before the way
+is known (`useDashboardServerSettling`), so that no page shows the cloud's version of itself for a moment. The
+way, like everything `server.get` and `server.inspect` answer there, is asked for again each minute, and never
+on our cloud, where it cannot change.
 
 - Where nothing counts opens and clicks, the tracking switches are disabled and say why
   (`useDashboardUntracked`), and Metrics reads "Not counted" for the open rate and leaves opens and clicks
   out of its charts, its filter and the table by domain (`dashboardMetricsShown`), unless some were counted
-  before.
+  before. The form of a webhook says beside "Opens and clicks" that they are never sent, and the assistant is
+  told that a zero means nobody counted (`dashboardAskUntracked`), since `metrics.get` can only answer one.
 - Where no broadcast leaves, the broadcast screens carry a notice and their Send is off
   (`useDashboardBroadcastRefuser`, `DashboardBroadcastsOff`).
 - Where the service writes the records, the page of a domain says so and offers "Turn on receiving" in
   place of publishing records, the add dialog tells everybody but the owner of the server who can add
-  one, and deleting an inbox says that new mail to it is turned away on a subdomain.
+  one, and deleting an inbox says that new mail to it is turned away on a subdomain. When `domains.dns` could
+  not be read, the page says so with the reason and a way to try again, in the place of that button. And
+  between the moment receiving was turned on and the one the `MX` record is seen, the settings of an inbox say
+  that it is set up and waiting.
 - Where a service receives nothing at all, as Amazon in ten of its Regions, the dialog for a new inbox says
   that no mail arrives, and makes none, and the empty list of received mail says the same
   (`dashboardNothingArrives`). The API refuses there too (`sendsOnly`). Where a service receives and only
@@ -5567,6 +5581,7 @@ of the domain's DNS on which a person approves the records for sending at once. 
 (`CreateDnsSetupUrl`), and has it for GoDaddy and Cloudflare (read on 2026-12-31). It is asked for while
 one of those records is missing, kept for ten minutes, and never handed on unless it is `https`. The
 record for receiving is not among them. On the page of a domain it is the notice "Approve the records",
+also on a verified one whose record for DMARC is still missing,
 and with every other way of sending `setupUrl` is `null`.
 
 **Sending.** `deliver` asks for `SendEmail` of the second version of the API. From, To, Cc, Bcc, Reply-To,
@@ -5753,7 +5768,9 @@ that unfolds, with a button that copies it, and a link to the page of AWS where 
 (`DashboardServerSendingPolicy`). `DASHBOARD_SERVER_WAYS` holds nothing back for this way: it counts
 opens and clicks and sends broadcasts, and a person publishes its records. While the server sends
 through it, the form warns before another way or another Region is saved that this deletes the
-suppression lists at Amazon (`dashboardListsDropped`), and says nothing of it while the server has a
+suppression lists at Amazon (`dashboardListsDropped`). Whether a new access key belongs to another account
+only Amazon can tell, and the server asks as it saves. So once one is typed the form says that the lists go
+if it does (`dashboardListsAtRisk`). It says neither while the server has a
 domain, since nothing can be moved then. A domain is added by its name alone, since its Region is the
 account's. The way is shown with a plain envelope and not with Amazon's logo (What the page promises,
 The name and the mark of a way).
@@ -7915,7 +7932,9 @@ on rows in the old shape.
 - **It says so first.** `imports.inspect` answers each kind of thing with a count and a `note`:
   how it arrives (`DASHBOARD_IMPORT_HOW`), or that no sending provider is connected, so the
   suppression list cannot be copied yet. Where the sending service writes the DNS records, the note on
-  domains says that instead of naming records to publish, and where it takes no marketing email
+  domains says that instead of naming records to publish. In a workspace the owner of the server does not own
+  that note says that no domain comes over, since only that owner can add one there
+  (`DASHBOARD_IMPORT_DOMAINS_OWNER`). Where it takes no marketing email
   (`bulkRefusal`), the notes on broadcasts and automations add it. Where it receives nothing
   (`sendsOnly`) the note on inboxes adds that no mail arrives in them, and where its suppression list
   takes nothing by hand for now (`closed`) the note on that list says why, and to run the import again
@@ -14040,7 +14059,9 @@ ways that a self-hoster would feel is a change to those tables.
   settings file that the dashboard has overruled is named in the log at every start
   (`settings_overruled`), like the other two settings. A key saved in the dashboard that was sealed with
   another `AUTH_SECRET`, as on a server that was moved without it, cannot be read. The log then says so with
-  what to do (`sending_key_unread`), and the server sends with what its settings file gives, if anything.
+  what to do (`sending_key_unread`), and the server sends with what its settings file gives, if anything. The
+  Server tab asks for the key again (`dashboardServerKeyUnread`: a way was chosen and its key is kept, and the
+  server does not send that way).
 - **The key.** `server.update` takes `sending` and `platformKey`. The key is asked about at
   the platform before it is kept (`platformKeyRefused`: one `GET` of who the key is, `/keys/self`,
   which every key may ask, and a 401 or 403 means no. Until 2026-12-13 it asked for the list

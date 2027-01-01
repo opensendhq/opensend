@@ -17,10 +17,18 @@ const pagesByCursor = async (
   const pages = [first]
   let last = first
   let held = first.data.length
-  while (last.hasMore && last.data.length > 0 && held < DASHBOARD_EXPORT_MAX_ROWS) {
-    last = await page({ limit: DASHBOARD_LIST_LIMIT, offset: held, cursor: last.next ?? undefined })
+  let goesOn = last.hasMore && (held > 0 || Boolean(last.next))
+  while (goesOn && held < DASHBOARD_EXPORT_MAX_ROWS) {
+    const before = last
+    last = await page({
+      limit: DASHBOARD_LIST_LIMIT,
+      offset: held,
+      cursor: before.next ?? undefined,
+    })
     held += last.data.length
     pages.push(last)
+    const moved = Boolean(last.next) && last.next !== before.next
+    goesOn = last.hasMore && (last.data.length > 0 || moved)
   }
   return pages
 }

@@ -148,7 +148,7 @@ export function DashboardAutomationVersions({
           </SheetClose>
         </div>
         <SheetDescription className="sr-only">{DASHBOARD_EDITOR_VERSIONS_DESCRIPTION()}</SheetDescription>
-        {versions.isError ? (
+        {versions.isError && !versions.data ? (
           <EmptySlot
             tone={TONE_VALUES.ERROR}
             title={DASHBOARD_NOT_LOADED_TITLE()}

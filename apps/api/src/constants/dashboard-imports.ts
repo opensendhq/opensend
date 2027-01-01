@@ -393,6 +393,9 @@ export const DASHBOARD_IMPORT_HOW: Partial<Record<DashboardImportResource, strin
 export const dashboardImportWrittenDomains = (writer: string): string =>
   `${writer} writes their DNS records, so there are none to publish. Each one only sends until you turn on receiving. One whose zone the ${writer} account does not hold is left out and named.`
 
+export const DASHBOARD_IMPORT_DOMAINS_OWNER: string =
+  'They do not come over into this workspace: only the owner of this server can add a domain, because the service it sends through asks for no proof that it is yours.'
+
 export const DASHBOARD_IMPORT_NOTE_JOIN: string = ' '
 
 export const DASHBOARD_IMPORT_INBOXES_EMPTY: string = 'No mail arrives in them here.'

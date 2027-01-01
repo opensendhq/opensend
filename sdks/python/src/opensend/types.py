@@ -3819,9 +3819,11 @@ class MetricsGetOutputTotals(TypedDict):
     delivered: int
     """How many were delivered."""
     opened: int
-    """How many were opened."""
+    """How many were opened. Always zero on a server of your own that sends through a
+    service that counts none, as OpenEmail and Cloudflare Email do.
+    """
     clicked: int
-    """How many had a link clicked."""
+    """How many had a link clicked. Always zero where opens are not counted."""
     bounced: int
     """How many bounced."""
     complained: int
@@ -3850,9 +3852,11 @@ class MetricsGetOutputDays(TypedDict):
     delivered: int
     """How many were delivered."""
     opened: int
-    """How many were opened."""
+    """How many were opened. Always zero on a server of your own that sends through a
+    service that counts none, as OpenEmail and Cloudflare Email do.
+    """
     clicked: int
-    """How many had a link clicked."""
+    """How many had a link clicked. Always zero where opens are not counted."""
     bounced: int
     """How many bounced."""
     complained: int
@@ -3868,9 +3872,11 @@ class MetricsGetOutputDomains(TypedDict):
     delivered: int
     """How many were delivered."""
     opened: int
-    """How many were opened."""
+    """How many were opened. Always zero on a server of your own that sends through a
+    service that counts none, as OpenEmail and Cloudflare Email do.
+    """
     clicked: int
-    """How many had a link clicked."""
+    """How many had a link clicked. Always zero where opens are not counted."""
     bounced: int
     """How many bounced."""
     complained: int

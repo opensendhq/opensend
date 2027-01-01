@@ -43,7 +43,7 @@ const cameFirst = (other: DashboardDomainRow, domain: DashboardDomainRow): boole
 
 export const serverOwnerAsks = async (
   store: DashboardStore,
-  domain: DashboardDomainRow,
+  domain: Pick<DashboardDomainRow, 'workspaceId'>,
   askedBy: string | null,
 ): Promise<boolean> => {
   const server = await store.get(

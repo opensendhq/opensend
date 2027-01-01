@@ -118,7 +118,7 @@ export function DashboardInboxCreateDialog({
           <DialogTitle>{m['dashboard.inboxes.newInbox']()}</DialogTitle>
           <DialogDescription>{m['dashboard.inboxes.newInboxLine']()}</DialogDescription>
         </DialogHeader>
-        {domains.isError ? (
+        {domains.isError && !domains.data ? (
           <EmptySlot
             icon={ArrowClockwise}
             size={EMPTY_SLOT_SIZES.COMPACT}
