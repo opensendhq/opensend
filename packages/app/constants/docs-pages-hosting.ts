@@ -243,7 +243,7 @@ export const DOCS_PAGE_HOSTING: DocsPage = {
       title: 'Install it without Docker',
       blocks: [
         docsText(
-          'The installer without Docker is `install.sh` in `apps/server/deploy` of the source, not the file this site serves. It takes the address people will open.',
+          'The installer without Docker is for Debian and Ubuntu. It is `install.sh` in `apps/server/deploy` of the source, not the file this site serves. This line fetches it and runs it as root, with the address people will open:',
         ),
         docsCode(DOCS_BASH, DOCS_HOSTING_INSTALL),
         docsSteps(

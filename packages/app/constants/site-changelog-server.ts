@@ -69,6 +69,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
   {
     date: '2026-12-31',
     version: SITE_SERVER_CLOUDFLARE_VERSION,
+    published: '2027-01-01',
     title: () =>
       m['site.changelog.releases.server060Title']({
         cloudflare: CLOUDFLARE_EMAIL_NAME,

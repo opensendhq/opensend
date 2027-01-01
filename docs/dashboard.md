@@ -656,13 +656,14 @@ up by what does not fit (`useMenuBelow`, `docs/design-system.md`, Menus and dial
 one list, `HOMEPAGE_INSTALL_WAYS` (`constants/homepage-install.ts`), drawn by `FigureTabs rail`: one
 under the other beside the way that is open, and in two columns above it on a phone. A Linux server
 is open first, with the one line that installs the image, as the owner asked, and Docker, Hetzner,
-DigitalOcean, Coolify, Fly.io, any platform and no Docker follow. A way has a title, a sentence, the
+DigitalOcean, Coolify, any platform and no Docker follow. A way has a title, a sentence, the
 commands to copy, the file of `apps/server/deploy` it uses, linked on GitHub
 (`GITHUB_WEB_PATHS.DEPLOY_FILE`), and the section of the hosting guide that explains it. The
 commands are the constants the guide prints, so the two cannot disagree, and the long ones are
 broken before each flag (`homepageInstallFlags`). Coolify has no command, because its file is
-pasted. A way with no `recipe` is marked Soon and cannot be chosen, which is Fly.io until its file
-has run there (Hosting, In containers): giving it a `recipe` is all that turns it on.
+pasted. Every way in the list works today. Fly.io stood there marked Soon until 2027-01-01, when the
+owner asked for no more Soon, and comes back with its `recipe` once its file has run there (Hosting, In
+containers).
 `test/site-installer.test.ts` in `apps/api` holds the first command to the installer the site
 serves, and every file and section to one that exists.
 
@@ -1083,7 +1084,7 @@ The rules a page follows, and that a new one has to follow:
   homepage's gallery and the flow on `/marketing` have it. The editor, the sandbox and the attempts
   of a webhook have a fixed height and stay out of the HTML.
 - **It says only what is built.** What no published version has yet carries "Soon" (Cloudflare
-  Email until server 0.6.0 is out) or is named in the answer about what is not built
+  Email and Amazon SES did until server 0.6.0 came out on 2027-01-01) or is named in the answer about what is not built
   (`SITE_SOON_ANSWER`), and has no host name, port or date. A planned thing may have a page that
   says what is planned and no more. A question that would need a fact we do not have is answered
   with what a visitor can check instead.
@@ -1328,8 +1329,9 @@ What the groups hold:
   **`/providers/cloudflare`** (`SiteCloudflare`) is Cloudflare Email's page. The owner asked for it on
   2026-12-16, while the way was only planned ("even the soon has a page, we mentioned there what we
   want to do, so soon is clickable"), and since 2026-12-31 it has the steps, as OpenEmail's has. Its
-  hero shows the settings a server reads and carries Soon until server 0.6.0 is published
-  (`siteCloudflareSoon`), which is also when a question about the day goes away. Then come four facts,
+  hero shows the settings a server reads. It carried Soon until server 0.6.0 was published on 2027-01-01
+  (`siteCloudflareSoon`), and the question "When can I use it?" goes away once the image has that version
+  too. Then come four facts,
   the services side by side, the steps with the permissions of the token, the records Cloudflare
   writes, six rules that are Cloudflare's own and the questions. The table, the steps and the records
   are the ones of the hosting guide. The rules: transactional email only (its FAQ answers "Can I use
@@ -1342,7 +1344,7 @@ What the groups hold:
   `SITE_CLOUDFLARE_SOURCE`): read them again before that day is changed. Every line of the site, the
   docs and the dashboard that names the way says it is for transactional email.
   **`/providers/amazon-ses`** (`SiteAmazonSes`, since 2026-12-31) is the page of Amazon SES and is made
-  the same way: the settings a server reads in its hero, with Soon until server 0.6.0 is published
+  the same way: the settings a server reads in its hero, with Soon until server 0.6.0 was published
   (`siteAmazonSesSoon`), four facts, the services side by side, the steps with the policy of the access
   key, the records, six rules that are Amazon's own and the questions. The table, the steps and the
   records are the ones of the hosting guide. The rules: the sandbox of a new account, its quota and its
@@ -1648,9 +1650,9 @@ Where the page could say more than the product does, this is what holds:
   Cloudflare Email has a page of its own as well, `/providers/cloudflare`,
   which the owner asked for with the shorter name (The pages behind the
   menus, above). Since 2026-12-17 every line that names the way says it is for transactional
-  email, which is all Cloudflare's service takes. It joins the server in 0.6.0
-  (`SITE_SERVER_CLOUDFLARE_VERSION`), and until that version is published every page that names it
-  says so. Amazon SES joins it in the same version (`SITE_SERVER_AMAZON_SES_VERSION`), with a page at
+  email, which is all Cloudflare's service takes. It joined the server in 0.6.0
+  (`SITE_SERVER_CLOUDFLARE_VERSION`), and until that version was published on 2027-01-01 every page that named
+  it said so. Amazon SES joined it in the same version (`SITE_SERVER_AMAZON_SES_VERSION`), with a page at
   `/providers/amazon-ses`, and takes broadcasts too. OpenEmail joined the server in
   0.2.0 (`SITE_SERVER_OPEN_EMAIL_VERSION`), whose entry in the server's changelog
   (`site-changelog-server.ts`) was cut and published on 2026-12-15. The site and the docs
@@ -1705,7 +1707,7 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.5.0 since 2026-12-29, so the hosting docs
+  `@open-send/server` is on npm since 2026-12-13, at 0.6.0 since 2027-01-01, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE`.** The product is under MIT, and the website, its
@@ -14518,12 +14520,13 @@ once, and the address for ChatGPT (`/mcp/chatgpt`). The engine stays at 0.2.0. T
 2026-12-29, from `86746ff0`, at the owner's word, and its image followed that day, from `ba7149f9`
 (Publishing the image, below).
 0.6.0 was cut on 2026-12-31 with Cloudflare Email and Amazon SES (both above). It also stops answering `/v1/mcp`, the
-address of the MCP server before `/mcp`. It is not published yet: until its entry in the server's
-changelog has a `published` day, the site and the docs say that the two ways come with it. Its package goes
-out first and its image after it, as with 0.4.0 and 0.5.0, since the image waits for the owner's sign-in to
-the registry. Between the two the site names which installer has the new ways (`siteImageBehind`, above).
-With the image comes a push that raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and `fly.toml`, with the two
-sentences of the root `README.md` that name the version of the image and the ways a server sends.
+address of the MCP server before `/mcp`, and it asks for the engine at 0.3.0. The package went to npm on
+2027-01-01, from `7db5c3f3`, at the owner's word, and the site turned its two ways from Soon to New with the
+`published` day of its changelog entry. Its image follows, as with 0.4.0 and 0.5.0, since it waits for the
+owner's sign-in to the registry. Until then the site names which installer has the new ways
+(`siteImageBehind`, above). With the image comes a push that raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml`
+and `fly.toml`, with the two sentences of the root `README.md` that name the version of the image and the
+ways a server sends.
 The package ships a copy of `coolify.yaml` too, which names the image of the day it was packed. So since
 2027-01-01 its README leads to the file in the repository, which names the newest one.
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
@@ -14553,7 +14556,9 @@ so). The two Docker files, `compose.yaml` and its copy in `install-docker.sh`, a
 `coolify.yaml` hand the server `SERVER_ENGINE`, `PLATFORM_TENANCY`, `NEXTMAIL_API_URL` and
 `OPENEMAIL_API_URL` from `.env` since that day; before, setting them there did nothing.
 `deploy/install.sh https://mail.example.com` is the one line for a new Debian or
-Ubuntu server: it installs Caddy and Bun, makes the user and the folders, installs the server's
+Ubuntu server. The docs, the homepage and the post on a self-hosted email API print it with the `curl`
+that fetches the script from the public repository (`DOCS_HOSTING_INSTALL`, since 2027-01-01; before, a
+reader had to find the file there first). It installs Caddy and Bun, makes the user and the folders, installs the server's
 package, runs `setup`, starts everything and ends with the address of the setup page and its
 code, which it asks the program for (`owner`). What is inside the data folder it makes as the
 service's own user (since 2026-12-23): the service may write there, and root that follows a link it
@@ -14815,7 +14820,7 @@ installer with Docker, Coolify, and any platform that runs a container. Seven fi
   published, as `coolify.yaml` does, and `test/container.test.ts` holds it to
   `PRODUCT_IMAGE_VERSION`. SMTP and the engine are not offered there: the file serves `https` only. It has not
   been run on Fly.io yet, so the site and the public docs give neither the file nor a command for it
-  until a run on a Fly.io account proves it, and the homepage's Self-host panel marks Fly.io Soon.
+  until a run on a Fly.io account proves it, and the homepage's Self-host panel leaves it out.
 - **Any other platform that runs a container** (Dokploy, Railway, Render, Portainer and the
   like) needs four things: the image, port 3000 or its own `PORT`, a lasting volume on `/data`,
   and `SERVER_URL` set to the address it gives. Behind its proxy, `SERVER_TRUSTED_PROXIES` set
@@ -15093,6 +15098,17 @@ Checked:
   contacts, an audience, a topic, a template and a full key, moved to that image on its own volume with
   two migrations. Every list held the same ids, the key, the open session and the password still
   worked, and `inboxes.list` answered. On `localhost` such a trial needs `SERVER_ENGINE=off`.
+- By hand on 2027-01-01, for 0.6.0, in containers with Ubuntu 24.04 and systemd on the owner's Mac (arm64):
+  - The line the docs print, with the script from the public repository and the package from npm: 45 seconds
+    from a bare system to a server that answers, with the engine at 0.3.0 and Bun 1.5.0, which bun.sh
+    serves now. The setup page took the printed code, and a key, a domain and contacts were made.
+  - `opensend-server upgrade` on a 0.5.0 from npm that had an owner, a key, a domain, contacts and a
+    template: 4 seconds to the 0.6.0 npm serves, with the engine from 0.2.0 to 0.3.0. The settings file was
+    the same, byte for byte, and every list, the key and the open session were as before.
+  - The image of the same code took over a filled 0.5.0 container on its own volume, where a thread
+    received before could be answered after.
+  - The setup page in a browser: with the engine beside the server it is chosen already, and without it it
+    is greyed out with the reason.
 
 Not proven, or not built:
 
@@ -15101,9 +15117,8 @@ Not proven, or not built:
   certificate from a public authority, mail from Google Workspace and Hotmail arrived on port 25
   with SPF, DKIM, DMARC and ARC passing, it sent to itself and to a second engine, and then it
   sent and received through the platform with a key. Hetzner blocks outgoing ports 25 and 465 on
-  a new account. The registry itself served it on 2026-12-23, in a virtual machine (above). Still
-  untried: `upgrade` took a newer version from a stand-in, and has not been run against the registry,
-  where the server's package is since 2026-12-13.
+  a new account. The registry itself served it on 2026-12-23, in a virtual machine, and `upgrade` took a
+  newer version from it on 2027-01-01, in a container (both above).
 - **Coolify's file has run only as the plain container it amounts to, never inside Coolify.**
 - **What the hosts allow, read on 2026-12-11.** The owner asked that day for the release: the
   packages and an image published, the installer run on a real server with delivery tested to

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { APP_PATHS } from '#api/constants/app-paths'
-import { PRODUCT_SITE_URL } from '#api/constants/product-config'
+import { PRODUCT_REPOSITORY_URL, PRODUCT_SITE_URL } from '#api/constants/product-config'
 
 const REPO = resolve(import.meta.dir, '../../..')
 const SITE_FOLDER = join(REPO, 'apps/web')
@@ -17,9 +17,9 @@ console.log(JSON.stringify({
   first: HOMEPAGE_INSTALL_DEFAULT_WAY,
   ways: HOMEPAGE_INSTALL_WAYS.map(({ id, recipe }) => ({
     id,
-    file: recipe?.file,
-    guide: recipe?.guide,
-    commands: recipe?.commands.map((command) => command.code) ?? [],
+    file: recipe.file,
+    guide: recipe.guide,
+    commands: recipe.commands.map((command) => command.code),
   })),
   sections: DOCS_PAGE_HOSTING.sections.map((section) => section.id),
 }))`
@@ -73,6 +73,21 @@ describe("the ways the homepage's Self-host button opens", () => {
     expect(ways[0]?.id).toBe(first)
     expect(ways[0]?.commands).toEqual([
       `curl -fsSL ${PRODUCT_SITE_URL}${APP_PATHS.SELF_HOST_INSTALLER} | sudo bash`,
+    ])
+  })
+
+  test('fetch the installer without Docker from the public repository', () => {
+    const bare = installWays().ways.find((way) => way.id === 'bare')
+    expect(bare?.commands[0]?.split(/\s+/)).toEqual([
+      'curl',
+      '-fsSL',
+      `${PRODUCT_REPOSITORY_URL}/raw/main/apps/server/deploy/${bare?.file}`,
+      '\\',
+      '|',
+      'sudo',
+      'bash',
+      '-s',
+      'https://mail.example.com',
     ])
   })
 

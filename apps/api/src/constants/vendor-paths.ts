@@ -28,6 +28,7 @@ export const GITHUB_API_PATHS: GithubApiPaths = {
 export const GITHUB_WEB_PATHS: GithubWebPaths = {
   FILE: '/blob/main/:file',
   DEPLOY_FILE: '/blob/main/apps/server/deploy/:file',
+  DEPLOY_SCRIPT: '/raw/main/apps/server/deploy/:file',
   NEW_ISSUE: '/issues/new/choose',
   SECURITY_POLICY: '/security/policy',
 }

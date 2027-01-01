@@ -130,6 +130,18 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
     title: () => m['site.changelog.releases.p0101Title'](),
     summary: () => m['site.changelog.releases.p0101Summary'](),
     changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({ version: SITE_SERVER_CLOUDFLARE_VERSION }),
+        line: () =>
+          m['site.changelog.notes.serverSixthOutLine']({
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
+            amazon: AMAZON_SES_NAME,
+          }),
+        to: SITE_CHANGELOG_SERVER_PATH,
+      },
       SITE_CHANGELOG_BROADCAST_REASONS,
       {
         kind: SITE_CHANGELOG_KINDS.NEW,

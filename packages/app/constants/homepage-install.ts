@@ -8,16 +8,13 @@ import {
   DOCS_HOSTING_DIGITALOCEAN,
   DOCS_HOSTING_HETZNER,
   DOCS_HOSTING_INSTALL,
+  DOCS_HOSTING_INSTALL_FILE,
   DOCS_HOSTING_INSTALL_SECTION,
   DOCS_HOSTING_ONE_LINE,
   DOCS_HOSTING_PLATFORMS_SECTION,
   DOCS_HOSTING_RUN_IMAGE,
 } from '@/constants/docs-hosting'
-import {
-  HOMEPAGE_HOST_DIGITALOCEAN,
-  HOMEPAGE_HOST_FLY,
-  HOMEPAGE_HOST_HETZNER,
-} from '@/constants/homepage-hosts'
+import { HOMEPAGE_HOST_DIGITALOCEAN, HOMEPAGE_HOST_HETZNER } from '@/constants/homepage-hosts'
 import { homepageMark } from '@/lib/homepage-mark'
 import type {
   HomepageInstallFiles,
@@ -38,7 +35,6 @@ export const HOMEPAGE_INSTALL_WAY_IDS: HomepageInstallWayIds = {
   HETZNER: 'hetzner',
   DIGITALOCEAN: 'digitalocean',
   COOLIFY: 'coolify',
-  FLY: 'fly',
   PLATFORM: 'platform',
   BARE: 'bare',
 }
@@ -48,7 +44,7 @@ export const HOMEPAGE_INSTALL_DEFAULT_WAY: HomepageInstallWayId = HOMEPAGE_INSTA
 export const HOMEPAGE_INSTALL_FILES: HomepageInstallFiles = {
   COMPOSE: 'compose.yaml',
   COOLIFY: 'coolify.yaml',
-  INSTALLER: 'install.sh',
+  INSTALLER: DOCS_HOSTING_INSTALL_FILE,
 }
 
 export const HOMEPAGE_INSTALL_FLAG: string = ' --'
@@ -174,11 +170,6 @@ export const HOMEPAGE_INSTALL_WAYS: HomepageInstallWay[] = [
       file: HOMEPAGE_INSTALL_FILES.COOLIFY,
       guide: homepageInstallGuide(DOCS_HOSTING_PLATFORMS_SECTION),
     },
-  },
-  {
-    id: HOMEPAGE_INSTALL_WAY_IDS.FLY,
-    icon: homepageMark(HOMEPAGE_INSTALL_WAY_IDS.FLY),
-    name: () => HOMEPAGE_HOST_FLY.name,
   },
   {
     id: HOMEPAGE_INSTALL_WAY_IDS.PLATFORM,

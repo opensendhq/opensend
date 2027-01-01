@@ -4,6 +4,7 @@ import {
   PRODUCT_IMAGE,
   PRODUCT_KEY_PREFIX,
   PRODUCT_PACKAGE,
+  PRODUCT_REPOSITORY_URL,
   PRODUCT_SERVER_COMMAND,
   PRODUCT_SERVER_PACKAGE,
   PRODUCT_SITE_URL,
@@ -20,6 +21,8 @@ import { DOCS_KEY_ENV, DOCS_URL_ENV } from '@/constants/docs'
 import type { DocsWaySections } from '@/types/interfaces/docs'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { fillPath } from '@repo/api/constants/paths'
+import { GITHUB_WEB_PATHS } from '@repo/api/constants/vendor-paths'
 
 export const DOCS_HOSTING_COMMAND: string = PRODUCT_SERVER_COMMAND
 
@@ -127,7 +130,10 @@ export const DOCS_HOSTING_PLATFORM_SCOPES: string = DASHBOARD_PLATFORM_KEY_SCOPE
 
 export const DOCS_HOSTING_PERCENT: number = 100
 
-export const DOCS_HOSTING_INSTALL: string = 'sudo bash install.sh https://mail.example.com'
+export const DOCS_HOSTING_INSTALL_FILE: string = 'install.sh'
+
+export const DOCS_HOSTING_INSTALL: string = `curl -fsSL ${PRODUCT_REPOSITORY_URL}${fillPath(GITHUB_WEB_PATHS.DEPLOY_SCRIPT, { file: DOCS_HOSTING_INSTALL_FILE })} \\
+  | sudo bash -s https://mail.example.com`
 
 export const DOCS_HOSTING_SETUP_PAGE: string = 'https://mail.example.com/setup'
 

@@ -240,6 +240,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
   ],
   "server": [
     {
+      "version": "0.6.0",
+      "published": "2027-01-01"
+    },
+    {
       "version": "0.5.0",
       "published": "2026-12-29"
     },

@@ -17,7 +17,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "pricing"
     ],
-    "words": 1020,
+    "words": 1015,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/knowledge-base/account-quotas-and-limits",
@@ -44,7 +44,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "pricing"
     ],
-    "words": 1534,
+    "words": 1529,
     "sources": [
       "https://aws.amazon.com/ses/pricing/",
       "https://docs.aws.amazon.com/ses/latest/dg/pricing-plans.html",
@@ -75,7 +75,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "cloudflare",
       "pricing"
     ],
-    "words": 1198,
+    "words": 1193,
     "sources": [
       "https://developers.cloudflare.com/email-service/platform/pricing/",
       "https://developers.cloudflare.com/email-service/platform/limits/",
@@ -130,7 +130,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "deliverability"
     ],
-    "words": 1451,
+    "words": 1446,
     "sources": [
       "https://docs.aws.amazon.com/ses/latest/dg/reputationdashboardmessages.html",
       "https://docs.aws.amazon.com/ses/latest/dg/faqs-enforcement.html",
@@ -158,7 +158,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "amazon-ses",
       "self-hosting"
     ],
-    "words": 1437,
+    "words": 1412,
     "sources": [
       "https://docs.aws.amazon.com/ses/latest/dg/vdm-dashboard.html",
       "https://docs.aws.amazon.com/ses/latest/dg/vdm-get-started.html",
@@ -382,7 +382,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "ai-agents"
     ],
-    "words": 1306,
+    "words": 1309,
     "sources": [
       "https://resend.com/pricing",
       "https://modelcontextprotocol.io/"
@@ -403,7 +403,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "email-api",
       "self-hosting"
     ],
-    "words": 984,
+    "words": 989,
     "sources": [
       "https://github.com/opensendhq/opensend",
       "https://modelcontextprotocol.io/",
@@ -426,7 +426,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "self-hosting"
     ],
-    "words": 1077,
+    "words": 1081,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/dashboard/inboxes/introduction",
@@ -518,7 +518,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "deliverability",
       "self-hosting"
     ],
-    "words": 723,
+    "words": 727,
     "sources": [
       "https://nextmail.sh/features",
       "https://nextmail.sh/pricing"
@@ -540,7 +540,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "dns",
       "deliverability"
     ],
-    "words": 1250,
+    "words": 1244,
     "sources": [
       "https://cloudinit.readthedocs.io/",
       "https://caddyserver.com/",

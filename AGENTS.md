@@ -332,7 +332,7 @@ every container platform pull: 0.1.0 is public since 2026-12-13, 0.2.0 since 202
 0.3.0 since 2026-12-17, 0.4.0 since 2026-12-23 and 0.5.0 since 2026-12-29 (`docs/dashboard.md`, Publishing the image). A new version is published with `bun run image:publish` in `apps/server` and nothing else, which
 an agent runs since the owner's word of 2026-12-17 (`docs/dashboard.md`, Hosting, In containers). The engine, `@nextmail/engine`, is on npm since
 2026-12-12 and in the image since 0.2.0. The server's own package, `@open-send/server`, is on
-npm since 2026-12-13, at 0.5.0 since 2026-12-29, and the installer without Docker installs it from
+npm since 2026-12-13, at 0.6.0 since 2027-01-01, and the installer without Docker installs it from
 there. On 2026-12-13 the owner decided two things about it. It started on npm at 0.1.0, the
 number the image carried, and both went on to 0.2.0 from there ("incremental, no skipped
 version"). He kept the engine out of both installers that day, and on 2026-12-15 he launched

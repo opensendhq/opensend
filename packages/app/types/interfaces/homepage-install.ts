@@ -9,7 +9,6 @@ export interface HomepageInstallWayIds {
   HETZNER: 'hetzner'
   DIGITALOCEAN: 'digitalocean'
   COOLIFY: 'coolify'
-  FLY: 'fly'
   PLATFORM: 'platform'
   BARE: 'bare'
 }
@@ -39,7 +38,7 @@ export interface HomepageInstallWay {
   id: HomepageInstallWayId
   icon: HomepageIcon
   name: () => string
-  recipe?: HomepageInstallRecipe
+  recipe: HomepageInstallRecipe
 }
 
 export interface HomepageInstallProps {
