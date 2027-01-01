@@ -7,6 +7,7 @@ import type {
 import type {
   StripeClient,
   StripeInvoice,
+  StripePaymentIntent,
   StripePhaseDiscount,
   StripeRehearsalPlay,
   StripeSchedule,
@@ -117,8 +118,13 @@ export interface StripeRefundTold {
   customerId: string
   paymentIntentId: string
   currency: string
-  cents: number
+  beforeCents: number | null
   refundedCents: number
+}
+
+export interface StripeInvoicePaid {
+  invoiceId: string
+  intent: StripePaymentIntent | null
 }
 
 export interface StripeToldError {

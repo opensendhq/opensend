@@ -106,7 +106,8 @@ bun scripts/comments/index.ts --check <files>
 - `docs/admin.md` - the admin: its two Workers, Cloudflare Access in front of them, its sign-in
   and who is an admin, its routes, what its API reads of the product and the rules a read
   follows, what it changes and the rules a change follows, the emails every workspace sent
-  (Sends), visits, a person's activity, a workspace's billing read from Stripe, the panel and its
+  (Sends), the emails the platform sends for itself with their opens, clicks and letters (Platform
+  mail), visits, a person's activity, a workspace's billing read from Stripe, the panel and its
   pages, how a page is added, running it
   locally, its values,
   the split and smoke checks, and what the owner connects once
@@ -649,8 +650,14 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   with it, so a letter is built with `systemLetterBody` and handed over whole
   (`ports.mail({ to, ...letter })`), never field by field: the letter's id and its masked copy go
   with it, and a letter built by hand would not be recorded. A secret goes in a letter's code block
-  or in a link parameter named like one, where the copy masks it. The owner asked for it on
+  or in a link parameter named like one, where the copy masks it, or its slot is named in the letter's
+  `hidden`, as the address of an invoice is. The owner asked for it on
   2026-12-13 (`docs/dashboard.md`, The product's own mail; `docs/admin.md`, Platform mail).
+- What happens to a payment is told by a letter of ours. Stripe's own emails to customers have been
+  switched off since 2027-01-01, at the owner's word, so nobody else says that a payment failed, a card
+  runs out or a plan ends (Link's receipts still go out, since no setting turns them off). A new kind of
+  payment event comes with its letter in the same change (`docs/dashboard.md`, Emails about a plan and its
+  limits).
 - A service posts to us at `/webhooks/<service>` on the API, verified with a secret of its own:
   `/webhooks/stripe`, `/webhooks/nextmail`, `/webhooks/openemail` and `/webhooks/cloudflare` for a
   server of one's own, and every service that comes. The owner made it the rule

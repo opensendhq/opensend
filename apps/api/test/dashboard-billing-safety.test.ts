@@ -1315,6 +1315,31 @@ describe.each(Object.keys(STORES))('a workspace that is made by its payment, on 
     expect(row.usage.storage).toBe(Buffer.from(FAKE_IMAGE_WEBP, 'base64').byteLength)
   })
 
+  test('is called ready once, also when the event that makes it breaks off halfway and is posted again', async () => {
+    const world = await worldOf(kind)
+    await signedUp(world)
+    const { id } = await createWorkspace(await world.owned(), { name: 'Second', planId: 'pro', interval: 'month' })
+    const change = paidFor({ workspaceId: id, order: undefined })
+    const breaksOff = new Proxy(world.store, {
+      get: (target, name) => {
+        const value: unknown = Reflect.get(target, name)
+        if (typeof value !== 'function') return value
+        return (...asked: unknown[]) =>
+          name === 'amend' && asked[0] === 'workspaces'
+            ? Promise.reject(new Error('D1_ERROR: Network connection lost.'))
+            : value.apply(target, asked)
+      },
+    })
+    await expect(settleBillingChange(breaksOff, world.ports(), change)).rejects.toThrow('Network connection lost')
+    expect((await world.store.get('workspaces', id, id))?.name).toBe('Second')
+    world.mails.length = 0
+    await settleBillingChange(world.store, world.ports(), change)
+    await settleBillingChange(world.store, world.ports(), { ...change, toldAt: Date.now() + 1 })
+    expect(await world.store.get('workspace_orders', id, id)).toBeNull()
+    for (let run = 0; run < 3; run += 1) await sendDueNotices(world.store, world.ports())
+    expect(world.mails.map(({ subject }) => subject)).toEqual(['Your new workspace Second is ready'])
+  })
+
   test('does not get back whoever ordered it, once somebody else owns it', async () => {
     const world = await worldOf(kind)
     await signedUp(world)

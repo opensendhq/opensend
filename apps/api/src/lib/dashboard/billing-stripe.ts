@@ -27,6 +27,7 @@ import {
   customerMailed,
   debtsOf,
   keptOf,
+  managedCardUsed,
   onlyPageOf,
   openPagesClosed,
   subscriptionsOf,
@@ -158,6 +159,7 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
     }, unanswered)
 
   return {
+    managed: settings.tax === STRIPE_TAX_MODES.MANAGED,
     sold: (planId) => DASHBOARD_PLANS[planId].priceCents > 0,
     customer: ({ workspaceId, email, name, known }) =>
       asked(async (client) => {
@@ -273,7 +275,11 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
         verified: true,
         change: change && { ...change, invoices: stripeInvoicesOf(kept.held, event) },
         ...(card ? { card } : {}),
-        tend: () => asked((client) => subscriptionTended(client, secretKey, kept)),
+        tend: () =>
+          asked(async (client) => {
+            await subscriptionTended(client, secretKey, kept)
+            if (card) await managedCardUsed(client, kept.held)
+          }),
       }
     },
   }

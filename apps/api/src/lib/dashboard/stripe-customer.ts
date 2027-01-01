@@ -30,6 +30,7 @@ import { isManaged, scheduleSettings } from '#api/lib/dashboard/stripe-steps'
 import {
   invoicesHeld,
   isOurs,
+  stripeEnded,
   stripeHeldOf,
   stripeScheduleOf,
   stripeSeconds,
@@ -263,6 +264,26 @@ const cardTaken = async (
   await client.subscriptions.update(subscription.id, { default_payment_method: card })
 }
 
+const openTried = async (
+  client: StripeClient,
+  customer: string,
+  card: string | null,
+): Promise<void> => {
+  const open = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN)
+  for (const { id } of open.filter((invoice) => invoice.attempted && isOurs(invoice))) {
+    await client.invoices.pay(id, card ? { payment_method: card } : {}).catch((cause) => {
+      if (!isTurnedDown(cause)) throw cause
+      log.warn('billing_invoice_still_open', { invoiceId: id, ...stripeFactsOf(cause) })
+    })
+  }
+}
+
+export const managedCardUsed = async (client: StripeClient, held: StripeHeld): Promise<void> => {
+  const { subscription } = held
+  if (!isManaged(subscription) || stripeEnded(held)) return
+  await openTried(client, stripeIdOf(subscription.customer), null)
+}
+
 export const cardFollowed = async (client: StripeClient, customer: string): Promise<void> => {
   const known = await client.customers.retrieve(customer)
   const card = known.deleted ? '' : stripeIdOf(known.invoice_settings.default_payment_method)
@@ -273,11 +294,5 @@ export const cardFollowed = async (client: StripeClient, customer: string): Prom
     const expand = STRIPE_SUBSCRIPTION_EXPAND
     await cardTaken(client, await client.subscriptions.retrieve(id, { expand }), card)
   }
-  const open = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN)
-  for (const { id } of open.filter((invoice) => invoice.attempted && isOurs(invoice))) {
-    await client.invoices.pay(id, { payment_method: card }).catch((cause) => {
-      if (!isTurnedDown(cause)) throw cause
-      log.warn('billing_invoice_still_open', { invoiceId: id, ...stripeFactsOf(cause) })
-    })
-  }
+  await openTried(client, customer, card)
 }

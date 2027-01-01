@@ -17,6 +17,7 @@ import type {
   FakeStripePrice,
   FakeStripeState,
   FakeStripeSubscription,
+  FakeStripeTax,
 } from '#api/types/interfaces/fake-stripe'
 import type { FakeStripeForm } from '#api/types/types/fake-stripe'
 
@@ -52,8 +53,12 @@ const minuteOf = (at: number): number => at - (at % FAKE_STRIPE_MINUTE_SECONDS)
 const amountOf = (price: FakeStripePrice, quantity: number): number =>
   Math.round(Number(price.unit_amount_decimal) * quantity)
 
-export const offOf = ({ discount_amounts }: FakeStripeLine): number =>
-  (discount_amounts ?? []).reduce((sum, { amount }) => sum + amount, 0)
+const sumOf = (parts: FakeStripeTax[] | FakeStripeOff[] | null): number =>
+  (parts ?? []).reduce((sum, { amount }) => sum + amount, 0)
+
+export const offOf = ({ discount_amounts }: FakeStripeLine): number => sumOf(discount_amounts)
+
+export const taxOn = ({ taxes }: FakeStripeLine): number => sumOf(taxes)
 
 export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) => string) => {
   const priceOf = (id: string): FakeStripePrice | null =>
@@ -170,17 +175,24 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
     return { discount, amount: Math.round((amount * Number(coupon?.percent_off ?? 0)) / 100) }
   }
 
+  const taxed = (cents: number): FakeStripeTax[] | null => {
+    const amount = Math.round((cents * state.taxed) / 100)
+    return amount === 0 ? null : [{ amount, tax_behavior: STRIPE_TAX_ON_TOP }]
+  }
+
+  const lineNow = (customer: string, line: FakeStripeLine, discounts: string[]): FakeStripeLine => {
+    const now = line.metered ? { ...meteredLine(customer, line.metered), id: line.id } : line
+    const off = discounts.map((held) => takenOff(now.amount, held))
+    const discount_amounts = off.length === 0 ? now.discount_amounts : off
+    return { ...now, discount_amounts, taxes: taxed(now.amount - sumOf(discount_amounts)) }
+  }
+
   const summed = (invoice: FakeStripeInvoice): void => {
     const discounts = discountsOn(invoice)
-    invoice.lines.data = invoice.lines.data.map((line) => {
-      const now = line.metered
-        ? { ...meteredLine(invoice.customer, line.metered), id: line.id }
-        : line
-      if (discounts.length === 0) return now
-      return { ...now, discount_amounts: discounts.map((held) => takenOff(now.amount, held)) }
-    })
-    const net = invoice.lines.data.reduce((sum, line) => sum + line.amount - offOf(line), 0)
-    const tax = Math.round((net * state.taxed) / 100)
+    const { lines } = invoice
+    lines.data = lines.data.map((line) => lineNow(invoice.customer, line, discounts))
+    const net = lines.data.reduce((sum, line) => sum + line.amount - offOf(line), 0)
+    const tax = lines.data.reduce((sum, line) => sum + taxOn(line), 0)
     invoice.total_taxes = tax === 0 ? null : [{ amount: tax, tax_behavior: STRIPE_TAX_ON_TOP }]
     invoice.total = net + tax
     const holder = state.customers.find(({ id }) => id === invoice.customer)

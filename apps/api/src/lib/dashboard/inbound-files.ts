@@ -190,9 +190,6 @@ export const inboundMediaTypeOf = (given: string): string => {
 const showsInline = (given: string): boolean =>
   valuesOf(DASHBOARD_IMAGE_TYPES).some((type) => type === inboundMediaTypeOf(given))
 
-export const inboundShowsInline = (file: DashboardInboundFile): boolean =>
-  showsInline(file.mimeType)
-
 const percentOf = (letter: string): string =>
   `${DASHBOARD_INBOUND_PERCENT}${letter.charCodeAt(0).toString(DASHBOARD_HEX_RADIX).toUpperCase()}`
 

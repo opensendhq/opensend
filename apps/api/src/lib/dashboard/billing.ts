@@ -350,10 +350,19 @@ const owedEventOf = (
   return change.owes ? DASHBOARD_BILLING_EVENTS.OWED : DASHBOARD_BILLING_EVENTS.SETTLED
 }
 
+const plannedEventOf = (
+  { next: before }: DashboardPlanRow,
+  next: DashboardPlanNext | null,
+): DashboardBillingEvent | null => {
+  if (before?.planId === next?.planId && before?.interval === next?.interval) return null
+  return next ? DASHBOARD_BILLING_EVENTS.PLANNED : DASHBOARD_BILLING_EVENTS.KEPT
+}
+
 const billingEventOf = (
   before: DashboardPlanRow,
   change: DashboardBillingChange,
   cancelsAt: number | null,
+  next: DashboardPlanNext | null,
 ): DashboardBillingEvent | null => {
   const was = paidPlanOf(before.id)
   if (change.active) {
@@ -366,6 +375,8 @@ const billingEventOf = (
     const cancelled = before.cancelsAt ?? null
     if (cancelsAt !== null && cancelled === null) return DASHBOARD_BILLING_EVENTS.CANCELLED
     if (cancelsAt === null && cancelled !== null) return DASHBOARD_BILLING_EVENTS.KEPT
+    const planned = change.next === undefined ? null : plannedEventOf(before, next)
+    if (planned) return planned
     const renewed =
       change.renewsAt !== null &&
       typeof before.paidUntil === 'number' &&
@@ -403,7 +414,7 @@ export const changeBilling = async (
   const cancelsAt = cancelsAtOf(before, change)
   const next = nextPlanOf(change, cancelsAt)
   const held = paying || change.ended ? null : heldPlanOf(before, change)
-  const event = billingEventOf(before, change, cancelsAt)
+  const event = billingEventOf(before, change, cancelsAt, next)
   const subscriptionId =
     paying || held ? (change.subscriptionId ?? before.subscriptionId) : undefined
   const customerId = paying || !workspace.customerId ? change.customerId : undefined

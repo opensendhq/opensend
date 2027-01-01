@@ -712,7 +712,12 @@ export interface DashboardBillingInvoice extends DashboardBillingBalance {
   open: boolean
   going: boolean
   nextTryAt: number | null
+  endsFrom: number | null
   link: string | null
+}
+
+export interface DashboardBillingAhead extends DashboardBillingInvoice {
+  extrasAt: number | null
 }
 
 export interface DashboardBillingCard {
@@ -830,6 +835,7 @@ export interface DashboardCustomerLeaving {
 }
 
 export interface DashboardBillingPort {
+  managed: boolean
   sold: (planId: DashboardPlanId) => boolean
   customer: (request: DashboardCustomerRequest) => Promise<string>
   mailTo: (customerId: string, email: string) => Promise<void>
@@ -837,7 +843,7 @@ export interface DashboardBillingPort {
   portal: (customerId: string, returnUrl: string) => Promise<string>
   invoices: (customerId: string) => Promise<DashboardInvoice[]>
   invoice: (invoiceId: string) => Promise<DashboardBillingInvoice | null>
-  upcoming: (subscriptionId: string) => Promise<DashboardBillingInvoice | null>
+  upcoming: (subscriptionId: string) => Promise<DashboardBillingAhead | null>
   card: (subscriptionId: string) => Promise<DashboardBillingCard | null>
   preview: (request: DashboardPlanMoveRequest) => Promise<DashboardPlanMove>
   move: (request: DashboardPlanMoveRequest, shownCents: number | null) => Promise<DashboardPlanMove>

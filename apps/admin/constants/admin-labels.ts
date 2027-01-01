@@ -229,6 +229,8 @@ export const ADMIN_LETTER_LABELS: AdminLabels = {
     m['admin.letters.workspaceReady'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () =>
     m['admin.letters.planChanged'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_PLANNED].id]: () =>
+    m['admin.letters.planPlanned'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED].id]: () =>
     m['admin.letters.planRenewed'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED].id]: () =>
@@ -299,6 +301,8 @@ export const ADMIN_LETTER_MOMENTS: AdminLabels = {
     m['admin.letterMoments.workspaceReady'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED].id]: () =>
     m['admin.letterMoments.planChanged'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_PLANNED].id]: () =>
+    m['admin.letterMoments.planPlanned'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED].id]: () =>
     m['admin.letterMoments.planRenewed'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED].id]: () =>

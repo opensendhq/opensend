@@ -150,6 +150,8 @@ export const STRIPE_REFUSED_STATUS: number = 402
 
 export const STRIPE_BUSY_STATUS: number = 409
 
+export const STRIPE_ASK_AGAIN_STATUSES: number[] = [401, 429]
+
 export const STRIPE_FAILED_FROM: number = 500
 
 export const STRIPE_IDEMPOTENCY_JOIN: string = ':'
@@ -187,6 +189,8 @@ export const STRIPE_PAYMENT_ASKS: string = 'requires_action'
 export const STRIPE_PAYMENT_DONE: string = 'succeeded'
 
 export const STRIPE_FRESH_S: number = 3 * 86_400
+
+export const STRIPE_REFUNDS_LOST: string[] = ['failed', 'canceled']
 
 export const STRIPE_CARD_EXPAND: string[] = [
   'default_payment_method',

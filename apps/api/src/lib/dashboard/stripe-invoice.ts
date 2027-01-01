@@ -5,6 +5,7 @@ import {
   STRIPE_CARD_UNNAMED,
   STRIPE_EVENTS,
   STRIPE_EXTRA_NAME,
+  STRIPE_GIVEN_UP_S,
   STRIPE_INVOICE_STATUSES,
   STRIPE_LIST_MAX,
   STRIPE_METADATA,
@@ -12,19 +13,23 @@ import {
   STRIPE_PAYMENT_DONE,
   STRIPE_PAYMENT_GOES,
   STRIPE_PAYMENTS_EXPAND,
+  STRIPE_REFUNDS_LOST,
 } from '#api/constants/stripe'
-import { isTurnedDown, stripeFactsOf } from '#api/lib/dashboard/stripe-client'
+import { isSettledNo, stripeFactsOf } from '#api/lib/dashboard/stripe-client'
 import {
   billsPlan,
   customerHeld,
   isMissing,
+  isPlanOff,
   stripeIdOf,
   stripeInvoiceLabel,
   stripeInvoiceTotal,
+  stripeItemsOf,
   stripeTime,
 } from '#api/lib/dashboard/stripe-read'
 import { createLog } from '#api/lib/log'
 import type {
+  DashboardBillingAhead,
   DashboardBillingAmount,
   DashboardBillingBalance,
   DashboardBillingCard,
@@ -32,7 +37,11 @@ import type {
   DashboardBillingInvoice,
   DashboardBillingRefund,
 } from '#api/types/interfaces/dashboard'
-import type { StripeRefundTold, StripeToldEvent } from '#api/types/interfaces/stripe'
+import type {
+  StripeInvoicePaid,
+  StripeRefundTold,
+  StripeToldEvent,
+} from '#api/types/interfaces/stripe'
 import type {
   StripeCard,
   StripeClient,
@@ -56,7 +65,7 @@ const intentsOf = async (
       made !== undefined && made !== null && typeof made === 'object' ? [made] : [],
     )
   } catch (cause) {
-    if (!isTurnedDown(cause)) throw cause
+    if (!isSettledNo(cause)) throw cause
     log.error('billing_payment_unread', { invoiceId: invoice, ...stripeFactsOf(cause) })
     return []
   }
@@ -70,8 +79,10 @@ export const paymentStateOf = async (client: StripeClient, invoice: string): Pro
 
 const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0)
 
-const taxOf = ({ total_taxes: taxes }: StripeInvoice): number =>
-  (taxes ?? []).reduce((sum, { amount }) => sum + amount, 0)
+const taxOf = (invoice: StripeInvoice): number =>
+  isPlanOff(invoice)
+    ? 0
+    : (invoice.total_taxes ?? []).reduce((sum, { amount }) => sum + amount, 0)
 
 const balanceMoves = ({
   starting_balance: from,
@@ -110,7 +121,9 @@ const invoiceRead = (
   intents: StripePaymentIntent[],
 ): DashboardBillingInvoice => {
   const paid = invoice.status === STRIPE_INVOICE_STATUSES.PAID
-  const tries = billsPlan(invoice) ? invoice.next_payment_attempt : null
+  const open = invoice.status === STRIPE_INVOICE_STATUSES.OPEN
+  const isForPlan = billsPlan(invoice) && !isPlanOff(invoice)
+  const tries = isForPlan ? invoice.next_payment_attempt : null
   return {
     id: invoice.id,
     number: invoice.number ?? '',
@@ -123,9 +136,10 @@ const invoiceRead = (
     charged: paid ? chargedOf(invoice, intents) : null,
     extras: hasExtras(invoice),
     paid,
-    open: invoice.status === STRIPE_INVOICE_STATUSES.OPEN,
+    open,
     going: intents.some(({ status }) => status === STRIPE_PAYMENT_GOES),
     nextTryAt: typeof tries === 'number' ? stripeTime(tries) : null,
+    endsFrom: open && isForPlan ? stripeTime(invoice.created + STRIPE_GIVEN_UP_S) : null,
     link: invoice.hosted_invoice_url || null,
   }
 }
@@ -149,11 +163,19 @@ export const invoiceOfId = async (
 export const invoiceAhead = async (
   client: StripeClient,
   subscription: string,
-): Promise<DashboardBillingInvoice | null> => {
+): Promise<DashboardBillingAhead | null> => {
   try {
-    return invoiceRead(await client.invoices.createPreview({ subscription }), [])
+    const [ahead, held] = await Promise.all([
+      client.invoices.createPreview({ subscription }),
+      client.subscriptions.retrieve(subscription),
+    ])
+    const extra = stripeItemsOf(held)?.extra
+    return {
+      ...invoiceRead(ahead, []),
+      extrasAt: extra ? stripeTime(extra.current_period_end) : null,
+    }
   } catch (cause) {
-    if (!isTurnedDown(cause)) throw cause
+    if (!isSettledNo(cause)) throw cause
     log.warn('billing_next_invoice_unread', { subscriptionId: subscription, ...stripeFactsOf(cause) })
     return null
   }
@@ -212,43 +234,89 @@ export const refundToldOf = ({ type, data }: StripeToldEvent): StripeRefundTold 
   const customerId = stripeIdOf(charge?.customer)
   if (type !== STRIPE_EVENTS.CHARGE_REFUNDED || !chargeId || !customerId) return null
   const refundedCents = numberOf(charge?.amount_refunded)
-  const cents = refundedCents - numberOf(data?.previous_attributes?.amount_refunded)
+  const before = data?.previous_attributes?.amount_refunded
   const currency = typeof charge?.currency === 'string' ? charge.currency : ''
-  if (cents <= 0 || !currency) return null
+  if (refundedCents <= numberOf(before) || !currency) return null
   return {
     chargeId,
     customerId,
     paymentIntentId: stripeIdOf(charge?.payment_intent),
     currency,
-    cents,
+    beforeCents: typeof before === 'number' ? before : null,
     refundedCents,
   }
 }
 
-const invoicePaidBy = async (client: StripeClient, intent: string): Promise<string> => {
-  if (!intent) return ''
+const lastRefundOf = async (
+  client: StripeClient,
+  { chargeId, beforeCents, refundedCents }: StripeRefundTold,
+): Promise<number> => {
+  if (beforeCents !== null) return refundedCents - beforeCents
+  try {
+    const { data } = await client.refunds.list({ charge: chargeId, limit: STRIPE_LIST_MAX })
+    let sum = 0
+    for (const { amount, status } of data.toReversed()) {
+      if (STRIPE_REFUNDS_LOST.includes(status ?? '')) continue
+      sum += amount
+      if (sum === refundedCents) return amount
+    }
+  } catch (cause) {
+    if (!isSettledNo(cause)) throw cause
+    log.warn('billing_refunds_unread', { chargeId, ...stripeFactsOf(cause) })
+  }
+  return refundedCents
+}
+
+const invoicePaidBy = async (
+  client: StripeClient,
+  intent: string,
+): Promise<StripeInvoicePaid | null> => {
+  if (!intent) return null
   try {
     const { data } = await client.invoicePayments.list({
       payment: { type: 'payment_intent', payment_intent: intent },
       limit: 1,
+      expand: STRIPE_PAYMENTS_EXPAND,
     })
-    return stripeIdOf(data[0]?.invoice)
+    const [paid] = data
+    if (!paid) return null
+    const { payment_intent: made } = paid.payment
+    return { invoiceId: stripeIdOf(paid.invoice), intent: isHeld(made) ? made : null }
   } catch (cause) {
-    if (!isTurnedDown(cause)) throw cause
+    if (!isSettledNo(cause)) throw cause
     log.warn('billing_refund_unmatched', { paymentIntentId: intent, ...stripeFactsOf(cause) })
-    return ''
+    return null
+  }
+}
+
+const paidBackAs = (
+  paid: StripeInvoicePaid | null,
+  back: DashboardBillingAmount,
+): DashboardBillingAmount => {
+  const { amount, presentment_details: shown } = paid?.intent ?? {}
+  if (!amount || !shown || shown.presentment_currency === back.currency) return back
+  return {
+    cents: Math.round((shown.presentment_amount * back.cents) / amount),
+    currency: shown.presentment_currency,
   }
 }
 
 export const refundOf = async (
   client: StripeClient,
-  { chargeId, customerId, paymentIntentId, currency, cents, refundedCents }: StripeRefundTold,
+  told: StripeRefundTold,
 ): Promise<DashboardBillingRefund | null> => {
-  const [customer, invoiceId] = await Promise.all([
+  const { chargeId, customerId, paymentIntentId, currency, refundedCents } = told
+  const [customer, paid, cents] = await Promise.all([
     customerHeld(client, customerId),
     invoicePaidBy(client, paymentIntentId),
+    lastRefundOf(client, told),
   ])
   const workspaceId = customer?.metadata[STRIPE_METADATA.WORKSPACE_ID] ?? ''
   if (!workspaceId) return null
-  return { id: `${chargeId}:${refundedCents}`, workspaceId, invoiceId, cents, currency }
+  return {
+    id: `${chargeId}:${refundedCents}`,
+    workspaceId,
+    invoiceId: paid?.invoiceId ?? '',
+    ...paidBackAs(paid, { cents, currency }),
+  }
 }

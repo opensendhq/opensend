@@ -128,9 +128,6 @@ export const openOrderedWorkspace = async (
     }
   }
   await store.insert(DASHBOARD_COLLECTIONS.MEMBERS, ownerOf(ports, user, order.id, order.memberId))
-  if (stored) {
-    await store.remove(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, stored.workspaceId, stored.id)
-  }
   return true
 }
 
@@ -149,18 +146,22 @@ export const settleBillingChange = async (
   change: DashboardBillingChange,
 ): Promise<boolean> => {
   const opened = await openOrderedWorkspace(store, ports, change)
+  const { workspaceId } = change
   const outcome = await changeBilling(store, ports.now(), change)
   await invoiceNoticed(store, ports, change)
+  if (outcome) await billingNoticed(store, ports, outcome, opened)
+  if (opened) {
+    await store.remove(DASHBOARD_COLLECTIONS.WORKSPACE_ORDERS, workspaceId, workspaceId)
+  }
   if (!outcome) {
     await strayPaymentTold(store, change)
     return opened
   }
-  await billingNoticed(store, ports, outcome, opened)
   const { plan: before } = outcome.workspace
   const roomier =
     outcome.plan.id !== before.id || Boolean(outcome.plan.owes) !== Boolean(before.owes)
   if (roomier) {
-    await limitWaitsWoken(store, ports.now(), change.workspaceId)
+    await limitWaitsWoken(store, ports.now(), workspaceId)
   }
   return true
 }

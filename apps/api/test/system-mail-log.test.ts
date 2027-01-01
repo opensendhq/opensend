@@ -271,6 +271,25 @@ describe.each(Object.entries(STORES))('the record of the platform’s own mail, 
     expect(kept).not.toContain('Reset your password')
   })
 
+  test('knows the newest event of a mail, whatever order they arrive in', async () => {
+    const world = worldOf(store)
+    await world.mail(await letterTo(DASHBOARD_CODE_LETTER, { [DASHBOARD_CODE_SLOT]: '481920' }))
+    const id = world.sent[0]!.tags![DASHBOARD_PLATFORM_TAG_LETTER]!
+    const at = Date.now() - 60_000
+    const happened = (event: string, type: string, when: number) =>
+      world.post(API_PATHS.DASHBOARD_HOOK_NEXTMAIL, {
+        ...eventOf(event, type, { tags: { [DASHBOARD_PLATFORM_TAG_LETTER]: id } }),
+        createdAt: new Date(when).toISOString(),
+      })
+    const newest = async () => (await store.get('system_mails', DASHBOARD_GLOBAL_SCOPE, id))!.lastEventAt
+    await happened('evt_click', 'email.clicked', at)
+    expect(await newest()).toBe(at)
+    await happened('evt_delivery', 'email.delivered', at - 30_000)
+    expect(await newest()).toBe(at)
+    await happened('evt_again', 'email.clicked', at + 5_000)
+    expect(await newest()).toBe(at + 5_000)
+  })
+
   test('keeps a link of ours as it was clicked, and of any other site no more than where it leads', async () => {
     const world = worldOf(store)
     await world.mail(await letterTo(DASHBOARD_CODE_LETTER, { [DASHBOARD_CODE_SLOT]: '481920' }))

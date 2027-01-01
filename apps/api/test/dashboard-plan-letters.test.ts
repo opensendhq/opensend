@@ -428,7 +428,14 @@ for (const kind of ['memory', 'd1']) {
           renewsAt: renews,
           next: { planId: 'starter', interval, startsAt: renews },
         })
-        expect(await world.headlines()).toEqual([['ada@example.com', 'Acme is on the Max plan']])
+        const [started, planned, ...rest] = await world.told()
+        expect([started!.subject, planned!.subject, rest]).toEqual([
+          'Acme is on the Max plan',
+          'The Max plan of Acme changes to Starter on 10 December 2027',
+          [],
+        ])
+        expect(planned!.text).toContain('The Max plan of Acme changes to Starter on 10 December 2027. Nothing changes before then.')
+        expect(planned!.text).toContain(`${words} ${dashboardNoticeMoney(cents)} before tax, and the payment is taken that day.`)
 
         world.clock.now = renews - 7 * DAY
         const [reminder, ...others] = await world.told()

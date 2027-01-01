@@ -20,6 +20,7 @@ export interface DashboardNoticeKinds {
   PLAN_RENEWED: 'plan_renewed'
   PLAN_CANCELLED: 'plan_cancelled'
   PLAN_KEPT: 'plan_kept'
+  PLAN_PLANNED: 'plan_planned'
   PAYMENT_FAILED: 'payment_failed'
   PAYMENT_RECOVERED: 'payment_recovered'
   PLAN_ENDED: 'plan_ended'
@@ -84,6 +85,7 @@ export interface DashboardBillingEvents {
   RENEWED: 'renewed'
   CANCELLED: 'cancelled'
   KEPT: 'kept'
+  PLANNED: 'planned'
   FAILED: 'failed'
   RECOVERED: 'recovered'
   ENDED: 'ended'
@@ -121,6 +123,9 @@ export interface DashboardNoticeSlots {
   REFUND: 'refund'
   CARD: 'card'
   RENEWS: 'renews'
+  ENDS: 'ends'
+  LEFT: 'left'
+  WHY: 'why'
 }
 
 export interface DashboardNoticeKeys {
@@ -148,11 +153,13 @@ export interface DashboardNoticeDraft {
   mark: string
   to: (string | null | undefined)[]
   values: Record<string, string>
+  team?: DashboardMemberRow[]
 }
 
 export interface DashboardNoticeTurn {
   outcome: DashboardNoticeOutcome
   tries: number
+  waitMs: number
 }
 
 export interface DashboardBillingLetter {

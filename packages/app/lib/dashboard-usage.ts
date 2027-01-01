@@ -18,7 +18,6 @@ import {
 } from '@/constants/dashboard-settings'
 import { dashboardDay, dashboardLimitValue, dashboardLongDay } from '@/lib/dashboard-format'
 import { limitGoesOn } from '@/lib/dashboard-limit-item'
-import { dashboardManages } from '@/lib/dashboard-plan-state'
 import { dashboardCentsText, dashboardRateText } from '@/lib/dashboard-prices'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import type { DashboardPeriod, DashboardUsageView } from '@/types/interfaces/dashboard-live'
@@ -106,21 +105,22 @@ export const dashboardPaidLine = ({ plan }: DashboardApiWorkspace): string | nul
     : null
 }
 
-export const dashboardAheadLine = (workspace: DashboardApiWorkspace): string | null => {
-  const { plan } = workspace
-  if (plan.onHold) {
-    const { name } = plan.onHold
-    return dashboardManages(workspace)
-      ? m['dashboard.usage.onHold']({ name })
-      : m['dashboard.usage.onHoldMember']({ name })
-  }
-  return plan.next
+export const dashboardAheadLine = ({ plan }: DashboardApiWorkspace): string | null =>
+  plan.next && !plan.onHold
     ? m['dashboard.usage.movesTo']({
         name: plan.next.name,
         settingsIntervalWords: DASHBOARD_SETTINGS_INTERVAL_WORDS[plan.next.interval]?.(),
         longDay: dashboardLongDay(plan.next.startsAt),
       })
     : null
+
+export const dashboardUnpaidLine = ({ plan }: DashboardApiWorkspace): string | null => {
+  const { onHold, owes, interval, name } = plan
+  if (onHold) return m['dashboard.usage.onHold']({ name: onHold.name })
+  if (!owes) return null
+  return interval
+    ? m['dashboard.settingsBilling.extraUnpaid']({ name })
+    : m['dashboard.settingsBilling.extraUnpaidAfter']()
 }
 
 const shareOf = (meter: DashboardSettingsUsageMeter): number =>

@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import {
   DASHBOARD_NOTICE_KINDS,
-  DASHBOARD_NOTICE_LEASE_MS,
   DASHBOARD_NOTICE_LETTER_SAMPLES,
   DASHBOARD_NOTICE_LETTERS,
   DASHBOARD_NOTICE_TAB_PARAM,
   DASHBOARD_NOTICE_TABS,
-  DASHBOARD_NOTICE_TRIES,
 } from '#api/constants/dashboard-notices'
 import { valuesOf } from '#api/constants/sets'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -37,6 +35,7 @@ import { whileItStops } from '#api-test/plan-that-stops'
 const APP = 'https://app.opensend.test'
 const START = Date.UTC(2026, 11, 10, 12)
 const DAY = 86_400_000
+const MINUTE = 60_000
 const BILLING_LINK = `${APP}/settings?tab=billing&workspace=`
 const USAGE_LINK = `${APP}/settings?tab=usage&workspace=`
 
@@ -276,7 +275,8 @@ for (const kind of ['memory', 'd1']) {
       ])
       expect(ended[0]!.text).toContain('The workspace is back on the free plan, with its limits.')
       expect(ended[0]!.text).toContain('Its 2 teammates were removed and told so, and open invitations were withdrawn.')
-      expect(ended[0]!.text).toContain(`Choose a plan: ${BILLING_LINK}ws_a`)
+      expect(ended[0]!.text).toContain('It was ended before the time you paid for was over.')
+      expect(ended[0]!.text).toContain(`Open billing: ${BILLING_LINK}ws_a`)
       expect(ended[2]!.text).toContain('If it gets a plan again, Ada Lovelace can invite you back.')
       expect(ended[2]!.text).not.toContain('Open billing')
       expect((await world.store.list('members', { workspaceId: 'ws_a', limit: 10, offset: 0 })).total).toBe(1)
@@ -299,6 +299,7 @@ for (const kind of ['memory', 'd1']) {
         ['ada@example.com', 'The Pro plan of Acme has ended'],
         ['grace@example.com', 'You no longer have access to Acme'],
       ])
+      expect(ended[0]!.text).toContain('It was not paid, and nothing is due for it any more.')
       expect(ended[0]!.text).toContain('Its one teammate was removed and told so')
     })
 
@@ -570,33 +571,40 @@ for (const kind of ['memory', 'd1']) {
       expect(await sendDueNotices(world.store, world.ports)).toBe(0)
     })
 
-    test('an email that is not accepted is tried again, five times in all, and old ones are tidied away', async () => {
+    test('an email that is not accepted is tried again for a day, six times in all, and old ones are tidied away', async () => {
       const world = worldOf(kind)
       await world.workspace('ws_a', 'Acme', ADA, 'ada@example.com')
       await world.change('ws_a')
       world.state.accepts = false
-      for (let attempt = 1; attempt <= DASHBOARD_NOTICE_TRIES; attempt += 1) {
+      const begun = world.clock.now
+      for (const [failed, gap] of [5, 30, 120, 360, 900, null].entries()) {
         expect(await world.told()).toEqual([])
         const [row] = await world.letters('ws_a')
-        expect(row?.tries).toBe(attempt)
-        expect(row?.dueAt).toBe(attempt < DASHBOARD_NOTICE_TRIES ? world.clock.now + DASHBOARD_NOTICE_LEASE_MS : null)
-        expect(row?.outcome).toBe(attempt < DASHBOARD_NOTICE_TRIES ? 'waiting' : 'given_up')
+        expect([row?.tries, row?.outcome, row?.dueAt]).toEqual(
+          gap === null
+            ? [failed + 1, 'given_up', null]
+            : [failed + 1, 'waiting', world.clock.now + gap * MINUTE],
+        )
+        if (gap === null) break
+        world.clock.now += gap * MINUTE - 1
         expect(await world.told()).toEqual([])
-        world.clock.now += DASHBOARD_NOTICE_LEASE_MS
+        world.clock.now += 1
       }
+      expect(world.clock.now - begun).toBeGreaterThan(DAY - 2 * 60 * MINUTE)
       world.state.accepts = true
+      world.clock.now += DAY
       expect(await world.told()).toEqual([])
 
       await world.change('ws_a', { planId: 'max' })
       world.state.accepts = false
       expect(await world.told()).toEqual([])
       world.state.accepts = true
-      world.clock.now += DASHBOARD_NOTICE_LEASE_MS
+      world.clock.now += 5 * MINUTE
       expect((await world.told()).map((mail) => mail.subject)).toEqual(['Acme is now on the Max plan'])
       expect((await world.letters('ws_a')).map(({ outcome }) => outcome).toSorted()).toEqual(['given_up', 'sent'])
 
       expect(await world.letters('ws_a')).toHaveLength(2)
-      await tidyOldRows(world.store, world.clock.now + 39 * DAY)
+      await tidyOldRows(world.store, world.clock.now + 36 * DAY)
       expect(await world.letters('ws_a')).toHaveLength(2)
       await tidyOldRows(world.store, world.clock.now + 41 * DAY)
       expect(await world.queued('ws_a')).toEqual([])

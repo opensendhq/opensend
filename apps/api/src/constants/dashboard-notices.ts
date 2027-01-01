@@ -47,6 +47,7 @@ export const DASHBOARD_NOTICE_KINDS: DashboardNoticeKinds = {
   PLAN_RENEWED: 'plan_renewed',
   PLAN_CANCELLED: 'plan_cancelled',
   PLAN_KEPT: 'plan_kept',
+  PLAN_PLANNED: 'plan_planned',
   PAYMENT_FAILED: 'payment_failed',
   PAYMENT_RECOVERED: 'payment_recovered',
   PLAN_ENDED: 'plan_ended',
@@ -107,6 +108,7 @@ export const DASHBOARD_BILLING_EVENTS: DashboardBillingEvents = {
   RENEWED: 'renewed',
   CANCELLED: 'cancelled',
   KEPT: 'kept',
+  PLANNED: 'planned',
   FAILED: 'failed',
   RECOVERED: 'recovered',
   ENDED: 'ended',
@@ -120,6 +122,7 @@ export const DASHBOARD_BILLING_NOTICES: Record<DashboardBillingEvent, DashboardN
   [DASHBOARD_BILLING_EVENTS.RENEWED]: DASHBOARD_NOTICE_KINDS.PLAN_RENEWED,
   [DASHBOARD_BILLING_EVENTS.CANCELLED]: DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED,
   [DASHBOARD_BILLING_EVENTS.KEPT]: DASHBOARD_NOTICE_KINDS.PLAN_KEPT,
+  [DASHBOARD_BILLING_EVENTS.PLANNED]: DASHBOARD_NOTICE_KINDS.PLAN_PLANNED,
   [DASHBOARD_BILLING_EVENTS.FAILED]: DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED,
   [DASHBOARD_BILLING_EVENTS.RECOVERED]: DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED,
   [DASHBOARD_BILLING_EVENTS.ENDED]: DASHBOARD_NOTICE_KINDS.PLAN_ENDED,
@@ -157,6 +160,15 @@ export const DASHBOARD_NOTICE_SLOTS: DashboardNoticeSlots = {
   REFUND: 'refund',
   CARD: 'card',
   RENEWS: 'renews',
+  ENDS: 'ends',
+  LEFT: 'left',
+  WHY: 'why',
+}
+
+export const DASHBOARD_NOTICE_UNSAID: Record<string, string> = {
+  [DASHBOARD_NOTICE_SLOTS.NEXT]: '',
+  [DASHBOARD_NOTICE_SLOTS.ENDS]: '',
+  [DASHBOARD_NOTICE_SLOTS.WHY]: '',
 }
 
 export const DASHBOARD_NOTICE_KEYS: DashboardNoticeKeys = {
@@ -183,7 +195,15 @@ export const DASHBOARD_NOTICE_LEASE_MS: number = 300_000
 
 export const DASHBOARD_NOTICE_TICK_MS: number = 20_000
 
-export const DASHBOARD_NOTICE_TRIES: number = 5
+export const DASHBOARD_NOTICE_GAPS_MS: number[] = [
+  DASHBOARD_NOTICE_LEASE_MS,
+  1_800_000,
+  7_200_000,
+  21_600_000,
+  54_000_000,
+]
+
+export const DASHBOARD_NOTICE_INVOICE_TRIES: number = 3
 
 export const DASHBOARD_NOTICE_ASK_MS: number = 8_000
 
@@ -215,7 +235,19 @@ export const DASHBOARD_NOTICE_DATED: DashboardNoticeKind[] = [
   DASHBOARD_NOTICE_KINDS.PLAN_RENEWED,
   DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED,
   DASHBOARD_NOTICE_KINDS.PLAN_KEPT,
+  DASHBOARD_NOTICE_KINDS.PLAN_PLANNED,
   DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED,
+]
+
+export const DASHBOARD_NOTICE_FIRST_KINDS: DashboardNoticeKind[] = [
+  DASHBOARD_NOTICE_KINDS.PLAN_STARTED,
+  DASHBOARD_NOTICE_KINDS.WORKSPACE_READY,
+]
+
+export const DASHBOARD_NOTICE_TURNED: DashboardNoticeKind[] = [
+  DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED,
+  DASHBOARD_NOTICE_KINDS.PLAN_KEPT,
+  DASHBOARD_NOTICE_KINDS.PLAN_PLANNED,
 ]
 
 export const DASHBOARD_NOTICE_PAID_KINDS: DashboardNoticeKind[] = [
@@ -230,6 +262,11 @@ export const DASHBOARD_NOTICE_UNPAID_KINDS: DashboardNoticeKind[] = [
   DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED,
   DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM,
   DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID,
+]
+
+export const DASHBOARD_NOTICE_OPEN_KINDS: DashboardNoticeKind[] = [
+  ...DASHBOARD_NOTICE_UNPAID_KINDS,
+  DASHBOARD_NOTICE_KINDS.PAYMENT_OPEN,
 ]
 
 export const DASHBOARD_NOTICE_RECEIPT_KINDS: DashboardNoticeKind[] = [
@@ -266,6 +303,37 @@ export const DASHBOARD_NOTICE_HOLD_LOCKED: string =
 
 export const DASHBOARD_NOTICE_END_COMES: string =
   'If it cannot be taken at all, the plan ends, and teammates and open invitations are removed then.'
+
+export const DASHBOARD_NOTICE_END_NEAR: string =
+  'The plan can end any day now, and teammates and open invitations are removed then.'
+
+export const dashboardNoticeEndsAfter = (date: string): string =>
+  `If it is not paid by ${date}, the plan can end any day after that, and teammates and open invitations are removed then.`
+
+export const DASHBOARD_NOTICE_LINK_SELLS: string =
+  'The payment is taken by Link, a service of Stripe. It sends a receipt of its own, with the invoice as a PDF, and on the statement of your card the payment starts with LINK.COM*.'
+
+export const DASHBOARD_NOTICE_CANCELLATION: string = 'cancellation'
+
+export const DASHBOARD_NOTICE_PLANNED_CHANGE: string = 'planned change'
+
+export const DASHBOARD_NOTICE_WHY_UNPAID: string =
+  'It was not paid, and nothing is due for it any more.'
+
+export const DASHBOARD_NOTICE_WHY_OVER: string =
+  'It was cancelled, and the time you paid for is over.'
+
+export const DASHBOARD_NOTICE_WHY_EARLY: string =
+  'It was ended before the time you paid for was over. If you did not ask for that, reply to this email.'
+
+export const dashboardNoticeArrived = (workspace: string, plan: string): string =>
+  `The payment for ${workspace} arrived, and it is back on the ${plan} plan.`
+
+export const dashboardNoticeBack = (workspace: string, plan: string): string =>
+  `${workspace} is back on the ${plan} plan.`
+
+export const dashboardNoticeGoesOn = (plan: string): string =>
+  `Nothing else changes: the ${plan} plan goes on.`
 
 export const DASHBOARD_NOTICE_TAX_LATER: string = 'Tax is added on the invoice where it is due.'
 
@@ -386,10 +454,19 @@ export const DASHBOARD_NOTICE_BILL_LEAST_CENTS: number = 50
 
 export const DASHBOARD_NOTICE_CARD_AHEAD_MS: number = 30 * DASHBOARD_NOTICE_DAY_MS
 
-export const DASHBOARD_NOTICE_OPEN_AFTER_MS: number[] = [
+export const DASHBOARD_NOTICE_OWED_AFTER_MS: number[] = [
   3 * DASHBOARD_NOTICE_DAY_MS,
   6 * DASHBOARD_NOTICE_DAY_MS,
 ]
+
+export const DASHBOARD_NOTICE_OPEN_AFTER_MS: number[] = [
+  ...DASHBOARD_NOTICE_OWED_AFTER_MS,
+  13 * DASHBOARD_NOTICE_DAY_MS,
+  20 * DASHBOARD_NOTICE_DAY_MS,
+  27 * DASHBOARD_NOTICE_DAY_MS,
+]
+
+export const DASHBOARD_NOTICE_MOVE_MS: number = 2 * DASHBOARD_NOTICE_DAY_MS
 
 export const DASHBOARD_NOTICE_SOON_MS: number = 300_000
 
@@ -437,6 +514,17 @@ export const dashboardNoticeLettersOf = (workspace: string): string =>
 
 const TURN_OFF: string = '{{letters}}'
 
+const ON_BILLING: string =
+  'Every invoice is on the billing page. You can change or cancel the plan there at any time.'
+
+const TEAM_GOES: string =
+  'Teammates and open invitations are removed then too, since a workspace without a paid plan is for its owner alone.'
+
+const NOT_YOU: string = 'If you did not do this, reply to this email.'
+
+const PAY_THERE: string =
+  'Open the billing page to pay it, with this card or another one.'
+
 const OPEN_BILLING: DashboardSystemLetterAction = { label: 'Open billing', href: '{{link}}' }
 
 const SEE_USAGE: DashboardSystemLetterAction = { label: 'See usage', href: '{{link}}' }
@@ -453,22 +541,29 @@ const FOR_FACT: DashboardSystemLetterFact = { label: 'For', value: '{{for}}' }
 
 const TAX_FACT: DashboardSystemLetterFact = { label: 'Tax included', value: '{{tax}}' }
 
+const CHARGED_FACT: DashboardSystemLetterFact = { label: 'Charged', value: '{{charged}}' }
+
 const PAID_FACTS: DashboardSystemLetterFact[] = [
   INVOICE_FACT,
   FOR_FACT,
   TAX_FACT,
   { label: 'Total', value: '{{total}}' },
+  { label: 'Kept for your next invoices', value: '{{left}}' },
   { label: 'Left from an earlier invoice', value: '{{brought}}' },
   { label: 'Paid from credit', value: '{{credit}}' },
   { label: 'Moved to the next invoice', value: '{{moved}}' },
-  { label: 'Charged', value: '{{charged}}' },
+  CHARGED_FACT,
 ]
 
-const OPEN_FACTS: DashboardSystemLetterFact[] = [
+const CONFIRM_FACTS: DashboardSystemLetterFact[] = [
   INVOICE_FACT,
   FOR_FACT,
   TAX_FACT,
   { label: 'To pay', value: '{{due}}' },
+]
+
+const OPEN_FACTS: DashboardSystemLetterFact[] = [
+  ...CONFIRM_FACTS,
   { label: 'Tried again on', value: '{{retry}}' },
 ]
 
@@ -486,11 +581,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     facts: PAID_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
-    notes: [
-      'Every invoice is on the billing page.',
-      'You can change or cancel the plan there at any time.',
-      TURN_OFF,
-    ],
+    notes: [ON_BILLING, '{{next}}', TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.WORKSPACE_READY]: {
     id: 'workspace-ready',
@@ -507,6 +598,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     action: { label: 'Open the workspace', href: '{{link}}' },
     notes: [
       'It is a workspace of its own: its domains, keys, contacts and teammates are apart from those of your other workspaces.',
+      '{{next}}',
     ],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_CHANGED]: {
@@ -534,7 +626,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     facts: PAID_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
-    notes: ['Every invoice is on the billing page.', TURN_OFF],
+    notes: [ON_BILLING, TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED]: {
     id: 'plan-cancelled',
@@ -543,25 +635,46 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     eyebrow: BILLING,
     title: 'Your plan was cancelled',
     lines: [
-      'The {{plan}} plan of {{workspace}} was cancelled. It runs until {{date}}, and nothing changes before then.',
+      'The {{plan}} plan of {{workspace}} was cancelled. It runs until {{date}}, and nothing changes before then. Extra emails you send until then are still charged.',
       'On that day {{state}}',
-      'Teammates and open invitations are removed then too, since the free plan is for one person.',
+      TEAM_GOES,
     ],
     action: { label: 'Keep the plan', href: '{{link}}' },
-    notes: ['You can undo the cancellation from the billing page until {{date}}.'],
+    notes: [
+      'You can undo the cancellation from the billing page until {{date}}.',
+      NOT_YOU,
+      TURN_OFF,
+    ],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_KEPT]: {
     id: 'plan-kept',
     subject: 'The {{plan}} plan of {{workspace}} continues',
-    preview: 'The cancellation was undone.',
+    preview: 'The {{what}} was undone.',
     eyebrow: BILLING,
     title: 'Your plan continues',
     lines: [
-      'The cancellation of the {{plan}} plan of {{workspace}} was undone.',
+      'The {{what}} of the {{plan}} plan of {{workspace}} was undone.',
       'It {{state}} on {{date}}.',
     ],
     action: OPEN_BILLING,
-    notes: ['If you did not do this, reply to this email.'],
+    notes: [NOT_YOU, TURN_OFF],
+  },
+  [DASHBOARD_NOTICE_KINDS.PLAN_PLANNED]: {
+    id: 'plan-planned',
+    subject: 'The {{plan}} plan of {{workspace}} {{state}} on {{date}}',
+    preview: 'Nothing changes before then.',
+    eyebrow: BILLING,
+    title: 'Your plan changes on {{date}}',
+    lines: [
+      'The {{plan}} plan of {{workspace}} {{state}} on {{date}}. Nothing changes before then.',
+      '{{amount}}, and the payment is taken that day.',
+    ],
+    action: OPEN_BILLING,
+    notes: [
+      'To keep the plan as it is, open the billing page before {{date}}.',
+      'If you did not make this change, reply to this email.',
+      TURN_OFF,
+    ],
   },
   [DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED]: {
     id: 'payment-failed',
@@ -572,23 +685,21 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     lines: [
       'The payment for the {{plan}} plan of {{workspace}} could not be taken, so the plan is on hold.',
       '{{state}}',
-      'Open the billing page to pay it or to change the card. With most cards the payment is also tried again by itself.',
+      '{{ends}}',
+      `${PAY_THERE} With most cards the payment is also tried again by itself.`,
     ],
     facts: OPEN_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
-    notes: [DASHBOARD_NOTICE_END_COMES],
+    notes: [TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED]: {
     id: 'payment-recovered',
     subject: '{{workspace}} is back on the {{plan}} plan',
-    preview: 'The payment arrived.',
+    preview: 'It is paid until {{date}}.',
     eyebrow: BILLING,
-    title: 'Payment received',
-    lines: [
-      'The payment for {{workspace}} arrived, and it is back on the {{plan}} plan.',
-      'It is paid until {{date}}.',
-    ],
+    title: 'Your plan is back',
+    lines: ['{{state}}', 'It is paid until {{date}}.'],
     facts: PAID_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
@@ -600,10 +711,11 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     preview: '{{state}}',
     eyebrow: BILLING,
     title: 'Your plan has ended',
-    lines: ['The {{plan}} plan of {{workspace}} has ended.', '{{state}}', '{{team}}'],
-    action: { label: 'Choose a plan', href: '{{link}}' },
+    lines: ['The {{plan}} plan of {{workspace}} has ended. {{why}}', '{{state}}', '{{team}}'],
+    action: OPEN_BILLING,
     notes: [
       'Everything in the workspace is kept. Paying for a plan again brings it back, and teammates can be invited again then.',
+      TURN_OFF,
     ],
   },
   [DASHBOARD_NOTICE_KINDS.ACCESS_ENDED]: {
@@ -739,7 +851,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     facts: OPEN_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
-    notes: ['Open the billing page to pay the invoice.'],
+    notes: [PAY_THERE, TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.EXTRA_PAID]: {
     id: 'extra-paid',
@@ -762,7 +874,7 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     preview: '{{total}}, paid in full.',
     eyebrow: BILLING,
     title: 'Your invoice is paid',
-    lines: ['Your payment for {{workspace}} arrived. Thank you.'],
+    lines: ['Invoice {{invoice}} of {{workspace}} is paid. Thank you.'],
     facts: PAID_FACTS,
     hidden: PAPER,
     action: { label: 'See the invoice', href: '{{paper}}' },
@@ -777,31 +889,34 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     lines: [
       'The payment for {{what}} of {{workspace}} is not done yet: your bank asks you to approve it yourself.',
       '{{state}}',
+      '{{ends}}',
       'Open the invoice, and approve the payment there. Stripe takes our payments, so it may open on a page of theirs.',
     ],
-    facts: OPEN_FACTS,
+    facts: CONFIRM_FACTS,
     hidden: PAPER,
     action: { label: 'Confirm the payment', href: '{{paper}}' },
     notes: [
       'Your bank asks this to keep your card safe. Nothing is charged twice.',
       'You can also pay with another card from the billing page.',
+      TURN_OFF,
     ],
   },
   [DASHBOARD_NOTICE_KINDS.PAYMENT_OPEN]: {
     id: 'payment-open',
-    subject: 'The payment for {{workspace}} is still open',
+    subject: 'The payment for {{what}} of {{workspace}} is still open',
     preview: '{{state}}',
     eyebrow: BILLING,
     title: 'A payment is still open',
     lines: [
       'The payment for {{what}} of {{workspace}} has not arrived yet.',
       '{{state}}',
-      'Open the billing page to pay it or to change the card.',
+      '{{ends}}',
+      `${PAY_THERE} If your bank asks you to approve the payment, you do that there too.`,
     ],
     facts: OPEN_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
-    notes: ['{{next}}'],
+    notes: [TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED]: {
     id: 'payment-refunded',
@@ -810,18 +925,20 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     eyebrow: BILLING,
     title: 'Your refund is on its way',
     lines: [
-      'We paid back {{refund}} of a payment for {{workspace}}.',
+      '{{refund}} of a payment for {{workspace}} was paid back.',
       'It goes back to the card or the account you paid with. Most banks show it within ten working days.',
+      '{{state}}',
     ],
     facts: [
       INVOICE_FACT,
       FOR_FACT,
       { label: 'Invoice total', value: '{{total}}' },
+      CHARGED_FACT,
       { label: 'Paid back', value: '{{refund}}' },
     ],
     hidden: PAPER,
     action: OPEN_BILLING,
-    notes: ['If you have a question about it, reply to this email.'],
+    notes: ['If you have a question about it, reply to this email.', TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.CARD_EXPIRING]: {
     id: 'card-expiring',
@@ -841,7 +958,8 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     hidden: [DASHBOARD_NOTICE_SLOTS.CARD],
     action: { label: 'Change the card', href: '{{link}}' },
     notes: [
-      'Your card is kept at Stripe. All we see of it is its brand, its last four digits and this date.',
+      'Your card is kept at Stripe. We read only its brand, its last four digits and this date.',
+      TURN_OFF,
     ],
   },
   [DASHBOARD_NOTICE_KINDS.PLAN_ENDING]: {
@@ -851,12 +969,12 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     eyebrow: BILLING,
     title: 'Your plan ends in a week',
     lines: [
-      'The {{plan}} plan of {{workspace}} was cancelled and ends on {{date}}.',
+      'The {{plan}} plan of {{workspace}} was cancelled and ends on {{date}}. Extra emails you send until then are still charged.',
       'On that day {{state}}',
-      'Teammates and open invitations are removed then too, since the free plan is for one person.',
+      TEAM_GOES,
     ],
     action: { label: 'Keep the plan', href: '{{link}}' },
-    notes: ['If you want it to end, there is nothing you need to do.'],
+    notes: ['If you want it to end, there is nothing you need to do.', TURN_OFF],
   },
   [DASHBOARD_NOTICE_KINDS.BILL_AHEAD]: {
     id: 'bill-ahead',
@@ -922,6 +1040,11 @@ const SAMPLE_PLAN: Record<string, string> = {
   period: 'by the month',
   date: '10 January 2027',
   link: SAMPLE_BILLING,
+  letters: '',
+}
+
+const SAMPLE_SWITCHED: Record<string, string> = {
+  ...SAMPLE_PLAN,
   letters: DASHBOARD_NOTICE_LETTERS_MEMBER,
 }
 
@@ -940,6 +1063,8 @@ const SAMPLE_OPEN: Record<string, string> = {
   tax: '$11.40',
   due: '$71.40',
   retry: '13 January 2027',
+  state: DASHBOARD_NOTICE_HOLD_FREE,
+  ends: dashboardNoticeEndsAfter('16 January 2027'),
 }
 
 const SAMPLE_EXTRAS: Record<string, string> = {
@@ -952,7 +1077,7 @@ const SAMPLE_EXTRAS: Record<string, string> = {
 export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_STARTED],
-    values: { ...SAMPLE_PLAN, ...SAMPLE_PAID },
+    values: { ...SAMPLE_SWITCHED, ...SAMPLE_PAID, next: DASHBOARD_NOTICE_LINK_SELLS },
     label: 'Plan started',
   },
   {
@@ -962,13 +1087,14 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       ...SAMPLE_PAID,
       workspace: 'Acme Labs',
       link: `https://example.com${APP_PATHS.DASHBOARD}`,
+      next: DASHBOARD_NOTICE_LINK_SELLS,
     },
     label: 'New workspace ready',
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_CHANGED],
     values: {
-      ...SAMPLE_PLAN,
+      ...SAMPLE_SWITCHED,
       ...SAMPLE_PAID,
       plan: 'Max',
       period: 'by the year',
@@ -983,7 +1109,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_RENEWED],
-    values: { ...SAMPLE_PLAN, ...SAMPLE_PAID },
+    values: { ...SAMPLE_SWITCHED, ...SAMPLE_PAID },
     label: 'Plan renewed',
   },
   {
@@ -993,22 +1119,48 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_KEPT],
-    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_RENEWS },
+    values: {
+      ...SAMPLE_PLAN,
+      what: DASHBOARD_NOTICE_CANCELLATION,
+      state: DASHBOARD_NOTICE_RENEWS,
+    },
     label: 'Cancellation undone',
   },
   {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_PLANNED],
+    values: {
+      ...SAMPLE_PLAN,
+      state: dashboardNoticeMoves(SAMPLE_STARTER.name),
+      amount: dashboardNoticeCosts(
+        SAMPLE_STARTER.name,
+        DASHBOARD_BILLING_INTERVALS.MONTH,
+        dashboardNoticeMoney(SAMPLE_STARTER.priceCents),
+      ),
+    },
+    label: 'Smaller plan ahead',
+  },
+  {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED],
-    values: { ...SAMPLE_PLAN, ...SAMPLE_OPEN, state: DASHBOARD_NOTICE_HOLD_FREE },
+    values: { ...SAMPLE_PLAN, ...SAMPLE_OPEN },
     label: 'Payment failed',
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED],
-    values: { ...SAMPLE_PLAN, ...SAMPLE_PAID },
+    values: {
+      ...SAMPLE_SWITCHED,
+      ...SAMPLE_PAID,
+      state: dashboardNoticeArrived('Acme', SAMPLE_PRO.name),
+    },
     label: 'Payment received',
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PLAN_ENDED],
-    values: { ...SAMPLE_PLAN, state: DASHBOARD_NOTICE_ENDED_LOCKED, team: dashboardNoticeTeam(2) },
+    values: {
+      ...SAMPLE_PLAN,
+      why: DASHBOARD_NOTICE_WHY_OVER,
+      state: DASHBOARD_NOTICE_ENDED_LOCKED,
+      team: dashboardNoticeTeam(2),
+    },
     label: 'Plan ended',
   },
   {
@@ -1096,7 +1248,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.RENEWAL_AHEAD],
     values: {
-      ...SAMPLE_PLAN,
+      ...SAMPLE_SWITCHED,
       plan: SAMPLE_PRO.name,
       state: DASHBOARD_NOTICE_RENEWS,
       amount: dashboardNoticeCosts(
@@ -1120,7 +1272,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_PAID],
     values: {
-      ...SAMPLE_PLAN,
+      ...SAMPLE_SWITCHED,
       ...SAMPLE_EXTRAS,
       total: '$5.36',
       state: DASHBOARD_NOTICE_SETTLED_PAID,
@@ -1129,7 +1281,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.INVOICE_PAID],
-    values: { ...SAMPLE_PLAN, ...SAMPLE_EXTRAS, total: '$5.36' },
+    values: { ...SAMPLE_SWITCHED, ...SAMPLE_EXTRAS, total: '$5.36' },
     label: 'Invoice paid',
   },
   {
@@ -1137,9 +1289,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
     values: {
       ...SAMPLE_PLAN,
       ...SAMPLE_OPEN,
-      retry: '',
       what: dashboardNoticePlan(SAMPLE_PRO.name),
-      state: DASHBOARD_NOTICE_HOLD_FREE,
     },
     label: 'Payment to confirm',
   },
@@ -1149,14 +1299,17 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       ...SAMPLE_PLAN,
       ...SAMPLE_OPEN,
       what: dashboardNoticePlan(SAMPLE_PRO.name),
-      state: DASHBOARD_NOTICE_HOLD_FREE,
-      next: DASHBOARD_NOTICE_END_COMES,
     },
     label: 'Payment still open',
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED],
-    values: { ...SAMPLE_PLAN, ...SAMPLE_PAID, refund: '$71.40' },
+    values: {
+      ...SAMPLE_PLAN,
+      ...SAMPLE_PAID,
+      refund: '$71.40',
+      state: dashboardNoticeGoesOn(SAMPLE_PRO.name),
+    },
     label: 'Payment refunded',
   },
   {
@@ -1177,7 +1330,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.BILL_AHEAD],
     values: {
-      ...SAMPLE_PLAN,
+      ...SAMPLE_SWITCHED,
       link: SAMPLE_USAGE,
       for: [SAMPLE_PRO.name, DASHBOARD_BILLING_EXTRA_LABEL].join(DASHBOARD_BILLING_LABEL_JOIN),
       tax: '$12.26',

@@ -5,6 +5,7 @@ const unasked = async (): Promise<never> => {
 }
 
 export const billingStub = (over: Partial<DashboardBillingPort> = {}): DashboardBillingPort => ({
+  managed: false,
   sold: (planId) => planId !== 'free',
   customer: async ({ workspaceId, known }) => known ?? `cus_${workspaceId}`,
   mailTo: async () => {},

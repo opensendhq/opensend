@@ -8,6 +8,7 @@ import {
   dashboardPaidLine,
   dashboardPastLine,
   dashboardPlanFeaturesOf,
+  dashboardUnpaidLine,
 } from '@/lib/dashboard-usage'
 import type { DashboardBillingPlanProps } from '@/types/interfaces/dashboard-billing'
 import { ArrowUUpLeft, Check, CreditCard, Lightning, Warning, XCircle } from '@phosphor-icons/react'
@@ -37,6 +38,7 @@ export function DashboardBillingPlan({
     ? [dashboardPaidLine(workspace), dashboardAheadLine(workspace)].flatMap((line) => line ?? [])
     : []
   const past = workspace ? dashboardPastLine(workspace) : null
+  const unpaid = workspace ? dashboardUnpaidLine(workspace) : null
   const interval = plan?.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH
   const moves = plan?.endsAt ?? plan?.next
   const kept = plan && view.changes && moves && !plan.owes ? dashboardPlanOffer(plan.id) : null
@@ -87,14 +89,10 @@ export function DashboardBillingPlan({
           </Notice>
         </div>
       ) : null}
-      {plan?.owes ? (
+      {unpaid ? (
         <div className="px-5 pb-5">
           <Notice tone="bad" icon={Warning}>
-            <span className="min-w-0 flex-1 basis-60">
-              {plan.interval
-                ? m['dashboard.settingsBilling.extraUnpaid']({ name: plan.name })
-                : m['dashboard.settingsBilling.extraUnpaidAfter']()}
-            </span>
+            <span className="min-w-0 flex-1 basis-60">{unpaid}</span>
             {view.managed ? (
               <Button
                 type="button"

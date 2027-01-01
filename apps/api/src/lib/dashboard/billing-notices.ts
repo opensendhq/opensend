@@ -8,31 +8,38 @@ import {
   DASHBOARD_NOTICE_BILL_LEAST_CENTS,
   DASHBOARD_NOTICE_CANCEL_FREE,
   DASHBOARD_NOTICE_CANCEL_LOCKED,
+  DASHBOARD_NOTICE_CANCELLATION,
   DASHBOARD_NOTICE_CARD_AHEAD_MS,
   DASHBOARD_NOTICE_CARD_KINDS,
   DASHBOARD_NOTICE_DATED,
   DASHBOARD_NOTICE_DATE_LOCALE,
   DASHBOARD_NOTICE_DAY_MS,
   DASHBOARD_NOTICE_END_COMES,
+  DASHBOARD_NOTICE_END_NEAR,
   DASHBOARD_NOTICE_ENDED_FREE,
   DASHBOARD_NOTICE_ENDED_LOCKED,
   DASHBOARD_NOTICE_ENDED_OWES,
   DASHBOARD_NOTICE_ENDING_AHEAD_MS,
   DASHBOARD_NOTICE_ENDING_GAP_MS,
   DASHBOARD_NOTICE_EXTRAS,
+  DASHBOARD_NOTICE_FIRST_KINDS,
   DASHBOARD_NOTICE_HOLD_FREE,
   DASHBOARD_NOTICE_HOLD_LOCKED,
   DASHBOARD_NOTICE_KEYS,
   DASHBOARD_NOTICE_KINDS,
+  DASHBOARD_NOTICE_LINK_SELLS,
   DASHBOARD_NOTICE_MARK_JOIN,
   DASHBOARD_NOTICE_MONTH_FORMAT,
+  DASHBOARD_NOTICE_MOVE_MS,
   DASHBOARD_NOTICE_NEW_LIMITS,
   DASHBOARD_NOTICE_OPEN_AFTER_MS,
+  DASHBOARD_NOTICE_OWED_AFTER_MS,
   DASHBOARD_NOTICE_OWES_ENDED,
   DASHBOARD_NOTICE_OWES_PAID,
   DASHBOARD_NOTICE_PAID_KINDS,
   DASHBOARD_NOTICE_PAYMENT_SOON,
   DASHBOARD_NOTICE_PERIODS,
+  DASHBOARD_NOTICE_PLANNED_CHANGE,
   DASHBOARD_NOTICE_RECEIPT_KINDS,
   DASHBOARD_NOTICE_RENEWAL_AHEAD_MS,
   DASHBOARD_NOTICE_RENEWS,
@@ -42,9 +49,17 @@ import {
   DASHBOARD_NOTICE_SOON_MS,
   DASHBOARD_NOTICE_TABS,
   DASHBOARD_NOTICE_TAX_LATER,
+  DASHBOARD_NOTICE_TURNED,
   DASHBOARD_NOTICE_UNPAID_KINDS,
+  DASHBOARD_NOTICE_WHY_EARLY,
+  DASHBOARD_NOTICE_WHY_OVER,
+  DASHBOARD_NOTICE_WHY_UNPAID,
+  dashboardNoticeArrived,
+  dashboardNoticeBack,
   dashboardNoticeCard,
   dashboardNoticeCosts,
+  dashboardNoticeEndsAfter,
+  dashboardNoticeGoesOn,
   dashboardNoticeMoney,
   dashboardNoticeMoves,
   dashboardNoticePaidUntil,
@@ -70,6 +85,7 @@ import {
   noticeTeamOf,
   remindersKept,
 } from '#api/lib/dashboard/notices'
+import { retried } from '#api/lib/dashboard/retried'
 import { createLog } from '#api/lib/log'
 import type {
   DashboardBillingCardChange,
@@ -78,6 +94,7 @@ import type {
   DashboardBillingInvoices,
   DashboardBillingRefund,
   DashboardMemberRow,
+  DashboardPlanOffer,
   DashboardPlanRow,
   DashboardPorts,
   DashboardStore,
@@ -90,19 +107,17 @@ import type {
   DashboardReminderDraft,
 } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardNoticeKind, DashboardReminderTold } from '#api/types/types/dashboard-notices'
+import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
 const monthOf = (at: number): string =>
   new Intl.DateTimeFormat(DASHBOARD_NOTICE_DATE_LOCALE, DASHBOARD_NOTICE_MONTH_FORMAT).format(at)
 
-const noticeOwnerOf = async (
-  store: DashboardStore,
-  workspaceId: string,
-): Promise<DashboardMemberRow | undefined> =>
-  (await noticeTeamOf(store, workspaceId)).find(
-    (member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER,
-  )
+const dayOf = (at: number): number => Math.floor(at / DASHBOARD_NOTICE_DAY_MS)
+
+const ownerIn = (team: DashboardMemberRow[]): DashboardMemberRow | undefined =>
+  team.find((member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER)
 
 const workspaceTold = async (
   store: DashboardStore,
@@ -110,12 +125,13 @@ const workspaceTold = async (
   workspace: DashboardWorkspaceRow,
   { kind, mark, values, tab = DASHBOARD_NOTICE_TABS.BILLING }: DashboardBillingLetter,
 ): Promise<boolean> => {
-  const owner = await noticeOwnerOf(store, workspace.id)
+  const team = await noticeTeamOf(store, workspace.id)
   const queued = await noticed(store, ports, {
     workspaceId: workspace.id,
     kind,
     mark,
-    to: [owner?.email, workspace.billingEmail],
+    team,
+    to: [ownerIn(team)?.email, workspace.billingEmail],
     values: {
       [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
       [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, tab),
@@ -125,11 +141,18 @@ const workspaceTold = async (
   return queued > 0
 }
 
+const endsOf = (endsFrom: number, now: number): string => {
+  const payBy = endsFrom - DASHBOARD_NOTICE_DAY_MS
+  return dayOf(payBy) < dayOf(now)
+    ? DASHBOARD_NOTICE_END_NEAR
+    : dashboardNoticeEndsAfter(noticeDate(payBy))
+}
+
 export const invoiceValues = (
   invoice: DashboardBillingInvoice,
   now: number,
 ): Record<string, string> => {
-  const { number, product, currency, charged, nextTryAt, link } = invoice
+  const { number, product, currency, charged, nextTryAt, endsFrom, link, totalCents } = invoice
   const money = (slot: string, cents: number): Record<string, string> =>
     cents > 0 ? { [slot]: moneyText(cents, currency) } : {}
   const isAhead = nextTryAt !== null && nextTryAt > now
@@ -146,7 +169,10 @@ export const invoiceValues = (
       ? { [DASHBOARD_NOTICE_SLOTS.CHARGED]: moneyText(charged.cents, charged.currency) }
       : {}),
     ...(isAhead ? { [DASHBOARD_NOTICE_SLOTS.RETRY]: noticeDate(nextTryAt) } : {}),
-    [DASHBOARD_NOTICE_SLOTS.TOTAL]: moneyText(invoice.totalCents, currency),
+    ...(endsFrom === null ? {} : { [DASHBOARD_NOTICE_SLOTS.ENDS]: endsOf(endsFrom, now) }),
+    ...(totalCents < 0
+      ? money(DASHBOARD_NOTICE_SLOTS.LEFT, -totalCents)
+      : { [DASHBOARD_NOTICE_SLOTS.TOTAL]: moneyText(totalCents, currency) }),
   }
 }
 
@@ -179,6 +205,13 @@ const unpaidOf = (plan: DashboardPlanRow): string => (plan.held ? holdOf(plan) :
 const endsIn = (planId: string): string =>
   isLocked(planId) ? DASHBOARD_NOTICE_CANCEL_LOCKED : DASHBOARD_NOTICE_CANCEL_FREE
 
+const backOf = ({ workspace, about, change: { invoices } }: DashboardBillingOutcome): string => {
+  const isPaid = !invoices || Boolean(invoices.plan ?? invoices.told)
+  return isPaid
+    ? dashboardNoticeArrived(workspace.name, about)
+    : dashboardNoticeBack(workspace.name, about)
+}
+
 const stateOf = (
   kind: DashboardNoticeKind,
   outcome: DashboardBillingOutcome,
@@ -186,7 +219,9 @@ const stateOf = (
 ): string => {
   const { plan, falls } = outcome
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_KEPT) return turnOf(plan)
+  if (kind === DASHBOARD_NOTICE_KINDS.PLAN_PLANNED) return turnOf(plan)
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_CHANGED) return changedOf(outcome, now)
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) return backOf(outcome)
   if (kind === DASHBOARD_NOTICE_KINDS.PLAN_CANCELLED) return endsIn(falls)
   if (kind === DASHBOARD_NOTICE_KINDS.EXTRA_PAID) {
     return plan.interval ? DASHBOARD_NOTICE_SETTLED_PAID : DASHBOARD_NOTICE_SETTLED_ENDED
@@ -196,9 +231,55 @@ const stateOf = (
   return plan.owes ? `${ended} ${DASHBOARD_NOTICE_ENDED_OWES}` : ended
 }
 
+const endComes = ({ held }: DashboardPlanRow): string => (held ? DASHBOARD_NOTICE_END_COMES : '')
+
 const unpaidWhatOf = ({ held }: DashboardPlanRow): string => {
   const plan = held ? dashboardPlanOffer(held) : null
   return plan ? dashboardNoticePlan(plan.name) : DASHBOARD_NOTICE_EXTRAS
+}
+
+const whyEnded = ({ held, cancelsAt, paidUntil }: DashboardPlanRow, now: number): string => {
+  if (held) return DASHBOARD_NOTICE_WHY_UNPAID
+  const over = cancelsAt ?? paidUntil ?? now
+  return over - now < DASHBOARD_NOTICE_DAY_MS
+    ? DASHBOARD_NOTICE_WHY_OVER
+    : DASHBOARD_NOTICE_WHY_EARLY
+}
+
+const costsOf = (offer: DashboardPlanOffer, interval: DashboardBillingInterval): string =>
+  dashboardNoticeCosts(
+    offer.name,
+    interval,
+    dashboardNoticeMoney(dashboardPlanPriceCents(offer, interval)),
+  )
+
+const wordsOf = (
+  kind: DashboardNoticeKind,
+  { workspace, plan, removed }: DashboardBillingOutcome,
+  managed: boolean,
+  now: number,
+): Record<string, string> => {
+  const { AMOUNT, ENDS, NEXT, TEAM, WHAT, WHY } = DASHBOARD_NOTICE_SLOTS
+  const { plan: before } = workspace
+  if (kind === DASHBOARD_NOTICE_KINDS.PLAN_KEPT) {
+    return {
+      [WHAT]: before.cancelsAt ? DASHBOARD_NOTICE_CANCELLATION : DASHBOARD_NOTICE_PLANNED_CHANGE,
+    }
+  }
+  if (kind === DASHBOARD_NOTICE_KINDS.PLAN_PLANNED && plan.next) {
+    const { planId, interval } = plan.next
+    return { [AMOUNT]: costsOf(DASHBOARD_PLANS[planId], interval) }
+  }
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED) return { [ENDS]: endComes(plan) }
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM) {
+    return { [WHAT]: unpaidWhatOf(plan), [ENDS]: endComes(plan) }
+  }
+  if (kind === DASHBOARD_NOTICE_KINDS.PLAN_ENDED) {
+    return { [WHY]: whyEnded(before, now), [TEAM]: dashboardNoticeTeam(removed.length) }
+  }
+  return managed && DASHBOARD_NOTICE_FIRST_KINDS.includes(kind)
+    ? { [NEXT]: DASHBOARD_NOTICE_LINK_SELLS }
+    : {}
 }
 
 const kindOf = (
@@ -216,6 +297,7 @@ const invoiceIdOf = (
   invoices: DashboardBillingInvoices | undefined,
 ): string | null => {
   if (!invoices) return null
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) return invoices.plan ?? invoices.told
   if (DASHBOARD_NOTICE_PAID_KINDS.includes(kind)) return invoices.plan
   if (DASHBOARD_NOTICE_UNPAID_KINDS.includes(kind)) return invoices.unpaid
   return kind === DASHBOARD_NOTICE_KINDS.EXTRA_PAID ? (invoices.told ?? invoices.extras) : null
@@ -226,32 +308,54 @@ const markOf = (plan: DashboardPlanRow, day: number): string =>
     DASHBOARD_NOTICE_MARK_JOIN,
   )
 
+const untilOf = (kind: DashboardNoticeKind, plan: DashboardPlanRow): number | null => {
+  const planned = kind === DASHBOARD_NOTICE_KINDS.PLAN_PLANNED ? plan.next?.startsAt : null
+  return planned ?? plan.cancelsAt ?? plan.paidUntil ?? null
+}
+
+const justMoved = async (
+  store: DashboardStore,
+  workspaceId: string,
+  now: number,
+): Promise<boolean> => {
+  const rows = await store.rows(DASHBOARD_COLLECTIONS.NOTICES, {
+    workspaceId,
+    filters: { kind: DASHBOARD_NOTICE_KINDS.PLAN_CHANGED },
+    since: now - DASHBOARD_NOTICE_MOVE_MS,
+    limit: 1,
+    offset: 0,
+  })
+  return rows.length > 0
+}
+
 const billingNotices = async (
   store: DashboardStore,
   ports: DashboardPorts,
   outcome: DashboardBillingOutcome,
   opened: boolean,
+  now: number,
 ): Promise<void> => {
   const kind = kindOf(outcome, opened)
   if (!kind || !ports.mail || !ports.appUrl) return
   const { workspace, plan, change } = outcome
-  const until = plan.cancelsAt ?? plan.paidUntil ?? null
+  const until = untilOf(kind, plan)
   if (DASHBOARD_NOTICE_DATED.includes(kind) && until === null) return
-  const now = ports.now()
-  const day = Math.floor(now / DASHBOARD_NOTICE_DAY_MS)
+  const isRenewal = kind === DASHBOARD_NOTICE_KINDS.PLAN_RENEWED
+  if (isRenewal && (await justMoved(store, workspace.id, now))) return
+  const day = dayOf(now)
   const invoiceId = invoiceIdOf(kind, change.invoices)
   const confirms = kind === DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM
+  const turned = DASHBOARD_NOTICE_TURNED.includes(kind) ? (plan.toldAt ?? day) : day
   await workspaceTold(store, ports, workspace, {
     kind,
-    mark: confirms && invoiceId ? invoiceId : markOf(plan, day),
+    mark: confirms && invoiceId ? invoiceId : markOf(plan, turned),
     values: {
       [DASHBOARD_NOTICE_SLOTS.PLAN]: outcome.about,
       [DASHBOARD_NOTICE_SLOTS.PERIOD]:
         DASHBOARD_NOTICE_PERIODS[plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH],
       [DASHBOARD_NOTICE_SLOTS.DATE]: until === null ? '' : noticeDate(until),
       [DASHBOARD_NOTICE_SLOTS.STATE]: stateOf(kind, outcome, now),
-      [DASHBOARD_NOTICE_SLOTS.TEAM]: dashboardNoticeTeam(outcome.removed.length),
-      ...(confirms ? { [DASHBOARD_NOTICE_SLOTS.WHAT]: unpaidWhatOf(plan) } : {}),
+      ...wordsOf(kind, outcome, ports.billing?.managed === true, now),
       ...(invoiceId ? { [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId } : {}),
       ...(opened
         ? {
@@ -260,8 +364,8 @@ const billingNotices = async (
         : {}),
     },
   })
-  if (kind !== DASHBOARD_NOTICE_KINDS.PLAN_ENDED) return
-  const owner = await noticeOwnerOf(store, workspace.id)
+  if (outcome.removed.length === 0) return
+  const owner = ownerIn(await noticeTeamOf(store, workspace.id))
   for (const member of outcome.removed) {
     await noticed(store, ports, {
       workspaceId: workspace.id,
@@ -312,11 +416,11 @@ const remindersOf = (
   const { workspace, plan, change } = outcome
   const { id } = workspace
   const kind = kindOf(outcome, opened)
-  const day = Math.floor(now / DASHBOARD_NOTICE_DAY_MS)
   const renewsAt = yearlyRenewalOf(plan)
   const { cancelsAt } = plan
   const billsAt = plan.interval ? change.billsAt : null
   const unpaid = plan.held || plan.owes ? change.invoices?.unpaid : null
+  const again = plan.held ? DASHBOARD_NOTICE_OPEN_AFTER_MS : DASHBOARD_NOTICE_OWED_AFTER_MS
   const { RENEWAL_AHEAD, PLAN_ENDING, BILL_AHEAD, PAYMENT_OPEN } = DASHBOARD_NOTICE_KINDS
   const ending = cancelsAt
     ? datedReminder(id, PLAN_ENDING, cancelsAt, DASHBOARD_NOTICE_ENDING_AHEAD_MS)
@@ -328,7 +432,7 @@ const remindersOf = (
     ...(ending && ending.dueAt - now > DASHBOARD_NOTICE_ENDING_GAP_MS ? [ending] : []),
     ...(billsAt ? [datedReminder(id, BILL_AHEAD, billsAt, DASHBOARD_NOTICE_BILL_AHEAD_MS)] : []),
     ...(unpaid
-      ? DASHBOARD_NOTICE_OPEN_AFTER_MS.map((after) => ({
+      ? again.map((after) => ({
           workspaceId: id,
           kind: PAYMENT_OPEN,
           mark: [unpaid, after].join(DASHBOARD_NOTICE_MARK_JOIN),
@@ -337,7 +441,7 @@ const remindersOf = (
         }))
       : []),
     ...(kind && plan.subscriptionId && DASHBOARD_NOTICE_CARD_KINDS.includes(kind)
-      ? [cardLook(id, [plan.subscriptionId, day].join(DASHBOARD_NOTICE_MARK_JOIN), now)]
+      ? [cardLook(id, [plan.subscriptionId, dayOf(now)].join(DASHBOARD_NOTICE_MARK_JOIN), now)]
       : []),
   ].filter(({ dueAt }) => dueAt > now)
 }
@@ -348,13 +452,14 @@ export const billingNoticed = async (
   outcome: DashboardBillingOutcome,
   opened: boolean,
 ): Promise<void> => {
+  const now = ports.now()
   try {
-    await billingNotices(store, ports, outcome, opened)
+    await retried(ports, () => billingNotices(store, ports, outcome, opened, now))
   } catch (error) {
     log.error('billing_notice_failed', { workspaceId: outcome.workspace.id, error })
   }
   try {
-    await remindersKept(store, ports, remindersOf(outcome, opened, ports.now()))
+    await retried(ports, () => remindersKept(store, ports, remindersOf(outcome, opened, now)))
   } catch (error) {
     log.error('billing_reminder_failed', { workspaceId: outcome.workspace.id, error })
   }
@@ -373,17 +478,17 @@ export const invoiceNoticed = async (
 ): Promise<void> => {
   const invoiceId = invoices?.told
   if (!invoiceId) return
+  const look: DashboardReminderDraft = {
+    workspaceId,
+    kind: DASHBOARD_NOTICE_KINDS.INVOICE_PAID,
+    mark: invoiceId,
+    dueAt: ports.now() + DASHBOARD_NOTICE_SOON_MS,
+    values: { [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId },
+  }
   try {
-    if (!(await workspaceOf(store, workspaceId))) return
-    await remindersKept(store, ports, [
-      {
-        workspaceId,
-        kind: DASHBOARD_NOTICE_KINDS.INVOICE_PAID,
-        mark: invoiceId,
-        dueAt: ports.now() + DASHBOARD_NOTICE_SOON_MS,
-        values: { [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId },
-      },
-    ])
+    await retried(ports, async () => {
+      if (await workspaceOf(store, workspaceId)) await remindersKept(store, ports, [look])
+    })
   } catch (error) {
     log.error('invoice_notice_failed', { workspaceId, error })
   }
@@ -394,12 +499,8 @@ export const cardNoticed = async (
   ports: DashboardPorts,
   { id, workspaceId }: DashboardBillingCardChange,
 ): Promise<void> => {
-  try {
-    if (!(await workspaceOf(store, workspaceId))) return
-    await remindersKept(store, ports, [cardLook(workspaceId, id, ports.now())])
-  } catch (error) {
-    log.error('card_notice_failed', { workspaceId, error })
-  }
+  if (!(await workspaceOf(store, workspaceId))) return
+  await remindersKept(store, ports, [cardLook(workspaceId, id, ports.now())])
 }
 
 export const refundNoticed = async (
@@ -407,21 +508,18 @@ export const refundNoticed = async (
   ports: DashboardPorts,
   { id, workspaceId, invoiceId, cents, currency }: DashboardBillingRefund,
 ): Promise<boolean> => {
-  try {
-    const workspace = await workspaceOf(store, workspaceId)
-    if (!workspace) return false
-    return await workspaceTold(store, ports, workspace, {
-      kind: DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED,
-      mark: id,
-      values: {
-        [DASHBOARD_NOTICE_SLOTS.REFUND]: moneyText(cents, currency),
-        ...(invoiceId ? { [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId } : {}),
-      },
-    })
-  } catch (error) {
-    log.error('refund_notice_failed', { workspaceId, error })
-    return false
-  }
+  const workspace = await workspaceOf(store, workspaceId)
+  if (!workspace) return false
+  const { interval, cancelsAt, name } = workspace.plan
+  return workspaceTold(store, ports, workspace, {
+    kind: DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED,
+    mark: id,
+    values: {
+      [DASHBOARD_NOTICE_SLOTS.REFUND]: moneyText(cents, currency),
+      [DASHBOARD_NOTICE_SLOTS.STATE]: interval && !cancelsAt ? dashboardNoticeGoesOn(name) : '',
+      ...(invoiceId ? { [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId } : {}),
+    },
+  })
 }
 
 const momentOf = ({ values }: DashboardNoticeRow): number =>
@@ -446,11 +544,7 @@ const renewalTold: DashboardReminderTold = async (store, ports, reminder) => {
       [DASHBOARD_NOTICE_SLOTS.PLAN]: offer.name,
       [DASHBOARD_NOTICE_SLOTS.STATE]: turnOf(plan),
       [DASHBOARD_NOTICE_SLOTS.DATE]: noticeDate(renewsAt),
-      [DASHBOARD_NOTICE_SLOTS.AMOUNT]: dashboardNoticeCosts(
-        paid.name,
-        interval,
-        dashboardNoticeMoney(dashboardPlanPriceCents(paid, interval)),
-      ),
+      [DASHBOARD_NOTICE_SLOTS.AMOUNT]: costsOf(paid, interval),
     },
   })
 }
@@ -478,7 +572,8 @@ const billAheadTold: DashboardReminderTold = async (store, ports, reminder) => {
   const { interval, subscriptionId, name } = workspace?.plan ?? {}
   if (!workspace || !ports.billing || !interval || !subscriptionId || billsAt <= now) return false
   const invoice = await ports.billing.upcoming(subscriptionId)
-  if (!invoice?.extras || invoice.dueCents < DASHBOARD_NOTICE_BILL_LEAST_CENTS) return false
+  if (!invoice?.extras || invoice.extrasAt !== billsAt) return false
+  if (invoice.dueCents < DASHBOARD_NOTICE_BILL_LEAST_CENTS) return false
   return workspaceTold(store, ports, workspace, {
     kind: DASHBOARD_NOTICE_KINDS.BILL_AHEAD,
     mark: String(billsAt),
@@ -505,7 +600,7 @@ const openPaymentTold: DashboardReminderTold = async (store, ports, reminder) =>
     values: {
       [DASHBOARD_NOTICE_SLOTS.WHAT]: unpaidWhatOf(plan),
       [DASHBOARD_NOTICE_SLOTS.STATE]: unpaidOf(plan),
-      [DASHBOARD_NOTICE_SLOTS.NEXT]: plan.held ? DASHBOARD_NOTICE_END_COMES : '',
+      [DASHBOARD_NOTICE_SLOTS.ENDS]: endComes(plan),
       [DASHBOARD_NOTICE_KEYS.INVOICE_ID]: invoiceId,
     },
   })

@@ -182,7 +182,7 @@ export interface FakeStripeLine {
   quantity: number
   pricing: FakeStripePricing | null
   discount_amounts: FakeStripeOff[] | null
-  taxes: null
+  taxes: FakeStripeTax[] | null
   metered?: FakeStripeMetered
 }
 
@@ -297,6 +297,15 @@ export interface FakeStripeCharge {
   amount_refunded: number
 }
 
+export interface FakeStripeRefund {
+  id: string
+  object: string
+  charge: string
+  currency: string
+  amount: number
+  status: string
+}
+
 export interface FakeStripeUse {
   identifier: string
   event_name: string
@@ -338,6 +347,7 @@ export interface FakeStripeState {
   invoices: FakeStripeInvoice[]
   pending: FakeStripePending[]
   charges: FakeStripeCharge[]
+  refunded: FakeStripeRefund[]
   uses: FakeStripeUse[]
   events: FakeStripeEvent[]
   undelivered: boolean
@@ -421,7 +431,7 @@ export interface FakeStripe extends FakeStripeState {
   bills: (customerId: string, amount: number, status?: string) => FakeStripeInvoice
   cards: (customerId: string, card: string) => void
   gives: (subscriptionId: string, status: string) => void
-  refunds: (chargeId: string, amount: number) => void
+  refunds: (chargeId: string, amount: number, saysBefore?: boolean) => void
   nextAt: () => number | null
   turns: () => void
   told: () => FakeStripeEvent[]

@@ -626,6 +626,15 @@ export const fakeStripeRoutes = (
     ],
     ['POST', paths.INVOICE_VOID, invoiceVoided],
     ['POST', paths.CREDIT_NOTES, creditMade],
+    [
+      'GET',
+      paths.REFUNDS,
+      (ask) =>
+        listed(
+          state.refunded.filter(({ charge }) => charge === formText(ask.form.charge)),
+          ask,
+        ),
+    ],
     ['GET', paths.INVOICE_PAYMENTS, paymentsOf],
     ['GET', paths.INVOICE_ITEMS, pendingOf],
     ['DELETE', paths.INVOICE_ITEM, pendingGone],

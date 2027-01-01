@@ -2,6 +2,7 @@ import { DASHBOARD_LOG_SCOPE } from '#api/constants/dashboard'
 import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { valuesOf } from '#api/constants/sets'
 import {
+  STRIPE_ASK_AGAIN_STATUSES,
   STRIPE_BUSY_STATUS,
   STRIPE_CARD_ERROR,
   STRIPE_CATALOG_MS,
@@ -58,6 +59,12 @@ export const isTurnedDown = (cause: unknown): boolean => {
   const status = stripeFactOf(cause, 'statusCode')
   if (isDeclined(cause)) return true
   return typeof status === 'number' && status < STRIPE_FAILED_FROM && status !== STRIPE_BUSY_STATUS
+}
+
+export const isSettledNo = (cause: unknown): boolean => {
+  const status = stripeFactOf(cause, 'statusCode')
+  const asksAgain = typeof status === 'number' && STRIPE_ASK_AGAIN_STATUSES.includes(status)
+  return isTurnedDown(cause) && !asksAgain
 }
 
 export const isToldAlready = (cause: unknown, id: string): boolean => {

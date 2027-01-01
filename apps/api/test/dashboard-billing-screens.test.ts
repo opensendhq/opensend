@@ -222,7 +222,7 @@ describe('what the billing tab shows', () => {
   const THE_COST = 'You see what a change costs before you confirm it. Nothing switches by itself.'
   const THE_PAGE = 'Plans change on the checkout page, once paid.'
   const NOT_YOURS = 'Only the owner or an admin can change the plan.'
-  const KEPT = 'Kept on the billing page.'
+  const KEPT = "Kept on Stripe's page."
   const NO_CARD = 'No card on file.'
 
   const tabOf = async () => {
@@ -387,12 +387,21 @@ describe('what the screens say about extra emails', () => {
       'Sending stops when the emails of the month are used up.',
       'Sending stops when the emails of the month are used up.',
     ])
-    const member = { ...plans[3]!, viewer: { ...row.viewer, role: 'member' } }
-    const ahead = 'The last payment did not go through, so Pro is on hold until it does.'
-    expect(appWords<string | null>(USAGE, 'dashboardAheadLine', [[plans[3]!], [member]])).toEqual([
-      `${ahead} Manage billing opens the page where you pay it.`,
-      ahead,
+  })
+
+  test('an open invoice is named in the card of the plan, for a plan on hold as for extra emails', async () => {
+    const row = await (await paying('pro')).workspace()
+    const free = { ...row.plan, id: 'free', name: 'Free', interval: null, paidUntil: null }
+    const held = { ...row, plan: { ...free, onHold: { id: 'pro', name: 'Pro' } } }
+    const owing = { ...row, plan: { ...row.plan, owes: true } }
+    const left = { ...row, plan: { ...free, owes: true } }
+    expect(appWords<string | null>(USAGE, 'dashboardUnpaidLine', [[row], [held], [owing], [left]])).toEqual([
+      null,
+      'The last payment did not go through, so Pro is on hold until it does.',
+      'The invoice for your extra emails is not paid. Until it is, sending stops at the limits of Pro, and no other plan can be chosen.',
+      'The invoice for extra emails you sent before your plan ended is not paid. Once it is, you can choose a plan again.',
     ])
+    expect(appWords<string | null>(USAGE, 'dashboardAheadLine', [[held], [row]])).toEqual([null, null])
   })
 
   test('a locked workspace says whether it needs a plan, a payment for one, or one for the emails before it ended', async () => {

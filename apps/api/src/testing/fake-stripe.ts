@@ -75,6 +75,7 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
     invoices: [],
     pending: [],
     charges: [],
+    refunded: [],
     uses: [],
     events: [],
     undelivered: false,
@@ -187,11 +188,19 @@ export const fakeStripe = (time: () => number = Date.now): FakeStripe => {
       subscription.status = status
       life.tell(STRIPE_EVENTS.CUSTOMER_SUBSCRIPTION_UPDATED, subscription)
     },
-    refunds: (id, amount) => {
+    refunds: (id, amount, saysBefore = true) => {
       const charge = found(state.charges.find((held) => held.id === id))
-      const { amount_refunded } = charge
+      const { amount_refunded, currency } = charge
       charge.amount_refunded += amount
-      life.tell(STRIPE_EVENTS.CHARGE_REFUNDED, charge, { amount_refunded })
+      state.refunded.push({
+        id: `re_${state.refunded.length + 1}`,
+        object: 'refund',
+        charge: id,
+        currency,
+        amount,
+        status: 'succeeded',
+      })
+      life.tell(STRIPE_EVENTS.CHARGE_REFUNDED, charge, saysBefore ? { amount_refunded } : undefined)
     },
     nextAt: () => {
       const at = life.nextAt()

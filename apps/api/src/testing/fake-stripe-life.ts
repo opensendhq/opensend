@@ -29,6 +29,7 @@ import {
   fakeStripePeriod,
   isMetered,
   offOf,
+  taxOn,
 } from '#api/testing/fake-stripe-ledger'
 import type {
   FakeStripeChange,
@@ -847,7 +848,8 @@ export const fakeStripeLife = (
       const line = found(invoice.lines.data.find(({ id }) => id === formText(invoice_line_item)))
       const credit = Number(formText(part))
       if (Math.abs(credit) > Math.abs(line.amount)) throw refused('The credit is too large.')
-      return sum + credit - Math.round((offOf(line) * credit) / (line.amount || 1))
+      const along = ((taxOn(line) - offOf(line)) * credit) / (line.amount || 1)
+      return sum + credit + Math.round(along)
     }, 0)
     const taken = Math.min(amount, invoice.amount_due)
     const given = Number(formText(form.credit_amount)) || 0

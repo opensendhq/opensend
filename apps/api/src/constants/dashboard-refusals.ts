@@ -905,7 +905,7 @@ export const DASHBOARD_HOLD_LOCK: DashboardRefusalDetail = {
 export const DASHBOARD_OWING_LOCK: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
   message:
-    'This workspace has no plan, so nothing can be done in it. Its owner can choose one once the open invoice for its extra emails is paid, or closes it.',
+    'This workspace has no plan, so nothing can be done in it. Its owner can choose one once the open invoice for its extra emails is paid, or close the workspace.',
   messageKey: 'errors.dashboard.workspaceOwing',
 }
 

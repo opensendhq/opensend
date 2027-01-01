@@ -95,7 +95,7 @@ export const DOCS_SAMPLE_MEMBERS_REMOVE: DashboardDocsSample = {
 export const DOCS_SAMPLE_MEMBERS_INSPECT: DashboardDocsSample = {
   "name": "members.inspect",
   "title": "Retrieve your notices",
-  "description": "Which emails about the plan and its limits the signed-in person gets from the workspace the request acts in. The emails that ask something of you or say that access changed are always sent: a payment that failed, a plan that was cancelled, kept or ended, access that ended, a limit that was reached and an invitation that was withdrawn. It answers a signed-in person only: an API key is not a person and gets none of these emails.",
+  "description": "Which emails about the plan and its limits the signed-in person gets from the workspace the request acts in. The emails that ask something of you, or say that money or access changes, are always sent: a payment that failed, is still open or needs your approval, money paid back, a card that expires, a move to a smaller plan that is planned, a plan that is cancelled, kept or about to end, one that ended, a new workspace that is ready, access that ended, a limit that was reached and an invitation that was withdrawn. It answers a signed-in person only: an API key is not a person and gets none of these emails.",
   "verb": "GET",
   "path": "/v1/members/me/notices",
   "effect": "read",

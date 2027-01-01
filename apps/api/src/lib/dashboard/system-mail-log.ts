@@ -138,7 +138,7 @@ const recordedEvent = async (
     at: now,
     add: { [count]: 1 },
     set: {
-      lastEventAt: at,
+      lastEventAt: Math.max(at, mail.lastEventAt ?? at),
       ...(mail.providerId === null && providerId ? { providerId } : {}),
     },
   })

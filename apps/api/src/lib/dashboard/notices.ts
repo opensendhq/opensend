@@ -128,20 +128,25 @@ const noticeIdOf = async (
 
 const switchesOf = async (
   store: DashboardStore,
-  { workspaceId, kind }: DashboardNoticeDraft,
+  { workspaceId, kind, team }: DashboardNoticeDraft,
 ): Promise<Map<string, boolean> | null> => {
   const switched = DASHBOARD_NOTICE_SWITCHED[kind]
-  if (!switched) return null
-  const team = await noticeTeamOf(store, workspaceId)
+  if (!switched && !team) return null
+  const members = team ?? (await noticeTeamOf(store, workspaceId))
   return new Map(
-    team.map(({ email, notices }) => [addressOf(email), notices?.[switched] !== false]),
+    members.map(({ email, notices }) => [
+      addressOf(email),
+      !switched || notices?.[switched] !== false,
+    ]),
   )
 }
 
-const lettersNoteOf = (isMember: boolean, { values }: DashboardNoticeDraft): string =>
-  isMember
-    ? DASHBOARD_NOTICE_LETTERS_MEMBER
-    : dashboardNoticeLettersOf(values[DASHBOARD_NOTICE_SLOTS.WORKSPACE] ?? PRODUCT_NAME)
+const lettersNoteOf = (isMember: boolean, { kind, values }: DashboardNoticeDraft): string => {
+  if (!isMember) {
+    return dashboardNoticeLettersOf(values[DASHBOARD_NOTICE_SLOTS.WORKSPACE] ?? PRODUCT_NAME)
+  }
+  return DASHBOARD_NOTICE_SWITCHED[kind] ? DASHBOARD_NOTICE_LETTERS_MEMBER : ''
+}
 
 export const noticed = async (
   store: DashboardStore,

@@ -128,8 +128,13 @@ export const billsPlan = ({ lines }: StripeInvoice): boolean =>
 export const billsMore = ({ lines }: StripeInvoice): boolean =>
   lines.data.some((line) => line.amount > 0 && !isPlanLine(line))
 
-export const stripeInvoiceLabel = ({ lines }: StripeInvoice): string => {
-  const charged = lines.data.filter(({ amount }) => amount > 0)
-  const named = charged.length > 0 ? charged : lines.data
+export const isPlanOff = (invoice: StripeInvoice): boolean =>
+  invoice.pre_payment_credit_notes_amount > 0 && billsPlan(invoice) && billsMore(invoice)
+
+export const stripeInvoiceLabel = (invoice: StripeInvoice): string => {
+  const { data } = invoice.lines
+  const lines = isPlanOff(invoice) ? data.filter((line) => !isPlanLine(line)) : data
+  const charged = lines.filter(({ amount }) => amount > 0)
+  const named = charged.length > 0 ? charged : lines
   return [...new Set(named.flatMap(labelOf))].join(DASHBOARD_BILLING_LABEL_JOIN)
 }
