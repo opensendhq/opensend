@@ -2,6 +2,172 @@ import type { BlogPostHead } from '@/types/interfaces/blog'
 
 export const BLOG_HEADS: BlogPostHead[] = [
   {
+    "slug": "resend-vs-amazon-ses-vs-cloudflare",
+    "title": "Resend vs Amazon SES vs Cloudflare Email",
+    "description": "What the three cost from 3,000 to a million emails a month, what each asks before your first email, and which one fits. Prices from January 2027.",
+    "published": "2027-01-01",
+    "author": "benjamin",
+    "topics": [
+      "comparisons",
+      "resend"
+    ],
+    "tags": [
+      "amazon-ses",
+      "cloudflare",
+      "email-api",
+      "pricing"
+    ],
+    "words": 912,
+    "sources": [
+      "https://resend.com/pricing",
+      "https://resend.com/docs/knowledge-base/account-quotas-and-limits",
+      "https://resend.com/docs/dashboard/domains/regions",
+      "https://aws.amazon.com/ses/pricing/",
+      "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html",
+      "https://developers.cloudflare.com/email-service/platform/pricing/",
+      "https://developers.cloudflare.com/email-service/platform/limits/",
+      "https://developers.cloudflare.com/email-service/concepts/deliverability/"
+    ]
+  },
+  {
+    "slug": "amazon-ses-pricing",
+    "title": "Amazon SES pricing in 2027, with real bills",
+    "description": "A new account pays $0.16 for 1,000 emails, not the $0.10 many guides name. How to change that, and what a month costs at each size.",
+    "published": "2027-01-01",
+    "author": "benjamin",
+    "topics": [
+      "explainers",
+      "comparisons"
+    ],
+    "tags": [
+      "amazon-ses",
+      "pricing"
+    ],
+    "words": 1325,
+    "sources": [
+      "https://aws.amazon.com/ses/pricing/",
+      "https://docs.aws.amazon.com/ses/latest/dg/pricing-plans.html",
+      "https://aws.amazon.com/blogs/messaging-and-targeting/introducing-amazon-simple-email-service-ses-pricing-plans/",
+      "https://docs.aws.amazon.com/cli/latest/reference/sesv2/put-account-pricing-attributes.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/sending-email-list-management.html",
+      "https://aws.amazon.com/sns/pricing/",
+      "https://aws.amazon.com/sqs/pricing/",
+      "https://developers.cloudflare.com/email-service/platform/pricing/",
+      "https://resend.com/pricing",
+      "https://www.twilio.com/en-us/products/email-api/pricing",
+      "https://www.mailgun.com/pricing/",
+      "https://postmarkapp.com/pricing"
+    ]
+  },
+  {
+    "slug": "cloudflare-email-pricing",
+    "title": "Cloudflare Email pricing, limits and catches",
+    "description": "Cloudflare Email Service costs $5 a month with 3,000 emails, then $0.35 for 1,000. What is free, the limits, the SMTP settings, and what it refuses.",
+    "published": "2027-01-01",
+    "author": "arta",
+    "topics": [
+      "explainers"
+    ],
+    "tags": [
+      "cloudflare",
+      "pricing"
+    ],
+    "words": 1038,
+    "sources": [
+      "https://developers.cloudflare.com/email-service/platform/pricing/",
+      "https://developers.cloudflare.com/email-service/platform/limits/",
+      "https://developers.cloudflare.com/email-service/reference/faq/",
+      "https://developers.cloudflare.com/email-service/concepts/suppressions/",
+      "https://developers.cloudflare.com/email-service/api/send-emails/smtp/",
+      "https://developers.cloudflare.com/email-service/configuration/domains/",
+      "https://developers.cloudflare.com/email-service/reference/headers/",
+      "https://developers.cloudflare.com/email-service/reference/event-subscriptions/",
+      "https://developers.cloudflare.com/changelog/product/email-service/"
+    ]
+  },
+  {
+    "slug": "amazon-ses-sandbox",
+    "title": "How to get out of the Amazon SES sandbox",
+    "description": "What the sandbox stops, what to have ready before you ask Amazon for production access, the request in the console or by command, and what to do after a no.",
+    "published": "2027-01-01",
+    "author": "arta",
+    "topics": [
+      "guides"
+    ],
+    "tags": [
+      "amazon-ses",
+      "testing"
+    ],
+    "words": 1243,
+    "sources": [
+      "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html",
+      "https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_PutAccountDetails.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/send-an-email-from-console.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/manage-sending-quotas-request-increase.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/faqs-enforcement.html",
+      "https://repost.aws/questions/QUEuBQVe_TQGOj8E3ommLGbg/request-for-ses-production-access-getting-denied-twice",
+      "https://repost.aws/questions/QUyU0rz9aaSGelp75JN8-A2A/ses-production-access-request-denied-need-guidance",
+      "https://repost.aws/questions/QUnJbQmkV7RJKrJsXFM19puQ/why-is-my-compliant-ses-request-being-rejected-for-a-simple-personal-use-case",
+      "https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html"
+    ]
+  },
+  {
+    "slug": "amazon-ses-bounce-rate",
+    "title": "Amazon SES bounce and complaint rates, explained",
+    "description": "Keep bounces below 2% and complaints below 0.1%. What counts, what Amazon does above that, two alarms to set, and tested code that drops bad addresses.",
+    "published": "2027-01-01",
+    "author": "arta",
+    "topics": [
+      "explainers",
+      "guides"
+    ],
+    "tags": [
+      "amazon-ses",
+      "deliverability"
+    ],
+    "words": 1161,
+    "sources": [
+      "https://docs.aws.amazon.com/ses/latest/dg/reputationdashboardmessages.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/faqs-enforcement.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/reputationdashboard-cloudwatch-alarm.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/sending-email-suppression-list.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/sending-email-global-suppression-list.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/event-publishing-retrieving-sns-contents.html",
+      "https://github.com/aws/aws-emulator/blob/5ac9ca4514863742a47877532a41eca4ee03808e/issues/things-that-now-work/20261217T025403Z-kms-sesv2-ses-never-checks-the-sns-destination.md"
+    ]
+  },
+  {
+    "slug": "amazon-ses-dashboard",
+    "title": "Self-hosted dashboards for Amazon SES, compared",
+    "description": "What Amazon's own console shows by now, and eight dashboards you can host yourself: which only watch, which send, and which need no public address.",
+    "published": "2027-01-01",
+    "author": "benjamin",
+    "topics": [
+      "comparisons",
+      "open-source"
+    ],
+    "tags": [
+      "amazon-ses",
+      "self-hosting"
+    ],
+    "words": 1185,
+    "sources": [
+      "https://docs.aws.amazon.com/ses/latest/dg/vdm-dashboard.html",
+      "https://docs.aws.amazon.com/ses/latest/dg/vdm-get-started.html",
+      "https://sessy.do/how-it-works",
+      "https://github.com/useplunk/plunk",
+      "https://github.com/usesend/useSend",
+      "https://github.com/marckohlbrugge/sessy",
+      "https://github.com/savvyagents/larasend",
+      "https://github.com/bborn/lewsnetter",
+      "https://github.com/MillionSend/millionsend",
+      "https://github.com/Nikeev/sesdashboard",
+      "https://github.com/opensendhq/opensend",
+      "https://github.com/kurrier-org/kurrier"
+    ]
+  },
+  {
     "slug": "what-startups-send-email-with",
     "title": "What 4,360 startups send their email with",
     "description": "We read the public DNS records of 4,360 Y Combinator companies: which email services they send with, how that changed by year, and who set up DMARC.",
@@ -249,7 +415,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "pricing",
       "self-hosting"
     ],
-    "words": 1050,
+    "words": 1077,
     "sources": [
       "https://resend.com/pricing",
       "https://resend.com/docs/dashboard/inboxes/introduction",
@@ -322,7 +488,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
     "tags": [
       "pricing"
     ],
-    "words": 669,
+    "words": 680,
     "sources": [
       "https://resend.com/pricing"
     ]
@@ -363,7 +529,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "dns",
       "deliverability"
     ],
-    "words": 1180,
+    "words": 1220,
     "sources": [
       "https://cloudinit.readthedocs.io/",
       "https://caddyserver.com/",
@@ -406,7 +572,7 @@ export const BLOG_HEADS: BlogPostHead[] = [
       "deliverability",
       "email-api"
     ],
-    "words": 794,
+    "words": 796,
     "sources": [
       "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business",
       "https://support.google.com/a/answer/81126",

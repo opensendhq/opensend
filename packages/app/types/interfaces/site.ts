@@ -1,4 +1,6 @@
 import type { HomepageFact } from '@/types/interfaces/homepage'
+import type { BlogTagId } from '@/types/types/blog'
+import type { HomepageIcon } from '@/types/types/homepage'
 import type { DashboardDocsSample } from '@repo/api/types/interfaces/dashboard-docs'
 import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 import type { ToneIconProps } from '@repo/ui/types/interfaces/tones'
@@ -93,6 +95,26 @@ export interface SiteSnippetProps {
   caption: ReactNode
   copyLabel: string
   className?: string
+}
+
+export interface SiteLinkCell {
+  id: string
+  to: string
+  title: string
+  lede: string
+  icon?: HomepageIcon
+  mark?: string
+  soon?: boolean
+}
+
+export interface SiteLinkCellsProps {
+  heading: string
+  cells: SiteLinkCell[]
+  children?: ReactNode
+}
+
+export interface SitePostsProps {
+  tag: BlogTagId
 }
 
 export interface SiteEndStripProps {

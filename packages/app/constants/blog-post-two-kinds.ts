@@ -44,7 +44,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
       blocks: [
         docsTable(
           'Transactional and marketing email',
-          ['', 'Transactional', 'Marketing'],
+          ['What', 'Transactional', 'Marketing'],
           [
             ['Who starts it', 'The person, by doing something', 'You, when you decide'],
             ['Who gets it', 'That one person', 'Everyone subscribed in an audience'],
@@ -85,7 +85,7 @@ export const BLOG_POST_TWO_KINDS: BlogPost = {
         ),
         docsTable(
           'The two calls',
-          ['', 'An email', 'A broadcast'],
+          ['What', 'An email', 'A broadcast'],
           [
             ['What it is', '<emailApi>One email or a batch</emailApi>', '<broadcasts>One message to an audience</broadcasts>'],
             ['Who gets it', 'The addresses you name', 'Every subscribed contact of the audience'],

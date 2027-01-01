@@ -185,6 +185,7 @@ export interface BreadcrumbItem {
   label: string
   href?: string
   icon?: ComponentType<ToneIconProps>
+  plain?: boolean
 }
 
 export interface BreadcrumbsProps {

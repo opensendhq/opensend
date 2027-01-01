@@ -182,7 +182,7 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
         ),
         docsList(
           `Resend has a free plan of ${homepageCount(HOMEPAGE_COMPARE_RESEND.freeEmails)} emails a month.`,
-          'Amazon SES lists no free monthly allowance on its pricing page. New AWS customers get free tier credits.',
+          'Amazon SES lists no free monthly allowance on its pricing page. New AWS customers get free tier credits, and after that <postSesPricing>one of two prices</postSesPricing> applies.',
           'Postmark has a free plan, in its words to "Test your integration with 100 emails/month".',
           `Mailgun has a free plan of ${homepageCount(HOMEPAGE_COMPARE_MAILGUN.freeEmails)} emails a month, in its words "100 emails per day".`,
           "SendGrid's page offers a free trial.",
@@ -214,11 +214,11 @@ export const BLOG_POST_ALTERNATIVES: BlogPost = {
       title: 'How to choose',
       blocks: [
         docsList(
-          'You build on AWS and want sending as one more AWS service: Amazon SES.',
+          'You build on AWS and want sending as one more AWS service: Amazon SES. <postThreeServices>Here it is next to Resend and Cloudflare Email</postThreeServices>.',
           'You want a hosted service with separate streams for transactional and broadcast mail: Postmark.',
           'You want validation and testing from the vendor that sends: Mailgun.',
           'You are a Twilio customer already: SendGrid.',
-          `You want the code, and you have an Amazon SES account: useSend, or ${PRODUCT_NAME} on a server of your own${siteServerHas(SITE_SERVER_AMAZON_SES_VERSION) ? '' : `, from version ${SITE_SERVER_AMAZON_SES_VERSION} of it, which is not out yet`}.`,
+          `You want the code, and you have an Amazon SES account: useSend, or ${PRODUCT_NAME} on a server of your own${siteServerHas(SITE_SERVER_AMAZON_SES_VERSION) ? '' : `, from version ${SITE_SERVER_AMAZON_SES_VERSION} of it, which is not out yet`}. There are more, and <postSesDashboards>eight of them are compared here</postSesDashboards>.`,
           'You want the code and a Docker Compose install: Plunk.',
           `You have code written against the Resend SDK and want to keep it: ${PRODUCT_NAME}. <postMigration>Moving takes six steps</postMigration>.`,
         ),

@@ -10,6 +10,8 @@ import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
 import { SiteIntro } from '@/components/site/site-intro'
 import { SitePage } from '@/components/site/site-page'
+import { SitePosts } from '@/components/site/site-posts'
+import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import { SITE_CARD_CLASS, SITE_STEPS_REVERSED_CLASS } from '@/constants/site'
 import {
   SITE_CLOUDFLARE_CHECKED,
@@ -126,6 +128,7 @@ export function SiteCloudflare() {
         </SiteIntro>
         <HomepageFactCards facts={SITE_CLOUDFLARE_RULES} className="lg:grid-cols-3" />
       </HomepageSection>
+      <SitePosts tag={BLOG_TAG_IDS.CLOUDFLARE} />
       <HomepageQuestions
         lead={m['site.platform.questionsLead']()}
         rest={m['site.cloudflare.questionsRest']()}

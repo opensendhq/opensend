@@ -123,7 +123,7 @@ export const DOCS_PAGE_CLOUDFLARE_EMAIL: DocsPage = {
       title: 'What it costs',
       blocks: [
         docsText(
-          `Cloudflare bills your account, and nothing goes to us. In ${SENDING_PRICES_MONTH} Workers Paid <cloudflarePrices>cost</cloudflarePrices> ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} a month with ${homepageCount(CLOUDFLARE_EMAIL_PRICES.included)} emails in it, and ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.perThousand)} for every 1,000 more. An email to ten people counts as ten. The Worker and the queue are in the same plan, up to 10 million requests and a million queue operations a month, and cost a little beyond that.`,
+          `Cloudflare bills your account, and nothing goes to us. In ${SENDING_PRICES_MONTH} Workers Paid <cloudflarePrices>cost</cloudflarePrices> ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.monthly)} a month with ${homepageCount(CLOUDFLARE_EMAIL_PRICES.included)} emails in it, and ${sendingPrice(CLOUDFLARE_EMAIL_PRICES.perThousand)} for every 1,000 more. An email to ten people counts as ten. The Worker and the queue are in the same plan, up to 10 million requests and a million queue operations a month, and cost a little beyond that. The blog has <postCloudflareEmail>the bill at each size, and the catches worth knowing first</postCloudflareEmail>.`,
         ),
       ],
     },

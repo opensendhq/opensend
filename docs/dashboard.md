@@ -1041,6 +1041,7 @@ A page is built from the kit in `components/site/`:
 | Piece | What it is |
 | --- | --- |
 | `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band. The related pages stand in rows of three, four or two, whichever leaves the fewest cells empty (`homepageSiblingColumns`), and a cell that is left over takes the colour of the page |
+| `SitePosts` | The posts of the blog under one tag, in the same cells as the related pages (`SiteLinkCells`), with a link to the page of the tag. On `/providers/amazon-ses` and `/providers/cloudflare`, before their questions |
 | `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag`. The first button is "Get started", which leads to our cloud. A page about something only a server of one's own has, which is the page of each provider, of the engine and of SMTP, passes `ownServer`, and its first button is "Host it yourself" |
 | `SiteIntro` | The head of a section: a tag, a headline and a paragraph |
 | `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked. The stage keeps its height while they turn, and a list whose tallest step is not the first says which one it is with `tallest` (`docs/design-system.md`, A figure that turns by itself keeps its height) |
@@ -12275,7 +12276,10 @@ and tags, the number of words and the addresses of the sources. The page of a po
 alone (`lib/blog-post-loading.ts`, drawn by `components/blog/blog-post-article.tsx`). `BLOG_POSTS`, with
 the whole texts, is for the scripts of the build and the tests, and the cover sheet is the only page
 that imports it.
-`test/site-blog.test.ts` fails while the heads differ from the posts or a post has no loader. A changed
+`test/site-blog.test.ts` fails while the heads differ from the posts or a post has no loader.
+The same test refuses code or a link inside bold text or inside a link, in a post and on a docs page,
+because such text is drawn one tag deep and the inner tag would be read as it is written. It refuses
+the name of a link that is not there too. A changed
 title, description, day or price in a title means running `prerender:paths` again.
 
 Rules for the writing, which every post follows: one question per post, the answer first, a
@@ -12283,11 +12287,12 @@ number only through the code that computes it, every outside claim with its sour
 named through `PRODUCT_NAME` and the platform through `APP_NAME`, and what is not finished said
 plainly. A post compares prices only through `homepageComparedAt` (`lib/homepage-compare.ts`), so
 its table moves with `DASHBOARD_PLANS` and with the rivals' table, and it says where the other
-service is cheaper. A slug that holds a name is built from the config
+service is cheaper. What Amazon and Cloudflare charge comes from `constants/sending-prices.ts` through
+`lib/sending-prices.ts`, which the guides to those two ways of sending read as well. A slug that holds a name is built from the config
 (`what-is-${PRODUCT_SLUG}`), and so is the file of its cover, which is one more thing a rename
 has to make again.
 
-There are eighteen posts. Ten are of 2026-12-05. The owner asked for the nine after the first in
+There are twenty-four posts. Ten are of 2026-12-05. The owner asked for the nine after the first in
 one message: "resend alternative, resend but opernsource, what is opensend, waht is nextmail
 and similar ones", made to be found by search.
 
@@ -12346,6 +12351,27 @@ link to, and four with a way out of a problem.
 | `BLOG_POST_DUPLICATES` | Why the same email arrives twice | The page on idempotency keys, with its example from `docs-snippets.ts` |
 | `BLOG_POST_INTEGRATION_TEST` | How a test email reaches real people, and what stops it | The press on HBO Max in June 2021, and the sandbox page of the docs |
 
+The newest six are of 2027-01-01 and about Amazon SES and Cloudflare Email, which a server of one's own
+can send through from version 0.6.0. The owner asked for them that day, checked and with their facts,
+"so we can bring natural visits". Each answers what people type into a search about the two: the price,
+the sandbox, the bounce rate, a dashboard, and which service to take. Benjamin signs the comparisons
+and the prices, Arta the other three.
+
+| Constant | Question it answers | Where its facts come from |
+| --- | --- | --- |
+| `BLOG_POST_THREE_SERVICES` | Which of Resend, Amazon SES and Cloudflare Email fits | `HOMEPAGE_COMPARE_RESEND`, `sending-prices.ts` and the documentation of all three |
+| `BLOG_POST_SES_PRICING` | What Amazon SES costs, with its plan and without one | `sending-prices.ts`, and Amazon's pages on its prices and its plans |
+| `BLOG_POST_CLOUDFLARE_EMAIL` | What Cloudflare Email costs, where it stops and what catches people out | `sending-prices.ts`, and Cloudflare's documentation |
+| `BLOG_POST_SES_SANDBOX` | How to get out of the sandbox of Amazon, and what to do after a no | Amazon's documentation, and three threads of its forum for the reasons of a refusal |
+| `BLOG_POST_SES_BOUNCES` | How Amazon works out the bounce rate, and how to be warned in time | Amazon's documentation |
+| `BLOG_POST_SES_DASHBOARDS` | Which dashboards for Amazon SES run on a server of one's own | `blog-data-ses-dashboards.ts`: eight projects, read in their repositories and their own pages |
+
+All of it was read on 2027-01-01, and a price carries the day it was read (`SENDING_PRICES_READ_ON`).
+The commands and the programs two of them print were run against the emulator Amazon publishes
+(`aws/aws-emulator`), never against Amazon itself, and the posts say no more than that. A post that
+names one of the two as a way to send says in the same place that it is for a server of one's own, and
+whether the version that has it is out (`docsServerFrom`), which changes by itself once it is.
+
 **Numbers of our own.** Four posts print what we counted on 2026-12-22. Every number is a constant in
 one of the four `blog-data-*.ts` files, with the day it was counted, and the text, the charts, the
 titles, the covers and the tables read it from there (`lib/blog-data.ts` works out the shares). Only
@@ -12395,8 +12421,11 @@ address (`/blog/topics/open-source`), an icon, and a label, a title and a line a
 `blog.topics`. The line stands under the title and is the meta description too.
 
 **Tags** (`BLOG_TAGS`, `constants/blog-tags.ts`) are what a post is about, whatever its kind. The owner
-asked for them later that day ("somehow put tags somewhere on the blog"). There are nine: AI agents,
-Deliverability, DNS, Email addresses, Email API, Pricing, Security, Self-hosting and Testing. A tag is
+asked for them later that day ("somehow put tags somewhere on the blog"). There are eleven: AI agents,
+Amazon SES, Cloudflare, Deliverability, DNS, Email addresses, Email API, Pricing, Security,
+Self-hosting and Testing. Amazon SES and Cloudflare came on 2027-01-01 with the posts about them and
+carry the logos of the two. The page of each of these two ways to send lists the posts under its tag
+(`SitePosts`, The pages behind the menus), and their guides link the post that goes with a section. A tag is
 the same thing as a topic (`BlogGroup`), with its messages under `blog.tags` and its page at
 `/blog/tags/dns`, and no word is a topic and a tag at once.
 
@@ -12447,7 +12476,7 @@ posts.
 
 Under a post stand the four posts nearest to it (`blogPostsNear`, `BLOG_NEAR_POSTS`): the ones that
 share the most topics and tags with it, the newest first among equals. Until 2026-12-22 every other
-post was listed there, which was nine links when there were ten posts and would be seventeen now.
+post was listed there, which was nine links when there were ten posts and would be twenty-three now.
 
 **Sharing** (`BlogShare`, since 2026-12-22, at the owner's word) is one link for each of
 `BLOG_SHARE_NETWORKS` (`constants/blog-share.ts`): X, LinkedIn, Facebook, Reddit, WhatsApp and
@@ -12502,8 +12531,10 @@ have a system for", as his other site has.
   with `counts` for how many are filled and `total` for how many there are) and `LINE` (a line of large
   type with its second word marked). A scene reads the
   post's `icons` and `words` in order, and its sizes and tables are in
-  `constants/blog-covers.ts`. A cover holds no title and no logo: the only words are the
-  stickers' and the scene's own labels, which are messages under `blog.covers`.
+  `constants/blog-covers.ts`. A cover holds no title and not our logo: the only words are the
+  stickers' and the scene's own labels, which are messages under `blog.covers`. The logo of another
+  company may be one of the icons. It keeps its own colours, so its tile is grey and not the tone of
+  the post (`BLOG_COVER_BRANDS`, `constants/blog-cover-brands.ts`).
 - A sticker is shared: `constants/blog-cover-stickers.ts` holds the ones the posts use. The
   first sits top left and the second bottom right.
 - `/blog/cover-sheet` (`BlogCoverSheetPage`) draws the cover of every post at full size. It is
@@ -12511,7 +12542,8 @@ have a system for", as his other site has.
 - `bun run blog:covers` in `apps/web` opens that page in a headless Chrome, with reduced
   motion and the light theme, and writes two files for each post: `public/blog/covers/<slug>.png`
   at 1200 by 630, which link previews and the JSON-LD name, and `public/blog/covers/2x/<slug>.png`
-  at twice that. It removes the file of a post that is gone. It needs the site running: it reads
+  at twice that. It removes the file of a post that is gone. It counts `BLOG_POSTS` and not the
+  generated heads, which a new post gets only after its cover. It needs the site running: it reads
   `SITE_PORT` from `scripts/ports.sh`, or takes `--origin=<address>`. Chrome is found at
   the usual places (`SYSTEM_PATHS`) or at `CHROME_PATH`. The browser is driven by
   `lib/headless-browser.ts`, which nothing in the web app imports.
@@ -12937,8 +12969,9 @@ file. A full build takes about twenty seconds.
   homepage, every page of the site map, every guide of the docs, every resource of the API
   reference, the roots of the SDK and MCP references, the templates and the blog, and since
   2026-12-22 each topic and each tag of the blog and each quickstart and migration guide: 174 cards
-  that day, 177 since 2026-12-23, when each author and ChatGPT's page got one, and 184 since the
-  inboxes came on 2026-12-27. A card is the
+  that day, 177 since 2026-12-23, when each author and ChatGPT's page got one, 184 since the
+  inboxes came on 2026-12-27, and 193 since 2027-01-01, with the page on Amazon SES, the guides to
+  the ways a server sends and two more tags. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.

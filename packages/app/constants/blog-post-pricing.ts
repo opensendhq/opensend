@@ -176,7 +176,7 @@ export const BLOG_POST_PRICING: BlogPost = {
           `You want to run it yourself: <postSelfHosted>${PRODUCT_NAME} runs on your own server</postSelfHosted>, with no plan to buy. You pay your host, and the service you send through, if you choose one.`,
         ),
         docsText(
-          'Price is one reason among several. <postAlternatives>Seven alternatives are compared here</postAlternatives>, and <postMigration>moving takes six steps</postMigration>.',
+          'Price is one reason among several. <postAlternatives>Seven alternatives are compared here</postAlternatives>, <postThreeServices>Amazon SES and Cloudflare Email have a comparison of their own</postThreeServices>, and <postMigration>moving takes six steps</postMigration>.',
         ),
       ],
     },

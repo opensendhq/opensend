@@ -45,6 +45,8 @@ export interface BlogTopicIds {
 
 export interface BlogTagIds {
   AI_AGENTS: 'ai-agents'
+  AMAZON_SES: 'amazon-ses'
+  CLOUDFLARE: 'cloudflare'
   DELIVERABILITY: 'deliverability'
   DNS: 'dns'
   EMAIL_ADDRESSES: 'email-addresses'
@@ -58,6 +60,7 @@ export interface BlogTagIds {
 export interface BlogGroup {
   id: string
   icon: HomepageIcon
+  plain?: boolean
   label: () => string
   title: () => string
   line: () => string
@@ -101,6 +104,7 @@ export interface BlogSlugs {
   AGENTS: string
   ALTERNATIVES: string
   ANNOUNCEMENT: string
+  CLOUDFLARE_EMAIL: string
   DUPLICATES: string
   INTEGRATION_TEST: string
   LOOKALIKES: string
@@ -112,7 +116,12 @@ export interface BlogSlugs {
   PRICING: string
   PROMPT_INJECTION: string
   SELF_HOSTED: string
+  SES_BOUNCES: string
+  SES_DASHBOARDS: string
+  SES_PRICING: string
+  SES_SANDBOX: string
   STARTUPS: string
+  THREE_SERVICES: string
   TWO_KINDS: string
   VALIDATORS: string
   WHAT_IT_IS: string

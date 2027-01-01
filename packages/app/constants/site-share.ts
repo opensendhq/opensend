@@ -94,6 +94,8 @@ export const SHARE_CARD_APPENDED_PATHS: string[] = [
   fillPath(APP_PATHS.DOCS_API_RESOURCE, { resource: 'notes' }),
   SITE_AMAZON_SES_PATH,
   ...DOCS_WAY_PAGES.map((head) => fillPath(APP_PATHS.DOCS_TOPIC, { topic: head.slug })),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.AMAZON_SES }),
+  fillPath(APP_PATHS.BLOG_TAG, { tag: BLOG_TAG_IDS.CLOUDFLARE }),
 ]
 
 export const SHARE_CARD_GUIDE_PATHS: string[] = [

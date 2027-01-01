@@ -84,3 +84,15 @@ export interface BlogTallyShareInput {
   whole: number
   square?: number
 }
+
+export interface BlogSesDashboard {
+  name: string
+  url: string
+  stars: number
+  licence: string
+  needs: string
+  sends: string
+  broadcasts: boolean
+  receives: string
+  reads: string
+}

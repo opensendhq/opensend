@@ -234,7 +234,7 @@ dashboard has no table: it shows no tone.
 | `PixelProgress` | `pixel-progress.tsx` | A thin bar of squares that says how far something is, as wide as the window. It takes `share`. The site has it under the header of a page to read (How far a page is read, below) |
 | `PixelTally` | `pixel-tally.tsx` | A chart made of squares that can be counted, for a text (Charts, below). `PixelTallySquares` (`pixel-tally-squares.tsx`) is one row of its squares |
 | `PixelCorner` | `pixel-corner.tsx` | The small cluster in the corner of a stage. Its squares rest while it is off the screen (`content-visibility`) |
-| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `mark` takes the drawn mark, such as a `LanguageMark`, and `plain` puts an `icon` that has colours of its own on the same tile. The tag draws no mark by a name, because it stands on every page and would bring the logos of all of them. A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag does |
+| `ToneTag` | `tone-tag.tsx` | The name of a section: an icon tile and a word in an arrow shape with a hard edge under it. Sizes `SM` and `MD`, and `AUTO` for a tag that is too long for a phone: `SM` there and `MD` from 640 pixels up. `tilted` is for a tag that sits on the edge of a band. A page about one product takes that product's mark in its own colours, on a grey tile: `mark` takes the drawn mark, such as a `LanguageMark`, and `plain` puts an `icon` that has colours of its own on the same tile (an item of `Breadcrumbs` takes `plain` too, as the blog's tags on Amazon SES and Cloudflare do). The tag draws no mark by a name, because it stands on every page and would bring the logos of all of them. A tag that is a link takes `TONE_TAG_LINK_CLASS` on the link around it, for its focus ring and its answer to the pointer, as the hero's tag does |
 | `Sticker` | `sticker.tsx` | A tilted badge with a hard shadow: an icon tile, a small label and a value. `size` `LG` is for the main one of two, as the MCP sticker in the homepage's hero |
 | `ToneTile` | `tone-tile.tsx` | An icon on the solid tone, used on the site and in the docs. With `lively` it answers the cell around it (`TONE_TILE_GROUP_CLASS` on that cell): the tile lifts on a hard shadow in the tone's edge colour and its icon wiggles once |
 | `FigureStage` | `figure-stage.tsx` | The frame of a figure: the soft tone, a dithered edge, corner clusters and a plate in the page ground that holds one or two real components |
@@ -1103,8 +1103,8 @@ does it, and it is CSS.
   `data-cascade-rows` does the same for the rows of a table inside it.
 - Where it is: `HomepageSection` is a `Reveal` that only fades, so every section of every
   public page comes in. Inside the sections, the headings and ledes, the fact strips
-  (`HomepageFacts`, `HomepageFactList`, `HomepageBandFacts`), `SiteSignposts`, `SiteRelated`,
-  the side of a `SiteBand`, the plate of a `SiteFigure`, the rows of `FaqList`, the closing
+  (`HomepageFacts`, `HomepageFactList`, `HomepageBandFacts`), `SiteSignposts`, `SiteLinkCells`
+  (the related pages and the posts on a provider page), the side of a `SiteBand`, the plate of a `SiteFigure`, the rows of `FaqList`, the closing
   band, the rows of the blog and the sections of a post and of a legal page each have their
   own. The not-found, error and offline pages are built from the same blocks.
 - The hero. Its `PixelField` fills in the first time it is seen, its densest squares first,

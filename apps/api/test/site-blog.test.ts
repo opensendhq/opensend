@@ -190,6 +190,54 @@ describe('what the lists of the blog load in place of the posts', () => {
   })
 })
 
+const TAGS_SCRIPT = `
+import { BLOG_POSTS } from ${JSON.stringify(join(APP, 'constants/blog-posts.ts'))}
+import { DOCS_PAGES } from ${JSON.stringify(join(APP, 'constants/docs-pages.ts'))}
+import { DOCS_LINKS } from ${JSON.stringify(join(APP, 'constants/docs-nav.ts'))}
+import { DOCS_CODE_SPAN, DOCS_CODE_TAG, DOCS_TAGGED, DOCS_TEXT_TAGS } from ${JSON.stringify(join(APP, 'constants/docs.ts'))}
+const SAMPLES = ['code', 'url', 'html', 'samples', 'answer', 'language']
+const nested = []
+const unknown = []
+let texts = 0
+const read = (slug, value, links) => {
+  if (Array.isArray(value)) return value.forEach((part) => read(slug, part, links))
+  if (value && typeof value === 'object') {
+    const own = { ...links, ...value.links }
+    return Object.entries(value).forEach(([key, part]) => {
+      if (!SAMPLES.includes(key)) read(slug, part, own)
+    })
+  }
+  if (typeof value !== 'string') return
+  texts += 1
+  for (const [, tag, inner] of value.replace(DOCS_CODE_SPAN, DOCS_CODE_TAG).matchAll(DOCS_TAGGED)) {
+    if (tag !== 'b' && tag !== 'c' && !(tag in links)) unknown.push({ slug, tag })
+    if (tag !== 'c' && inner.match(DOCS_TEXT_TAGS)) nested.push({ slug, tag, inner })
+  }
+}
+const written = BLOG_POSTS.map((post) => ({
+  slug: post.slug,
+  links: post.links,
+  tldr: post.tldr(),
+  sections: post.sections(),
+}))
+for (const page of [...written, ...DOCS_PAGES]) read(page.slug, page, DOCS_LINKS)
+console.log(JSON.stringify({ texts, nested, unknown }))`
+
+type TaggedTexts = {
+  texts: number
+  nested: { slug: string; tag: string; inner: string }[]
+  unknown: { slug: string; tag: string }[]
+}
+
+describe('the text of a post and of a docs page', () => {
+  test('has no code or link inside bold text or a link, and names only links there are', () => {
+    const { texts, nested, unknown } = answerOf<TaggedTexts>(TAGS_SCRIPT, SITE)
+    expect(texts).toBeGreaterThan(5_000)
+    expect(nested).toEqual([])
+    expect(unknown).toEqual([])
+  })
+})
+
 describe('the topics and the tags of the blog', () => {
   test('are a few on every post, and never the same one twice', () => {
     for (const { slug, topics, tags } of blog.posts) {

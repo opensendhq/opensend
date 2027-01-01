@@ -2,6 +2,18 @@ import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import type { BlogPostLoader } from '@/types/types/blog'
 
 export const BLOG_POST_LOADERS: Record<string, BlogPostLoader> = {
+  [BLOG_SLUGS.THREE_SERVICES]: () =>
+    import('@/constants/blog-post-three-services').then((file) => file.BLOG_POST_THREE_SERVICES),
+  [BLOG_SLUGS.SES_PRICING]: () =>
+    import('@/constants/blog-post-ses-pricing').then((file) => file.BLOG_POST_SES_PRICING),
+  [BLOG_SLUGS.CLOUDFLARE_EMAIL]: () =>
+    import('@/constants/blog-post-cloudflare-email').then((file) => file.BLOG_POST_CLOUDFLARE_EMAIL),
+  [BLOG_SLUGS.SES_SANDBOX]: () =>
+    import('@/constants/blog-post-ses-sandbox').then((file) => file.BLOG_POST_SES_SANDBOX),
+  [BLOG_SLUGS.SES_BOUNCES]: () =>
+    import('@/constants/blog-post-ses-bounces').then((file) => file.BLOG_POST_SES_BOUNCES),
+  [BLOG_SLUGS.SES_DASHBOARDS]: () =>
+    import('@/constants/blog-post-ses-dashboards').then((file) => file.BLOG_POST_SES_DASHBOARDS),
   [BLOG_SLUGS.STARTUPS]: () =>
     import('@/constants/blog-post-startups').then((file) => file.BLOG_POST_STARTUPS),
   [BLOG_SLUGS.LOOKALIKES]: () =>

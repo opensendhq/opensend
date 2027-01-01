@@ -1,4 +1,5 @@
 import { AGENT_INSTALL_CLAUDE_SECTION } from '@/constants/agent-installs'
+import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { DOCS_GUIDE_GROUPS, DOCS_GUIDE_PAGES } from '@/constants/docs-guide-heads'
 import { DOCS_HEADS } from '@/constants/docs-heads'
 import { DOCS_MOVE_GUIDES } from '@/constants/docs-move-heads'
@@ -389,6 +390,10 @@ export const DOCS_LINKS: Record<string, string> = {
   amazonSandbox: `${docsPagePath(DOCS_WAY_HEADS.AMAZON_SES.slug)}#${DOCS_WAY_SECTIONS.PRODUCTION}`,
   agentClaude: fillPath(APP_PATHS.AGENT_CLIENT, { client: AGENT_INSTALL_CLAUDE_SECTION }),
   hostingChoice: APP_PATHS.HOSTING_CHOICE,
+  postCloudflareEmail: fillPath(APP_PATHS.BLOG_POST, { post: BLOG_SLUGS.CLOUDFLARE_EMAIL }),
+  postSesBounces: fillPath(APP_PATHS.BLOG_POST, { post: BLOG_SLUGS.SES_BOUNCES }),
+  postSesPricing: fillPath(APP_PATHS.BLOG_POST, { post: BLOG_SLUGS.SES_PRICING }),
+  postSesSandbox: fillPath(APP_PATHS.BLOG_POST, { post: BLOG_SLUGS.SES_SANDBOX }),
   reactEmail: APP_PATHS.REACT_EMAIL,
   privacy: APP_PATHS.PRIVACY,
   support: APP_PATHS.SUPPORT,

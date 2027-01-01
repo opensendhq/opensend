@@ -183,6 +183,9 @@ export const BLOG_POST_SELF_HOSTED: BlogPost = {
         docsText(
           `The first way takes one step: on the setup page, or later under Settings, Server, give it an API key of your ${APP_NAME} account, or \`${DOCS_HOSTING_PLATFORM_KEY}\` in its settings file. Every workspace on the server then sends through the ${APP_NAME} workspace that key belongs to, so any plan there works. Without a key, and without the engine, the console says sending is not connected and nothing is sent. <postPlatform>What ${APP_NAME} is</postPlatform> has its own post.`,
         ),
+        docsText(
+          `Before you choose ${AMAZON_SES_NAME}, read <postSesSandbox>how to get out of its sandbox</postSesSandbox>, because Amazon has to approve a new account first. ${CLOUDFLARE_EMAIL_NAME} needs the paid Workers plan and takes no newsletters: <postCloudflareEmail>what it costs and where it stops</postCloudflareEmail>.`,
+        ),
       ],
     },
     {

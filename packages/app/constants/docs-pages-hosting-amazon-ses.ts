@@ -118,7 +118,7 @@ export const DOCS_PAGE_AMAZON_SES: DocsPage = {
           'A new account starts in the sandbox of Amazon: 200 emails a day, one a second, and only to addresses and domains you verified there. It holds in each Region by itself. An email to an address you did not verify is refused, and the answer says so. A broadcast reaches the addresses you verified and waits for the others until Amazon gives you production access.',
         ),
         docsText(
-          'The refusal holds for the mail your server sends for itself too, so ask for production access before you invite people. An address can be put on the suppression list by hand only after it, and an import leaves that list behind until then.',
+          'The refusal holds for the mail your server sends for itself too, so ask for production access before you invite people. An address can be put on the suppression list by hand only after it, and an import leaves that list behind until then. The blog has <postSesSandbox>how to ask, and what to do after a no</postSesSandbox>.',
         ),
       ],
     },
@@ -150,7 +150,7 @@ export const DOCS_PAGE_AMAZON_SES: DocsPage = {
           ],
         ),
         docsText(
-          `Your server uses nothing that the ${AMAZON_SES_PLAN_PRICES.ESSENTIALS.name} plan adds. To pay the lower price, open Pricing plan in the SES console, in the Region you send from, and press Cancel plan. <amazonPlans>Amazon says</amazonPlans> that the first change away from a plan you never chose holds at once, and any later one from the next month of billing.`,
+          `Your server uses nothing that the ${AMAZON_SES_PLAN_PRICES.ESSENTIALS.name} plan adds. To pay the lower price, open Pricing plan in the SES console, in the Region you send from, and press Cancel plan. <amazonPlans>Amazon says</amazonPlans> that the first change away from a plan you never chose holds at once, and any later one from the next month of billing. The blog has <postSesPricing>both prices at each size</postSesPricing>.`,
         ),
         docsText(
           'S3, SNS and, past its free requests, SQS are billed by themselves, and are small next to it.',
@@ -180,7 +180,7 @@ export const DOCS_PAGE_AMAZON_SES: DocsPage = {
           'Each workspace has a list of its own at Amazon. An address that bounced for good or complained is put on it by itself. One that complained cannot be taken off here. Amazon takes an email to somebody on the list, and says a moment later that it left them out. The email is then `failed` and its page names them, and anybody else it was for got it. It counts all the same, in the daily quota at Amazon and in the numbers of the month here.',
         ),
         docsText(
-          'When too many emails bounce or draw complaints, Amazon reviews the account and can pause its sending, or that of one workspace alone. The pages of its domains then say so, and what can wait waits. In the SES console a paused workspace is under Tenants, where its name ends with the ID you find under Settings, General. It is resumed there, unless Amazon set the pause itself: then answer the case it opened for you in the AWS Support Center.',
+          'When too many emails bounce or draw complaints, Amazon reviews the account and can pause its sending, or that of one workspace alone. The pages of its domains then say so, and what can wait waits. In the SES console a paused workspace is under Tenants, where its name ends with the ID you find under Settings, General. It is resumed there, unless Amazon set the pause itself: then answer the case it opened for you in the AWS Support Center. The blog explains <postSesBounces>how Amazon works out the rate, and an alarm that warns you first</postSesBounces>.',
         ),
         docsText(
           'The sign-in codes and invitations of your server belong to no workspace and go by the list of your AWS account, which is under Suppression list in the SES console. When a code never arrives, look for the address there.',

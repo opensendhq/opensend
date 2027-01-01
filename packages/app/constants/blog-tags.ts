@@ -1,3 +1,5 @@
+import { HomepageMarkAmazonSes } from '@/components/homepage/homepage-mark-amazon-ses'
+import { HomepageMarkCloudflare } from '@/components/homepage/homepage-mark-cloudflare'
 import { BLOG_TAG_IDS } from '@/constants/blog-tag-ids'
 import type { BlogTag } from '@/types/interfaces/blog'
 import type { BlogTagId } from '@/types/types/blog'
@@ -21,6 +23,22 @@ export const BLOG_TAGS: Record<BlogTagId, BlogTag> = {
     label: () => m['blog.tags.aiAgents.label'](),
     title: () => m['blog.tags.aiAgents.title'](),
     line: () => m['blog.tags.aiAgents.line'](),
+  },
+  [BLOG_TAG_IDS.AMAZON_SES]: {
+    id: BLOG_TAG_IDS.AMAZON_SES,
+    icon: HomepageMarkAmazonSes,
+    plain: true,
+    label: () => m['blog.tags.amazonSes.label'](),
+    title: () => m['blog.tags.amazonSes.title'](),
+    line: () => m['blog.tags.amazonSes.line'](),
+  },
+  [BLOG_TAG_IDS.CLOUDFLARE]: {
+    id: BLOG_TAG_IDS.CLOUDFLARE,
+    icon: HomepageMarkCloudflare,
+    plain: true,
+    label: () => m['blog.tags.cloudflare.label'](),
+    title: () => m['blog.tags.cloudflare.title'](),
+    line: () => m['blog.tags.cloudflare.line'](),
   },
   [BLOG_TAG_IDS.DELIVERABILITY]: {
     id: BLOG_TAG_IDS.DELIVERABILITY,

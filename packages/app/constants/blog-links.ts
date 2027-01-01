@@ -1,6 +1,8 @@
 import { BLOG_SLUGS } from '@/constants/blog-slugs'
 import { docsPagePath } from '@/constants/docs-nav'
+import { DOCS_WAY_HEADS } from '@/constants/docs-way-heads'
 import { SITE_MIGRATE_SOURCE } from '@/constants/site-pages'
+import { SITE_AMAZON_SES_PATH, SITE_CLOUDFLARE_PATH } from '@/constants/site-sending'
 import { APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
@@ -30,6 +32,8 @@ export const BLOG_LINKS: Record<string, string> = {
   pricing: APP_PATHS.PRICING,
   migrate: fillPath(APP_PATHS.MIGRATE_PROVIDER, { provider: SITE_MIGRATE_SOURCE }),
   platform: fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG }),
+  amazonSes: SITE_AMAZON_SES_PATH,
+  cloudflareEmail: SITE_CLOUDFLARE_PATH,
   selfHost: APP_PATHS.SELF_HOST,
   privacy: APP_PATHS.PRIVACY,
   security: APP_PATHS.SECURITY,
@@ -46,9 +50,13 @@ export const BLOG_LINKS: Record<string, string> = {
   sendingDocs: docsPagePath('sending'),
   broadcastsDocs: docsPagePath('broadcasts'),
   limitsDocs: docsPagePath('limits'),
+  amazonSesDocs: docsPagePath(DOCS_WAY_HEADS.AMAZON_SES.slug),
+  cloudflareDocs: docsPagePath(DOCS_WAY_HEADS.CLOUDFLARE.slug),
+  smtpDocs: docsPagePath(DOCS_WAY_HEADS.SMTP.slug),
   postAgents: post(BLOG_SLUGS.AGENTS),
   postAlternatives: post(BLOG_SLUGS.ALTERNATIVES),
   postAnnouncement: post(BLOG_SLUGS.ANNOUNCEMENT),
+  postCloudflareEmail: post(BLOG_SLUGS.CLOUDFLARE_EMAIL),
   postDuplicates: post(BLOG_SLUGS.DUPLICATES),
   postIntegrationTest: post(BLOG_SLUGS.INTEGRATION_TEST),
   postLookalikes: post(BLOG_SLUGS.LOOKALIKES),
@@ -60,7 +68,12 @@ export const BLOG_LINKS: Record<string, string> = {
   postPricing: post(BLOG_SLUGS.PRICING),
   postPromptInjection: post(BLOG_SLUGS.PROMPT_INJECTION),
   postSelfHosted: post(BLOG_SLUGS.SELF_HOSTED),
+  postSesBounces: post(BLOG_SLUGS.SES_BOUNCES),
+  postSesDashboards: post(BLOG_SLUGS.SES_DASHBOARDS),
+  postSesPricing: post(BLOG_SLUGS.SES_PRICING),
+  postSesSandbox: post(BLOG_SLUGS.SES_SANDBOX),
   postStartups: post(BLOG_SLUGS.STARTUPS),
+  postThreeServices: post(BLOG_SLUGS.THREE_SERVICES),
   postTwoKinds: post(BLOG_SLUGS.TWO_KINDS),
   postValidators: post(BLOG_SLUGS.VALIDATORS),
   postWhatItIs: post(BLOG_SLUGS.WHAT_IT_IS),

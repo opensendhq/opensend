@@ -54,7 +54,12 @@ export function BlogIndexPage({ topic, tag }: BlogIndexPageProps) {
                   aria-label={m['blog.crumbs']()}
                   items={[
                     { id: 'blog', label: m['blog.label'](), href: APP_PATHS.BLOG },
-                    { id: shown.id, label: shown.label(), icon: shown.icon },
+                    {
+                      id: shown.id,
+                      label: shown.label(),
+                      icon: shown.icon,
+                      plain: shown.plain,
+                    },
                   ]}
                 />
               </Reveal>

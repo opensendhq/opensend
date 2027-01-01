@@ -18,6 +18,8 @@ export const SITE_SHARE_PATHS: string[] = [
   "/blog/authors/arta",
   "/blog/authors/benjamin",
   "/blog/tags/ai-agents",
+  "/blog/tags/amazon-ses",
+  "/blog/tags/cloudflare",
   "/blog/tags/deliverability",
   "/blog/tags/dns",
   "/blog/tags/email-addresses",

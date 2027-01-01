@@ -18,7 +18,7 @@ export function Breadcrumbs({
           const end = index === items.length - 1
           const last = end && !ancestors
           const label = item.icon ? (
-            <ToneTag icon={item.icon} size={TONE_TAG_SIZES.SM}>
+            <ToneTag icon={item.icon} plain={item.plain} size={TONE_TAG_SIZES.SM}>
               {item.label}
             </ToneTag>
           ) : (
