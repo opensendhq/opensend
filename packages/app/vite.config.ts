@@ -205,13 +205,20 @@ const reactFile = /\/node_modules\/(?:react|react-dom|scheduler|react-router)\//
 const packageIndex =
   /\/paraglide\/messages(?:\/_index)?\.js$|\/node_modules\/(?!react(?:-dom|-router)?\/|scheduler\/).*\/(?:index|react)(?:\.es|\.browser)?\.m?js$/
 
+const sharedPackageFile = /\/packages\/(?:ui|client)\//
+
 const partOf = (id: string, page: string): string => {
   if (reactFile.test(id)) return 'react'
-  return installedFile.test(id) ? `${page}-vendor` : page
+  if (installedFile.test(id)) return `${page}-vendor`
+  return sharedPackageFile.test(id) ? `${page}-ui` : page
 }
 
 export const sharedByPages = (pages: Array<[page: string, starts: RegExp]>): Plugin => {
-  const names = ['react', ...pages.flatMap(([page]) => [`${page}-vendor`, page])]
+  const names = [
+    'react',
+    ...pages.flatMap(([page]) => [`${page}-vendor`, `${page}-ui`]),
+    ...pages.map(([page]) => page),
+  ]
   const starts = new Map<string, Set<string>>(pages.map(([page]) => [page, new Set()]))
   const placed = new Map<string, string>()
   return {

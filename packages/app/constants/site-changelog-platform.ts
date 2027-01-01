@@ -190,6 +190,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       SITE_CHANGELOG_OPENED_ONCE,
       SITE_CHANGELOG_PAGE_KEPT,
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.openPagesLead'](),
+        line: () => m['site.changelog.notes.openPagesLine'](),
+        to: APP_PATHS.CHANGELOG,
+      },
     ],
   },
   {

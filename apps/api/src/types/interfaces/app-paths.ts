@@ -24,6 +24,7 @@ export interface AppPaths {
   AGENT_SKILLS: '/.well-known/agent-skills/index.json'
   AGENT_SKILL: '/.well-known/agent-skills/:skill/SKILL.md'
   PAGE_DAYS: '/page-days.json'
+  KEPT_ASSETS: '/kept-assets.json'
   ROBOTS: '/robots.txt'
   SELF_HOST_INSTALLER: '/install.sh'
   BLOG: '/blog'

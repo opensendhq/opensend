@@ -378,7 +378,7 @@ page only what that page uses:
 | `keyedMessagesInBuild` | Keeps the `errors.dashboard.*` messages for the one lookup by key (`shownMessage`), and none of the rest |
 | `logosByFile` | Gives a file that draws logos the ones it names of `simple-icons`, instead of one file with the logos of every page |
 | `usedIconWeightsOnly` | Leaves the thin, light and duotone drawings out of every icon. The product uses regular, bold and fill, and a file that asks for another weight, in a condition or as an `IconWeight` as well, stops the build |
-| `sharedByPages` | Puts what every page starts with into a few files a browser keeps: `react`, `shared` and `frame` on the site, `react`, `boot` and `frame` in the app, each with the packages it needs beside it (`<name>-vendor`). Everything else follows the page |
+| `sharedByPages` | Puts what every page starts with into a few files a browser keeps: `react`, `shared` and `frame` on the site, `react`, `boot` and `frame` in the app, each with the packages it needs (`<name>-vendor`) and the blocks of `packages/ui` and `packages/client` (`<name>-ui`) beside it. Everything else follows the page |
 | `pixelStartInPage`, `openingInPage` | Build a small script that stands in the page itself: the first drawing of the pixel fields, and in the app the files and the first reads of the address that is opened (What a page asks for, and when) |
 
 The steps that read what another tool wrote, the messages and the icons, stop the build when they do
@@ -387,6 +387,15 @@ uses only the two that make a script. `browsers` in the same file is the oldest 
 written for (Chrome, Edge and Firefox 89, Safari 15), and each root links its one style sheet itself
 (`withStyles`), so a page names it once. The admin panel takes no part in this: it is for a few people,
 and only its style sheet is linked the same way.
+
+**What a release renames.** The name of a file carries a hash of what is in it, and the names of the
+files it loads are part of that, so one changed line renames every file above it. Until 2027-01-01 a
+release that only raised a version renamed 87% of the script files, because the version, the messages
+and the building blocks were packed into one file. With the blocks in a file of their own
+(`<name>-ui`) it is 57%, and a visitor who comes back loads 256 KB of the homepage again instead of 493,
+for 4 KB more on a first visit (compressed, each measured on two builds that differ in one constant). A
+change to a block every page uses, such as the button, still renames nearly all of them. That is why
+the files of earlier builds stay online for a week (Hosting, Caching).
 
 **Pages load before the click.** Since 2026-12-06 (the owner: "on hover prefetch the pages ... but
 not at once all") the site's root layout (`SiteRootLayout`) mounts `LinkPrefetch`
@@ -14060,6 +14069,21 @@ file, which `shared-public.ts` copies from `apps/web/public`. The admin panel ha
 sets its headers itself (`ADMIN_WORKER_HEADERS`, and a year and `immutable` under `/assets/`).
 Workers Builds can also keep Bun's download cache between builds (Settings, Build, Build cache),
 which shortens `bun install`: it is switched on for all five Workers in the dashboard.
+
+**The files of earlier builds stay for a week.** A deploy replaces every static file of a Worker. A page
+that was open while a release went out asked for a file of the old build as soon as its reader
+followed a link or opened a late part, and until 2027-01-01 the answer was a 404. Since then
+`packages/app/scripts/kept-assets.ts` runs in the `deploy` scripts of `apps/web` and `apps/dashboard`
+(there with `--app`), after the build and before the upload. It reads `/kept-assets.json`
+(`APP_PATHS.KEPT_ASSETS`) from the live site, which lists each file under `/assets/` with the time it was
+last part of a build, fetches the ones this build no longer has, and writes them and a new list into the
+build. A file goes seven days after the last build that made it, and 4,000 older ones are kept at most
+(`constants/kept-assets.ts`): Cloudflare takes 20,000 files in one version on its free plan. Nothing in
+it can hold a release up. It gives up after 90 seconds, and a live site that does not answer, has no list
+or hands the address to another host leaves the build with its own files alone, as the first deploy of
+each app did. An answer that is a page is never kept as a file. The admin panel does without the step,
+because it is behind Cloudflare Access, and so does a server of one's own, which serves the one build it
+ships. `test/kept-assets.test.ts` in `apps/api` holds all of it against a small server.
 
 Workers Cache, the Cache setting of a Worker, is off in all five configs (`"cache": { "enabled":
 false }`), so that a deploy turns it off again if someone switches it on in the dashboard. On the
