@@ -354,6 +354,15 @@ const nextPlanOf = (
   return planId === change.planId && interval === change.interval ? null : change.next
 }
 
+const untilPaidOf = (
+  { held, owes }: DashboardPlanRow,
+  change: DashboardBillingChange,
+): DashboardBillingChange => ({
+  ...change,
+  ...(held && change.arriving && !change.ended ? { active: false, overdue: true } : {}),
+  ...(owes && change.settling ? { owes: true } : {}),
+})
+
 const owedEventOf = (
   before: DashboardPlanRow,
   change: DashboardBillingChange,
@@ -414,13 +423,14 @@ const passedOver = (before: DashboardPlanRow, change: DashboardBillingChange): b
 export const changeBilling = async (
   store: DashboardStore,
   now: number,
-  change: DashboardBillingChange,
+  told: DashboardBillingChange,
   opened: boolean = false,
 ): Promise<DashboardBillingOutcome | null> => {
-  const workspace = await workspaceStored(store, now, change.workspaceId)
+  const workspace = await workspaceStored(store, now, told.workspaceId)
   if (!workspace) return null
   const before = workspace.plan
-  if (passedOver(before, change)) return null
+  if (passedOver(before, told)) return null
+  const change = untilPaidOf(before, told)
   const was = paidPlanOf(before.id)
   const paying = change.active ? DASHBOARD_PLANS[change.planId] : null
   const cancelsAt = cancelsAtOf(before, change)
@@ -473,7 +483,7 @@ export const changeBilling = async (
       ...(hasNews(news) ? { planNews: news } : {}),
     },
   })
-  return saved ? { ...news, workspace } : changeBilling(store, now, change, opened)
+  return saved ? { ...news, workspace } : changeBilling(store, now, told, opened)
 }
 
 export const applyBillingChange = async (

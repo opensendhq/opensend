@@ -67,5 +67,5 @@ export const planNewsLeft = async (
 ): Promise<void> => {
   const workspace = await store.get(DASHBOARD_COLLECTIONS.WORKSPACES, workspaceId, workspaceId)
   if (!workspace?.planNews) return
-  await planNewsTold(store, ports, { ...workspace.planNews, workspace }).catch(() => undefined)
+  await planNewsTold(store, ports, { ...workspace.planNews, workspace })
 }

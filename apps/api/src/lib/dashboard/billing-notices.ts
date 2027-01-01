@@ -37,6 +37,7 @@ import {
   DASHBOARD_NOTICE_OWES_ENDED,
   DASHBOARD_NOTICE_OWES_PAID,
   DASHBOARD_NOTICE_PAID_KINDS,
+  DASHBOARD_NOTICE_PAYMENT_COMES,
   DASHBOARD_NOTICE_PAYMENT_SOON,
   DASHBOARD_NOTICE_PERIODS,
   DASHBOARD_NOTICE_PLANNED_CHANGE,
@@ -180,13 +181,19 @@ const turnOf = ({ id, next }: DashboardPlanRow): string => {
     : dashboardNoticeMoves(DASHBOARD_PLANS[next.planId].name)
 }
 
+const lastPaidDayOf = ({ cancelsAt, paidUntil }: DashboardPlanRow): number | null => {
+  const days = [cancelsAt, paidUntil].filter((day) => typeof day === 'number')
+  return days.length > 0 ? Math.min(...days) : null
+}
+
+const paidOf = (plan: DashboardPlanRow, now: number, unpaid: string): string => {
+  const until = lastPaidDayOf(plan)
+  return until !== null && until > now ? dashboardNoticePaidUntil(noticeDate(until)) : unpaid
+}
+
 const changedOf = ({ before, plan }: DashboardBillingOutcome, now: number): string => {
-  const { id, paidUntil } = plan
-  const isPaid = typeof paidUntil === 'number' && paidUntil > now
-  const paid = isPaid
-    ? dashboardNoticePaidUntil(noticeDate(paidUntil))
-    : DASHBOARD_NOTICE_PAYMENT_SOON
-  return before.id === id ? paid : `${paid} ${DASHBOARD_NOTICE_NEW_LIMITS}`
+  const paid = paidOf(plan, now, DASHBOARD_NOTICE_PAYMENT_SOON)
+  return before.id === plan.id ? paid : `${paid} ${DASHBOARD_NOTICE_NEW_LIMITS}`
 }
 
 const isLocked = (planId: string): boolean => planId === DASHBOARD_UNPAID_PLAN.id
@@ -268,6 +275,9 @@ const wordsOf = (
     const { planId, interval } = plan.next
     return { [AMOUNT]: costsOf(DASHBOARD_PLANS[planId], interval) }
   }
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED) {
+    return { [NEXT]: paidOf(plan, at, DASHBOARD_NOTICE_PAYMENT_COMES) }
+  }
   if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED) return { [ENDS]: endComes(plan) }
   if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM) {
     return { [WHAT]: unpaidWhatOf(plan), [ENDS]: endComes(plan) }
@@ -311,14 +321,34 @@ const invoiceIdOf = (
   return ids.find((id) => id !== null && !(isReceipt && receipted.has(id))) ?? null
 }
 
-const markOf = (plan: DashboardPlanRow, day: number): string =>
-  [plan.id, plan.interval ?? '', plan.paidUntil ?? '', plan.cancelsAt ?? '', day].join(
-    DASHBOARD_NOTICE_MARK_JOIN,
-  )
+const markOf = (
+  kind: DashboardNoticeKind,
+  { at, plan }: DashboardBillingOutcome,
+  invoiceId: string | null,
+): string => {
+  if (kind === DASHBOARD_NOTICE_KINDS.WORKSPACE_READY) return kind
+  if (kind === DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM && invoiceId) return invoiceId
+  const day = dayOf(at)
+  const turned = DASHBOARD_NOTICE_TURNED.includes(kind) ? (plan.toldAt ?? day) : day
+  return [
+    plan.id,
+    plan.interval ?? '',
+    plan.paidUntil ?? '',
+    plan.cancelsAt ?? '',
+    turned,
+  ].join(DASHBOARD_NOTICE_MARK_JOIN)
+}
 
-const untilOf = (kind: DashboardNoticeKind, plan: DashboardPlanRow): number | null => {
-  const planned = kind === DASHBOARD_NOTICE_KINDS.PLAN_PLANNED ? plan.next?.startsAt : null
-  return planned ?? plan.cancelsAt ?? plan.paidUntil ?? null
+const untilOf = (
+  kind: DashboardNoticeKind,
+  { plan, change }: DashboardBillingOutcome,
+): number | null => {
+  const { PLAN_CANCELLED, PLAN_KEPT, PLAN_PLANNED } = DASHBOARD_NOTICE_KINDS
+  const startsAt = plan.next?.startsAt
+  const day = lastPaidDayOf(plan)
+  if (kind === PLAN_CANCELLED) return plan.cancelsAt ?? day
+  if (kind === PLAN_PLANNED) return startsAt ?? day
+  return kind === PLAN_KEPT ? (startsAt ?? change.turnsAt ?? day) : day
 }
 
 const justMoved = async (
@@ -371,17 +401,14 @@ const planNoticed = async (
   const kind = kindOf(outcome)
   if (!kind || !ports.mail || !ports.appUrl) return
   const { at, workspace, plan, change, opened } = outcome
-  const until = untilOf(kind, plan)
+  const until = untilOf(kind, outcome)
   if (DASHBOARD_NOTICE_DATED.includes(kind) && until === null) return
   const isRenewal = kind === DASHBOARD_NOTICE_KINDS.PLAN_RENEWED
   if (isRenewal && (await justMoved(store, workspace.id, at))) return
-  const day = dayOf(at)
   const invoiceId = invoiceIdOf(kind, change.invoices, receipted)
-  const confirms = kind === DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM
-  const turned = DASHBOARD_NOTICE_TURNED.includes(kind) ? (plan.toldAt ?? day) : day
   await workspaceTold(store, ports, workspace, {
     kind,
-    mark: confirms && invoiceId ? invoiceId : markOf(plan, turned),
+    mark: markOf(kind, outcome, invoiceId),
     values: {
       [DASHBOARD_NOTICE_SLOTS.PLAN]: outcome.about,
       [DASHBOARD_NOTICE_SLOTS.PERIOD]:

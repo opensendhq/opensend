@@ -482,6 +482,9 @@ export const dashboardNoticePaidUntil = (date: string): string => `It is paid un
 export const DASHBOARD_NOTICE_PAYMENT_SOON: string =
   'The payment for its first period is taken in the next few hours.'
 
+export const DASHBOARD_NOTICE_PAYMENT_COMES: string =
+  'The payment for its current period is on its way.'
+
 export const DASHBOARD_NOTICE_NEW_LIMITS: string =
   'The limits of the new plan hold from now on.'
 
@@ -696,10 +699,10 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
   [DASHBOARD_NOTICE_KINDS.PAYMENT_RECOVERED]: {
     id: 'payment-recovered',
     subject: '{{workspace}} is back on the {{plan}} plan',
-    preview: 'It is paid until {{date}}.',
+    preview: '{{next}}',
     eyebrow: BILLING,
     title: 'Your plan is back',
-    lines: ['{{state}}', 'It is paid until {{date}}.'],
+    lines: ['{{state}}', '{{next}}'],
     facts: PAID_FACTS,
     hidden: PAPER,
     action: OPEN_BILLING,
@@ -1150,6 +1153,7 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       ...SAMPLE_SWITCHED,
       ...SAMPLE_PAID,
       state: dashboardNoticeArrived('Acme', SAMPLE_PRO.name),
+      next: dashboardNoticePaidUntil(SAMPLE_SWITCHED.date),
     },
     label: 'Payment received',
   },

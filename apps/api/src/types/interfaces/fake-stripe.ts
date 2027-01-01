@@ -115,7 +115,11 @@ export interface FakeStripeSubscription {
   cancel_at_period_end: boolean
   canceled_at: number | null
   ended_at: number | null
-  cancellation_details: null
+  cancellation_details: FakeStripeEnding | null
+}
+
+export interface FakeStripeEnding {
+  comment: string | null
 }
 
 export interface FakeStripeMode {
@@ -175,11 +179,17 @@ export interface FakeStripeOff {
   discount: string
 }
 
+export interface FakeStripeSpan {
+  start: number
+  end: number
+}
+
 export interface FakeStripeLine {
   id: string
   object: string
   amount: number
   quantity: number
+  period: FakeStripeSpan
   pricing: FakeStripePricing | null
   discount_amounts: FakeStripeOff[] | null
   taxes: FakeStripeTax[] | null

@@ -86,6 +86,13 @@ export type DashboardFieldValue = string | number | null
 
 export type DashboardLiveActor = () => Promise<DashboardActor | null>
 
+export type DashboardBillingAlone = <Answer>(work: () => Promise<Answer>) => Promise<Answer>
+
+export type DashboardBillingTurn = <Answer>(
+  workspaceId: string,
+  work: () => Promise<Answer>,
+) => Promise<Answer>
+
 export type DashboardDefer = (work: Promise<unknown>) => void
 
 export type DashboardMailRow = DashboardEmailRow | DashboardInboundRow

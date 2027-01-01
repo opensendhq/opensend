@@ -34,6 +34,7 @@ import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
 import type { StripeInvoice, StripeSchedule, StripeSubscription } from '#api/types/types/stripe'
 
 const DAY = 86_400
+const YEAR = 365 * DAY
 const START = 1_793_000_000
 const END = START + 30 * DAY
 const { pro, max } = DASHBOARD_PLANS
@@ -75,7 +76,11 @@ const subscriptionOf = (extra: object = {}): StripeSubscription =>
     ...extra,
   }) as never
 
-const line = (product: string, amount: number) => ({ amount, pricing: { price_details: { product } } })
+const line = (product: string, amount: number, start: number = 0) => ({
+  amount,
+  pricing: { price_details: { product } },
+  period: { start, end: start + YEAR },
+})
 
 const PLAN = line('plan_pro', pro.priceCents)
 const NO_EXTRA = line('extra_emails', 0)
@@ -191,9 +196,12 @@ describe('what an event about a subscription changes', () => {
       ended: false,
       overdue: false,
       owes: false,
+      arriving: false,
+      settling: false,
       cancelsAt: null,
       next: null,
       renewsAt: END * 1_000,
+      turnsAt: END * 1_000,
       billsAt: END * 1_000,
     })
   })
@@ -205,9 +213,13 @@ describe('what an event about a subscription changes', () => {
   })
 
   test('a renewal that is not paid yet does not count as paid until its end', () => {
-    const renewal = bill([PLAN, NO_EXTRA], { status: 'draft', attempted: false })
-    expect(changeOf({ latest_invoice: renewal })!.renewsAt).toBe(START * 1_000)
-    expect(changeOf({ latest_invoice: bill([PLAN], { status: 'paid' }) })!.renewsAt).toBe(END * 1_000)
+    const renewal = (start: number, status: string) =>
+      bill([line('plan_pro', pro.priceCents, start), NO_EXTRA], { status, attempted: false })
+    expect(changeOf({ latest_invoice: renewal(START, 'draft') })).toMatchObject({ renewsAt: START * 1_000, turnsAt: END * 1_000 })
+    expect(changeOf({ latest_invoice: renewal(START, 'paid') })!.renewsAt).toBe(END * 1_000)
+    for (const earlier of [START - 140, START - YEAR]) {
+      expect(changeOf({ latest_invoice: renewal(earlier, 'draft') })!.renewsAt).toBe(END * 1_000)
+    }
     expect(changeOf({ latest_invoice: bill([EXTRA], { status: 'draft' }) })!.renewsAt).toBe(END * 1_000)
   })
 })

@@ -10,6 +10,7 @@ import {
   STRIPE_CANCEL_TAKEN,
   STRIPE_CURRENCY,
   STRIPE_SUBSCRIPTION_STATUSES,
+  STRIPE_UNPAID_END,
 } from '#api/constants/stripe'
 import { refused, refusedAs } from '#api/lib/dashboard/errors'
 import {
@@ -42,6 +43,7 @@ import {
 import { moveNowParams, planStartOf } from '#api/lib/dashboard/stripe-switch'
 import { createLog } from '#api/lib/log'
 import type { DashboardPlanMove, DashboardPlanMoveRequest } from '#api/types/interfaces/dashboard'
+import type { DashboardBillingAlone } from '#api/types/types/dashboard'
 import type {
   StripeHeld,
   StripeItems,
@@ -79,11 +81,7 @@ const alreadyChosen = (
 ): boolean =>
   to.planId === DASHBOARD_PLAN_IDS.FREE ? cancels : !cancels && isSame(later ?? now, to)
 
-const moveOf = async (
-  client: StripeClient,
-  { customerId, subscriptionId, planId, interval }: DashboardPlanMoveRequest,
-): Promise<StripeMove> => {
-  const held = await stripeHeldOf(client, customerId, subscriptionId)
+const moveIn = (held: StripeHeld, { planId, interval }: DashboardPlanMoveRequest): StripeMove => {
   const to: StripePlanChoice = { planId, interval }
   const items = itemsMovable(held, to)
   const later = stripeNextOf(held.subscription)
@@ -93,7 +91,7 @@ const moveOf = async (
     throw refused(DASHBOARD_REFUSALS.PLAN_CURRENT)
   }
   const starts = unpaid ? DASHBOARD_PLAN_STARTS.NOW : planStartOf(items.choice, to)
-  if (!unpaid && starts === DASHBOARD_PLAN_STARTS.NOW && stripePaying(held)) {
+  if (starts === DASHBOARD_PLAN_STARTS.NOW && stripePaying(held)) {
     throw refusedAs(DASHBOARD_REFUSALS.PLAN_OVERDUE, DASHBOARD_PAYMENT_ON_ITS_WAY)
   }
   return {
@@ -106,6 +104,12 @@ const moveOf = async (
     starts,
   }
 }
+
+const moveOf = async (
+  client: StripeClient,
+  request: DashboardPlanMoveRequest,
+): Promise<StripeMove> =>
+  moveIn(await stripeHeldOf(client, request.customerId, request.subscriptionId), request)
 
 const answerOf = (
   { items, starts }: StripeMove,
@@ -159,9 +163,7 @@ const stepsOf = (
 ): StripeStep[] => {
   const { subscription, items, to, cancels, unpaid, starts } = move
   if (unpaid) {
-    return [
-      () => client.subscriptions.cancel(subscription.id, { invoice_now: true }).then(() => null),
-    ]
+    return [() => client.subscriptions.cancel(subscription.id, STRIPE_UNPAID_END).then(() => null)]
   }
   const schedule = stripeScheduleOf(subscription)
   const waits = starts === DASHBOARD_PLAN_STARTS.RENEWAL
@@ -251,13 +253,12 @@ const afterFailure = async (
   throw cause
 }
 
-export const moveMade = async (
+const moveDone = async (
   client: StripeClient,
   secretKey: string,
-  request: DashboardPlanMoveRequest,
+  move: StripeMove,
   shownCents: number | null,
 ): Promise<DashboardPlanMove> => {
-  const move = await moveOf(client, request)
   const { to, later } = move
   const [prices, laterPrices] = await Promise.all([
     to.planId === DASHBOARD_PLAN_IDS.FREE ? null : stripePricesOf(client, secretKey, to),
@@ -286,4 +287,20 @@ export const moveMade = async (
     )
   }
   return answerOf(move, invoice)
+}
+
+export const moveMade = async (
+  client: StripeClient,
+  secretKey: string,
+  request: DashboardPlanMoveRequest,
+  shownCents: number | null,
+  alone: DashboardBillingAlone,
+): Promise<DashboardPlanMove> => {
+  const move = await moveOf(client, request)
+  if (!move.unpaid) return moveDone(client, secretKey, move, shownCents)
+  return alone(async () => {
+    const held = await stripeHeldOf(client, request.customerId, request.subscriptionId)
+    if (isMade(move, held)) return answerOf(move)
+    return moveDone(client, secretKey, moveIn(held, request), shownCents)
+  })
 }

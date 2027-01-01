@@ -741,6 +741,19 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     expect(lists).toHaveLength(2)
   })
 
+  test.each(['free', 'starter'])('a move to %s that is undone in the hour after a renewal names the day the plan renews next', async (to) => {
+    const world = await worldOf(kind)
+    const subscription = await world.begins('pro')
+    await world.jump(endOf(subscription))
+    await world.later(10 * MINUTE)
+    expect((await world.moves(to)).status).toBe(200)
+    await world.letters()
+    await world.later(10 * MINUTE)
+    expect((await world.moves('pro')).status).toBe(200)
+    const kept = (await world.letters()).find(({ subject }) => subject === 'The Pro plan of Acme Mail continues')
+    expect(kept?.text).toContain('It renews on 9 January 2027.')
+  })
+
   test('a cancelled plan that is to change to a smaller one is told in one letter, with the day it changes', async () => {
     const world = await worldOf(kind)
     await world.begins('pro')

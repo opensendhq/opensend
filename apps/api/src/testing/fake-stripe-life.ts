@@ -240,6 +240,7 @@ export const fakeStripeLife = (
             object: 'line_item',
             amount,
             quantity: 1,
+            period: { start: seconds(), end: seconds() },
             pricing: null,
             discount_amounts: null,
             taxes: null,
@@ -383,7 +384,9 @@ export const fakeStripeLife = (
     state.subscriptions.push(subscription)
     const lines = items
       .filter(({ price }) => !isMetered(price))
-      .map(({ price }) => ledger.lineOf(price, Number(price.unit_amount), 1))
+      .map((item) =>
+        ledger.planLine(item.price, item.current_period_start, item.current_period_end),
+      )
     const invoice = closed(
       invoiceKept(subscription, invoiceOf(subscription, STRIPE_FIRST_REASON, lines)),
     )
@@ -436,7 +439,7 @@ export const fakeStripeLife = (
 
   const ahead = (subscription: FakeStripeSubscription): FakeStripeInvoice => {
     if (!isLive(subscription)) throw new FakeStripeFault(FAKE_STRIPE_NOTHING_AHEAD)
-    const { id, customer, items, cancel_at } = subscription
+    const { id, customer, items, cancel_at, billing_cycle_anchor: anchor } = subscription
     const at = Math.min(...items.data.map((item) => item.current_period_end))
     const goesOn = cancel_at === null || cancel_at > at
     const due = items.data.filter((item) => item.current_period_end === at)
@@ -445,7 +448,10 @@ export const fakeStripeLife = (
       .map((item) => ledger.left(customer, item, item.current_period_end))
     const plans = due
       .filter(({ price }) => goesOn && !isMetered(price))
-      .map(({ price }) => ledger.lineOf(price, Number(price.unit_amount), 1))
+      .map(({ price }) => {
+        const { end_date } = fakeStripePeriod(anchor, price.recurring.interval, at)
+        return ledger.planLine(price, at, end_date)
+      })
     return invoiceOf(subscription, 'upcoming', [...(waiting.get(id) ?? []), ...used, ...plans])
   }
 
@@ -609,6 +615,8 @@ export const fakeStripeLife = (
     const lines = subscription.items.data
       .filter(({ price }) => prorates || isMetered(price))
       .map((item) => ledger.left(subscription.customer, item, seconds()))
+    const comment = formText(formNode(form.cancellation_details).comment)
+    if (comment) subscription.cancellation_details = { comment }
     collectingStopped(subscription)
     if (formText(form.invoice_now) === 'true' && lines.length > 0) {
       const last = [...waitedOf(subscription), ...lines]
@@ -817,7 +825,9 @@ export const fakeStripeLife = (
     schedule.current_phase = { start_date: later.start_date, end_date: later.end_date }
     const plans = subscription.items.data
       .filter(({ price }) => !isMetered(price))
-      .map(({ price }) => ledger.lineOf(price, Number(price.unit_amount), 1))
+      .map((item) =>
+        ledger.planLine(item.price, item.current_period_start, item.current_period_end),
+      )
     invoiceKept(
       subscription,
       invoiceOf(subscription, STRIPE_RENEWAL_REASON, [...used, ...plans]),
@@ -841,7 +851,8 @@ export const fakeStripeLife = (
       ? subscriptionBy(subscriptionIdOf(invoice)).default_payment_method
       : null
     if (isRefused(invoice.customer, card || usual)) throw new FakeStripeFault(FAKE_STRIPE_DECLINED)
-    paid(invoice)
+    if (state.processes) slowly(invoice)
+    else paid(invoice)
   }
 
   const voided = (invoice: FakeStripeInvoice): void => {

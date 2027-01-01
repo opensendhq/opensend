@@ -354,6 +354,10 @@ export const DASHBOARD_PLAN_MOVE_LEASE_MS: number = 120_000
 
 export const DASHBOARD_PLAN_MOVE_PAUSES_MS: number[] = [500, 1_000, 2_000]
 
+export const DASHBOARD_BILLING_TURN: string = 'plan_turn'
+
+export const DASHBOARD_BILLING_TURN_PAUSES_MS: number[] = [250, 500, 1_000, 2_000, 3_000]
+
 export const DASHBOARD_BILLING_INVOICE_LIMIT: number = 50
 
 export const DASHBOARD_BILLING_MAX_BYTES: number = 1_048_576

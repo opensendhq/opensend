@@ -219,6 +219,76 @@ describe.each(Object.keys(STORES))('a payment that takes a day, on the %s store'
     expect(world.subscription.status).not.toBe('canceled')
   })
 
+  test('for a plan on hold keeps anybody from ending that plan', async () => {
+    const world = await worldOf(kind, 'starter')
+    world.stripe.declines = true
+    await world.past(world.planEnds())
+    expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'starter' } })
+    world.stripe.declines = false
+    world.stripe.tries(world.stripe.invoices.at(-1)!.id)
+    const refused = await world.change('free')
+    expect(world.code(refused)).toEqual([409, 'plan_overdue'])
+    expect(refused.body.error.message).toBe(DASHBOARD_PAYMENT_ON_ITS_WAY.message)
+    await world.later(26 * HOUR)
+    expect(world.subscription.status).toBe('active')
+    expect(await world.plan()).toMatchObject({ id: 'starter', onHold: null })
+  })
+
+  test('for a year leaves the plan on hold until it arrives, whatever Stripe calls the plan meanwhile', async () => {
+    const world = await worldOf(kind, 'starter', 'year')
+    world.stripe.asks = true
+    await world.past(world.planEnds())
+    const bill = world.stripe.invoices.at(-1)!
+    await world.past(world.monthEnds())
+    expect([bill.status, world.subscription.status]).toEqual(['open', 'active'])
+    expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'starter' } })
+    while ((await world.letters()).length > 0) continue
+    Object.assign(world.stripe, { asks: false, processes: true })
+    world.stripe.swaps(world.subscription.id, NEW_CARD)
+    await world.deliver()
+    expect(world.stripe.inProcess(bill.id)).toBe(true)
+    expect(await world.plan()).toMatchObject({ id: 'free', onHold: { id: 'starter' } })
+    expect(await world.letters()).toEqual([])
+    await world.later(26 * HOUR)
+    expect(bill.status).toBe('paid')
+    expect(await world.plan()).toMatchObject({ id: 'starter', onHold: null, paidUntil: isoOf(world.planEnds()) })
+    const told = await world.letters()
+    expect(new Set(told.map(([subject]) => subject))).toEqual(new Set(['Acme Mail is back on the Starter plan']))
+    for (const [, text] of told) expect(text).toContain('It is paid until 9 November 2028.')
+  })
+
+  test.each(['managed', ''])('for the month before has the month after it billed as well, tax "%s"', async (tax) => {
+    const world = await worldOf(kind, 'starter', 'month', tax)
+    Object.assign(world.stripe, { declines: true, givesUp: true })
+    await world.past(world.planEnds())
+    const december = world.stripe.invoices.at(-1)!
+    const turns = world.planEnds()
+    Object.assign(world.stripe, { declines: false, givesUp: false, processes: true })
+    await world.jump(turns - 12 * HOUR)
+    await world.letters()
+    world.stripe.tries(december.id)
+    await world.deliver()
+    await world.jump(turns + MINUTE)
+    const january = world.stripe.invoices.at(-1)!
+    expect([december.status, january.status, january.auto_advance]).toEqual(['open', 'draft', false])
+    await world.jump(turns + 15 * HOUR)
+    expect(december.status).toBe('paid')
+    expect((await world.plan()).id).toBe('starter')
+    const back = await world.letters()
+    expect(new Set(back.map(([subject]) => subject))).toEqual(new Set(['Acme Mail is back on the Starter plan']))
+    for (const [, text] of back) {
+      expect(text).toContain('The payment for its current period is on its way.')
+      expect(text).not.toContain('paid until')
+    }
+    await world.later(30 * HOUR)
+    expect(january.status).toBe('paid')
+    expect(world.charged()).toEqual([starter.priceCents, starter.priceCents, starter.priceCents])
+    expect(await world.plan()).toMatchObject({ id: 'starter', paidUntil: isoOf(world.planEnds()) })
+    const renewed = await world.letters()
+    expect(new Set(renewed.map(([subject]) => subject))).toEqual(new Set(['The Starter plan of Acme Mail renewed']))
+    for (const [, text] of renewed) expect(text).toContain('It is now paid until 9 February 2027.')
+  })
+
   test('for the last extra emails of a plan that is over is owed only once it is refused', async () => {
     const world = await worldOf(kind, 'pro')
     await world.spends(50_000)
@@ -266,6 +336,41 @@ describe.each(Object.keys(STORES))('a payment that takes a day, on the %s store'
     world.stripe.gives(world.subscription.id, 'active')
     await world.deliver()
     expect((await world.plan()).owes).toBe(true)
+  })
+
+  const SLOWLY: Record<string, (world: Awaited<ReturnType<typeof worldOf>>, invoiceId: string) => void> = {
+    'by hand': (world, invoiceId) => {
+      world.stripe.tries(invoiceId)
+      world.stripe.tell('customer.subscription.updated', world.subscription)
+    },
+    'with a card for the plan alone': (world) => world.stripe.swaps(world.subscription.id, 'pm_slow'),
+    'with another usual card': (world) => {
+      world.stripe.cards(world.subscription.customer, 'pm_slow')
+      world.stripe.tell('customer.subscription.updated', world.subscription)
+    },
+  }
+
+  describe.each(['managed', ''])('where the tax is "%s"', (tax) => {
+    test.each(Object.keys(SLOWLY))('for extra emails that were refused is settled only once it arrives, %s', async (way) => {
+      const world = await worldOf(kind, 'pro', 'year', tax)
+      await world.spends(50_000)
+      world.stripe.declines = true
+      await world.past(world.monthEnds())
+      const bill = world.stripe.invoices.at(-1)!
+      expect(await world.plan()).toMatchObject({ id: 'pro', owes: true })
+      await world.letters()
+      Object.assign(world.stripe, { declines: false, processes: true })
+      SLOWLY[way]!(world, bill.id)
+      await world.deliver()
+      expect(world.stripe.inProcess(bill.id)).toBe(true)
+      expect(await world.plan()).toMatchObject({ id: 'pro', owes: true, stopsAtLimit: true })
+      expect(await world.letters()).toEqual([])
+      await world.later(26 * HOUR)
+      expect(bill.status).toBe('paid')
+      expect(await world.plan()).toMatchObject({ id: 'pro', owes: false, stopsAtLimit: false })
+      const subjects = (await world.letters()).map(([subject]) => subject)
+      expect([...new Set(subjects)]).toEqual(['The extra emails of Acme Mail are settled'])
+    })
   })
 })
 
@@ -540,6 +645,36 @@ describe.each(Object.keys(STORES))('a new card for a plan on hold, on the %s sto
         cents: starter.priceCents,
       },
     ])
+    expect((await world.plan()).id).toBe('free')
+  })
+
+  test('a payment that arrives in the second we end the plan is named in the log as well', async () => {
+    const world = await heldPlan('managed', true)
+    await world.jump(world.planEnds() - MINUTE)
+    setSystemTime(world.planEnds())
+    world.stripe.turns()
+    const inner = globalThis.fetch
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init)
+        if (request.method === 'DELETE') {
+          world.stripe.settles(world.bill.id)
+          setSystemTime(Date.now() + 2_000)
+        }
+        return inner(request)
+      },
+      { preconnect: () => undefined },
+    )
+    await world.deliver()
+    globalThis.fetch = inner
+    expect([world.bill.status, world.subscription.status]).toEqual(['paid', 'canceled'])
+    expect(world.bill.status_transitions.paid_at!).toBeLessThan(world.subscription.ended_at!)
+    expect(toldOf(logs.error, 'billing_paid_after_end')).toContainEqual({
+      customerId: world.subscription.customer,
+      subscriptionId: world.subscription.id,
+      invoiceId: world.bill.id,
+      cents: starter.priceCents,
+    })
     expect((await world.plan()).id).toBe('free')
   })
 

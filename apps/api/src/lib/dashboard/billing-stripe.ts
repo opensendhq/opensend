@@ -65,6 +65,7 @@ import {
   paidForNothing,
   paidYearKept,
   subscriptionTended,
+  unpaidEnded,
 } from '#api/lib/dashboard/stripe-upkeep'
 import { createLog } from '#api/lib/log'
 import type {
@@ -84,6 +85,7 @@ import type {
   StripeClient,
   StripeInvoice,
 } from '#api/types/types/stripe'
+import type { DashboardBillingAlone } from '#api/types/types/dashboard'
 import type { DashboardRefusal } from '#api/types/types/dashboard-sets'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
@@ -223,14 +225,14 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
     upcoming: (subscriptionId) => asked((client) => invoiceAhead(client, subscriptionId)),
     card: (subscriptionId) => asked((client) => cardOfSubscription(client, subscriptionId)),
     preview: (request) => asked((client) => movePreviewed(client, secretKey, request)),
-    move: (request, shownCents) =>
+    move: (request, shownCents, alone) =>
       asked(
-        (client) => moveMade(client, secretKey, request, shownCents),
+        (client) => moveMade(client, secretKey, request, shownCents, alone),
         DASHBOARD_REFUSALS.PLAN_UNSURE,
       ),
     report: (usage) => asked((client) => usageTold(client, usage)),
     forget: (leaving) => asked((client) => customerForgotten(client, leaving)),
-    read: async (raw, headers): Promise<DashboardBillingReading> => {
+    read: async (raw, headers, turn): Promise<DashboardBillingReading> => {
       const toldAt = Date.now()
       const signature = headers.get(STRIPE_SIGNATURE_HEADER) ?? ''
       if (!(await stripeSigned(webhookSecret, raw, signature, toldAt))) {
@@ -250,7 +252,10 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
       const card = cardToldOf(event)
       const carded = cardChangedOf(event)
       if (carded) {
-        const tend = () => asked((client) => cardFollowed(client, carded))
+        const tend = () =>
+          asked((client) =>
+            cardFollowed(client, carded, (work) => turn(card?.workspaceId ?? '', work)),
+          )
         return { verified: true, change: null, ...(card ? { card } : {}), tend }
       }
       const customerId = stripeIdOf(event.data?.object?.customer)
@@ -275,7 +280,9 @@ export const stripeBilling = (env: DashboardEnv): DashboardBillingPort | null =>
         const chosen = await keptOf(client, told)
         const held = await paidYearKept(client, chosen.held)
         const isNewCard = card !== null && held.subscription.id === subscriptionId
-        return { ...chosen, held: isNewCard ? await newCardTried(client, held) : held }
+        const alone: DashboardBillingAlone = (work) => turn(workspaceId, work)
+        const tried = isNewCard ? await newCardTried(client, held, alone) : held
+        return { ...chosen, held: await unpaidEnded(client, tried, alone) }
       })
       const change = stripeChangeOf(kept.held, toldAt)
       return {

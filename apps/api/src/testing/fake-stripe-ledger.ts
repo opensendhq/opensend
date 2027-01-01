@@ -15,6 +15,7 @@ import type {
   FakeStripeOff,
   FakeStripePhaseSpan,
   FakeStripePrice,
+  FakeStripeSpan,
   FakeStripeState,
   FakeStripeSubscription,
   FakeStripeTax,
@@ -77,11 +78,17 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
       .reduce((sum, { value }) => sum + value, 0)
   }
 
-  const lineOf = (price: FakeStripePrice, amount: number, quantity: number): FakeStripeLine => ({
+  const lineOf = (
+    price: FakeStripePrice,
+    amount: number,
+    quantity: number,
+    period: FakeStripeSpan,
+  ): FakeStripeLine => ({
     id: next('il'),
     object: 'line_item',
     amount,
     quantity,
+    period,
     pricing: { price_details: { price: price.id, product: price.product } },
     discount_amounts: null,
     taxes: null,
@@ -89,8 +96,12 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
 
   const meteredLine = (customer: string, metered: FakeStripeMetered): FakeStripeLine => {
     const used = Math.max(0, usedBy(customer, metered))
-    return { ...lineOf(metered.price, amountOf(metered.price, used), used), metered }
+    const { price, from: start, to: end } = metered
+    return { ...lineOf(price, amountOf(price, used), used, { start, end }), metered }
   }
+
+  const planLine = (price: FakeStripePrice, start: number, end: number): FakeStripeLine =>
+    lineOf(price, amountOf(price, 1), 1, { start, end })
 
   const itemOf = (
     price: FakeStripePrice,
@@ -110,12 +121,20 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
   const left = (customer: string, item: FakeStripeItem, at: number): FakeStripeLine =>
     isMetered(item.price)
       ? meteredLine(customer, { price: item.price, from: item.current_period_start, to: at })
-      : lineOf(item.price, -Math.round(amountOf(item.price, 1) * shareLeft(item, at)), 1)
+      : lineOf(item.price, -Math.round(amountOf(item.price, 1) * shareLeft(item, at)), 1, {
+          start: at,
+          end: item.current_period_end,
+        })
 
   const entered = (item: FakeStripeItem, at: number): FakeStripeLine[] =>
     isMetered(item.price)
       ? []
-      : [lineOf(item.price, Math.round(amountOf(item.price, 1) * shareLeft(item, at)), 1)]
+      : [
+          lineOf(item.price, Math.round(amountOf(item.price, 1) * shareLeft(item, at)), 1, {
+            start: at,
+            end: item.current_period_end,
+          }),
+        ]
 
   const enteredItem = (price: FakeStripePrice, anchor: number, at: number): FakeStripeItem => {
     const period = fakeStripePeriod(anchor, price.recurring.interval, at)
@@ -163,7 +182,7 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
     item.current_period_end = period.end_date
     return isMetered(price)
       ? meteredLine(customer, { price, from, to })
-      : lineOf(price, amountOf(price, 1), 1)
+      : planLine(price, period.start_date, period.end_date)
   }
 
   const discountsOn = ({ parent }: FakeStripeInvoice): string[] =>
@@ -200,5 +219,5 @@ export const fakeStripeLedger = (state: FakeStripeState, next: (prefix: string) 
     invoice.amount_due = due < FAKE_STRIPE_LEAST_CENTS ? 0 : due
   }
 
-  return { priceOf, lineOf, meteredLine, itemOf, enteredItem, changeOf, rolled, left, summed }
+  return { priceOf, planLine, meteredLine, itemOf, enteredItem, changeOf, rolled, left, summed }
 }

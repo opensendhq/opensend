@@ -74,6 +74,8 @@ import type { DashboardStatisticsPort } from '#api/types/interfaces/dashboard-st
 import type { DashboardDnsPort } from '#api/types/interfaces/dashboard-dns'
 import type { DashboardSystemMailCopy } from '#api/types/interfaces/dashboard-system-mail'
 import type {
+  DashboardBillingAlone,
+  DashboardBillingTurn,
   DashboardDefer,
   DashboardFieldValue,
   DashboardLimitId,
@@ -764,9 +766,12 @@ export interface DashboardBillingChange {
   endedAt?: number
   overdue?: boolean
   owes?: boolean
+  arriving?: boolean
+  settling?: boolean
   cancelsAt?: number | null
   next?: DashboardPlanNext | null
   renewsAt: number | null
+  turnsAt?: number
   billsAt?: number | null
   invoices?: DashboardBillingInvoices
   order?: DashboardBillingOrder
@@ -848,10 +853,18 @@ export interface DashboardBillingPort {
   upcoming: (subscriptionId: string) => Promise<DashboardBillingAhead | null>
   card: (subscriptionId: string) => Promise<DashboardBillingCard | null>
   preview: (request: DashboardPlanMoveRequest) => Promise<DashboardPlanMove>
-  move: (request: DashboardPlanMoveRequest, shownCents: number | null) => Promise<DashboardPlanMove>
+  move: (
+    request: DashboardPlanMoveRequest,
+    shownCents: number | null,
+    alone: DashboardBillingAlone,
+  ) => Promise<DashboardPlanMove>
   report: (usage: DashboardUsageTold) => Promise<void>
   forget: (leaving: DashboardCustomerLeaving) => Promise<boolean>
-  read: (raw: string, headers: Headers) => Promise<DashboardBillingReading>
+  read: (
+    raw: string,
+    headers: Headers,
+    turn: DashboardBillingTurn,
+  ) => Promise<DashboardBillingReading>
 }
 
 export interface DashboardPlanNews {

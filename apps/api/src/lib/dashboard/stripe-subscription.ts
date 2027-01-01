@@ -27,6 +27,7 @@ import {
   billsMore,
   billsPlan,
   isMissing,
+  isPlanLine,
   stripeCancelsAt,
   stripeChoiceOf,
   stripeIdOf,
@@ -212,12 +213,17 @@ export const stripeNextOf = (subscription: StripeSubscription): DashboardPlanNex
 const waitsFor = (reason: string, { billing_reason, status }: StripeInvoice): boolean =>
   billing_reason === reason && STRIPE_WAITING_INVOICES.includes(status ?? '')
 
+const billsNow = ({ lines }: StripeInvoice, plan: StripeSubscriptionItem): boolean =>
+  lines.data.some(
+    (line) => line.amount > 0 && isPlanLine(line) && line.period.start >= plan.current_period_start,
+  )
+
 const paidUntilOf = (
   { subscription, open }: StripeHeld,
   plan: StripeSubscriptionItem,
 ): number => {
   const renewing = [...latestOf(subscription), ...open].some(
-    (invoice) => waitsFor(STRIPE_RENEWAL_REASON, invoice) && billsPlan(invoice),
+    (invoice) => waitsFor(STRIPE_RENEWAL_REASON, invoice) && billsNow(invoice, plan),
   )
   return stripeTime(renewing ? plan.current_period_start : plan.current_period_end)
 }
@@ -260,6 +266,12 @@ export const stripeOwes = (held: StripeHeld): boolean => {
   const own = failedOf(held).filter((invoice) => ended || !billsPlan(invoice))
   return [...failedIn(held, held.older), ...own].some(billsMore)
 }
+
+const arrivingIn = (
+  { subscription, paying }: StripeHeld,
+  invoices: StripeInvoice[],
+): StripeInvoice[] =>
+  invoices.filter((invoice) => paying.includes(invoice.id) && !isFirstTry(subscription, invoice))
 
 const unpaidOf = (held: StripeHeld): StripeInvoice | null => {
   const failed = [...failedOf(held), ...failedIn(held, held.older)]
@@ -320,9 +332,12 @@ export const stripeChangeOf = (held: StripeHeld, toldAt: number): DashboardBilli
     ended: stripeEnded(held),
     overdue: stripePlanUnpaid(held),
     owes: stripeOwes(held),
+    arriving: arrivingIn(held, held.open).some((invoice) => billsNow(invoice, items.plan)),
+    settling: arrivingIn(held, [...held.open, ...held.older]).some(billsMore),
     cancelsAt,
     next: cancelsAt === null ? stripeNextOf(subscription) : null,
     renewsAt: paidUntilOf(held, items.plan),
+    turnsAt: stripeTime(items.plan.current_period_end),
     billsAt: items.extra ? stripeTime(items.extra.current_period_end) : null,
     ...(subscription.ended_at ? { endedAt: stripeTime(subscription.ended_at) } : {}),
     ...(order ? { order } : {}),

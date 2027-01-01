@@ -575,10 +575,10 @@ export const fakeStripeRoutes = (
     [
       'DELETE',
       paths.SUBSCRIPTION,
-      ({ id, form }) => {
+      ({ id, form, expand }) => {
         const subscription = subscriptionIn(id)
         life.endedAtOnce(subscription, form)
-        return subscriptionShown(subscription)
+        return subscriptionShown(subscription, expand)
       },
     ],
     ['POST', paths.ITEMS, ({ form }) => life.itemAdded(form)],

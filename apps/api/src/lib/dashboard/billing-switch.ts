@@ -15,6 +15,7 @@ import {
   DASHBOARD_SCOPES,
 } from '#api/constants/dashboard-sets'
 import { billingInterval, planId } from '#api/lib/dashboard/billing'
+import { billingTurnOf } from '#api/lib/dashboard/billing-turn'
 import { forbidden, refused, refusedWith } from '#api/lib/dashboard/errors'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import { isoOf } from '#api/lib/dashboard/page'
@@ -131,8 +132,10 @@ export const editPlan = async (
   input: z.output<typeof planEditInput>,
 ) => {
   const { billing, request } = await moveOf(context, input)
+  const { store, ports, actor } = context
+  const turn = billingTurnOf(store, ports)
   const move = await oneMoveAtOnce(context, request, () =>
-    billing.move(request, input.dueCents ?? null),
+    billing.move(request, input.dueCents ?? null, (work) => turn(actor.workspaceId, work)),
   )
   return viewOf(request, move)
 }

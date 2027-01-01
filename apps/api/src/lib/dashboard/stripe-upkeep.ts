@@ -3,6 +3,7 @@ import { DASHBOARD_PLANS } from '#api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '#api/constants/dashboard-sets'
 import {
   STRIPE_CANCEL_PLANNED,
+  STRIPE_CROSSED_S,
   STRIPE_EXTRA_STEP,
   STRIPE_IDEMPOTENCY_JOIN,
   STRIPE_INVOICE_STATUSES,
@@ -10,6 +11,8 @@ import {
   STRIPE_METADATA,
   STRIPE_SUBSCRIPTION_EXPAND,
   STRIPE_SUBSCRIPTION_STATUSES,
+  STRIPE_UNPAID_END,
+  STRIPE_UNPAID_NOTE,
   STRIPE_YES,
   stripeExtraKey,
 } from '#api/constants/stripe'
@@ -41,13 +44,19 @@ import {
   stripeActive,
   stripeEnded,
   stripeExtrasUnpaid,
+  stripeHeldOf,
   stripeLaterPhase,
   stripeScheduleOf,
   stripeSeconds,
 } from '#api/lib/dashboard/stripe-subscription'
 import { createLog } from '#api/lib/log'
 import type { StripeHeld, StripeItems, StripeKept } from '#api/types/interfaces/stripe'
-import type { StripeClient, StripeInvoice, StripeSubscription } from '#api/types/types/stripe'
+import type { DashboardBillingAlone } from '#api/types/types/dashboard'
+import type {
+  StripeClient,
+  StripeInvoice,
+  StripeSubscription,
+} from '#api/types/types/stripe'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
@@ -163,11 +172,18 @@ const draftsOf = async (
     (invoice) => billedBy(invoice) === id,
   )
 
+const isLeftLying = ({ latest_invoice: latest }: StripeSubscription): boolean =>
+  latest !== null &&
+  typeof latest === 'object' &&
+  latest.status === STRIPE_INVOICE_STATUSES.DRAFT &&
+  !latest.auto_advance
+
 const draftsCollected = async (
   client: StripeClient,
   subscription: StripeSubscription,
 ): Promise<void> => {
-  if (subscription.status !== STRIPE_SUBSCRIPTION_STATUSES.UNPAID) return
+  const isUnpaid = subscription.status === STRIPE_SUBSCRIPTION_STATUSES.UNPAID
+  if (!isUnpaid && !isLeftLying(subscription)) return
   await collectedAfterAll(client, await draftsOf(client, subscription))
 }
 
@@ -240,16 +256,37 @@ const leftSettled = async (
   await collectedAfterAll(client, [...last, ...(await debtsLeft(client, open))])
 }
 
+const isUnpaidEnd = (held: StripeHeld): boolean =>
+  stripeItemsOf(held.subscription) !== null &&
+  held.subscription.status !== STRIPE_SUBSCRIPTION_STATUSES.CANCELED &&
+  stripeEnded(held)
+
+export const unpaidEnded = async (
+  client: StripeClient,
+  held: StripeHeld,
+  alone: DashboardBillingAlone,
+): Promise<StripeHeld> => {
+  if (!isUnpaidEnd(held)) return held
+  const { id, customer } = held.subscription
+  return alone(async () => {
+    const now = await stripeHeldOf(client, stripeIdOf(customer), id)
+    if (!isUnpaidEnd(now)) return now
+    await cutCreditsGone(client, now.subscription)
+    return { ...now, subscription: await client.subscriptions.cancel(id, STRIPE_UNPAID_END) }
+  })
+}
+
 export const paidForNothing = async (
   client: StripeClient,
-  { id, customer, ended_at: endedAt }: StripeSubscription,
+  { id, customer, ended_at: endedAt, cancellation_details: why }: StripeSubscription,
   invoiceId: string,
 ): Promise<void> => {
   if (!endedAt || !invoiceId) return
   const invoice = await client.invoices.retrieve(invoiceId)
   const { amount_paid: cents, status_transitions: turned } = invoice
   const isForPlan = billsPlan(invoice) && !isPlanOff(invoice)
-  if (!isForPlan || cents <= 0 || (turned.paid_at ?? 0) <= endedAt) return
+  const crossed = why?.comment === STRIPE_UNPAID_NOTE ? STRIPE_CROSSED_S : 0
+  if (!isForPlan || cents <= 0 || (turned.paid_at ?? 0) <= endedAt - crossed) return
   log.error('billing_paid_after_end', {
     customerId: stripeIdOf(customer),
     subscriptionId: id,
@@ -270,10 +307,6 @@ export const subscriptionTended = async (
   if (!items || subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED) return
   await cutCreditsGone(client, subscription)
   await doublesEnded(client, kept)
-  if (stripeEnded(held)) {
-    await client.subscriptions.cancel(subscription.id, { invoice_now: true })
-    return
-  }
   if (!stripeActive(held)) return
   if (isYoung(subscription)) await openPagesClosed(client, stripeIdOf(subscription.customer))
   await unpaidExtrasParked(client, held)

@@ -61,7 +61,7 @@ export default {
     const heard = async (events) => {
       let change = null
       for (const { raw, headers } of events) {
-        const reading = await port.read(raw, new Headers(headers))
+        const reading = await port.read(raw, new Headers(headers), (_workspaceId, work) => work())
         await reading.tend?.()
         change = reading.change ?? change
       }
@@ -82,7 +82,7 @@ export default {
     const forged = (await port.read(events[0].raw + ' ', new Headers(events[0].headers))).verified
     const move = { subscriptionId: bought.subscriptionId, planId: 'max', interval: 'month' }
     const preview = await port.preview(move)
-    await port.move(move, preview.dueCents)
+    await port.move(move, preview.dueCents, (work) => work())
     const moved = await heard(await standIn('/told'))
     await port.report({ id: 'use_1', customerId, at: Date.now(), count: 3 })
     const portal = await port.portal(customerId, ${JSON.stringify(RETURN_URL)})

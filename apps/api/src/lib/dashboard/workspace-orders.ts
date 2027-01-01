@@ -147,9 +147,12 @@ export const settleBillingChange = async (
   change: DashboardBillingChange,
 ): Promise<boolean> => {
   const { workspaceId } = change
-  const [opened] = await Promise.all([
+  const [opened, untold] = await Promise.all([
     openOrderedWorkspace(store, ports, change),
-    planNewsLeft(store, ports, workspaceId),
+    planNewsLeft(store, ports, workspaceId).then(
+      () => null,
+      (error: unknown) => ({ error }),
+    ),
   ])
   const outcome = await changeBilling(store, ports.now(), change, opened)
   if (outcome) await planNewsTold(store, ports, outcome)
@@ -160,5 +163,6 @@ export const settleBillingChange = async (
     )
   }
   if (!outcome) await strayPaymentTold(store, change)
+  if (untold) throw untold.error
   return outcome !== null || opened
 }

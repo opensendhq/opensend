@@ -53,6 +53,8 @@ export type StripeScheduleParams = Stripe.SubscriptionScheduleUpdateParams
 
 export type StripeStep = () => Promise<StripeInvoice | null>
 
+export type StripeEndParams = Stripe.SubscriptionCancelParams
+
 export type StripePriceParams = Stripe.PriceCreateParams
 
 export type StripeProductParams = Stripe.ProductCreateParams

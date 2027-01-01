@@ -6,100 +6,24 @@ import { sendDueNotices } from '#api/lib/dashboard/notices-due'
 import { createWorkspace } from '#api/lib/dashboard/workspace-create'
 import type { DashboardApiKeyRow, DashboardMemberRow, DashboardStore } from '#api/types/interfaces/dashboard'
 import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
+import { type Break, breaking, turnsOf, WRITES } from '#api-test/stripe-turns'
 import { networkBack, STORES, stripeWorld, WORKSPACE } from '#api-test/stripe-world'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
-const WRITES = new Set(['adjust', 'adjustWhere', 'amend', 'insert', 'insertMany', 'put', 'putMany', 'remove', 'removeMany', 'replace'])
+const NIGHT = Date.UTC(2026, 10, 9, 23, 50)
 const ONCE = 1
 const ON = Number.MAX_SAFE_INTEGER
 const ORDERS_FROM = Number(process.env.ORDERS_FROM ?? 1)
 const ORDERS = Number(process.env.ORDERS ?? 25)
 
-interface Break {
-  at: number
-  long: number
-  isLost: boolean
-  isArmed: boolean
-  calls: string[]
-}
-
-const breaking = (state: Break) => (store: DashboardStore): DashboardStore =>
-  new Proxy(store, {
-    get: (target, name) => {
-      const value: unknown = Reflect.get(target, name)
-      if (typeof value !== 'function') return value
-      return async (...asked: unknown[]) => {
-        if (!state.isArmed) return value.apply(target, asked)
-        const place = state.calls.push(String(name))
-        if (place < state.at || place >= state.at + state.long) return value.apply(target, asked)
-        if (state.isLost && WRITES.has(String(name))) await value.apply(target, asked)
-        throw new Error('D1_ERROR: Network connection lost.')
-      }
-    },
-  })
-
-const randomOf = (seed: number) => {
-  let state = seed
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    const mixed = Math.imul(state ^ (state >>> 15), 1 | state)
-    const spread = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
-    return ((spread ^ (spread >>> 14)) >>> 0) / 2 ** 32
-  }
-}
-
-const turnsOf = (seed: number) => {
-  const random = randomOf(seed)
-  const waiting: (() => void)[] = []
-  const state = { isOn: false }
-  const turn = (): Promise<void> => (state.isOn ? new Promise((goes) => waiting.push(goes)) : Promise.resolve())
-  const taken = (store: DashboardStore): DashboardStore =>
-    new Proxy(store, {
-      get: (target, name) => {
-        const value: unknown = Reflect.get(target, name)
-        if (typeof value !== 'function') return value
-        return async (...asked: unknown[]) => {
-          await turn()
-          const answer = await value.apply(target, asked)
-          await turn()
-          return answer
-        }
-      },
-    })
-  const fetched = () => {
-    const inner = globalThis.fetch
-    globalThis.fetch = Object.assign(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request = new Request(input, init)
-        await turn()
-        const answer = await inner(request)
-        await turn()
-        return answer
-      },
-      { preconnect: () => undefined },
-    )
-  }
-  const together = async <Answer>(works: (() => Promise<Answer>)[]): Promise<Answer[]> => {
-    state.isOn = true
-    const left = { count: works.length }
-    const answers = Promise.all(works.map((work) => work().finally(() => (left.count -= 1))))
-    while (left.count > 0) {
-      await new Promise((goes) => setImmediate(goes))
-      const [next] = waiting.splice(Math.floor(random() * waiting.length), 1)
-      if (!next) continue
-      setSystemTime(Date.now() + Math.floor(random() * 40))
-      next()
-    }
-    state.isOn = false
-    return answers
-  }
-  return { fetched, random, taken, together }
-}
-
-const worldOf = async (kind: string, through: (store: DashboardStore) => DashboardStore) => {
-  setSystemTime(NOW)
+const worldOf = async (
+  kind: string,
+  through: (store: DashboardStore) => DashboardStore,
+  from: number = NOW,
+) => {
+  setSystemTime(from)
   const world = await stripeWorld(kind, 'managed', through)
   const { store, stripe } = world
   const { plan: seeded } = await world.row()
@@ -295,6 +219,13 @@ const shuffled = async (kind: string, { before, act }: Scene, seed: number) => {
   return ending(world, held)
 }
 
+const postedAgain = async (world: World, event: object): Promise<number> => {
+  const { status } = await world.post(event)
+  if (status !== 409) return status
+  await world.later(2 * MINUTE)
+  return (await world.post(event)).status
+}
+
 const played = async (kind: string, { before, act }: Scene, breaks: Partial<Break> = {}) => {
   const state: Break = { ...QUIET, calls: [], ...breaks }
   const world = await worldOf(kind, breaking(state))
@@ -310,7 +241,7 @@ const played = async (kind: string, { before, act }: Scene, breaks: Partial<Brea
   }
   state.isArmed = false
   await world.deliver()
-  for (const event of refused) expect((await world.post(event)).status).toBe(200)
+  for (const event of refused) expect(await postedAgain(world, event)).toBe(200)
   await world.deliver()
   return { calls: state.calls, ...(await ending(world, held)) }
 }
@@ -339,6 +270,63 @@ describe.each(Object.keys(STORES))('a database that breaks off while an event is
     expect(differs).toEqual([])
   }, 120_000)
 })
+
+const refusedOf = async (world: World, state: Break, events: object[], breaks: Partial<Break>) => {
+  const refused: object[] = []
+  Object.assign(state, { ...QUIET, calls: [], ...breaks, isArmed: true })
+  for (const event of events) if ((await world.post(event)).status !== 200) refused.push(event)
+  state.isArmed = false
+  return refused
+}
+
+test('a repeat that breaks off as well leaves no letter untold', async () => {
+  const scene = scenes['the end of a plan with teammates in it']!
+  const { calls, letters, left } = await played('memory', scene)
+  const differs: object[] = []
+  let untold = 0
+  for (let first = 1; first <= calls.length; first += 1) {
+    for (let second = 1; second <= calls.length; second += 1) {
+      const state: Break = { ...QUIET, calls: [] }
+      const world = await worldOf('memory', breaking(state))
+      const held = await scene.before(world)
+      await world.letters()
+      await scene.act(world, held)
+      const refused = await refusedOf(world, state, toldOf(world), { at: first, long: ON })
+      if (!(await world.row()).planNews) break
+      untold += 1
+      await world.later(HOUR)
+      const again = await refusedOf(world, state, refused, { at: second, long: 3 })
+      for (const event of again) expect(await postedAgain(world, event)).toBe(200)
+      await world.deliver()
+      const end = await ending(world, held)
+      if (!Bun.deepEquals({ letters, news: left.news }, { letters: end.letters, news: end.left.news })) {
+        differs.push({ first, second, letters: end.letters, news: end.left.news })
+      }
+    }
+  }
+  expect(untold).toBeGreaterThan(0)
+  expect(differs).toEqual([])
+}, 120_000)
+
+test('a new workspace is said to be ready once, also when its event is repeated on the next day', async () => {
+  const scene = scenes['a second workspace']!
+  const { calls } = await played('memory', scene)
+  const ready: number[] = []
+  for (let at = 1; at <= calls.length; at += 1) {
+    const state: Break = { ...QUIET, calls: [] }
+    const world = await worldOf('memory', breaking(state), NIGHT)
+    await scene.act(world, await scene.before(world))
+    await world.letters()
+    const refused = await refusedOf(world, state, toldOf(world), { at, long: ON })
+    const told = await world.letters()
+    setSystemTime(NIGHT + 40 * MINUTE)
+    for (const event of refused) expect(await postedAgain(world, event)).toBe(200)
+    await world.deliver()
+    told.push(...(await world.letters()))
+    ready.push(told.filter((line) => line.includes('is ready')).length)
+  }
+  expect(new Set(ready)).toEqual(new Set([1]))
+}, 120_000)
 
 describe.each(Object.keys(STORES))('events that arrive at the same moment, on the %s store', (kind) => {
   test.each(Object.keys(scenes))('change nothing about %s, in whatever order they are worked on', async (name) => {

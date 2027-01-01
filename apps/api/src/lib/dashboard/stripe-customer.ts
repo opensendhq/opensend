@@ -42,6 +42,7 @@ import {
 import { createLog } from '#api/lib/log'
 import type { DashboardCustomerLeaving, DashboardUsageTold } from '#api/types/interfaces/dashboard'
 import type { StripeHeld, StripeKept } from '#api/types/interfaces/stripe'
+import type { DashboardBillingAlone } from '#api/types/types/dashboard'
 import type {
   StripeClient,
   StripeInvoice,
@@ -291,14 +292,18 @@ const invoiceTried = async (client: StripeClient, id: string, card: string): Pro
   }
 }
 
-export const newCardTried = async (client: StripeClient, held: StripeHeld): Promise<StripeHeld> => {
-  const { subscription, open, older, paying } = held
-  const customer = stripeIdOf(subscription.customer)
+const dueOf = ({ subscription, open, older, paying }: StripeHeld): StripeInvoice[] => {
   const isOver = subscription.status === STRIPE_SUBSCRIPTION_STATUSES.CANCELED
-  const due = [...open, ...older].filter(
+  return [...open, ...older].filter(
     (invoice) => isDue(invoice, isOver ? [] : [subscription]) && !paying.includes(invoice.id),
   )
+}
+
+const dueTried = async (client: StripeClient, held: StripeHeld): Promise<StripeHeld> => {
+  const { subscription } = held
+  const due = dueOf(held)
   if (due.length === 0) return held
+  const customer = stripeIdOf(subscription.customer)
   const own = stripeIdOf(subscription.default_payment_method)
   const usual = await usualCardOf(client, customer)
   const isFollowed = own === usual && !isManaged(subscription) && !stripeEnded(held)
@@ -310,7 +315,21 @@ export const newCardTried = async (client: StripeClient, held: StripeHeld): Prom
   return stripeHeldOf(client, customer, subscription.id)
 }
 
-export const cardFollowed = async (client: StripeClient, customer: string): Promise<void> => {
+export const newCardTried = async (
+  client: StripeClient,
+  held: StripeHeld,
+  alone: DashboardBillingAlone,
+): Promise<StripeHeld> => {
+  if (dueOf(held).length === 0) return held
+  const { id, customer } = held.subscription
+  return alone(async () => dueTried(client, await stripeHeldOf(client, stripeIdOf(customer), id)))
+}
+
+export const cardFollowed = async (
+  client: StripeClient,
+  customer: string,
+  alone: DashboardBillingAlone,
+): Promise<void> => {
   const card = await usualCardOf(client, customer)
   if (!card) return
   const live = await subscriptionsOf(client, customer)
@@ -323,9 +342,15 @@ export const cardFollowed = async (client: StripeClient, customer: string): Prom
       isManaged(subscription) && stripeIdOf(subscription.default_payment_method) === card,
   )
   if (isPlansOwn) return
-  const open = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN)
-  for (const { id } of open.filter((invoice) => isDue(invoice, live))) {
-    if ((await paymentStateOf(client, id)) === STRIPE_PAYMENT_GOES) continue
-    await invoiceTried(client, id, card)
+  const dueWith = async (going: StripeSubscription[]): Promise<StripeInvoice[]> => {
+    const open = await invoicesHeld(client, customer, STRIPE_INVOICE_STATUSES.OPEN)
+    return open.filter((invoice) => isDue(invoice, going))
   }
+  if ((await dueWith(live)).length === 0) return
+  await alone(async () => {
+    for (const { id } of await dueWith(await subscriptionsOf(client, customer))) {
+      if ((await paymentStateOf(client, id)) === STRIPE_PAYMENT_GOES) continue
+      await invoiceTried(client, id, card)
+    }
+  })
 }

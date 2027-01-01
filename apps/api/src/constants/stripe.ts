@@ -6,7 +6,11 @@ import type {
   StripeTaxModes,
   StripeUsageTypes,
 } from '#api/types/interfaces/stripe'
-import type { StripeCancelParams, StripePaymentMethod } from '#api/types/types/stripe'
+import type {
+  StripeCancelParams,
+  StripeEndParams,
+  StripePaymentMethod,
+} from '#api/types/types/stripe'
 
 export const STRIPE_TIMEOUT_MS: number = 15_000
 
@@ -191,6 +195,16 @@ export const STRIPE_PAYMENT_ASKS: string = 'requires_action'
 export const STRIPE_PAYMENT_DONE: string = 'succeeded'
 
 export const STRIPE_FRESH_S: number = 3 * 86_400
+
+export const STRIPE_CROSSED_S: number = 60
+
+export const STRIPE_UNPAID_NOTE: string = 'Ended because it was not paid.'
+
+export const STRIPE_UNPAID_END: StripeEndParams = {
+  invoice_now: true,
+  cancellation_details: { comment: STRIPE_UNPAID_NOTE },
+  expand: STRIPE_SUBSCRIPTION_EXPAND,
+}
 
 export const STRIPE_REFUNDS_LOST: string[] = ['failed', 'canceled']
 

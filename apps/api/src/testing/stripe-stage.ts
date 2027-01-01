@@ -123,7 +123,7 @@ const stageSet = async (
   }
   const reads = async (told: StripeToldEvent): Promise<DashboardBillingReading> => {
     const raw = JSON.stringify(told)
-    return billing.read(raw, await signedHeaders(raw))
+    return billing.read(raw, await signedHeaders(raw), (_workspaceId, work) => work())
   }
   const paysPage = async (): Promise<string> => {
     const { id, url } = await client.checkout.sessions.create(
@@ -204,7 +204,8 @@ const stageSet = async (
       return until('counting what was reported', pollMs, counted, (sum) => sum >= used).catch(counted)
     },
     previews: (to) => movePreviewed(client, secretKey, { ...bought, ...to }),
-    moves: (to, shownCents) => billing.move({ ...bought, ...to }, shownCents ?? null),
+    moves: (to, shownCents) =>
+      billing.move({ ...bought, ...to }, shownCents ?? null, (work) => work()),
     discounted: async (percent_off) => {
       const { id: coupon } = await client.coupons.create({ percent_off, duration: 'forever' })
       await client.subscriptions.update(subscriptionId, { discounts: [{ coupon }] })
