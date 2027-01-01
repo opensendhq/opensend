@@ -15220,6 +15220,9 @@ upgrade has to know:
   each to the lowest version that is clean. Six are left, all in `domutils`: `htmlparser2` holds
   it below the version that is clean, that version does not fit the rest of what turns HTML into
   text, and nothing here calls the functions that were named.
+- `ws` is held at 8.23.4 by an entry in the root `overrides` since 2027-01-01. Only `miniflare` asks
+  for it, which `wrangler` brings for local development and the checks, and even the newest one asks
+  for 8.23.1, which four advisories name. Take the entry out once `miniflare` asks for a clean one.
 - paraglide is at 3.5.1 since 2026-12-13, from 2.1.0. Both `compile()` calls in
   `packages/messages/scripts/compile.ts` pass `includeEslintDisableComment: false` and
   `emitReadme: false`, so its output carries no comment and no README.
