@@ -712,7 +712,7 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   proposal, and it runs only after the person confirms it. Secrets are removed from everything the
   model is shown.
 - A secret is stored as a hash or sealed, shown once when it is made, and never returned again.
-- No secret reaches the analytics. Google Analytics, Clarity and Hotjar record the address of
+- No secret reaches the analytics. Google Analytics and Clarity record the address of
   every page of the site and the app, and session recordings of the app mask every text. So a new
   page whose address carries a token, a code or a program's request goes on
   `ANALYTICS_HELD_PATHS` (`packages/app/constants/analytics.ts`) in the same change: nothing

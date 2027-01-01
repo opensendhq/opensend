@@ -61,10 +61,6 @@ export interface ClarityPaths {
   TAG: '/tag/:id'
 }
 
-export interface HotjarPaths {
-  SCRIPT: '/c/hotjar-:id.js'
-}
-
 export interface IncidentIoPaths {
   SUMMARY: '/api/v1/summary'
 }

@@ -7,7 +7,6 @@ import type {
   GithubWebPaths,
   GoogleDnsPaths,
   GoogleTagPaths,
-  HotjarPaths,
   IncidentIoPaths,
   IndexNowPaths,
   Ip2GeoPaths,
@@ -78,10 +77,6 @@ export const GOOGLE_TAG_PATHS: GoogleTagPaths = {
 
 export const CLARITY_PATHS: ClarityPaths = {
   TAG: '/tag/:id',
-}
-
-export const HOTJAR_PATHS: HotjarPaths = {
-  SCRIPT: '/c/hotjar-:id.js',
 }
 
 export const INCIDENT_IO_PATHS: IncidentIoPaths = {

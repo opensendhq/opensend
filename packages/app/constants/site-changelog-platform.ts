@@ -197,6 +197,13 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         line: () => m['site.changelog.notes.openPagesLine'](),
         to: APP_PATHS.CHANGELOG,
       },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.SITE,
+        lead: () => m['site.changelog.notes.analyticsLessLead'](),
+        line: () => m['site.changelog.notes.analyticsLessLine'](),
+        to: APP_PATHS.PRIVACY,
+      },
     ],
   },
   {
