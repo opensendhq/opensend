@@ -10308,7 +10308,8 @@ nothing (`billingSynced`). It covers:
   that for a plan with a metered price or a planned move.
 - The webhook at `API_URL`, with the events the reader knows (`STRIPE_EVENTS`), whether some of its
   events have not arrived, and whether envless holds its signing secret.
-- Whether the account takes payments, whether it has our two colours (below), and whether Stripe Tax is
+- Whether the account takes payments, whether it still has the two colours the owner keeps (below), and
+  whether Stripe Tax is
   set up when `STRIPE_TAX` asks for it.
 
 `--apply` makes what is missing and changes the rest, but for two things. The webhook is made only with
@@ -10332,7 +10333,7 @@ others are as the owner said:
 | --- | --- | --- |
 | Stripe as the seller | Settings, Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | On. The owner went through its set-up on 2026-12-31 (Tax, above) |
 | What a buyer reads about us | Settings, Business, Public details (`dashboard.stripe.com/settings/public`) | The product's name as the business name, and the support address as the support email. Stripe writes to that address when a customer complains, and with Managed Payments it pays back by itself after 48 hours without an answer. Both are filled in, and every checkout page shows the name. It shows the domain while there is none |
-| The icon and the colours | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon, which is set. `#0A0A0B`, our black, as the brand colour and `#FAFAFA`, the ground of our pages, as the accent colour, asked of the owner on 2027-01-01 after the rest. They are for the billing page and the page of an invoice, which take no look from a program and have no dark one. A checkout brings its own. `billing:sync` says which of the two colours is not there yet |
+| The icon and the colours | Settings, Business, Branding (`dashboard.stripe.com/settings/branding`) | The square icon of the site (`/brand/icon-512.png`) as the icon, which is set. The two colours stay as the account has them: `#F7F7F8` as its `primary_color` and `#2F52E0`, the blue of our mark, as its `secondary_color`. On 2027-01-01 the owner was asked to put the ground of our pages and our black there instead, and decided on 2027-01-02 to change neither ("i dont want to change those"). They show on the billing page and the page of an invoice, which take no look from a program and have no dark one. A checkout brings its own. `billing:sync` says when the account holds another colour than these two (`STRIPE_ACCOUNT_LOOK`) |
 | What follows the last try of a failed payment | Settings, Billing, Subscriptions and emails (`dashboard.stripe.com/settings/billing/automatic`) | "Mark the subscription as unpaid", and the invoice stays past due. The plan is then ended here, with a last invoice for the extra emails that were on none yet. "Cancel the subscription" would end a year that is paid for because an invoice for extra emails was refused, on the first day with a card that Stripe tries once, and Stripe would drop the emails that are on no invoice yet. With any other choice a plan nobody pays for stays on hold for good |
 | How long a payment is tried | Billing, Revenue recovery, Retries | One week at least, since a plan is not ended here before that, and three at most, so that it is settled before the next invoice of a plan paid by the month |
 | Requests to pay a customer back | The settings of Managed Payments (`dashboard.stripe.com/settings/managed-payments`) | "Email me for approval". "Refund without emailing me", as it comes, pays back whatever Stripe finds eligible, and the plan goes on |
@@ -10456,7 +10457,8 @@ told of them. A plan that was ended at once (`invoice_now`) had its extra emails
 draft like every other. Then the test plans, their customers and their discount were deleted, and the
 account held no plan and no open invoice. One customer was left in it, which a look on 2027-01-02 found:
 it was made on 2027-01-01 at 01:24 UTC, carries the id of a workspace and an address, and never had a
-plan or an invoice, so none of the test plans was its. It was left as it is.
+plan or an invoice, so none of the test plans was its. It is the owner's own, made under another address
+than the one known here, as the owner said that day, so it stays.
 
 On 2027-01-02, once the ceiling on extra emails was live, a customer with no address was made, renamed
 and deleted in the live account, and Stripe had delivered the signed event of it to the API within three

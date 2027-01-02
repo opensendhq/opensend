@@ -184,11 +184,11 @@ describe('bringing the payment service in step', () => {
       return said.filter((line) => line.startsWith('the look of the billing page'))
     }
     const at = 'change it at https://dashboard.stripe.com/settings/branding'
-    expect(await aboutLook({ primary_color: '#f7f7f8', secondary_color: null })).toEqual([
-      `the look of the billing page has primary_color #f7f7f8 and should have #fafafa: ${at}`,
-      `the look of the billing page has secondary_color none and should have #0a0a0b: ${at}`,
+    expect(await aboutLook({ primary_color: '#fafafa', secondary_color: null })).toEqual([
+      `the look of the billing page has primary_color #fafafa and should have #f7f7f8: ${at}`,
+      `the look of the billing page has secondary_color none and should have #2f52e0: ${at}`,
     ])
-    expect(await aboutLook({ primary_color: '#FAFAFA', secondary_color: '#0A0A0B' })).toEqual([
+    expect(await aboutLook({ primary_color: '#F7F7F8', secondary_color: '#2F52E0' })).toEqual([
       'the look of the billing page is in step',
     ])
   })

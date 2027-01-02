@@ -1,6 +1,5 @@
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_BILLING_EXTRA_LABEL } from '#api/constants/dashboard-plans'
-import { DASHBOARD_SYSTEM_LIGHT } from '#api/constants/dashboard-system-mail'
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
 import {
   STRIPE_EXTRA_NAME,
@@ -19,8 +18,8 @@ export const STRIPE_TAX_CODE: string = 'txcd_10103001'
 export const STRIPE_TAX_ACTIVE: string = 'active'
 
 export const STRIPE_ACCOUNT_LOOK: StripeAccountLook = {
-  primary_color: DASHBOARD_SYSTEM_LIGHT.page,
-  secondary_color: DASHBOARD_SYSTEM_LIGHT.button,
+  primary_color: '#f7f7f8',
+  secondary_color: '#2f52e0',
 }
 
 export const STRIPE_BRANDING_URL: string = 'https://dashboard.stripe.com/settings/branding'
