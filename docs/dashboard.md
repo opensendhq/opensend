@@ -120,7 +120,8 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | production's, and never a sandbox's: local runs on production's data | set since 2026-12-31 | Billing. Payments are on only while both have a value (Billing, below) |
 | `STRIPE_TAX` | production's | `managed`, since 2026-12-31 | Optional: `automatic` for Stripe Tax, `managed` for Managed Payments (Billing, Tax) |
 | `OPEN_ROUTER_API_KEY` | empty | set | The assistant, the AI step of an automation, the agent of an inbox and writing an email with a model |
-| `OPEN_ROUTER_API_URL`, `AI_CHAT_MODEL` | empty | empty | Optional: another model address, another model |
+| `OPEN_ROUTER_API_URL` | OpenRouter's own address | the same | Optional: another model address. OpenRouter's own counts as none (Ask anything) |
+| `AI_CHAT_MODEL` | `anthropic/claude-haiku-5.5` | the same | Optional: another model. Set since 2027-01-02 (Ask anything) |
 | `FORWARDING_DOMAIN` | production's | `in.opensend.sh`, set once on 2026-12-29 | The domain every inbox gets its address to forward to at, one that receives in a workspace of our own (Inboxes, Forwarding from another mailbox). While it is empty that address is at a domain of the workspace itself, or there is none |
 | `SELF_HOSTED`, `AUTH_PASSWORDS`, `AUTH_SIGN_UPS`, `PLAN_LIMITS` | empty | empty | For a server of one's own: `apps/server` sets them there, and our cloud leaves them empty (Hosting, On a server of one's own) |
 
@@ -10838,7 +10839,7 @@ pointed at another MCP server by giving it another transport.
 | Value | What it is |
 | --- | --- |
 | `OPEN_ROUTER_API_KEY` | Switches the assistant on. Without it a question answers 409 `ask_off` |
-| `AI_CHAT_MODEL` | Optional. The model, by default `anthropic/claude-sonnet-5.5`. It replaces the standard one everywhere: the AI step of an automation, the agent of an inbox and `drafts.write` use it too |
+| `AI_CHAT_MODEL` | Optional. The model, by default `anthropic/claude-sonnet-5.5`. It replaces the standard one everywhere: the AI step of an automation, the agent of an inbox and `drafts.write` use it too. Our cloud has it at `anthropic/claude-haiku-5.5` since 2027-01-02, the owner's decision that day, so that ten dollars of credits last a month: OpenRouter charged $0.10 for a million tokens in and $0.50 out for it that day, against $2 and $10 for the default, which makes a plain question about a tenth of a cent. While it names the fast model, both choices are one model and a failed answer has no second model to ask |
 | `OPEN_ROUTER_API_URL` | Optional. Another OpenAI-compatible address to send the requests to. OpenRouter's own address (`DASHBOARD_ASK_ADDRESS`) is taken for none: both environments of envless held it until 2027-01-02, which had switched off the fast model and the rule about providers below without anybody meaning it |
 
 - **Tools by name.** The model is not sent every tool with every question. Its instructions carry
