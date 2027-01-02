@@ -1976,7 +1976,7 @@ Where the page could say more than the product does, this is what holds:
   source), and the star count shows its real number. A clone is for changing the code, and
   `/contribute` gives a contributor's commands. A server of one's own comes from the one line on
   `/self-host`, which installs the image. The image is public since 2026-12-13.
-  `@open-send/server` is on npm since 2026-12-13, at 0.7.0 since 2027-01-01, so the hosting docs
+  `@open-send/server` is on npm since 2026-12-13, at 0.8.0 since 2027-01-02, so the hosting docs
   give the
   installer without Docker and `cloud-init.sh` too.
 - **The licence answers follow `LICENSE` and `LICENSING.md`.** The product is under MIT, and the
@@ -15546,7 +15546,12 @@ server sells no plan, so `billing.update` answers `billing_off`. Before the cut 
 owner, an audience, three contacts, a template, a topic, an open invitation and two API keys, was stopped
 and started again on the same data folder with the package built from this code: the one new migration
 ran, everything was there, the owner's session and both keys still worked, and the settings opened as
-their new pages.
+their new pages. The package went to npm on 2027-01-02, from `906413d0`, once the package the release
+check had built from that commit was installed fresh and the same filled 0.7.0 was moved onto it.
+Its image follows, as with 0.4.0, 0.5.0 and 0.6.0, since it waits for the owner's sign-in to the registry.
+Until then the install note of `/self-host` says that 0.8.0 is on npm for the installer without Docker and
+that its image follows (`siteInstallNote`), and the hosting page of the docs names both versions. No page
+of a way says more, since 0.8.0 brings no new way to send (`siteImageBehind`, above).
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
 started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes
 an email, keeps it as `queued` and never hands it over, and `GET /v1/server/sending` fails with 500 (tried

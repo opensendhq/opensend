@@ -4,6 +4,10 @@ import type { SiteChangelogTrack } from '@/types/types/site-changelog'
 export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]>> = {
   "sdk": [
     {
+      "version": "1.11.0",
+      "published": "2027-01-02"
+    },
+    {
       "version": "1.10.0",
       "published": "2027-01-01"
     },
@@ -49,6 +53,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "python": [
+    {
+      "version": "1.7.0",
+      "published": "2027-01-02"
+    },
     {
       "version": "1.6.0",
       "published": "2027-01-01"
@@ -97,6 +105,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "go": [
+    {
+      "version": "1.7.0",
+      "published": "2027-01-02"
+    },
     {
       "version": "1.6.0",
       "published": "2027-01-01"
@@ -251,6 +263,10 @@ export const SITE_RELEASES: Partial<Record<SiteChangelogTrack, SiteReleaseFact[]
     }
   ],
   "server": [
+    {
+      "version": "0.8.0",
+      "published": "2027-01-02"
+    },
     {
       "version": "0.7.0",
       "published": "2027-01-01"

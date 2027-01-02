@@ -1,5 +1,5 @@
 {
-  "sdk": "1.10.0",
+  "sdk": "1.11.0",
   "cli": "1.7.0",
   "methods": [
     {
@@ -19981,6 +19981,7 @@
         "extra",
         "extra.emails",
         "extra.cents",
+        "extra.limit",
         "viewer",
         "viewer.name",
         "viewer.email",
@@ -20143,6 +20144,7 @@
         "extra",
         "extra.emails",
         "extra.cents",
+        "extra.limit",
         "viewer",
         "viewer.name",
         "viewer.email",

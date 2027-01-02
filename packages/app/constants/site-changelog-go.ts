@@ -24,6 +24,7 @@ export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
   {
     date: '2027-01-02',
     version: '1.7.0',
+    published: '2027-01-02',
     title: () => m['site.changelog.releases.ceilingTitle'](),
     summary: () => m['site.changelog.releases.ceilingSummary'](),
     changes: [...SITE_CHANGELOG_CEILING_CHANGES],

@@ -68,6 +68,7 @@ import {
   SITE_SERVER_INBOXES_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
+  SITE_SERVER_SETTINGS_PAGES_VERSION,
 } from '@/constants/site-server-versions'
 import {
   DASHBOARD_KEY_REQUESTS_LIMIT,
@@ -158,6 +159,16 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
             amazon: AMAZON_SES_NAME,
           }),
         to: APP_PATHS.SELF_HOST,
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () =>
+          m['site.changelog.notes.serverSecondOutLead']({
+            version: SITE_SERVER_SETTINGS_PAGES_VERSION,
+          }),
+        line: () => m['site.changelog.notes.serverEighthOutLine'](),
+        to: SITE_CHANGELOG_SERVER_PATH,
       },
     ],
   },

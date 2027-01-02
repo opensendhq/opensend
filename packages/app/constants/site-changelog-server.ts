@@ -76,6 +76,7 @@ export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
   {
     date: '2027-01-02',
     version: SITE_SERVER_SETTINGS_PAGES_VERSION,
+    published: '2027-01-02',
     title: () => m['site.changelog.releases.server080Title'](),
     summary: () => m['site.changelog.releases.server080Summary'](),
     changes: [
