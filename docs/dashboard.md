@@ -1856,7 +1856,10 @@ and the rules of the plans in `constants/ses-cost.ts` (`SES_PLAN_RULES`). Three 
 reading of Amazon's page, and the page says so where it matters: the old free tier is counted only without a
 plan, receiving with receipt rules keeps its price on every plan, and incoming chunks are not rounded.
 `test/tool-ses-cost.test.ts` holds the sums to the four examples on Amazon's price page. When Amazon changes
-a price, open the page, change the constants and the day, and run that test.
+a price, open the page, change the constants and the day, and run that test. The single prices were read
+from Amazon's price list for `us-east-1`, on the day `AMAZON_SES_PRICE_LIST_DAY` names:
+`https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/current/us-east-1/index.json`. Its
+address stands here and not in a constant, since no page reads it.
 
 No field of a tool has a `name`, because Enter before the page's code has loaded would put what was typed
 into the address. A table of facts that companies may change names the day it was read.

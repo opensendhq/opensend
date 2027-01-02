@@ -90,10 +90,6 @@ export interface SiteToolDmarcAnswerProps {
   state: SiteToolDmarcState
 }
 
-export interface SiteToolDmarcSummaryProps {
-  view: DmarcView
-}
-
 export interface SiteToolDmarcSourcesProps {
   rows: DmarcRow[]
 }

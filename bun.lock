@@ -136,7 +136,6 @@
       "dependencies": {
         "@phosphor-icons/react": "2.1.10",
         "@react-router/dev": "8.5.4",
-        "@repo/api": "workspace:*",
         "@repo/app": "workspace:*",
         "@repo/messages": "workspace:*",
         "@repo/ui": "workspace:*",

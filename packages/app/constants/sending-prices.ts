@@ -119,9 +119,6 @@ export const AMAZON_SES_PLANS_SINCE: string = '2026-07-21'
 
 export const AMAZON_SES_PRICE_LIST_DAY: string = '2026-12-18'
 
-export const AMAZON_SES_PRICE_LIST_URL: string =
-  'https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/current/us-east-1/index.json'
-
 export const CLOUDFLARE_EMAIL_PRICES: CloudflareEmailPrices = {
   monthly: 5,
   included: 3000,
