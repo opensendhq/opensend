@@ -3,6 +3,10 @@ import {
   SITE_CHANGELOG_INBOX_EVENT_COUNT,
 } from '@/constants/site-changelog-inboxes'
 import { SITE_CHANGELOG_SERVER_EVEN_WAYS } from '@/constants/site-changelog-even-ways'
+import {
+  SITE_CHANGELOG_PHONE,
+  SITE_CHANGELOG_SETTINGS_PAGES,
+} from '@/constants/site-changelog-settings'
 import { SITE_CHANGELOG_AREAS, SITE_CHANGELOG_KINDS } from '@/constants/site-changelog-sets'
 import {
   SITE_CHANGELOG_BROADCAST_REASONS,
@@ -22,6 +26,7 @@ import {
   SITE_SERVER_FIRST_VERSION,
   SITE_SERVER_OPEN_EMAIL_VERSION,
   SITE_SERVER_PUBLIC_ONLY_VERSION,
+  SITE_SERVER_SETTINGS_PAGES_VERSION,
 } from '@/constants/site-server-versions'
 import type { SiteChangelogRelease } from '@/types/interfaces/site-changelog'
 import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
@@ -68,6 +73,30 @@ export const SITE_SENDING_HOLDS_LINE = (): string =>
   })
 
 export const SITE_CHANGELOG_SERVER: SiteChangelogRelease[] = [
+  {
+    date: '2027-01-02',
+    version: SITE_SERVER_SETTINGS_PAGES_VERSION,
+    title: () => m['site.changelog.releases.server080Title'](),
+    summary: () => m['site.changelog.releases.server080Summary'](),
+    changes: [
+      SITE_CHANGELOG_SETTINGS_PAGES,
+      SITE_CHANGELOG_PHONE,
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.TEMPLATES,
+        lead: () => m['site.changelog.notes.serverStartersLead'](),
+        line: () => m['site.changelog.notes.serverStartersLine'](),
+        to: docs('templates'),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.serverToolPatternLead'](),
+        line: () => m['site.changelog.notes.serverToolPatternLine'](),
+        to: docs('mcp'),
+      },
+    ],
+  },
   {
     date: '2027-01-01',
     version: SITE_SERVER_EVEN_WAYS_VERSION,

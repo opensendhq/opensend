@@ -15537,6 +15537,16 @@ delivered email, an audience, a draft), was moved to it on the same data folder:
 both switches were off, where 0.6.0 had taken them and counted nothing, the statistics held the email sent
 before, and once the switches were on a link led on and showed as clicked. The package and the image are
 out since 2027-01-01, both from `1627a950`.
+0.8.0 was cut on 2027-01-02, when the owner said to go on with what was left without waiting for his word,
+and this release was on that list. It brings the settings as items of the sidebar with tabs of their own,
+the dashboard that fits a phone (`docs/design-system.md`, On a touch screen), six more templates to start
+from, 69 where 0.7.0 had 63, and the two inbox tools whose pattern every client reads. The engine stays at
+0.3.0. Migration 0065 gives its workspaces no ceiling for extra emails, and none can be set there: such a
+server sells no plan, so `billing.update` answers `billing_off`. Before the cut a 0.7.0 from npm, with its
+owner, an audience, three contacts, a template, a topic, an open invitation and two API keys, was stopped
+and started again on the same data folder with the package built from this code: the one new migration
+ran, everything was there, the owner's session and both keys still worked, and the settings opened as
+their new pages.
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
 started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes
 an email, keeps it as `queued` and never hands it over, and `GET /v1/server/sending` fails with 500 (tried
