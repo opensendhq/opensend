@@ -1597,8 +1597,14 @@ What the groups hold:
   changelog's pages are in `SITE_PAGE_LOADERS` (The docs, The changelog, The template gallery and
   the React Email page).
 - **Legal** (`/terms`, `/privacy`). The terms and the privacy page are in force since
-  2027-01-01 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
-  `constants/site-legal.ts`, each shown as a dated line at the top of its page). Since that day they
+  2027-01-02 (`SITE_LEGAL_IN_FORCE` and `SITE_PRIVACY_IN_FORCE` in
+  `constants/site-legal.ts`, each shown as a dated line at the top of its page). Since that day both
+  say who is behind them as "{product} (not registered)" (`site.terms.whoLine`,
+  `site.privacy.whoLine`). Those are the owner's words of 2027-01-02: asked for a full name, a postal
+  address and a contact for an imprint, the answer was that none is needed ("no need of it just use
+  OpenSend (not registered)"). So the site has no imprint, and no page names a person or a postal
+  address. The terms also say since that day what a ceiling on extra emails does (Billing, A ceiling
+  on extra emails). Since 2027-01-01 both
   say that the number of a card does not reach us, and the privacy page that we read its brand, its
   last four digits and the month it expires, for the letter that says so (Billing, Emails about a plan and
   its limits). Since 2026-12-31 they
