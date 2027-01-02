@@ -10454,7 +10454,14 @@ and Stripe as the seller on it, and closed again unopened. Nothing the product a
 to that key. The live Worker ended the younger of two plans of one customer five seconds after it was
 told of them. A plan that was ended at once (`invoice_now`) had its extra emails on a last invoice, a
 draft like every other. Then the test plans, their customers and their discount were deleted, and the
-account held no customer, no plan and no open invoice.
+account held no plan and no open invoice. One customer was left in it, which a look on 2027-01-02 found:
+it was made on 2027-01-01 at 01:24 UTC, carries the id of a workspace and an address, and never had a
+plan or an invoice, so none of the test plans was its. It was left as it is.
+
+On 2027-01-02, once the ceiling on extra emails was live, a customer with no address was made, renamed
+and deleted in the live account, and Stripe had delivered the signed event of it to the API within three
+seconds. After a change to billing that is the check that costs nothing: `pending_webhooks` of the
+`customer.updated` event is zero once the API has taken it.
 
 **What is tested, and against what.** The tests run Stripe's library against `fakeStripe`
 (`testing/fake-stripe*.ts`), which keeps customers, subscriptions, schedules, meters and invoices as
