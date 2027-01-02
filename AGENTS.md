@@ -535,7 +535,13 @@ settings hold them (`docs/dashboard.md`, Hosting).
   a new way is added there and nowhere else, and it carries Soon until a published version of
   the server has it, then New while that version is one of the three newest. The Self-host menu
   has two columns and no more, "We host it" and "You host it", at his word of 2027-01-01
-  (`docs/dashboard.md`, The pages behind the menus)
+  (`docs/dashboard.md`, The pages behind the menus). The same day he asked for a landing page for
+  each way, in the colour of its service ("we want one opensend.sh/cloudflare ... in more not how
+  to, but what it offers", "cloudflare orange color on cloudflare pages and similar"). So each way
+  has two pages since 2027-01-02: the page of the way at the top of the site (`/engine`,
+  `/cloudflare`, `/amazon-ses` and the like), which every menu leads to, and the page about setting
+  it up under `/providers/`, which kept everything it had. Both are in the tone of the way, and a
+  new way comes with both (`docs/dashboard.md`, A page for each way)
 - **Billing**: Stripe, the owner's decision of 2026-12-30, for the plans by the month and by the year
   and for each extra email past a plan's number. Stripe is also the seller and deals with the sales tax
   (Managed Payments), which the owner set up on 2026-12-31 (`docs/dashboard.md`, Billing). **Assistant**, the AI
@@ -851,7 +857,9 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   tone), and it is the same on the site, the docs, the sign-in page, the dashboard and the
   catalog. A tone fills a tag's icon tile, a pixel pattern, the line of an open step and a band,
   and nothing else: buttons stay black and white, a status keeps its own colour, and the
-  dashboard shows no tone at all. A page title has no icon before it, and the icon tile of an
+  dashboard shows no tone at all. The pages about a way a server of one's own sends carry the
+  colour of that service in place of a feature's (Cloudflare's orange, Amazon's orange, the
+  platform's red), and nothing else does (`docs/design-system.md`, The colour of a service). A page title has no icon before it, and the icon tile of an
   empty state is grey on every surface. No gradient, no
   glow and no blurred layer, anywhere. The one exception is the fade at the top and the bottom
   edge of an area that scrolls, which is a mask and not a colour (`ScrollFade`,

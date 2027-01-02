@@ -241,6 +241,22 @@ export const HOMEPAGE_PROVIDER_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.map
   note: siteSendingWayNote(way),
 }))
 
+export const HOMEPAGE_PROVIDER_SETUP_LINKS: HomepageSiteLink[] = SITE_SENDING_WAYS.flatMap(
+  (way, index) =>
+    way.setup
+      ? [
+          {
+            id: `${way.id}-setup`,
+            title: () => m['homepage.pages.setupTitle']({ name: way.name() }),
+            lede: way.setupLede,
+            icon: way.icon,
+            to: way.setup,
+            parent: HOMEPAGE_PROVIDER_LINKS[index],
+          },
+        ]
+      : [],
+)
+
 export const HOMEPAGE_AGENT_LINKS: HomepageSiteLink[] = [
   client('claude', 'Claude', Robot, agentLede),
   { ...client('chatgpt', 'ChatGPT', Robot, agentLede), mark: undefined },
@@ -442,6 +458,7 @@ export const HOMEPAGE_SITE_MENUS: HomepageSiteMenu[] = [
       id: 'self-host',
       links: [HOMEPAGE_LINK_SELF_HOST, HOMEPAGE_LINK_HOSTING_CHOICE, HOMEPAGE_LINK_SOURCE],
     },
+    under: HOMEPAGE_PROVIDER_SETUP_LINKS,
   },
   {
     id: 'ai',

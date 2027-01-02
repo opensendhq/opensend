@@ -7,6 +7,7 @@ import {
   SITE_CLOUDFLARE_PATH,
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
+  SITE_PLATFORM_PATH,
 } from '@/constants/site-sending'
 import { SITE_TOOL_IDS, siteToolPath } from '@/constants/site-tools'
 import type {
@@ -14,7 +15,6 @@ import type {
   SitePageLoader,
   SiteSamplesProps,
 } from '@/types/interfaces/site'
-import { APP_SLUG } from '@repo/api/constants/app-config'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import { lazyPart } from '@repo/ui/lib/lazy-chunk'
@@ -80,7 +80,7 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
     import('@/components/site/pages/site-ask').then((module) => ({ default: module.SiteAsk })),
   [APP_PATHS.SELF_HOST]: () =>
     import('@/components/site/pages/site-self-host').then((module) => ({ default: module.SiteSelfHost })),
-  [fillPath(APP_PATHS.PROVIDER, { provider: APP_SLUG })]: () =>
+  [SITE_PLATFORM_PATH]: () =>
     import('@/components/site/pages/site-platform').then((module) => ({ default: module.SitePlatform })),
   [SITE_ENGINE_PATH]: () =>
     import('@/components/site/pages/site-engine').then((module) => ({ default: module.SiteEngine })),
@@ -95,6 +95,26 @@ export const SITE_PAGE_LOADERS: Record<string, SitePageLoader> = {
   [SITE_AMAZON_SES_PATH]: () =>
     import('@/components/site/pages/site-amazon-ses').then((module) => ({
       default: module.SiteAmazonSes,
+    })),
+  [APP_PATHS.SENDING_ENGINE]: () =>
+    import('@/components/site/pages/site-way-engine').then((module) => ({
+      default: module.SiteWayEngine,
+    })),
+  [APP_PATHS.SENDING_PLATFORM]: () =>
+    import('@/components/site/pages/site-way-platform').then((module) => ({
+      default: module.SiteWayPlatform,
+    })),
+  [APP_PATHS.SENDING_OPEN_EMAIL]: () =>
+    import('@/components/site/pages/site-way-open-email').then((module) => ({
+      default: module.SiteWayOpenEmail,
+    })),
+  [APP_PATHS.SENDING_CLOUDFLARE]: () =>
+    import('@/components/site/pages/site-way-cloudflare').then((module) => ({
+      default: module.SiteWayCloudflare,
+    })),
+  [APP_PATHS.SENDING_AMAZON_SES]: () =>
+    import('@/components/site/pages/site-way-amazon-ses').then((module) => ({
+      default: module.SiteWayAmazonSes,
     })),
   [APP_PATHS.HOSTING_CHOICE]: () =>
     import('@/components/site/pages/site-hosting-choice').then((module) => ({

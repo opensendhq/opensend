@@ -57,11 +57,6 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_AMAZON_SES_DOCS: string = docsPagePath(DOCS_WAY_HEADS.AMAZON_SES.slug)
 
-export const SITE_AMAZON_SES_CHECKED: string = '2026-12-31'
-
-export const SITE_AMAZON_SES_SOURCE: string =
-  'https://docs.aws.amazon.com/ses/latest/dg/Welcome.html'
-
 export const SITE_AMAZON_SES_OFF: number = AMAZON_SES_REGIONS.filter(
   ({ isOffAtFirst }) => isOffAtFirst,
 ).length

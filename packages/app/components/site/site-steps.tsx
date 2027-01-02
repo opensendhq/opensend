@@ -31,6 +31,7 @@ export function SiteSteps({
   const cycling = alive && !chosen
   const turn = useCycle(steps.length, cycleMs, cycling)
   const open = chosen ?? steps[turn]?.id ?? steps[0]?.id ?? ''
+  const held = [tallest ?? []].flat().filter((id) => id !== open)
 
   const list = (
     <StepList
@@ -57,11 +58,11 @@ export function SiteSteps({
         style={minHeight ? { minHeight } : undefined}
         className={SITE_STEPS_STAGE_CLASS}
       >
-        {tallest && tallest !== open ? (
-          <div aria-hidden inert className={SITE_STEPS_HELD_CLASS}>
-            {figures[tallest]}
+        {held.map((id) => (
+          <div key={id} aria-hidden inert className={SITE_STEPS_HELD_CLASS}>
+            {figures[id]}
           </div>
-        ) : null}
+        ))}
         <div className={SITE_STEPS_FIGURE_CLASS}>{figures[open]}</div>
       </div>
     </FigureStage>

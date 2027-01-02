@@ -1059,11 +1059,11 @@ A page is built from the kit in `components/site/`:
 | --- | --- |
 | `SitePage` | Sets the page's tone and adds the other pages of the menu (`SiteRelated`) and the closing band. The related pages stand in rows of three, four or two, whichever leaves the fewest cells empty (`homepageSiblingColumns`), and a cell that is left over takes the colour of the page |
 | `SitePosts` | The posts of the blog under one tag, in the same cells as the related pages (`SiteLinkCells`), with a link to the page of the tag. On `/providers/amazon-ses` and `/providers/cloudflare`, before their questions |
-| `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag`. The first button is "Get started", which leads to our cloud. A page about something only a server of one's own has, which is the page of each provider, of the engine and of SMTP, passes `ownServer`, and its first button is "Host it yourself" |
+| `SiteHero` | The pixel field, a tag, the headline, the two buttons and a figure beside or under them. The tag names the menu, or, on a page about one product, that product with its mark in its own colours: the `mark` of the page's link in the site map, or `brand` or `plain` in the hero's `tag`. The first button is "Get started", which leads to our cloud. A page about something only a server of one's own has, which is the page of each provider, of the engine and of SMTP, passes `ownServer`, and its first button is "Host it yourself". A tag with `to` is a link, as the tag of a page about setting a way up leads to the page of that way, and `docsLabel` gives the second button other words than "Read the docs" |
 | `SiteIntro` | The head of a section: a tag, a headline and a paragraph |
-| `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked. The stage keeps its height while they turn, and a list whose tallest step is not the first says which one it is with `tallest` (`docs/design-system.md`, A figure that turns by itself keeps its height) |
+| `SiteSteps` | Numbered steps that switch a figure, and turn by themselves until one is picked. The stage keeps its height while they turn, and a list whose tallest step is not the first says which one it is with `tallest`, or which two when the tallest differs by the width of the screen (`docs/design-system.md`, A figure that turns by itself keeps its height) |
 | `SiteFigure`, `SiteWindow`, `SiteCard` | A pixel-framed stage, a still window for a table, and a card with a titled bar a visitor can use. The card has the hard edge of a tag (`EDGE_SURFACE_CLASS`), and its bar (`SiteCardHead`) is on dots |
-| `SiteRowsCard` | The same card for values to copy or facts to read, one row each (`PropertyList` in rows, `docs/design-system.md`). Its head joins the mark of the other product to ours (`SiteMarkPair`) beside a title and a sentence, and its foot holds the links |
+| `SiteRowsCard` | The same card for values to copy or facts to read, one row each (`PropertyList` in rows, `docs/design-system.md`). Its head joins the mark of the other product to ours (`SiteMarkPair`) beside a title and a sentence, or shows ours alone where there is no other product, as on the engine's page, and its foot holds the links |
 | `SiteSnippet` | A code card with a copy button. A long line scrolls inside the card and never widens the column it stands in |
 | `SiteSamples` | The tested example of one method (cURL, each SDK, CLI, MCP) with its answer, from the generated reference. With `answer={false}` the calls stand alone |
 | `SiteMethods` | A section with the table of a feature's methods: REST path, MCP tool, CLI command, each linked to the reference |
@@ -1247,8 +1247,10 @@ What the groups hold:
   their own cloud (`AGENT_INSTALL_REACHABLE`). Once a listing is public, its address takes the place of
   the link: `https://claude.ai/directory/connectors/<slug>` for Claude, and for ChatGPT the address
   the plugin has in ChatGPT.
-- **Self-host** (`/self-host`, `/cloud-or-self-host`, `/providers/<platform>`,
-  `/providers/engine`, `/providers/openemail`, `/providers/cloudflare`). A server of
+- **Self-host** (`/self-host`, `/cloud-or-self-host`, the page of each way to send at `/engine`,
+  `/<platform>`, `/openemail`, `/cloudflare` and `/amazon-ses`, and the page about setting each one
+  up at `/providers/engine`, `/providers/<platform>`, `/providers/openemail`,
+  `/providers/cloudflare` and `/providers/amazon-ses`). A server of
   one's own, as `apps/server`
   runs it (Hosting, On a server of one's own): one program on one address, one folder, closed by
   default and one secret. Since 2026-12-13, when the owner said that people do not clone the
@@ -1280,8 +1282,9 @@ What the groups hold:
   **The ways to send are one list.** `SITE_SENDING_WAYS` (`constants/site-sending.ts`) names
   the five ways a server of one's own sends, in one order: the engine, the platform, OpenEmail,
   Cloudflare Email and Amazon SES. Each has its name, its mark, its sentences, the version of the
-  server that carries it (`since`)
-  and its page. The engine is first since 2027-01-01, at the owner's word, because it is what a new
+  server that carries it (`since`), its colour (`tone`)
+  and its two pages: `to` is the page of the way, which every menu, card and footer link leads to,
+  and `setup` is the page about setting it up (A page for each way, below). The engine is first since 2027-01-01, at the owner's word, because it is what a new
   server sends with when nobody gave it a key. It carries the product's name (`PRODUCT_ENGINE_NAME`,
   the name with "Engine" after it) and the product's mark (`HomepageMarkEngine`), and what describes
   it says "by" and the platform's name. It was "Your own engine" before, which he said makes no
@@ -1320,6 +1323,64 @@ What the groups hold:
   itself once `PRODUCT_IMAGE_VERSION` names that version.
   What a search engine and `llms.txt` say of a service's page names the version too until it is out
   (`site.meta.cloudflareNext`, `site.meta.amazonSesNext`).
+  **A page for each way** (since 2027-01-02). On 2027-01-01 the owner asked for a landing page for
+  each way a server sends, so that each feels official: "we want one opensend.sh/cloudflare, where
+  we have similar landing page for each of the providers in more not how to, but what it offers",
+  with "cloudflare orange color on cloudflare pages and similar". So each way has two pages. The
+  page of the way says what a server gets with it and is at the top of the site: `/engine`,
+  `/<platform>` (the platform's slug), `/openemail`, `/cloudflare` and `/amazon-ses`
+  (`APP_PATHS.SENDING_*`, five static routes, since an address the build did not render answers
+  404). The page about setting it up stays at `/providers/<way>` with everything it had, its title
+  and its description included, and the five paragraphs after this one describe those. All five pages
+  of a way are one component, `SiteWay` (`components/site/pages/site-way.tsx`), fed by a
+  `SiteWayPage` each (`constants/site-way-<way>.ts`, with what they share in `constants/site-way.ts`
+  and their copy under `site.way` and `site.way<Way>` in `en.json`). Top to bottom: the hero with
+  "Host it yourself" and "How it is set up", which leads to the setup page, beside a card of seven
+  facts at a glance (`SiteWayGlance`: what it sends, whether it receives, who writes the DNS
+  records, who counts opens and clicks, what one needs, who bills, and the version of the server
+  that has it); four facts; "What you see", the dashboard's own tables as steps (`SITE_WAY_STEPS`:
+  the emails sent, why one did not arrive, the mail that arrives, who is no longer written to, and
+  a broadcast for the ways that send one); "Who does what", one card for each job with whether the
+  service or the server does it (`SITE_WAY_PARTS`); "Is it for you", whom the way fits and whom it
+  does not, with a link to `/cloud-or-self-host`; a band with the four steps to the first email
+  (`siteWayPath`) beside the line that installs the server; the features that come with it as
+  signposts (`siteWaySignposts`); the questions, among them whether one can use the way without
+  hosting anything (`siteWayHosted`: no, since our cloud sends through the platform and nothing
+  else) and, for another company's service, whether that company made the product
+  (`siteWayMadeBy`: no); and, for Cloudflare and
+  Amazon, the line that says where the facts were read and on what day (`SITE_CLOUDFLARE_CHECKED`,
+  `SITE_AMAZON_SES_CHECKED` in `constants/site-sending-sources.ts`, which the setup pages print
+  too). Every sentence about a service is one the setup page or the hosting guide already makes:
+  a page of a way says nothing new about another company, and nothing about Cloudflare or Amazon
+  that was not read in their documentation on that day. What keeps the two pages apart and together:
+  - **The colour.** A page of a way and its setup page take the tone of the way
+    (`siteSendingToneOf`): Cloudflare's orange, Amazon's orange, the platform's red, violet for
+    OpenEmail and blue for the engine (`docs/design-system.md`, Tones and pixels). While no
+    published version carries a way its pages are grey. The closing band stays blue, as on every
+    page.
+  - **The site map.** The link of a way in `HOMEPAGE_PROVIDER_LINKS` leads to its page, and each
+    setup page is a link under it, "Setting up ..." (`HOMEPAGE_PROVIDER_SETUP_LINKS`, the `under`
+    of the Self-host menu). `under` links are pages of the site map, so they have a title, a
+    description, a share picture, a Markdown twin and a place in `llms.txt`, but they stand in no
+    menu and no footer. A setup page leads up in two places: its tag is a link, and a strip after
+    its facts says that the page of the way exists (`SiteWayFront`). The blog's links still lead
+    to the setup pages, which is where a post about a setting belongs.
+  - **The titles.** A page of a way is "Open source email platform on ..." (`site.meta.wayTitle`),
+    and the engine's "Open source email platform with its own engine". A setup page keeps the
+    title it had ("Self-hosted Cloudflare Email dashboard and API" and the like), so two pages now
+    answer a search for the product with one service. Which of the two should carry which words
+    is the owner's to decide.
+  - **The share pictures.** The card of each of the ten pages is in the colour of its way (`wayTone`
+    in `lib/site-share.ts`) and not in the colour of its place, and the five new cards are at the
+    end of `SHARE_CARD_APPENDED_PATHS`, so no other card moved.
+  - **The height.** The steps of "What you see" turn by themselves, and the tallest figure is the
+    received mail from 640 pixels of width and the broadcast below that, so a way that sends
+    broadcasts names both in `tallest` and the others the received mail alone.
+  A sixth way is a `SiteWayPage`, a wrapper component that hands it to `SiteWay`, a loader in
+  `SITE_PAGE_LOADERS`, a route in `PRODUCT_SITE_ROUTES`, its meta in `SITE_META_COPY`, its address
+  at the end of `SHARE_CARD_APPENDED_PATHS`, and `to`, `setup`, `setupLede` and `tone` on its entry
+  in `SITE_SENDING_WAYS`. Then `bun run routes`, `bun run prerender:paths` and `bun run
+  share:pictures` in `apps/web`.
   **`/providers/engine`** (`SiteEngine`, since 2026-12-22) is the engine's page, and our answer to
   Resend's page for dedicated addresses: we sell no such address on our cloud, and a server of
   one's own that sends with the engine has one. It shows a real delivery in its hero: the
@@ -13748,7 +13809,8 @@ file. A full build takes about twenty seconds.
   2026-12-22 each topic and each tag of the blog and each quickstart and migration guide: 174 cards
   that day, 177 since 2026-12-23, when each author and ChatGPT's page got one, 184 since the
   inboxes came on 2026-12-27, and 193 since 2027-01-01, with the page on Amazon SES, the guides to
-  the ways a server sends and two more tags. A card is the
+  the ways a server sends and two more tags. On 2027-01-02, with the page of each way to send, the
+  sheet held 257. A card is the
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
@@ -13770,7 +13832,8 @@ file. A full build takes about twenty seconds.
   takes it out of its place and puts it last, in the order of that list, which is how Connect other
   tools was added on 2026-12-12. The quickstarts and the migration guides
   (`SHARE_CARD_GUIDE_PATHS`) come after all of them, and each takes its colour from its own address and
-  not from its place, so a new guide draws one picture and changes no other. Taking a card out moves
+  not from its place, so a new guide draws one picture and changes no other. The two pages of a way
+  a server sends take the tone of that way (`wayTone`), whatever their place. Taking a card out moves
   every card after it in the same way, so a
   link that stops being a page of the site keeps its place in `SHARE_CARD_RETIRED_LINKS`, by its id,
   with the address its card had: `shareCards` still counts that place and draws no card for it. The

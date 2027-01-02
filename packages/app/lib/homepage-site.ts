@@ -28,6 +28,7 @@ export const homepageSiteLinks = (menu: HomepageSiteMenu): HomepageSiteLink[] =>
     ...menu.groups.flatMap((group) => group.links),
     ...menu.cards,
     ...(menu.strip?.links ?? []),
+    ...(menu.under ?? []),
   ]
 
   return links.filter((link) => {
@@ -44,7 +45,9 @@ export const homepageNameGroups = (menu: HomepageSiteMenu): HomepageSiteGroup[] 
 export const homepageRowGroups = (menu: HomepageSiteMenu): HomepageSiteGroup[] => {
   const groups = menu.groups.filter((group) => group.kind !== HOMEPAGE_SITE_GROUP_KINDS.NAMES)
 
-  return menu.apart ? groups : [{ id: menu.id, links: homepageSiteLinks({ ...menu, groups }) }]
+  return menu.apart
+    ? groups
+    : [{ id: menu.id, links: homepageSiteLinks({ ...menu, groups, under: undefined }) }]
 }
 
 export const homepageMenuLine = (link: HomepageSiteLink): string => (link.menuLine ?? link.lede)()

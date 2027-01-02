@@ -51,10 +51,6 @@ import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
 
 export const SITE_CLOUDFLARE_DOCS: string = docsPagePath(DOCS_WAY_HEADS.CLOUDFLARE.slug)
 
-export const SITE_CLOUDFLARE_CHECKED: string = '2026-12-30'
-
-export const SITE_CLOUDFLARE_SOURCE: string = 'https://developers.cloudflare.com/email-service/'
-
 export const siteCloudflareSoon = (): boolean => !siteServerHas(SITE_SERVER_CLOUDFLARE_VERSION)
 
 export const siteCloudflareRest = (): string => {

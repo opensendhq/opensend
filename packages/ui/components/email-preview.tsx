@@ -26,7 +26,11 @@ export function EmailPreview({
   className,
 }: EmailPreviewProps) {
   return (
-    <ScrollFade data-device={device} className={cn(EMAIL_PREVIEW_CLASS, className)}>
+    <ScrollFade
+      data-device={device}
+      reached={title}
+      className={cn(EMAIL_PREVIEW_CLASS, className)}
+    >
       <article
         aria-label={title}
         className={cn(EMAIL_PREVIEW_SHEET_CLASS, EMAIL_PREVIEW_WIDTH_CLASSES[device])}

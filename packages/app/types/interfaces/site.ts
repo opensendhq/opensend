@@ -24,12 +24,14 @@ export interface SiteHeroTag {
   brand?: string
   plain?: boolean
   label: string
+  to?: string
 }
 
 export interface SiteHeroProps {
   lead: string
   rest: string
   docs?: string
+  docsLabel?: string
   note?: HomepageLinkNote
   aside?: ReactNode
   wideAside?: boolean
@@ -62,7 +64,7 @@ export interface SiteStepsProps {
   steps: SiteStep[]
   label: string
   figures: Record<string, ReactNode>
-  tallest?: string
+  tallest?: string | string[]
   reversed?: boolean
   cycleMs?: number
   className?: string

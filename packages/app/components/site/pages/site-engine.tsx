@@ -9,6 +9,7 @@ import { SiteEngineRecords } from '@/components/site/pages/site-engine-records'
 import { SiteEngineTalk } from '@/components/site/pages/site-engine-talk'
 import { SiteHostingChoiceSources } from '@/components/site/pages/site-hosting-choice-sources'
 import { SiteSendingWays } from '@/components/site/pages/site-sending-ways'
+import { SiteWayFront } from '@/components/site/pages/site-way-front'
 import { SiteBand } from '@/components/site/site-band'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
@@ -49,7 +50,11 @@ import {
   SITE_HOSTING_CHOICE_TABLE_CLASS,
 } from '@/constants/site-hosting-choice'
 import { SITE_OPERATIONS_STEP_FIGURE_CLASS } from '@/constants/site-operations'
-import { SITE_SENDING_WAY_IDS, siteSendingNoteOf } from '@/constants/site-sending'
+import {
+  SITE_SENDING_WAY_IDS,
+  siteSendingNoteOf,
+  siteSendingToneOf,
+} from '@/constants/site-sending'
 import { dashboardDay } from '@/lib/dashboard-format'
 import { homepageCount } from '@/lib/homepage-pricing'
 import {
@@ -70,25 +75,30 @@ import { MoreLink } from '@repo/ui/components/more-link'
 import { PixelTally } from '@repo/ui/components/pixel-tally'
 import { ProductMark } from '@repo/ui/components/product-mark'
 import { CODE_LANGUAGES } from '@repo/ui/constants/docs'
-import { FEATURE_TONES } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { Suspense } from 'react'
 
 export function SiteEngine() {
   return (
-    <SitePage tone={FEATURE_TONES.BLUE}>
+    <SitePage tone={siteSendingToneOf(SITE_SENDING_WAY_IDS.ENGINE)}>
       <SiteHero
         lead={m['site.engine.heroLead']()}
         rest={m['site.engine.heroRest']({ platform: APP_NAME })}
         note={siteSendingNoteOf(SITE_SENDING_WAY_IDS.ENGINE)}
         docs={SITE_ENGINE_DOCS}
         ownServer
-        tag={{ icon: ProductMark, label: PRODUCT_ENGINE_NAME, plain: true }}
+        tag={{
+          icon: ProductMark,
+          label: PRODUCT_ENGINE_NAME,
+          plain: true,
+          to: APP_PATHS.SENDING_ENGINE,
+        }}
         aside={<SiteEngineTalk />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_ENGINE_FACTS} />
       </HomepageSection>
+      <SiteWayFront id={SITE_SENDING_WAY_IDS.ENGINE} />
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
           icon={ChatsCircle}

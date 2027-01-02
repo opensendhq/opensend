@@ -157,6 +157,45 @@
   --tone-deep: #c0770f;
 }
 
+[data-tone='cloudflare'] {
+  --tone-solid: #f38020;
+  --tone-on: #2a1403;
+  --tone-ink: #a84600;
+  --tone-soft: #fff1e3;
+  --tone-line: #f9cfa5;
+  --tone-edge: #4d2506;
+  --tone-band: #faae40;
+  --tone-band-ink: #3a1f05;
+  --tone-field: #f38020;
+  --tone-deep: #c45a00;
+}
+
+[data-tone='amazon-ses'] {
+  --tone-solid: #ff6200;
+  --tone-on: #161d26;
+  --tone-ink: #b84300;
+  --tone-soft: #fff0e6;
+  --tone-line: #ffc9a6;
+  --tone-edge: #161d26;
+  --tone-band: #ff9d5c;
+  --tone-band-ink: #161d26;
+  --tone-field: #ff6200;
+  --tone-deep: #cc4e00;
+}
+
+[data-tone='platform'] {
+  --tone-solid: #d93a2f;
+  --tone-on: #ffffff;
+  --tone-ink: #c0281e;
+  --tone-soft: #fff0ee;
+  --tone-line: #fbc7c1;
+  --tone-edge: #4a100b;
+  --tone-band: #f9a199;
+  --tone-band-ink: #3d0d09;
+  --tone-field: #f54337;
+  --tone-deep: #a82218;
+}
+
 .dark,
 .dark [data-tone='neutral'] {
   --tone-solid: var(--gray-12);
@@ -221,6 +260,45 @@
   --tone-band-ink: #fff3d1;
   --tone-field: #d6962a;
   --tone-deep: #ffcf70;
+}
+
+.dark [data-tone='cloudflare'] {
+  --tone-solid: #f38020;
+  --tone-on: #2a1403;
+  --tone-ink: #ffa85e;
+  --tone-soft: #27170a;
+  --tone-line: #6b3b13;
+  --tone-edge: #f38020;
+  --tone-band: #8a4709;
+  --tone-band-ink: #fff0df;
+  --tone-field: #e2741a;
+  --tone-deep: #ffb475;
+}
+
+.dark [data-tone='amazon-ses'] {
+  --tone-solid: #ff6200;
+  --tone-on: #161d26;
+  --tone-ink: #ff9b5e;
+  --tone-soft: #27140a;
+  --tone-line: #70310e;
+  --tone-edge: #ff6200;
+  --tone-band: #8f3b06;
+  --tone-band-ink: #ffede0;
+  --tone-field: #eb5a00;
+  --tone-deep: #ffa873;
+}
+
+.dark [data-tone='platform'] {
+  --tone-solid: #d93a2f;
+  --tone-on: #ffffff;
+  --tone-ink: #ff8a80;
+  --tone-soft: #2a1210;
+  --tone-line: #7a2720;
+  --tone-edge: #f0685e;
+  --tone-band: #8f231b;
+  --tone-band-ink: #ffe9e6;
+  --tone-field: #f54337;
+  --tone-deep: #ff8f85;
 }
 
 :root[data-design-system] {

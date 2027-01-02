@@ -822,6 +822,7 @@ export interface SegmentedTabsSizes {
 export interface ScrollFadeProps extends React.HTMLAttributes<HTMLDivElement> {
   ref?: React.Ref<HTMLDivElement>
   horizontal?: boolean
+  reached?: string
 }
 
 export interface SegmentedLinkItem {

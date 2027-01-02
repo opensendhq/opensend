@@ -6,6 +6,7 @@ import { HomepageQuestions } from '@/components/homepage/homepage-questions'
 import { HomepageSection } from '@/components/homepage/homepage-section'
 import { SiteSelfHostServices } from '@/components/site/pages/site-self-host-services'
 import { SiteSettingValues } from '@/components/site/pages/site-setting-values'
+import { SiteWayFront } from '@/components/site/pages/site-way-front'
 import { SiteBand } from '@/components/site/site-band'
 import { SiteFigure } from '@/components/site/site-figure'
 import { SiteHero } from '@/components/site/site-hero'
@@ -23,8 +24,10 @@ import {
   sitePlatformScopes,
   sitePlatformValues,
 } from '@/constants/site-platform'
+import { SITE_SENDING_WAY_IDS, siteSendingToneOf } from '@/constants/site-sending'
 import { ArrowsLeftRight, Key, LinkSimple } from '@phosphor-icons/react'
 import { APP_NAME } from '@repo/api/constants/app-config'
+import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { PRODUCT_ENGINE_NAME, PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { ProductMark } from '@repo/ui/components/product-mark'
@@ -33,18 +36,19 @@ import { FEATURE_TONES } from '@repo/ui/constants/tones'
 
 export function SitePlatform() {
   return (
-    <SitePage tone={FEATURE_TONES.BLUE}>
+    <SitePage tone={siteSendingToneOf(SITE_SENDING_WAY_IDS.PLATFORM)}>
       <SiteHero
         lead={m['site.platform.heroLead']({ platform: APP_NAME })}
         rest={m['site.platform.heroRest']({ platform: APP_NAME })}
         docs={SITE_PLATFORM_DOCS}
         ownServer
-        tag={{ icon: AppMark, label: APP_NAME, plain: true }}
+        tag={{ icon: AppMark, label: APP_NAME, plain: true, to: APP_PATHS.SENDING_PLATFORM }}
         aside={<SiteSettingValues icon={AppMark} items={sitePlatformValues()} />}
       />
       <HomepageSection>
         <HomepageFacts facts={SITE_PLATFORM_FACTS} />
       </HomepageSection>
+      <SiteWayFront id={SITE_SENDING_WAY_IDS.PLATFORM} />
       <HomepageSection className="bg-border grid gap-px">
         <SiteIntro
           icon={ArrowsLeftRight}

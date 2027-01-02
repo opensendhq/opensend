@@ -7,6 +7,7 @@ import {
   SITE_CLOUDFLARE_PATH,
   SITE_ENGINE_PATH,
   SITE_OPEN_EMAIL_PATH,
+  SITE_PLATFORM_PATH,
 } from '@/constants/site-sending'
 import {
   SITE_SERVER_AMAZON_SES_VERSION,
@@ -14,7 +15,7 @@ import {
 } from '@/constants/site-server-versions'
 import { AMAZON_SES_NAME } from '@repo/api/constants/amazon-ses-names'
 import { CLOUDFLARE_EMAIL_NAME } from '@repo/api/constants/cloudflare-names'
-import { APP_NAME, APP_SLUG } from '@repo/api/constants/app-config'
+import { APP_NAME } from '@repo/api/constants/app-config'
 import { SITE_META_TITLE_SHOWN } from '@/constants/site-meta'
 import { SITE_TOOLS, siteToolPath } from '@/constants/site-tools'
 import { PRODUCT_NAME, productTitle } from '@repo/api/constants/product-config'
@@ -29,8 +30,6 @@ export const SITE_META_COPY_MIN: number = 110
 export const SITE_META_COPY_MAX: number = 160
 
 const feature = (slug: string): string => fillPath(APP_PATHS.FEATURE, { feature: slug })
-
-const provider = (slug: string): string => fillPath(APP_PATHS.PROVIDER, { provider: slug })
 
 const agent = (slug: string): string => fillPath(APP_PATHS.AGENT_CLIENT, { client: slug })
 
@@ -204,7 +203,7 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
   [APP_PATHS.SUPPORT]: {
     description: () => m['site.meta.support']({ product: PRODUCT_NAME }),
   },
-  [provider(APP_SLUG)]: {
+  [SITE_PLATFORM_PATH]: {
     title: () => m['site.meta.providerTitle']({ provider: APP_NAME }),
     description: () => m['site.meta.platform']({ product: PRODUCT_NAME, platform: APP_NAME }),
   },
@@ -236,6 +235,29 @@ export const SITE_META_COPY: Record<string, SiteMetaCopy> = {
             provider: AMAZON_SES_NAME,
             version: SITE_SERVER_AMAZON_SES_VERSION,
           }),
+  },
+  [APP_PATHS.SENDING_ENGINE]: {
+    title: () => m['site.meta.wayEngineTitle'](),
+    description: () => m['site.meta.wayEngine']({ product: PRODUCT_NAME }),
+  },
+  [APP_PATHS.SENDING_PLATFORM]: {
+    title: () => m['site.meta.wayTitle']({ provider: APP_NAME }),
+    description: () => m['site.meta.wayPlatform']({ product: PRODUCT_NAME, provider: APP_NAME }),
+  },
+  [APP_PATHS.SENDING_OPEN_EMAIL]: {
+    title: () => m['site.meta.wayTitle']({ provider: OPEN_EMAIL_NAME }),
+    description: () =>
+      m['site.meta.wayOpenEmail']({ product: PRODUCT_NAME, provider: OPEN_EMAIL_NAME }),
+  },
+  [APP_PATHS.SENDING_CLOUDFLARE]: {
+    title: () => m['site.meta.wayTitle']({ provider: CLOUDFLARE_EMAIL_NAME }),
+    description: () =>
+      m['site.meta.wayCloudflare']({ product: PRODUCT_NAME, provider: CLOUDFLARE_EMAIL_NAME }),
+  },
+  [APP_PATHS.SENDING_AMAZON_SES]: {
+    title: () => m['site.meta.wayTitle']({ provider: AMAZON_SES_NAME }),
+    description: () =>
+      m['site.meta.wayAmazonSes']({ product: PRODUCT_NAME, provider: AMAZON_SES_NAME }),
   },
   [agent('claude')]: {
     title: () => m['site.meta.agentClaudeTitle'](),

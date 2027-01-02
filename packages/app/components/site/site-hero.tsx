@@ -19,6 +19,7 @@ import { Button } from '@repo/ui/components/button'
 import { LanguageMark } from '@repo/ui/components/docs/language-mark'
 import { Reveal } from '@repo/ui/components/reveal'
 import { ToneTag } from '@repo/ui/components/tone-tag'
+import { TONE_TAG_LINK_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 import { use } from 'react'
 import { Link } from 'react-router'
@@ -27,6 +28,7 @@ export function SiteHero({
   lead,
   rest,
   docs,
+  docsLabel,
   note,
   aside,
   wideAside = false,
@@ -41,6 +43,15 @@ export function SiteHero({
   const brand = tag ? tag.brand : page?.link.mark
   const named = tag?.label ?? (brand ? page?.link.title() : undefined)
   const label = named ?? page?.menu?.label() ?? page?.link.title()
+  const face = (
+    <ToneTag
+      icon={tag?.icon ?? page?.link.icon ?? SquaresFour}
+      mark={brand ? <LanguageMark language={brand} /> : undefined}
+      plain={tag?.plain}
+    >
+      {label}
+    </ToneTag>
+  )
 
   return (
     <HomepageHeroSection>
@@ -56,13 +67,13 @@ export function SiteHero({
         <div key={swapKey ? `${swapKey}-text` : undefined} className="min-w-0">
           {label ? (
             <Reveal when="load" className="flex flex-wrap items-center gap-3">
-              <ToneTag
-                icon={tag?.icon ?? page?.link.icon ?? SquaresFour}
-                mark={brand ? <LanguageMark language={brand} /> : undefined}
-                plain={tag?.plain}
-              >
-                {label}
-              </ToneTag>
+              {tag?.to ? (
+                <Link to={tag.to} className={TONE_TAG_LINK_CLASS}>
+                  {face}
+                </Link>
+              ) : (
+                face
+              )}
               <HomepageLinkBadge note={note} />
             </Reveal>
           ) : null}
@@ -102,7 +113,7 @@ export function SiteHero({
                   <Button asChild size="lg" variant="outline">
                     <Link to={docs} className="no-underline">
                       <BookOpenText />
-                      {m['site.kit.readDocs']()}
+                      {docsLabel ?? m['site.kit.readDocs']()}
                     </Link>
                   </Button>
                 ) : null}

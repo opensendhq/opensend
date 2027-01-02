@@ -15,6 +15,9 @@ export interface FeatureTones {
   VIOLET: 'violet'
   GREEN: 'green'
   AMBER: 'amber'
+  CLOUDFLARE: 'cloudflare'
+  AMAZON_SES: 'amazon-ses'
+  PLATFORM: 'platform'
 }
 
 export interface ToneIconProps {

@@ -182,8 +182,9 @@ catalog shows them on the Tones and pixels page.
 
 ### A tone
 
-A tone is one hue with ten roles. `FEATURE_TONES` (`packages/ui/constants/tones.ts`) names the
-five: neutral, blue, violet, green and amber. An element takes a tone through `data-tone`, which
+A tone is one hue with ten roles. `FEATURE_TONES` (`packages/ui/constants/tones.ts`) names
+eight: neutral, blue, violet, green and amber for the features, and three that are the colour of
+another service (The colour of a service, below). An element takes a tone through `data-tone`, which
 every piece below sets from its `tone` prop, and everything inside it reads the same one. So one
 attribute on a section colours its tag, its stage and its steps.
 
@@ -214,6 +215,21 @@ reads the neutral tone, which is the greys, so a piece used with no tone is blac
 The site's table is `HOMEPAGE_SECTION_MARKS` (`packages/app/constants/homepage.ts`). Which
 feature has which hue was picked by the agent that built it, so it is the owner's to change. The
 dashboard has no table: it shows no tone.
+
+**The colour of a service.** On 2027-01-01 the owner asked for the pages about a way a server of
+one's own sends to carry the colour of that service ("cloudflare orange color on cloudflare pages
+and similar"). So three tones are not a feature's: `cloudflare` (Cloudflare's orange, `#f38020`,
+the colour of its mark), `amazon-ses` (Amazon's orange, `#ff6200`, with its dark blue as the text
+on it) and `platform` (the red of the platform's mark, `#f54337` in the field and a darker red
+where white text stands on it). OpenEmail's pages take violet, which its mark has, and the
+engine's take blue, which is ours. A way names its tone in `SITE_SENDING_WAYS`, its page and its
+setup page read it through `siteSendingToneOf`, and so do their share pictures
+(`docs/dashboard.md`, A page for each way). These three stand on those pages and nowhere else: no
+feature takes one, they are not among the colours a share card gets by its place
+(`SHARE_CARD_TONES`), and the dashboard shows none. They follow every rule below, so a button on
+Cloudflare's page is still black or white. Each role was checked for contrast in both themes
+before it was set: the text on a solid tile is dark on the two oranges and white on the red, and
+every pair that carries text is over 4.5 to 1.
 
 - A tone is flat. It is never a gradient, a glow or a wash.
 - A tone is not a status. Green here does not mean it worked and amber does not mean a warning,
@@ -260,7 +276,10 @@ stage still, and what a new one needs:
 - The stage never gets shorter than it has been (`useTallest`, `packages/ui/hooks`). It is measured
   again when its width changes.
 - A list whose tallest step is not the first names it (`tallest`). A hidden copy of that figure
-  stands in the stage while another one is open, so the room is there from the start.
+  stands in the stage while another one is open, so the room is there from the start. Where the
+  tallest figure is one on a phone and another on a wider screen, `tallest` names both, as the
+  pages of the ways to send do: the received mail is the tallest from 640 pixels and the
+  broadcast below that.
 - Figures stand at the top of the stage and not in its middle, because a part that two steps share
   would move with the height of the rest. When two steps share a part that has something above it in
   one of them only, as the chart of `/features/metrics` has its tiles, that step takes a `key`.
@@ -759,6 +778,9 @@ stamps. A band of grey pixels at the foot of the sidebar came with them, and he 
   sheet's body and the preview of an email. Menus do not fade. Write a new scrolling area as
   `<ScrollFade>`, never as a bare `overflow-y-auto`. With `horizontal` it scrolls sideways and
   fades the left and the right edge instead (24px), as the row of the email preview board does.
+  An area that holds nothing a keyboard can stop on, as the preview of an email, names itself with
+  `reached`: while it scrolls it is a group with that name that Tab stops on, so the arrow keys
+  scroll it in every browser, as a block of code does (`CodeScroll`).
 - A page has one width. `ShellPage` centres its content at 1320px on every screen of the
   dashboard and the catalog (`SHELL_PAGE_CLASS`), so nothing shifts sideways from one page to the
   next. There is no wide or narrow variant: a page that needs less lays its content out inside.

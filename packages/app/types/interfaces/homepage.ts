@@ -122,6 +122,7 @@ export interface HomepageSiteMenu {
   groups: HomepageSiteGroup[]
   cards: HomepageSiteLink[]
   strip?: HomepageSiteGroup
+  under?: HomepageSiteLink[]
 }
 
 export interface HomepageSitePage {

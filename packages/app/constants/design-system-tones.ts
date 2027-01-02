@@ -75,6 +75,30 @@ export const DESIGN_SYSTEM_TONES_ROWS: DesignSystemTonesRow[] = [
     stickerLabel: 'Saved',
     sticker: '12 templates',
   },
+  {
+    tone: FEATURE_TONES.CLOUDFLARE,
+    usage: 'The colour of Cloudflare. Only on the pages about sending through it.',
+    icon: Globe,
+    tag: 'Cloudflare Email',
+    stickerLabel: 'Records',
+    sticker: 'Written for you',
+  },
+  {
+    tone: FEATURE_TONES.AMAZON_SES,
+    usage: 'The colour of Amazon. Only on the pages about sending through it.',
+    icon: EnvelopeSimple,
+    tag: 'Amazon SES',
+    stickerLabel: 'Quota',
+    sticker: '50,000 a day',
+  },
+  {
+    tone: FEATURE_TONES.PLATFORM,
+    usage: 'The colour of the platform. Only on the pages about sending through it.',
+    icon: PaperPlaneTilt,
+    tag: 'Platform',
+    stickerLabel: 'Key',
+    sticker: 'One for the server',
+  },
 ]
 
 export const DESIGN_SYSTEM_TONES_SWATCHES: DesignSystemTonesSwatch[] = [

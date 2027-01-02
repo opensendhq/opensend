@@ -127,6 +127,45 @@ const countOf = (value: number): string => new Intl.NumberFormat(getLocale()).fo
 
 export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
   {
+    date: '2027-01-02',
+    title: () => m['site.changelog.releases.p0102Title'](),
+    summary: () => m['site.changelog.releases.p0102Summary'](),
+    changes: [
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.settingsPagesLead'](),
+        line: () => m['site.changelog.notes.settingsPagesLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planCardsLead'](),
+        line: () => m['site.changelog.notes.planCardsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.phoneLead'](),
+        line: () => m['site.changelog.notes.phoneLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.HOSTING,
+        lead: () => m['site.changelog.notes.wayPagesLead'](),
+        line: () =>
+          m['site.changelog.notes.wayPagesLine']({
+            engine: PRODUCT_ENGINE_NAME,
+            platform: APP_NAME,
+            openEmail: OPEN_EMAIL_NAME,
+            cloudflare: CLOUDFLARE_EMAIL_NAME,
+            amazon: AMAZON_SES_NAME,
+          }),
+        to: APP_PATHS.SELF_HOST,
+      },
+    ],
+  },
+  {
     date: '2027-01-01',
     title: () => m['site.changelog.releases.p0101Title'](),
     summary: () => m['site.changelog.releases.p0101Summary'](),
@@ -152,24 +191,6 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         to: SITE_CHANGELOG_SERVER_PATH,
       },
       SITE_CHANGELOG_BROADCAST_REASONS,
-      {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
-        area: SITE_CHANGELOG_AREAS.OPERATIONS,
-        lead: () => m['site.changelog.notes.settingsPagesLead'](),
-        line: () => m['site.changelog.notes.settingsPagesLine'](),
-      },
-      {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
-        area: SITE_CHANGELOG_AREAS.OPERATIONS,
-        lead: () => m['site.changelog.notes.planCardsLead'](),
-        line: () => m['site.changelog.notes.planCardsLine'](),
-      },
-      {
-        kind: SITE_CHANGELOG_KINDS.IMPROVED,
-        area: SITE_CHANGELOG_AREAS.OPERATIONS,
-        lead: () => m['site.changelog.notes.phoneLead'](),
-        line: () => m['site.changelog.notes.phoneLine'](),
-      },
       {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.SITE,

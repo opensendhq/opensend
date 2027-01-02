@@ -22,6 +22,7 @@ import {
   SITE_CHANGELOG_UNPICTURED,
 } from '@/constants/site-changelog-sets'
 import { SITE_DESCRIPTION_SENTENCE_END } from '@/constants/site-description'
+import { SITE_SENDING_WAYS, siteSendingWayOut } from '@/constants/site-sending'
 import { SITE_TOOL_LINKS, SITE_TOOLS_HUB } from '@/constants/site-tools'
 import type { BlogGroup } from '@/types/interfaces/blog'
 import type { DocsPageHead } from '@/types/interfaces/docs'
@@ -43,6 +44,7 @@ import { fillPath } from '@repo/api/constants/paths'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import { FEATURE_TONES } from '@repo/ui/constants/tones'
+import type { FeatureTone } from '@repo/ui/types/types/tones'
 
 const seedOf = (id: string): number =>
   [...id].reduce(
@@ -54,6 +56,11 @@ const ledeOnCard = (lede: string): string => {
   if (lede.length <= SHARE_CARD_LEDE_MAX) return lede
   const end = lede.slice(0, SHARE_CARD_LEDE_MAX + 1).lastIndexOf(SITE_DESCRIPTION_SENTENCE_END)
   return end > 0 ? lede.slice(0, end + 1) : lede
+}
+
+const wayTone = (path: string): FeatureTone | undefined => {
+  const way = SITE_SENDING_WAYS.find((entry) => entry.to === path || entry.setup === path)
+  return way && siteSendingWayOut(way) ? way.tone : undefined
 }
 
 const docsHeadAt = (path: string): DocsPageHead | undefined =>
@@ -88,6 +95,7 @@ const siteDrafts = (): ShareCardDraft[] => [
       ...menu.groups.flatMap((group) => group.links),
       ...menu.cards,
       ...(menu.apart ? (menu.strip?.links ?? []) : []),
+      ...(menu.under ?? []),
     ]
       .filter((link) => link.parent !== HOMEPAGE_LINK_QUICKSTARTS)
       .flatMap((link) => linkDrafts(link, menu.label())),
@@ -224,7 +232,9 @@ export const shareCards = (): ShareCard[] => {
         tone:
           draft.path === APP_PATHS.HOME
             ? FEATURE_TONES.BLUE
-            : (SHARE_CARD_TONES[place % SHARE_CARD_TONES.length] ?? FEATURE_TONES.BLUE),
+            : (wayTone(draft.path) ??
+              SHARE_CARD_TONES[place % SHARE_CARD_TONES.length] ??
+              FEATURE_TONES.BLUE),
         seed,
       },
     ]

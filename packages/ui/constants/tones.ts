@@ -13,6 +13,9 @@ export const FEATURE_TONES: FeatureTones = {
   VIOLET: 'violet',
   GREEN: 'green',
   AMBER: 'amber',
+  CLOUDFLARE: 'cloudflare',
+  AMAZON_SES: 'amazon-ses',
+  PLATFORM: 'platform',
 }
 
 export const TONE_TAG_SIZES: ToneTagSizes = {
