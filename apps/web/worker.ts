@@ -1,5 +1,4 @@
 import {
-  WEB_WORKER_APP_PATHS,
   WEB_WORKER_ASSETS,
   WEB_WORKER_FOUND_STATUS,
   WEB_WORKER_HANDOVER_PATHS,
@@ -19,9 +18,6 @@ import { SECURITY_TXT_TYPE, securityTxt } from '@repo/api/constants/security-txt
 
 const under = (pathname: string, path: string): boolean =>
   pathname === path || pathname.startsWith(`${path}/`)
-
-const ofTheApp = (pathname: string): boolean =>
-  WEB_WORKER_APP_PATHS.some((path) => under(pathname, path))
 
 const appPathOf = (pathname: string): string | null => {
   if (under(pathname, APP_PATHS.DASHBOARD_LEGACY)) {
@@ -50,13 +46,11 @@ const webWorker: WebWorker = {
     if (app !== null) {
       return Response.redirect(`${PRODUCT_APP_URL}${app}${url.search}`, WEB_WORKER_FOUND_STATUS)
     }
-    const known = ofTheApp(url.pathname)
     url.pathname = WEB_WORKER_SHELL
     url.search = ''
     const shell = await env.ASSETS.fetch(
       new Request(url, { method: request.method, headers: request.headers }),
     )
-    if (known) return shell
     return new Response(shell.body, { status: WEB_WORKER_MISSING_STATUS, headers: shell.headers })
   },
 }

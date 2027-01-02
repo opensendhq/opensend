@@ -157,11 +157,6 @@ const shared = (given: BlogMetaInput): MetaDescriptor[] => {
 
 export const blogMissingMeta = (): MetaDescriptor[] => [{ title: PRODUCT_NAME }, BLOG_HIDDEN]
 
-export const blogCoverSheetMeta = (): MetaDescriptor[] => [
-  { title: m['homepage.meta.page']({ page: m['blog.covers.sheetTitle'](), product: PRODUCT_NAME }) },
-  BLOG_HIDDEN,
-]
-
 export const blogIndexMeta = (): MetaDescriptor[] =>
   shared({
     title: m['blog.metaTitle'](),

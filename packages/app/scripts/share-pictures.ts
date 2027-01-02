@@ -1,4 +1,5 @@
 import { BLOG_COVER_HEIGHT, BLOG_COVER_WIDTH } from '@/constants/blog'
+import { DRAWING_SHEET_PATHS } from '@/constants/drawing-sheet-paths'
 import {
   BLOG_COVERS_ENCODING,
   BLOG_COVERS_FILE_SUFFIX,
@@ -16,7 +17,7 @@ import {
   SHARE_PICTURES_READY,
 } from '@/constants/scripts'
 import { SYSTEM_PATHS } from '@/constants/system-paths'
-import { openHeadlessBrowser, pageValue, pageWalked } from '@/lib/headless-browser'
+import { openHeadlessBrowser, pageValue, pageWalked, steadyShot } from '@/lib/headless-browser'
 import type { BlogCoverBox, HeadlessBrowser } from '@/types/interfaces/scripts'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { fillPath } from '@repo/api/constants/paths'
@@ -34,12 +35,12 @@ const origin = given
 
 if (!origin) {
   console.error(
-    `No address to draw from. Run ${SHARE_PICTURES_COMMAND} in apps/web, or pass ${BLOG_COVERS_ORIGIN_FLAG}<address of a running copy of the site>.`,
+    `No address to draw from. Run ${SHARE_PICTURES_COMMAND} in apps/web, or pass ${BLOG_COVERS_ORIGIN_FLAG}<address of the running local app>.`,
   )
   process.exit(1)
 }
 
-const sheet = `${origin}${APP_PATHS.SHARE_SHEET}`
+const sheet = `${origin}${DRAWING_SHEET_PATHS.SHARE_PICTURES}`
 const publicFile = (path: string): string => join(appDir, SYSTEM_PATHS.PUBLIC_DIR, path)
 
 const boxesOf = async (browser: HeadlessBrowser): Promise<BlogCoverBox[]> => {
@@ -59,7 +60,9 @@ const boxesOf = async (browser: HeadlessBrowser): Promise<BlogCoverBox[]> => {
   }
 
   if (shown === 0) {
-    throw new Error(`${sheet} shows no pictures. Is the site running there? Start it with bun run dev.`)
+    throw new Error(
+      `${sheet} shows no pictures. Is the local app running there? Start it with bun run dev:design-system.`,
+    )
   }
 
   await pageWalked(browser)
@@ -76,7 +79,7 @@ const drawAll = async (): Promise<string[]> => {
     const files: string[] = []
 
     for (const box of await boxesOf(browser)) {
-      const shot = await browser.send('Page.captureScreenshot', {
+      const shot = await steadyShot(browser, {
         format: BLOG_COVERS_FILE_TYPE,
         captureBeyondViewport: true,
         clip: { x: box.x, y: box.y, width: BLOG_COVER_WIDTH, height: BLOG_COVER_HEIGHT, scale: 1 },
@@ -84,7 +87,7 @@ const drawAll = async (): Promise<string[]> => {
       const file = publicFile(fillPath(APP_PATHS.SHARE_PICTURE, { card: box.slug }))
 
       mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, Buffer.from(String(shot.data), BLOG_COVERS_ENCODING))
+      writeFileSync(file, Buffer.from(shot, BLOG_COVERS_ENCODING))
       files.push(file)
     }
 

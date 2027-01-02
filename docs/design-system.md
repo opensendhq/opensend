@@ -498,7 +498,7 @@ own which does not start by default. Until then it stood on the site at `/design
 the account menu of the dashboard, an entry in its search and a line in `robots.txt`. All of them are
 gone, and that address is not found.
 
-- It is `apps/design-system` (`@repo/design-system`): a root, a route table and three small route files
+- It is `apps/design-system` (`@repo/design-system`): a root, a route table and five small route files
   around the screens in `packages/app/components/design-system`. `bun run dev:design-system` at the root
   starts it on `http://localhost:7777` (`DESIGN_SYSTEM_PORT`), and so does `s` on the pane
   `design-system 7777` of `bun run dev`, which is listed and stopped like the admin pair.
@@ -512,9 +512,15 @@ gone, and that address is not found.
 - Its pictures and icons are the site's own (`publicDir` is `apps/web/public`). The product's own letters,
   which the Brand page shows, are files of this app (`letters/`, written by `bun run mail:previews` in
   `apps/api`), and its dev server answers them at `/letters/<id>.html`. They are in no public folder.
+- It also serves the two sheets the picture scripts draw from, outside the catalog's frame:
+  `/cover-sheet` with the cover of every blog post and `/share-sheet` with the picture of every public
+  page (`DRAWING_SHEET_PATHS`, `packages/app/constants/drawing-sheet-paths.ts`). They were addresses of
+  the site until 2027-01-02. `bun run blog:covers` and `bun run share:pictures` in `apps/web` open them
+  here, so drawing a picture needs this app running and no dev server on production's data
+  (`docs/dashboard.md`, The blog and Pages made at build time).
 - `apps/api/test/design-system-app.test.ts` holds all of it: no address, route, list for search engines,
-  message or style sheet of the product names the catalog, no screen loads a file of it, and its app has
-  nothing that builds or ships it.
+  message or style sheet of the product names the catalog, no screen loads a file of it, the two sheets
+  are pages of this app and of nothing else, and its app has nothing that builds or ships it.
 
 The repository is public, so its source can be read there like the rest of the code.
 

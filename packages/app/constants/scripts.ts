@@ -94,7 +94,6 @@ export const BLOG_CHECK_PLAIN_TAGS: string[] = ['b', 'c']
 export const BLOG_CHECK_RESERVED_SLUGS: string[] = [
   'authors',
   'covers',
-  'cover-sheet',
   'rss.xml',
   'tags',
   'topics',
@@ -109,11 +108,6 @@ export const BLOG_CHECK_GROUP_LINE_LONGEST: number = 144
 export const BLOG_CHECK_SECURE: string = 'https://'
 
 export const BLOG_CHECK_INSIDE: string = '/'
-
-export const SITE_FILES_ROBOTS_BLOCKED: string[] = [
-  APP_PATHS.BLOG_COVER_SHEET,
-  APP_PATHS.SHARE_SHEET,
-]
 
 export const SITE_FILES_ORIGIN_ENV: string = 'APP_URL'
 
@@ -173,6 +167,10 @@ export const HEADLESS_BROWSER_BLANK: string = 'about:blank'
 
 export const HEADLESS_BROWSER_SOCKET: RegExp = /DevTools listening on (ws:\S+)/
 
+export const HEADLESS_BROWSER_SHOT: string = 'Page.captureScreenshot'
+
+export const HEADLESS_BROWSER_SHOT_TURNS: number = 6
+
 export const HEADLESS_BROWSER_WALK: string =
   "(async () => { const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); for (let top = 0; top < document.documentElement.scrollHeight; top += window.innerHeight) { window.scrollTo({ top, behavior: 'instant' }); await drawn() } window.scrollTo({ top: 0, behavior: 'instant' }); await drawn() })()"
 
@@ -180,7 +178,7 @@ export const BLOG_COVERS_COMMAND: string = 'bun run blog:covers'
 
 export const BLOG_COVERS_ORIGIN_FLAG: string = '--origin='
 
-export const BLOG_COVERS_PORT_ENV: string = 'SITE_PORT'
+export const BLOG_COVERS_PORT_ENV: string = 'DESIGN_SYSTEM_PORT'
 
 export const BLOG_COVERS_LOCAL_ORIGIN: string = 'http://localhost:'
 

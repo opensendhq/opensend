@@ -69,7 +69,6 @@ export const BLOG_PAGE_ROUTES: Array<[path: string, file: string, id: string]> =
   [APP_PATHS.BLOG_TOPIC, 'blog/topic.tsx', 'blog-topic'],
   [APP_PATHS.BLOG_TAG, 'blog/tag.tsx', 'blog-tag'],
   [APP_PATHS.BLOG_AUTHOR, 'blog/author.tsx', 'blog-author'],
-  [APP_PATHS.BLOG_COVER_SHEET, 'blog/cover-sheet.tsx', 'blog-cover-sheet'],
   [APP_PATHS.BLOG_POST, 'blog/post.tsx', 'blog-post'],
 ]
 
@@ -80,8 +79,6 @@ export const TEMPLATE_PAGE_ROUTES: Array<[path: string, file: string, id: string
 ]
 
 export const PRODUCT_SITE_ROUTE_FILE: string = 'site.tsx'
-
-export const SHARE_SHEET_ROUTE_FILE: string = 'share-sheet.tsx'
 
 export const SITE_CHANGELOG_ROUTE_FILE: string = 'changelog.tsx'
 

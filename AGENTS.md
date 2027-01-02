@@ -606,8 +606,8 @@ it covers commands, environment and architecture.
    post, a docs page or a share card, or marking a version published in a changelog,
    `bun run prerender:paths` there does the second alone, with the small files pages read in place
    of the changelogs, the cards and the posts. A blog post needs
-   its cover first: with `bun run dev` running, `bun run blog:covers` there draws the picture of
-   every post from `/blog/cover-sheet` (`docs/dashboard.md`, The blog)
+   its cover first: with `bun run dev:design-system` running, `bun run blog:covers` there draws the
+   picture of every post from the cover sheet of the local app (`docs/dashboard.md`, The blog)
 4. After editing `packages/messages/messages/en.json`, compile it:
    `FORCE_COMPILE_MESSAGES=1 bun packages/messages/scripts/compile.ts`
 5. After changing a price in `DASHBOARD_PLANS`, run `bun run billing:sync` in
@@ -628,7 +628,7 @@ it covers commands, environment and architecture.
    carries. `bun run cli:page` there does the last part alone, after a change to the pixels' code or
    to the colours of the mail or the blue tone, and a test fails while it is stale
 8. After adding a public page, or changing the title or the first line of one, run
-   `bun run share:pictures` in `apps/web` with `bun run dev` running. It draws the picture
+   `bun run share:pictures` in `apps/web` with `bun run dev:design-system` running. It draws the picture
    a shared link to that page shows, and the build fails while a page names one that is not
    there (`docs/dashboard.md`, Pages made at build time)
 9. After adding a component to `packages/ui` or a card to the catalog, run `bun run inventory`

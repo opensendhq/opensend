@@ -12631,7 +12631,7 @@ constant in `docs-pages-*.ts` that starts with that head, one entry in a list of
 `test/site-search.test.ts` and `test/docs-pages.test.ts` fail while the lists differ. Then run
 `bun run prerender:paths` in
 `apps/web`, add its address at the end of `SHARE_CARD_APPENDED_PATHS`, and run
-`bun run share:pictures` there with `bun run dev` running (Pages made at build
+`bun run share:pictures` there with `bun run dev:design-system` running (Pages made at build
 time).
 
 **How a server sends.** The guide to self-hosting had grown to 22,500 words in one page, and a search for
@@ -12968,8 +12968,8 @@ profiles, dates, and built to be found by search ("this is very important"). It 
 (`APP_PATHS.BLOG`), one page for each post at `/blog/:post`, one for each topic at
 `/blog/topics/:topic`, one for each tag at `/blog/tags/:tag` and one for each author at
 `/blog/authors/:author`. The route files are `packages/app/app/blog/`, and the pages are
-`components/blog/`. One more route, `/blog/cover-sheet`, draws every cover and is what the cover
-files are made from (below).
+`components/blog/`. The sheet that draws every cover, which the cover files are made from, is a
+page of the local app and no page of the site (below).
 
 **A post is a typed constant**, like a docs page: one file, `constants/blog-post-<slug>.ts`,
 that exports a `BlogPost` (`types/interfaces/blog.ts`), one line in `BLOG_POSTS`
@@ -13000,8 +13000,8 @@ text of all eighteen posts. Now the lists, the author pages, the feed's links an
 posts (`blogHeadOf`, `lib/blog-text.ts`): the title, the description, the days, the author, the topics
 and tags, the number of words and the addresses of the sources. The page of a post fetches that post
 alone (`lib/blog-post-loading.ts`, drawn by `components/blog/blog-post-article.tsx`). `BLOG_POSTS`, with
-the whole texts, is for the scripts of the build and the tests, and the cover sheet is the only page
-that imports it.
+the whole texts, is for the scripts of the build and the tests, and the cover sheet, a page of the
+local app, is the only page that imports it.
 `test/site-blog.test.ts` fails while the heads differ from the posts or a post has no loader.
 The same test refuses code or a link inside bold text or inside a link, in a post and on a docs page,
 because such text is drawn one tag deep and the inner tag would be read as it is written. It refuses
@@ -13276,23 +13276,29 @@ have a system for", as his other site has.
   the post (`BLOG_COVER_BRANDS`, `constants/blog-cover-brands.ts`).
 - A sticker is shared: `constants/blog-cover-stickers.ts` holds the ones the posts use. The
   first sits top left and the second bottom right.
-- `/blog/cover-sheet` (`BlogCoverSheetPage`) draws the cover of every post at full size. It is
-  not indexed, not in the sitemap and not rendered at build time.
+- `BlogCoverSheetPage` draws the cover of every post at full size. It is a page of the local app,
+  `http://localhost:7777/cover-sheet`, beside the sheet of the share pictures at `/share-sheet`
+  (`DRAWING_SHEET_PATHS`, `constants/drawing-sheet-paths.ts`; `docs/design-system.md`, The catalog).
+  Until 2027-01-02 the two were addresses of the site, `/blog/cover-sheet` and `/share-sheet`:
+  closed to search engines, but open to whoever typed them. They left the site that day, at the
+  owner's word, as the catalog had the day before, and both addresses are not found now.
+  `test/design-system-app.test.ts` holds them to the local app.
 - `bun run blog:covers` in `apps/web` opens that page in a headless Chrome, with reduced
   motion and the light theme, and writes two files for each post: `public/blog/covers/<slug>.png`
   at 1200 by 630, which link previews and the JSON-LD name, and `public/blog/covers/2x/<slug>.png`
   at twice that. It removes the file of a post that is gone. It counts `BLOG_POSTS` and not the
-  generated heads, which a new post gets only after its cover. It needs the site running: it reads
-  `SITE_PORT` from `scripts/ports.sh`, or takes `--origin=<address>`. Chrome is found at
+  generated heads, which a new post gets only after its cover. It needs the local app running
+  (`bun run dev:design-system`, which reads no data, so an agent may start it): it reads
+  `DESIGN_SYSTEM_PORT` from `scripts/ports.sh`, or takes `--origin=<address>`. Chrome is found at
   the usual places (`SYSTEM_PATHS`) or at `CHROME_PATH`. The browser is driven by
   `lib/headless-browser.ts`, which nothing in the web app imports.
 - The pages show the files, never the live component: `BlogCover` is an `<img>` with both
   sizes in `srcSet`, on the post and as the thumbnail of every row. So a list of posts costs
   one small image for each and no canvas, and what a reader sees is what a link preview shows.
 
-After adding a post or changing a cover: start `bun run dev`, look at `/blog/cover-sheet`, run
-`bun run blog:covers`, then `bun run prerender:paths`, which refuses a post while either file
-is missing. The covers are about 40 KB each, and 90 KB at twice the size.
+After adding a post or changing a cover: start `bun run dev:design-system`, look at
+`http://localhost:7777/cover-sheet`, run `bun run blog:covers` in `apps/web`, then
+`bun run prerender:paths`, which refuses a post while either file is missing. The covers are about 40 KB each, and 90 KB at twice the size.
 
 **The check.** `packages/app/scripts/prerender-paths.ts` reads every post before it writes anything
 and stops on: a slug that is not kebab-case, taken or reserved, a date that is not a day, `updated`
@@ -13307,6 +13313,10 @@ link (`SHARE_CARD_LEDE_MAX`).
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
+- A picture is written once the same bytes came out twice (`steadyShot`, six tries at most). A
+  capture of a part outside the window now and then carries a stray mark, which the check of
+  2027-01-02 found in one share picture of 257, and a few covers differ by a handful of pixels
+  from one capture to the next.
 the SDK as versions, we show the version number for them". The changelog has twelve tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
 Ruby, Go, PHP, the Laravel package, Java, .NET, Rust, the CLI and the server at `/changelog/sdk`,
@@ -13680,7 +13690,7 @@ file. A full build takes about twenty seconds.
   0.03, where sixteen had been over 0.1. Loading alone shows none of it, so scroll and wait when you
   check a page.
 - **Two files, not one.** `index.html` is now the homepage. The empty shell that every other
-  address needs (the catalog, the sheets the picture scripts draw from, an unknown path) is
+  address needs, which is an unknown path, is
   `__spa-fallback.html`,
   and a host must answer with that one: React Router reloads the page for ever when it is
   handed the homepage's HTML at another address. `apps/web/worker.ts` does it on
@@ -13697,8 +13707,8 @@ file. A full build takes about twenty seconds.
   lets the sign-in client load while there is no address, which no request ever uses.
 - **The files beside the pages.** `packages/app/scripts/site-files.ts` runs last, after the Markdown
   twins, whose text it reads:
-  `robots.txt` always (the sheets the picture scripts draw from are closed to
-  crawlers; the app's Worker answers a `robots.txt` of its own that closes the whole app),
+  `robots.txt` always (it closes nothing, and
+  the app's Worker answers a `robots.txt` of its own that closes the whole app),
   and, when `APP_URL` is set, `sitemap.xml` with the day each page changed (below) and the pictures of
   the blog and the gallery, `blog/rss.xml`, the headers, the API catalog and the files for agents
   (below), and `_redirects`. Without an address there is none of them, and the script says so. It also
@@ -13731,8 +13741,10 @@ file. A full build takes about twenty seconds.
   crawler that finds its own group reads no other. Both groups carry a content signal,
   `search=yes, ai-input=yes, ai-train=yes`: the site and the docs may be indexed, quoted in an
   answer and trained on. That last word was my choice, since a model that has read the docs
-  writes working code for the SDK. It is one constant, `SITE_FILES_ROBOTS_SIGNAL`. The two
-  drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed. One thing
+  writes working code for the SDK. It is one constant, `SITE_FILES_ROBOTS_SIGNAL`. The file
+  closes nothing: the two drawing sheets, the only addresses it ever closed, left the site on
+  2027-01-02 (The blog). `siteRobotsLines` (`lib/site-headers.ts`) writes it, and
+  `test/site-search.test.ts` holds it to no `Disallow` line. One thing
   is outside the code: Cloudflare can block AI crawlers for a whole zone in its own dashboard,
   and that setting wins over this file.
 - **The API tells crawlers what is not for them.** `api.` has a `robots.txt` of its own since 2027-01-01
@@ -13826,13 +13838,14 @@ file. A full build takes about twenty seconds.
   tone ground with the pixel cloud and one hard-edged plate: the logo, a stamp with the
   section, the page's title and its first line (`SiteShareCard`). There is room for two lines of
   it, so one over 144 characters (`SHARE_CARD_LEDE_MAX`) ends after the last sentence that fits.
-  `/share-sheet` shows them all at full size, and with `bun run dev` running `bun run
+  The sheet of the local app, `http://localhost:7777/share-sheet`, shows them all at full size, and
+  with `bun run dev:design-system` running `bun run
   share:pictures` in `apps/web` draws each into `public/share/<id>.png` and removes the ones no page
   has any more (`packages/app/scripts/share-pictures.ts`, seven megabytes in all). It scrolls through
   the whole sheet first (`pageWalked`), and so does `blog:covers`, because a pattern is drawn only once
   its canvas has been near the screen. `--origin=<address>`
-  after the command draws them from any served copy of the site, such as a build that `bun run build`
-  wrote, and needs no dev server. A page takes the
+  after the command draws them from the local app at another address. The sheet is no page of the
+  site since 2027-01-02, so a build of the site cannot be drawn from (The blog). A page takes the
   card of its own address, or of the nearest address above it: a method of the reference shows its
   resource's picture, and an SDK or MCP page the picture of its tab. A blog post keeps its cover and
   a template its card. `site-files.ts` fails the build while a page names a picture the build does
@@ -13864,11 +13877,13 @@ file. A full build takes about twenty seconds.
   points at those files, and the organisation's logo in the graph is the large icon.
 - **An address that does not exist answers 404.** `apps/web/worker.ts` still sends the
   shell for an address that is not a file, so the browser draws the page that says so, and
-  since 2026-12-05 it sends it with status 404 unless the address belongs to the app itself:
-  `WEB_WORKER_APP_PATHS` in `constants/web-worker.ts` (the catalog and the two sheets; an address
+  since 2026-12-05 it sends it with status 404 (an address
   of the app is handed to `app.` before that, Hosting, Two apps). Before, every mistyped address answered 200, which a search
-  engine reads as a real page with nothing on it. A new route that is drawn only in the
-  browser goes into that list, or it answers 404 to a crawler while it works for a person.
+  engine reads as a real page with nothing on it. Until 2027-01-02 a list, `WEB_WORKER_APP_PATHS`,
+  named the addresses that were drawn only in the browser and answered 200: the catalog and the
+  two drawing sheets. All three are pages of the local app now, the list is gone, and every page
+  of the site is a file the build wrote. A route that is drawn only in the browser would answer
+  404 to a crawler while it works for a person, so the site gets none.
   Tried against nine requests with a stand-in for the files, and on a built copy served
   locally. `siteHandler` in `apps/server` was not changed.
 - **What the site tells a program before it reads a page.** Since 2026-12-22 the build adds rules

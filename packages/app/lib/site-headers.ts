@@ -26,6 +26,12 @@ import {
   SITE_AI_CATALOG_TYPE,
   SITE_SERVER_CARD_TYPE,
 } from '@/constants/site-agent-files'
+import {
+  SITE_FILES_ROBOTS_AGENTS,
+  SITE_FILES_ROBOTS_ALLOW,
+  SITE_FILES_ROBOTS_HEAD,
+  SITE_FILES_ROBOTS_SIGNAL,
+} from '@/constants/scripts'
 import type {
   SiteApiCatalog,
   SiteHeaderLink,
@@ -179,3 +185,12 @@ export const siteApiCatalog = (origin: string, backend: string): SiteApiCatalog 
     },
   ],
 })
+
+export const siteRobotsLines = (origin: string): string[] => [
+  ...SITE_FILES_ROBOTS_HEAD,
+  '',
+  ...SITE_FILES_ROBOTS_AGENTS.map((agent) => `User-agent: ${agent}`),
+  SITE_FILES_ROBOTS_SIGNAL,
+  SITE_FILES_ROBOTS_ALLOW,
+  ...(origin ? ['', `Sitemap: ${origin}${APP_PATHS.SITEMAP}`] : []),
+]

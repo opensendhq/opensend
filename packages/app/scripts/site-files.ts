@@ -10,11 +10,6 @@ import {
   SITE_FILES_PICTURE,
   SITE_FILES_PICTURE_SHOWN,
   SITE_FILES_REDIRECTS,
-  SITE_FILES_ROBOTS_AGENTS,
-  SITE_FILES_ROBOTS_ALLOW,
-  SITE_FILES_ROBOTS_BLOCKED,
-  SITE_FILES_ROBOTS_HEAD,
-  SITE_FILES_ROBOTS_SIGNAL,
   SITE_FILES_SITEMAP_CLOSE,
   SITE_FILES_SITEMAP_OPEN,
   SITE_FILES_XML_ENTITIES,
@@ -60,7 +55,7 @@ import {
   siteSkillsIndex,
 } from '@/lib/site-agent-files'
 import { siteIsOwnPage } from '@/lib/site-canonical'
-import { siteApiCatalog, siteHeaderLines } from '@/lib/site-headers'
+import { siteApiCatalog, siteHeaderLines, siteRobotsLines } from '@/lib/site-headers'
 import { sitePageDays, sitePageDaysHeld, sitePageDigest } from '@/lib/site-page-days'
 import {
   siteTemplateCategories,
@@ -172,18 +167,7 @@ if (!existsSync(outDir)) {
   process.exit(1)
 }
 
-const blocked = SITE_FILES_ROBOTS_BLOCKED.map((path) => `Disallow: ${path}`)
-
-write(SYSTEM_PATHS.ROBOTS_FILE, [
-  ...SITE_FILES_ROBOTS_HEAD,
-  ...blocked,
-  '',
-  ...SITE_FILES_ROBOTS_AGENTS.map((agent) => `User-agent: ${agent}`),
-  SITE_FILES_ROBOTS_SIGNAL,
-  SITE_FILES_ROBOTS_ALLOW,
-  ...blocked,
-  ...(origin ? ['', `Sitemap: ${origin}${APP_PATHS.SITEMAP}`] : []),
-])
+write(SYSTEM_PATHS.ROBOTS_FILE, siteRobotsLines(origin))
 
 copyFileSync(
   join(appDir, SYSTEM_PATHS.SERVER_INSTALLER_SOURCE),

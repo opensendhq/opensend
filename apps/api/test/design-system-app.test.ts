@@ -25,6 +25,12 @@ const PUBLIC_LISTS = [
 const SITE_STYLES = ['apps/web/app/app.css', 'apps/dashboard/app/app.css', 'apps/admin/app/app.css']
 const STYLES_OF_THE_CATALOG = 'packages/app/components/design-system'
 
+const SHEET = /sheet/i
+const SHEET_ADDRESS = /(?:cover|share)-sheet/i
+const SHEET_PAGES = /(?:blog-cover-sheet-page|site-share-sheet-page)'/
+const SITE_TREES = ['apps/web', 'apps/dashboard', 'apps/admin', 'packages/app/app']
+const SHEET_ROUTES = ['DRAWING_SHEET_PATHS.BLOG_COVERS', 'DRAWING_SHEET_PATHS.SHARE_PICTURES']
+
 const read = (path: string): string => readFileSync(join(REPO, path), 'utf8')
 
 const sourcesIn = (folder: string): string[] =>
@@ -59,6 +65,16 @@ describe('the design system is for the people who build the product', () => {
     expect(files.length).toBeGreaterThan(1000)
     expect(files.filter((file) => CATALOG.test(read(file)))).toEqual([])
     expect(SITE_STYLES.filter((file) => read(file).includes(STYLES_OF_THE_CATALOG))).toEqual([])
+  })
+
+  test('the sheets the pictures are drawn from are pages of its app and of nothing else', () => {
+    expect(Object.values(APP_PATHS).filter((path) => SHEET.test(path))).toEqual([])
+    expect(PUBLIC_LISTS.filter((file) => SHEET_ADDRESS.test(read(file)))).toEqual([])
+    const pages = SITE_TREES.flatMap(sourcesIn)
+    expect(pages.length).toBeGreaterThan(100)
+    expect(pages.filter((file) => SHEET_PAGES.test(read(file)))).toEqual([])
+    const routes = readFileSync(join(APP, 'app/routes.ts'), 'utf8')
+    expect(SHEET_ROUTES.filter((route) => !routes.includes(route))).toEqual([])
   })
 
   test('its app has nothing that builds or ships it', () => {

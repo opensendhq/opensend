@@ -43,11 +43,11 @@ import { DOCS_PAGES } from '@/constants/docs-pages'
 import { SHARE_CARD_LEDE_MAX } from '@/constants/site-share'
 import { siteDescriptionWithin } from '@/lib/site-description'
 import { siteCanonicalOf, siteIsOwnPage } from '@/lib/site-canonical'
-import { siteApiCatalog, siteHeaderLines, siteHeaderRules } from '@/lib/site-headers'
+import { siteApiCatalog, siteHeaderLines, siteHeaderRules, siteRobotsLines } from '@/lib/site-headers'
 import { docsMeta } from '@/lib/docs'
 import { shareCards } from '@/lib/site-share'
 import { SITE_LLMS_LINK } from '@/constants/site-headers'
-import { SITE_FILES_REDIRECTS, SITE_FILES_ROBOTS_BLOCKED } from '@/constants/scripts'
+import { SITE_FILES_REDIRECTS } from '@/constants/scripts'
 import { docsJavaInstall } from '@/constants/docs-installs'
 import { siteNpmRelease } from '@/constants/site-changelog-npm'
 import { SITE_CHANGELOG_TRACKS } from '@/constants/site-changelog-sets'
@@ -107,7 +107,7 @@ console.log(JSON.stringify({
   },
   rules: siteHeaderRules(${JSON.stringify(SITE)}),
   lines: siteHeaderLines(${JSON.stringify(SITE)}),
-  blocked: SITE_FILES_ROBOTS_BLOCKED,
+  robots: siteRobotsLines(${JSON.stringify(SITE)}),
   catalog: siteApiCatalog(${JSON.stringify(SITE)}, ${JSON.stringify(API)}),
   llms: SITE_LLMS_LINK,
   agentCatalog: siteAiCatalog(${JSON.stringify(SITE)}, registered),
@@ -153,8 +153,8 @@ type Site = {
   shareMax: number
   within: { short: string; sentences: string; long: string }
   rules: { path: string; headers: string[] }[]
-  blocked: string[]
   lines: string[]
+  robots: string[]
   catalog: { linkset: Linked[] }
   llms: { rel: string; type: string; href: string }
   agentCatalog: { specVersion: string; entries: Record<string, string>[] }
@@ -409,8 +409,9 @@ describe('what the site tells a program', () => {
     expect(framed.filter((folder) => !files.some((file) => file.startsWith(folder)))).toEqual([])
     for (const folder of framed) {
       expect(headersOf(`${folder}*`)).toEqual(['X-Robots-Tag: noindex, indexifembedded'])
-      expect(site.blocked.filter((closed) => folder.startsWith(closed))).toEqual([])
     }
+    expect(site.robots.filter((line) => line.startsWith('Disallow'))).toEqual([])
+    expect(site.robots).toContain(`Sitemap: ${SITE}${APP_PATHS.SITEMAP}`)
   })
 
   test('the scripts of a page come after what its first paint needs', () => {

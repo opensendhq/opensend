@@ -5,6 +5,8 @@ import {
   HEADLESS_BROWSER_PATHS,
   HEADLESS_BROWSER_PROFILE_FLAG,
   HEADLESS_BROWSER_PROFILE_PREFIX,
+  HEADLESS_BROWSER_SHOT,
+  HEADLESS_BROWSER_SHOT_TURNS,
   HEADLESS_BROWSER_SOCKET,
   HEADLESS_BROWSER_WALK,
 } from '@/constants/scripts'
@@ -29,6 +31,23 @@ export const pageValue = async (browser: HeadlessBrowser, expression: string): P
 
 export const pageWalked = async (browser: HeadlessBrowser): Promise<void> => {
   await pageValue(browser, HEADLESS_BROWSER_WALK)
+}
+
+export const steadyShot = async (
+  browser: HeadlessBrowser,
+  options: Record<string, unknown>,
+): Promise<string> => {
+  const taken = new Set<string>()
+
+  while (taken.size < HEADLESS_BROWSER_SHOT_TURNS) {
+    const shot = String((await browser.send(HEADLESS_BROWSER_SHOT, options)).data)
+    if (taken.has(shot)) return shot
+    taken.add(shot)
+  }
+
+  throw new Error(
+    `A picture came out different each of the ${HEADLESS_BROWSER_SHOT_TURNS} times it was taken. Is something on the page still moving?`,
+  )
 }
 
 export const openHeadlessBrowser = async (): Promise<HeadlessBrowser> => {
