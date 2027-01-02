@@ -15563,10 +15563,12 @@ and started again on the same data folder with the package built from this code:
 ran, everything was there, the owner's session and both keys still worked, and the settings opened as
 their new pages. The package went to npm on 2027-01-02, from `906413d0`, once the package the release
 check had built from that commit was installed fresh and the same filled 0.7.0 was moved onto it.
-Its image follows, as with 0.4.0, 0.5.0 and 0.6.0, since it waits for the owner's sign-in to the registry.
-Until then the install note of `/self-host` says that 0.8.0 is on npm for the installer without Docker and
-that its image follows (`siteInstallNote`), and the hosting page of the docs names both versions. No page
-of a way says more, since 0.8.0 brings no new way to send (`siteImageBehind`, above).
+Its image followed that afternoon, once the owner had signed in to the registry, from `b8b8fd81`, which
+differs from the package's commit in the changelogs, the documentation and the recorded surfaces alone
+(Publishing the image, below). In between the install note of `/self-host` said that 0.8.0 was on npm for
+the installer without Docker and that its image followed (`siteInstallNote`), and the hosting page of the
+docs named both versions. No page of a way said more, since 0.8.0 brings no new way to send
+(`siteImageBehind`, above).
 **Going back to a version before it.** An older version does not know a newer way of sending. A 0.5.0
 started on the data of a server that sends through Cloudflare Email or Amazon SES sends nothing: it takes
 an email, keeps it as `queued` and never hands it over, and `GET /v1/server/sending` fails with 500 (tried
@@ -15912,9 +15914,11 @@ The login is the owner's: `gh auth refresh -h github.com -s write:packages`, onc
 token readable in `~/.docker/config.json`, so `docker logout ghcr.io` belongs at the end. Between the
 two an agent runs `bun run image:publish` and raises `PRODUCT_IMAGE_VERSION`, `coolify.yaml` and
 `fly.toml`. 0.4.0 went out that way in 77 seconds, 0.5.0 on 2026-12-29 in 61, and on 2027-01-01
-0.6.0 in 20 and 0.7.0 in 42, each of these two right after a check whose layers it used. Each was then
-pulled again with no login. The two platforms held the same files of ours, byte for byte (3,980 in 0.6.0 and
-3,985 in 0.7.0), with Bun's own program as the one difference,
+0.6.0 in 20 and 0.7.0 in 42, each of these two right after a check whose layers it used. 0.8.0 took 267
+on 2027-01-02, hours after its check and one commit of documentation later, so every step ran again and the
+layers of the other platform were loaded first. Each was then
+pulled again with no login. The two platforms held the same files of ours, byte for byte (3,980 in 0.6.0,
+3,985 in 0.7.0 and 3,998 in 0.8.0), with Bun's own program as the one difference,
 and a filled server of the version before moved to it on its own volume with its owner, sessions, contacts
 and keys. The first try of 0.6.0 stopped with `exec format error` at the first step for `linux/amd64`, and
 nothing had been pushed: the emulation was no longer registered in the machine

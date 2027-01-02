@@ -338,7 +338,7 @@ with the engine underneath, and is to install, run and upgrade it with one comma
 cloud is live since 2026-12-06. A server of one's own comes from its image,
 `ghcr.io/opensendhq/opensend` (`PRODUCT_IMAGE`), which the installer with Docker, Coolify and
 every container platform pull: 0.1.0 is public since 2026-12-13, 0.2.0 since 2026-12-15 and
-0.3.0 since 2026-12-17, 0.4.0 since 2026-12-23, 0.5.0 since 2026-12-29, and 0.6.0 and 0.7.0 since 2027-01-01 (`docs/dashboard.md`, Publishing the image). A new version is published with `bun run image:publish` in `apps/server` and nothing else, which
+0.3.0 since 2026-12-17, 0.4.0 since 2026-12-23, 0.5.0 since 2026-12-29, 0.6.0 and 0.7.0 since 2027-01-01, and 0.8.0 since 2027-01-02 (`docs/dashboard.md`, Publishing the image). A new version is published with `bun run image:publish` in `apps/server` and nothing else, which
 an agent runs since the owner's word of 2026-12-17 (`docs/dashboard.md`, Hosting, In containers). The engine, `@nextmail/engine`, is on npm since
 2026-12-12 and in the image since 0.2.0. The server's own package, `@open-send/server`, is on
 npm since 2026-12-13, at 0.8.0 since 2027-01-02, and the installer without Docker installs it from
@@ -346,7 +346,7 @@ there. On 2026-12-13 the owner decided two things about it. It started on npm at
 number the image carried, and both went on to 0.2.0 from there ("incremental, no skipped
 version"). He kept the engine out of both installers that day, and on 2026-12-15 he launched
 it ("let's do those", on the list that named it): 0.2.0 carries `@nextmail/engine` 0.1.0 in
-the image, 0.3.0 carries 0.2.0 and 0.6.0 and 0.7.0 carry 0.3.0, and the installer without Docker installs
+the image, 0.3.0 carries 0.2.0 and 0.6.0, 0.7.0 and 0.8.0 carry 0.3.0, and the installer without Docker installs
 the engine at the range the server asks for unless `ENGINE_PACKAGE` is set empty.
 The site said Soon until that version was published and switched by itself.
 The server's package ships both installers, the two first-boot files and its README inside
