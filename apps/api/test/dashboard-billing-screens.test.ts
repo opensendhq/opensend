@@ -119,6 +119,37 @@ describe('the dialog that changes a plan', () => {
     ])
   })
 
+  test('says that a ceiling for extra emails stays, and that nothing goes past the limits where it allows none', async () => {
+    const ceiling = (world: World, extraLimit: number) =>
+      world.call('PATCH', API_PATHS.DASHBOARD_BILLING_EXTRA, { extraLimit })
+    const capped = await paying('pro')
+    expect((await ceiling(capped, 5_000)).status).toBe(200)
+    const given = [await asked(capped, 'max')]
+    const off = await paying('pro')
+    expect((await ceiling(off, 0)).status).toBe(200)
+    given.push(await asked(off, 'max'), await asked(off, 'pro', 'year'), await asked(off, 'free'))
+    const [kept, none, year, gone] = dialogs(given)
+    expect(kept!.lines).toEqual([
+      'Max starts as soon as the payment goes through, with a new month from today. What is left of Pro is taken off the price.',
+      'The count of the month goes on when the plan changes. Past 500,000 emails of a kind, each one after that is extra.',
+      'Your ceiling for extra emails stays as it is: 5,000 a month.',
+      'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
+    ])
+    expect(kept!.amounts).toContain('Past the limits: $0.40 for every 1,000 emails')
+    expect(none!.lines).toEqual([
+      'Max starts as soon as the payment goes through, with a new month from today. What is left of Pro is taken off the price.',
+      'The count of the month goes on when the plan changes. Past 500,000 emails of a kind sending stops, because your ceiling allows no extra emails.',
+      'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
+    ])
+    expect(none!.amounts).toContain('Past the limits: Sending stops')
+    expect(year!.lines).toEqual([
+      'The year starts as soon as the payment goes through. What is left of this month is taken off the price.',
+      'Any extra emails that are not billed yet are on this invoice too. Those of the last few minutes come with the next.',
+    ])
+    expect(year!.amounts).toContain('Past the limits: Sending stops')
+    expect(gone!.lines).toContain('Extra emails sent until then are still charged.')
+  })
+
   test('says what cancelling does, and what is called off by keeping the plan', async () => {
     const left = await paying('pro')
     const cancelling = await asked(left, 'free')
@@ -537,12 +568,16 @@ describe('what the screens say about extra emails', () => {
     await world.used({ marketing: 99_000 })
     const row = await world.workspace()
     const stops = { ...row, plan: { ...row.plan, extraEmailCents: null, stopsAtLimit: true } }
+    const capped = { ...row, extra: { ...row.extra, emails: 4_000, limit: 10_000 } }
     const lines = appWords<string | null>('lib/dashboard-broadcast-cost.ts', 'broadcastCostLine', [
       [row, 1_000],
       [row, 1_001],
       [row, 1_010],
       [row, 51_000],
       [stops, 51_000],
+      [capped, 1_000],
+      [capped, 7_000],
+      [capped, 7_001],
     ])
     expect(lines).toEqual([
       null,
@@ -550,6 +585,35 @@ describe('what the screens say about extra emails', () => {
       '10 of these emails are past your plan and cost $0.01.',
       '50,000 of these emails are past your plan and cost $30.00.',
       null,
+      null,
+      '6,000 of these emails are past your plan and cost $3.60.',
+      'This broadcast goes past the ceiling of 10,000 extra emails a month, so it is refused until the ceiling is raised.',
+    ])
+  })
+
+  test('the ceiling says what it costs at most, with what the month has cost already', async () => {
+    const world = await paying('pro')
+    const row = await world.workspace()
+    const having = (extra: Record<string, unknown>) => ({ ...row, extra: { ...row.extra, ...extra } })
+    const lines = appWords<string>('lib/dashboard-ceiling-lines.ts', 'dashboardCeilingLine', [
+      [having({ limit: null })],
+      [having({ limit: 0 })],
+      [having({ limit: 10_000 })],
+      [having({ limit: 10_000, emails: 4_200, cents: 252 })],
+      [having({ limit: 10_000, emails: 10_000, cents: 1_000 })],
+      [having({ limit: 10, emails: 50, cents: 3 })],
+      [having({ limit: 5 })],
+      [{ ...row, plan: { ...row.plan, owes: true } }],
+    ])
+    expect(lines).toEqual([
+      'None. Sending goes on past the limits, at $0.60 for every 1,000 emails.',
+      'Zero. Sending stops at the limits of the plan.',
+      'Up to 10,000 a month, which costs $6.00 at most.',
+      'Up to 10,000 a month, which costs $6.00 at most.',
+      'Up to 10,000 a month, which costs $10.00 at most.',
+      'Up to 10 a month, which costs $0.03 at most.',
+      'Up to 5 a month, which costs less than $0.01 at most.',
+      'None. Sending goes on past the limits again once the open invoice is paid.',
     ])
   })
 })

@@ -3831,6 +3831,8 @@ letter queued between the migration and the new Worker has no outcome, and gets 
 `0064_own_tracking.sql` switches `openTracking` and `clickTracking` off on the domains and broadcasts of a
 server that sends through OpenEmail or Cloudflare Email, where they stood on and did nothing (Opens and
 clicks counted here). On our cloud it finds no row.
+`0065_extra_limit.sql` gives every workspace `extraLimit: null`, no ceiling for its extra emails (Billing,
+A ceiling on extra emails). One made between the migration and the new Worker has none, and reads the same.
 `0003_auth.sql` holds Better Auth's five
 tables (`auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits`),
 which `0028_two_factor.sql` and `0055_auth_rate_limit_keys.sql` changed since, and
@@ -3900,7 +3902,7 @@ A workspace whose plan id the object does not know (the demo's `growth`, or a pl
 keeps the limits stored on its own row, and is neither stopped nor charged. `none`, whose limits
 are all zero, and `self_hosted` (below) are not in the object either, and both stop at the limit
 (`stopsAtLimit`). So does every plan of the object that has no price for extra emails, or whose
-workspace has not paid the last ones (`extraRateOf`).
+workspace has not paid the last ones, or has set its ceiling for extra emails to zero (`extraRateOf`).
 
 `workspace.get` returns every limit with what is used and whether sending stops at the limit. The
 sidebar card, the Usage page and the Billing page all read that. It also returns `usage`:
@@ -3908,9 +3910,10 @@ everything that is counted, limited or not. The Usage page takes its totals from
 workspace may have no limit on what it counts: domains and members on every paid plan, contacts on
 Max, anything on a server of one's own. Such a count has its row on the Usage page all the same,
 with No limit in place of a bar (`UsageMeter` with `limit: null`), and the Billing page lists it as
-Unlimited. What goes past the number is in three fields: `plan.extraEmailCents` is what every 1,000
+Unlimited. What goes past the number is in four fields: `plan.extraEmailCents` is what every 1,000
 emails more cost, or `null` where sending stops, `extra` holds the month's extra emails and what they
-cost so far, and `plan.owes` says that an invoice for some is unpaid: on a plan paid by the year, or
+cost so far, `extra.limit` is the ceiling the workspace set for them, or `null` when it set none, and
+`plan.owes` says that an invoice for some is unpaid: on a plan paid by the year, or
 after a plan has ended (Billing, Extra emails).
 
 A workspace on the `self_hosted` plan is the one exception to "read from the plans object": its
@@ -3951,10 +3954,14 @@ workspace at once.
   people are more than `emailRoomOf` answers. That is Free, a workspace with no plan, one that owes
   for extra emails, and a server of one's own whose owner set a number. The transactional emails and
   the marketing emails have a number each, so one kind can stop or cost extra while the other does
-  not. A larger plan opens sending at once, and the month keeps its count.
+  not. A larger plan opens sending at once, and the month keeps its count. A paid workspace can also
+  stop itself: once the ceiling it set for extra emails is reached, what the plan does not include is
+  refused with the same code, for both kinds together (Billing, A ceiling on extra emails).
 - **An email is counted before it leaves.** `takeEmails` adds it to the month in one statement, which
   where sending stops holds only while the number stays within the limit, so of two requests that ask
-  for the last emails one gets them. `settleEmails` gives back what did not go out (a refusal, a
+  for the last emails one gets them. Under a ceiling for extra emails that number is the plan's, or what
+  was sent when that is more, plus the extra emails the ceiling still has room for (`ceilingStopOf`).
+  `settleEmails` gives back what did not go out (a refusal, a
   service that cannot be reached, an email whose every address is blocked), and only to the month it
   was taken from. What was sent past the number becomes extra there, one by one, and the letters about
   a limit are decided there too, from what was really sent. Extra emails are told on the newest copy of
@@ -3965,7 +3972,8 @@ workspace at once.
   `sending`. An automation that has to send pauses itself with the same reason, and its runs are
   parked, not failed. Both look again when the month turns, and at least once an hour
   (`limitLookAt`), because the owner of a server of one's own can raise a limit at any time. A plan
-  that changes, or extra emails that are paid, wake them at once (`limitWaitsWoken` in
+  that changes, extra emails that are paid, or a ceiling for extra emails that is raised or taken
+  away, wake them at once (`limitWaitsWoken` in
   `lib/dashboard/limit-waits.ts`). Until 2026-12-22 an automation stayed paused until somebody
   resumed it.
 - **A person switches the plan, never the product.** The notices say what an extra email costs and
@@ -3976,7 +3984,9 @@ workspace at once.
   `DASHBOARD_REFUSAL_VARIANTS`). It names a larger plan only where one can be bought. While the plan is on
   hold the message says that there is room again once the invoice is paid. While only extra emails are
   unpaid, paying brings the sending back and nothing else, so for a domain, a person or a contact it says
-  that a larger plan can be chosen after that. On Max, which has no larger one, only the storage can be
+  that a larger plan can be chosen after that. At the ceiling a workspace set for its extra emails it
+  says that its owner or an admin can raise that ceiling under Billing, and when the count starts again
+  (`DASHBOARD_EMAILS_AT_CEILING`). On Max, which has no larger one, only the storage can be
   full, and the message says what to delete. The notices and the letters say the same. On a server of
   one's own it says that the owner of the server set the limit. Code that has to know a refusal by its
   message asks `isDashboardRefusal`, which knows every text of it, as the import of contacts in the
@@ -3988,8 +3998,14 @@ workspace at once.
   email of which only some addresses are blocked counts for all of them.
 - **An email scheduled for later** is counted when it goes out, on a plan with a price for extra emails
   (`countsLater` on its row, `lateCounted`). So nobody is charged for one that was cancelled or never
-  left. It is counted when it is accepted in two cases (`countsWhenItLeaves`):
+  left. It is counted when it is accepted in three cases (`countsWhenItLeaves`):
   - Where sending stops at the number, so that it is not refused when its time comes.
+  - Where the workspace has set a ceiling for its extra emails, for the same reason: it holds its place
+    under the ceiling from then on, and gives it back when it is cancelled. It counts in the month it is
+    accepted in, also when it leaves in a later one. One that was scheduled before the ceiling was set is
+    counted when it leaves, and leaves whatever the ceiling says then, as what was scheduled before an
+    unpaid invoice does. Moved to another time it stays such an email (`leavesWithinThePlan`), so a
+    ceiling with no room never refuses the move.
   - On a paid plan when its time is after what is paid for, or within the last day of it (since
     2026-12-31). Scheduling reaches 30 days ahead. Until then a plan could be bought, its emails
     scheduled for after its end and the plan cancelled, and nobody paid for them. An email that is moved
@@ -9681,10 +9697,10 @@ prices by the year on 2027-01-01:
   for a part of that evening: an extra email then cost less on Starter than on Pro. The Usage tab names
   the cheapest plan above, and not the next one, once it would cost less at the volume of the month
   (`lib/dashboard-usage.ts`).
-- **Nobody switches a paid plan's extra emails on, and there is no ceiling on them.** They are part of
-  the plan. Both were built that way without the owner's word, and the terms, the pricing page, the
-  checkout page and the letters say what is charged. A ceiling a workspace sets for itself does not
-  exist yet.
+- **Nobody switches a paid plan's extra emails on.** They are part of the plan, which was built that way
+  without the owner's word, and the terms, the pricing page, the checkout page and the letters say what
+  is charged. Since 2027-01-02 a workspace can set a ceiling for them, or switch them off with a
+  ceiling of zero (A ceiling on extra emails, below). A workspace that sets none has none.
 - **Received mail costs nothing past the number**, unlike before 2026-12-22. It is stored and shown
   as over.
 - **Two numbers are counted by the day**: how often a model works for the inboxes, 20 on Free (the
@@ -10038,8 +10054,9 @@ leaves, and whoever waited for it would wait for good.
   left to pay (an open invoice for extra emails, a last one still to come, or one made by hand) and
   when somebody sold it a subscription by hand. None of them keeps anybody from leaving, and the log
   names them (`billing_customer_kept`), so that they can be collected, forgiven or ended there. So
-  whoever leaves extra emails unpaid can close the workspace and start again with another one, and only a
-  ceiling on extra emails would keep that small (above). When
+  whoever leaves extra emails unpaid can close the workspace and start again with another one. The
+  ceiling a workspace sets for itself (below) keeps a customer from a bill they did not expect, and not
+  us from one that is never paid: a ceiling of ours on what one workspace may owe does not exist. When
   Stripe cannot be reached nothing is removed, and the answer is 503. A checkout page that somebody opens
   while the workspace is being removed goes with it: `startCheckout` looks for the workspace again once
   the page is made, and `wipeWorkspace` asks Stripe once more right before it removes the row and again
@@ -10102,6 +10119,140 @@ what went out.
   button for it in place of the plans (`dashboard-plan-gate-owes.tsx`). When somebody deleted that
   customer at Stripe by hand there is nothing left to pay with: opening the billing page then answers
   409 `not_subscribed`, takes `owes` off the row (`debtForgotten`), and the plans are back.
+
+**A ceiling on extra emails** (`lib/dashboard/billing-ceiling.ts`, since 2027-01-02). It was the first of
+the two billing decisions left open on 2027-01-01, recommended then and built when the owner said to go
+on without waiting for his word. A workspace on a paid plan says how many emails past the plan a month may
+have at most, so that a loop in a program or a list that is larger than expected cannot make a bill nobody
+planned for. It is off until somebody sets it, and nothing about a workspace that sets none has changed.
+
+- **What is kept.** `extraLimit` on the workspace row: `null` for no ceiling, a whole number from 0 to
+  1,000,000,000 (`DASHBOARD_EXTRA_LIMIT_MOST`) otherwise. Migration `0065_extra_limit.sql` gave the rows
+  that were there `null`. It is a number of emails and not of dollars, because that is what is counted
+  and what a refusal can be exact about; the dialog says what that many cost at most on the plan of the
+  day, and never less than the month has cost already, so a month in which the plan changed is not
+  understated (`dashboardCeilingCents`). Both kinds of email count toward it together, since both are on
+  the same bill. It is kept when a plan ends and holds again with the next plan, and a move to another
+  plan keeps it as it is, which the dialog that changes a plan says: the extra emails of the month are
+  still the month's (`extrasOfMonth` in `lib/dashboard/month-counts.ts`, which reads them from how the
+  month was counted). The count goes by calendar month and the invoice by the month of the plan, so one
+  invoice can hold the extra emails of two calendar months, each within its ceiling. The dialog, the
+  terms and the Limits page of the docs say so.
+- **Who sets it.** `billing.update`, `PATCH /v1/billing/extra` with `extraLimit`, answers the workspace.
+  It is for a signed-in owner or admin and for no program, like the two methods that change the plan:
+  a leaked key or a model could take a ceiling away, and then the card pays. An admin whom a key made
+  cannot set it either (`role_by_program`). It needs a plan that is paid (`not_subscribed` otherwise,
+  `billing_off` where payments are not connected). Everybody reads it: `workspace.get` answers it as
+  `extra.limit`, to keys too.
+- **How it stops.** `extraLimitOf` answers the ceiling of a workspace, and `null` while the plan has no
+  price for extra emails or an invoice for some is open: sending stops at the plan's number then anyway,
+  and the ceiling holds again once it is paid. With a ceiling of zero the workspace is one whose sending
+  stops at the limits (`extraRateOf` answers `null`), so every place that knows such a plan treats it
+  right with no code of its own: the meters, the notices, a broadcast's estimate. With any other number
+  `takeEmails` gets a stop from `ceilingStopOf` (What the plan allows), and the statement that counts an
+  email holds only below it. That statement guards one kind of email. When emails of both kinds are
+  counted in the same moment each can find room for itself, so `takeEmails` then looks at the row the
+  statement answered: if the month's extra emails are past the ceiling, and this count added some, it
+  gives its emails back and refuses (`isPastCeiling`). Whichever of two such requests comes second
+  is the one refused, and the ceiling is never passed by an email that was accepted under it.
+- **What it never refuses.** An email the plan includes. A ceiling set below what the month already has
+  stops the extra ones at once and leaves the rest of the plan's number of the other kind open. An email
+  that was scheduled before the ceiling was set still leaves and is charged (`lateStopOf`, What the plan
+  allows, An email scheduled for later): the product accepted it under other rules and does not take
+  that back. Moving it to another time leaves it as it is (`leavesWithinThePlan`): it is not counted at
+  the move, which a ceiling with no room would refuse while the email left at its old time all the same.
+  From then on a scheduled email is counted when it is accepted, in the month it is accepted in, also
+  when it leaves in a later one, as on the free plan. It cannot be judged when it leaves: the sending
+  service has held it since it was accepted, and nothing stops it there. So under a ceiling an email
+  scheduled across the turn of a month by a workspace past its number is an extra one of the month
+  before, where without a ceiling the next month would include it. The dialog, the terms and the Limits
+  page say that it counts in the month it is scheduled in. One more thing follows on a plan paid by the
+  year, whose extra emails have an invoice each month: a scheduled email that is cancelled after the
+  invoice that billed it comes off the extra emails of the month of the cancel, and where that month has
+  fewer, the rest is not paid back by itself (An email scheduled for later). Without a ceiling such an
+  email counts when it leaves, so its cancel costs nothing. A scheduled broadcast is not such an email:
+  it takes its emails when it comes due, so one that was scheduled while there was no ceiling sends what
+  fits under the ceiling and waits. The terms and the small print say "single emails" for that reason.
+- **What waits.** A broadcast larger than the room is refused when it is sent, and one that is already
+  under way, or an automation, waits with `pausedReason: limit` as at any other limit. Saving any
+  ceiling but zero wakes them at once (`limitWaitsWoken`). The method does not judge whether the new one
+  leaves more room, because the row it reads can be a second old: what is woken under a lower ceiling
+  looks and waits again.
+- **What is said.** The refusal is `email_limit` with a message of its own, which names Billing and the
+  day the count starts again. The owner and the admins get the letter `extra_reached` when the count
+  crosses the ceiling, once a month and again when a higher ceiling is reached in the same month
+  (`ceilingNoticed` in `lib/dashboard/notices.ts`, marked with the ceiling and the month). The letter
+  goes by the extra emails that are settled, the number `extra.emails` answers (`extrasSettled`, which
+  `extraCounted` answers after it has added to it), and not by what is taken: emails of a request that
+  is still under way can come back, as those of an email whose every address is suppressed do, and a
+  letter written for them would say "reached" of a month that is not, and leave the real crossing
+  without one. So the request whose settling brings the count to the ceiling writes it. When emails
+  that were scheduled while there was no ceiling take the month past it, the same letter says how many
+  extra emails the month has so far and why, also for a ceiling of zero, and it comes once more, with a
+  mark of its own, when they leave in a month that had reached the ceiling before. A ceiling that is set
+  at or below what the month already has stops the extra emails at once, so the letter goes out when it
+  is saved and says both numbers (`ceilingSetNoticed`, with the mark of a crossing, so a ceiling is told
+  once a month either way): the dialog warns whoever sets it, and the owner may be somebody else. It is
+  not written while the ceiling does not hold, as while an invoice is open. Nobody can
+  turn it off, like the letter for a limit that is reached. The letters `usage_near` and `usage_reached`
+  name the ceiling when there is one, say that sending stops at the number when the ceiling has no room
+  left (`left` in the crossing), and say that extra emails are switched off when it is zero. One
+  case sends no letter and is said where it happens: a request for more emails than the ceiling has
+  room for is refused whole before the number is reached, and its answer says why.
+- **What a program reads.** `plan.stopsAtLimit` and `plan.extraEmailCents` say what the plan does past
+  its number, and they stay as they are at a ceiling that is reached: `false` and the price. Only a
+  ceiling of zero turns them into `true` and `null`, as an open invoice does. A program that wants to
+  know whether the next extra email leaves compares `extra.emails` with `extra.limit`, which the
+  descriptions of both fields say. `billing.update` is accepted whenever the workspace pays for a plan,
+  also while that plan is on hold or an invoice is open: the ceiling is kept and holds once sending goes
+  on, and the row in the dashboard says that it waits.
+- **In the dashboard** (`dashboard-billing-ceiling.tsx`, `dashboard-billing-ceiling-dialog.tsx`,
+  `lib/dashboard-ceiling.ts`, `lib/dashboard-ceiling-lines.ts`). The Plan tab of Billing has a section Extra emails between the plan and
+  the other plans, for a workspace whose plan has a price for them. Its one row says what holds: no
+  ceiling and the price, a number and the most it can cost, or zero. Everybody in the workspace reads
+  it, and the owner and the admins have the button. The dialog has three choices (no ceiling, no extra
+  emails, stop at a number) and, under the last, a field for the number that takes digits only, the most
+  that number costs before tax, and a warning when it is at or below what was sent. Three sentences of
+  small print at its foot say that a scheduled email counts in the month it is scheduled in and a
+  broadcast when it goes out, that single emails scheduled while there was no ceiling still go out and
+  are charged, and that one invoice can hold the extra emails of two calendar months. Enter saves. While
+  an invoice for extra emails is open the row says that sending goes on again once it is paid, where no
+  ceiling is set, and that sending stops at the limits anyway, where one is. The line under the plan
+  and the Usage page name the ceiling and say when it has stopped the sending (`dashboardPastLine`,
+  `stoppedLimitOf`), and a meter at its limit no longer reads as going on once it is reached
+  (`limitGoesOn`). Before a broadcast is sent, the line that names what its extra emails cost says
+  instead that the broadcast goes past the ceiling when it does, since the API then refuses it
+  (`broadcastCostLine`). The dialog that changes a plan says that the ceiling stays as it is, writes
+  Sending stops for what happens past the limits where the ceiling allows no extra emails, and keeps its
+  line about extra emails that are not billed yet for such a workspace (`dashboardChargesExtras`).
+- **What a second can do.** A request reads a workspace row that can be a second old (Storage, Round
+  trips). So an email scheduled in the second after a ceiling was set in another isolate can still be
+  taken as one scheduled before it, and leaves as those do. And a request that is about to be refused
+  holds its count for a few milliseconds, in which a small request of the other kind can be refused
+  although the ceiling has room. Neither lets an email that is sent at once go past the ceiling: the
+  statement that counts it reads the stored row. A request that ends between taking its emails and
+  settling them, as a Worker that is cut off does, leaves them counted in the month and charges nothing
+  for them. The ceiling then has that much less room than `extra.emails` shows until the month turns,
+  and the refusal says why.
+- **In the admin** the Billing tab of a workspace shows the ceiling beside the month's extra emails
+  (`docs/admin.md`, Billing), so that whoever answers "why did my emails stop" sees it.
+- **Tests.** `test/dashboard-extra-ceiling.test.ts` runs on both stores: setting, changing and removing
+  it, the inputs that are refused, who may call it, the stop with both kinds, zero, the emails of the plan
+  that are never refused, a batch that is sent whole or not at all, both kinds at the same moment, a
+  scheduled email that holds and gives back its place, one scheduled before the ceiling and moved after
+  it, a broadcast and an automation that wait and are woken, the letters, among them the one for a month
+  that emails scheduled earlier took past the ceiling, the one for a ceiling set at or below what the
+  month has, the one that waits while emails can still come back, and the ones about the plan's number
+  when the ceiling has no room, a role that a key made, a move to a larger plan, the turn of the month
+  and an open invoice.
+  `test/dashboard-extra-limit-migration.test.ts` runs migration 0065, the random lives of
+  `test/dashboard-billing-lives.test.ts` set and move a ceiling among everything else and send exactly
+  up to it and one email past it, and `test/dashboard-billing-screens.test.ts` holds the line of a
+  broadcast, what a ceiling costs at most, the row while an invoice is open and what the dialog that
+  changes a plan says of a ceiling. With a ceiling a month can have a single extra email, which comes to
+  less than a cent. An invoice that carries nothing more bills the plan alone: where nobody pays for
+  that plan it is voided or left like any other invoice for a plan, no `billing_draft_left` is due, and
+  the lives ask for none.
 
 **Tax.** With `STRIPE_TAX` empty no tax is worked out or taken, and with `automatic` Stripe Tax adds
 it at checkout and takes a customer's tax id. In both the owner is the seller, who registers, files
@@ -10418,6 +10569,7 @@ goes out was not his words.
 | `access_ended` | A subscription is over | Each teammate who was removed, not people only invited | Never |
 | `usage_near` | A month's emails of one kind pass four fifths of the plan | The owner and the admins | Close to a limit |
 | `usage_reached` | They reach the whole number | The owner and the admins | Never |
+| `extra_reached` | The month's extra emails reach the ceiling the workspace set for them, a ceiling is set at or below what the month already has, or emails scheduled while there was none take the month past it (Billing, A ceiling on extra emails) | The owner and the admins | Never |
 | `contacts_near` | The contacts pass four fifths of the plan's number | The owner and the admins | Close to a limit |
 | `contacts_reached` | The contacts reach the plan's number | The owner and the admins | Never |
 | `domains_reached` | The last domain the plan includes is added | The owner and the admins | Never |
@@ -10445,7 +10597,7 @@ What Stripe would write to a customer, and what we write in its place:
 | The end of a trial, an invoice that was made, a credit note | None. There are no trials, an invoice is charged when it is made, and a credit note only takes off an open invoice what nobody used |
 | A refund that fails, a dispute | None. A customer's bank can send a refund back within 30 days: it then says `failed` at Stripe, the money is on our balance again, and the team pays it back another way and writes to the customer (`https://docs.stripe.com/refunds`, read on 2027-01-01). Stripe deals with disputes itself (Managed Payments) |
 
-- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twenty-eight
+- **The letters** are `DASHBOARD_NOTICE_LETTERS` in `constants/dashboard-notices.ts`, twenty-nine
   `DashboardSystemLetter`s with slots, drawn by `systemLetterBody` like the sign-in code and the
   invitation (The product's own mail). Each has a sample, so `bun run mail:previews` writes its
   preview and the Brand page of the catalog shows it in both themes. What differs from case to

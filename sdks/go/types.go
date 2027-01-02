@@ -8491,8 +8491,9 @@ type WorkspaceGetOutputUsage struct {
 }
 
 type WorkspaceGetOutputExtra struct {
-	Emails int64 `json:"emails"`
-	Cents  int64 `json:"cents"`
+	Emails int64  `json:"emails"`
+	Cents  int64  `json:"cents"`
+	Limit  *int64 `json:"limit"`
 }
 
 type WorkspaceGetOutputViewer struct {
@@ -8594,8 +8595,9 @@ type WorkspaceUpdateOutputUsage struct {
 }
 
 type WorkspaceUpdateOutputExtra struct {
-	Emails int64 `json:"emails"`
-	Cents  int64 `json:"cents"`
+	Emails int64  `json:"emails"`
+	Cents  int64  `json:"cents"`
+	Limit  *int64 `json:"limit"`
 }
 
 type WorkspaceUpdateOutputViewer struct {

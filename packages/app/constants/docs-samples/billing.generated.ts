@@ -137,3 +137,26 @@ export const DOCS_SAMPLE_BILLING_EDIT: DashboardDocsSample = {
     "response": "{\n  \"object\": \"plan_change\",\n  \"planId\": \"max\",\n  \"interval\": \"month\",\n  \"starts\": \"now\",\n  \"startsAt\": \"2026-11-27T09:30:00.000Z\",\n  \"dueCents\": 19531,\n  \"creditCents\": 0,\n  \"priceCents\": 20000,\n  \"extraEmailCents\": 40,\n  \"currency\": \"usd\"\n}"
   }
 }
+
+export const DOCS_SAMPLE_BILLING_UPDATE: DashboardDocsSample = {
+  "name": "billing.update",
+  "title": "Set ceiling for extra emails",
+  "description": "Sets, changes or removes the ceiling a workspace gives itself for emails past the limits of its plan. With a ceiling, a calendar month has at most that many extra emails, both kinds together, and sending stops there until the count starts again. Single emails scheduled while there was no ceiling still go out and are charged, and a broadcast scheduled for later stops at the ceiling. It decides what a month can cost, so it answers a signed-in person only: neither a leaked key nor an assistant can lift it.",
+  "verb": "PATCH",
+  "path": "/v1/billing/extra",
+  "effect": "write",
+  "example": {
+    "curl": "curl -X PATCH \"$OPENSEND_API_URL/v1/billing/extra\" \\\n  -H \"Authorization: Bearer $OPENSEND_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"extraLimit\": 10000\n}'",
+    "sdk": null,
+    "python": null,
+    "ruby": null,
+    "go": null,
+    "php": null,
+    "java": null,
+    "dotnet": null,
+    "rust": null,
+    "cli": null,
+    "mcp": null,
+    "response": "{\n  \"object\": \"workspace\",\n  \"id\": \"ws_demo\",\n  \"name\": \"Acme Mail\",\n  \"slug\": \"acme-mail\",\n  \"image\": null,\n  \"named\": true,\n  \"plan\": {\n    \"id\": \"pro\",\n    \"name\": \"Pro\",\n    \"renewsAt\": \"2026-12-01T00:00:00.000Z\",\n    \"interval\": \"month\",\n    \"paidUntil\": \"2026-12-01T00:00:00.000Z\",\n    \"endsAt\": null,\n    \"next\": null,\n    \"onHold\": null,\n    \"owes\": false,\n    \"extraEmailCents\": 60,\n    \"stopsAtLimit\": false\n  },\n  \"limits\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 104200,\n      \"limit\": 100000\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879,\n      \"limit\": 100000\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185,\n      \"limit\": 100000\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914,\n      \"limit\": 200000\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900,\n      \"limit\": 1000000\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116,\n      \"limit\": 10737418240\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0,\n      \"limit\": 100000\n    }\n  ],\n  \"usage\": [\n    {\n      \"id\": \"transactional\",\n      \"used\": 104200\n    },\n    {\n      \"id\": \"marketing\",\n      \"used\": 8879\n    },\n    {\n      \"id\": \"received\",\n      \"used\": 3185\n    },\n    {\n      \"id\": \"contacts\",\n      \"used\": 14914\n    },\n    {\n      \"id\": \"domains\",\n      \"used\": 3\n    },\n    {\n      \"id\": \"members\",\n      \"used\": 6\n    },\n    {\n      \"id\": \"requests\",\n      \"used\": 412900\n    },\n    {\n      \"id\": \"storage\",\n      \"used\": 9234221116\n    },\n    {\n      \"id\": \"test\",\n      \"used\": 0\n    }\n  ],\n  \"extra\": {\n    \"emails\": 4200,\n    \"cents\": 252,\n    \"limit\": 10000\n  },\n  \"viewer\": {\n    \"name\": \"Ada Lovelace\",\n    \"email\": \"ada@example.com\",\n    \"image\": null,\n    \"kind\": \"session\",\n    \"role\": \"owner\"\n  },\n  \"storage\": \"memory\",\n  \"services\": [\n    {\n      \"id\": \"api\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"sending\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"receiving\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"webhooks\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"payments\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"assistant\",\n      \"state\": \"ok\"\n    },\n    {\n      \"id\": \"images\",\n      \"state\": \"ok\"\n    }\n  ],\n  \"unsubscribePage\": {\n    \"title\": \"You are unsubscribed\",\n    \"message\": \"You will not get any more emails from this list. It can take a day to reach every sender.\",\n    \"button\": \"Subscribe again\",\n    \"accent\": \"#0a0a0b\",\n    \"askReason\": true,\n    \"showLogo\": true\n  },\n  \"billingEmail\": \"billing@example.com\",\n  \"replyTo\": \"\",\n  \"hostImages\": true,\n  \"createdAt\": \"2026-01-15T09:30:00.000Z\"\n}"
+  }
+}

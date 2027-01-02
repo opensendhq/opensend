@@ -319,6 +319,7 @@ export interface ApiPaths {
   DASHBOARD_BILLING_PORTAL: '/v1/billing/portal'
   DASHBOARD_BILLING_INVOICES: '/v1/billing/invoices'
   DASHBOARD_BILLING_CHANGE: '/v1/billing/change'
+  DASHBOARD_BILLING_EXTRA: '/v1/billing/extra'
   DASHBOARD_HOOKS: '/webhooks'
   DASHBOARD_HOOK_NEXTMAIL: '/webhooks/nextmail'
   DASHBOARD_HOOK_NEXTMAIL_WORKSPACE: '/webhooks/nextmail/:workspaceId'

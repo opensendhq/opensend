@@ -94,6 +94,7 @@ import {
   billingPlans,
   billingPortal,
 } from '#api/lib/dashboard/billing'
+import { billingUpdate } from '#api/lib/dashboard/billing-ceiling'
 import { billingEdit, billingInspect } from '#api/lib/dashboard/billing-switch'
 import {
   contactPropertiesCreate,
@@ -404,6 +405,7 @@ const everyMethod: readonly DashboardMethod[] = [
   listedMethod(membersEdit),
   listedMethod(billingInspect),
   listedMethod(billingEdit),
+  listedMethod(billingUpdate),
   listedMethod(askSend),
   listedMethod(askChats),
   listedMethod(askChat),

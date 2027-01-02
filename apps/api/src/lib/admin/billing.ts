@@ -262,6 +262,7 @@ export const adminWorkspaceBilling = async (
     extra: {
       emails: adminUsedOf(data, DASHBOARD_EXTRA_USAGE, now),
       cents: dashboardExtraCostCents(adminUsedOf(data, DASHBOARD_EXTRA_COST_USAGE, now)),
+      limit: adminNumberOrNull(adminField(data, 'extraLimit')),
     },
     customer: null,
     subscriptions: [],

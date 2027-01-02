@@ -619,7 +619,7 @@ billing it has done, and all the other details"). Until then the admin showed no
 
 - **The plan**, from the workspace row and `DASHBOARD_PLANS`: the plan, its price for the month or
   the year it is billed by, what every 1,000 extra emails cost on it, the month's extra emails so far
-  and what they cost, its state (paying, paying with the plan it moves to and the day, cancelled with
+  and what they cost, the ceiling the workspace set for them (a number a month, zero, or none, as it is stored: it does not hold while the plan is on hold or an invoice is open, which the state beside it says), its state (paying, paying with the plan it moves to and the day, cancelled with
   the day it ends, paying with extra emails unpaid, waiting for a payment, not paying, or not paying
   with extra emails unpaid), paid until, the end of its usage month, and the billing email. A plan
   agreed by hand (Enterprise) shows the name and the limits of its own row, and the panel cannot set
@@ -649,7 +649,7 @@ billing it has done, and all the other details"). Until then the admin showed no
   the log, and the plan still shows.
 
 `test/admin-activity.test.ts` covers the three states, the shapes Stripe answers with, the calls
-the reader makes, the month's extra emails and a new billing email.
+the reader makes, the month's extra emails with their ceiling and a new billing email.
 
 ## The panel
 

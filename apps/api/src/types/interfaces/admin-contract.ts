@@ -697,6 +697,7 @@ export interface AdminBillingUsage {
 export interface AdminExtraEmails {
   emails: number
   cents: number
+  limit: number | null
 }
 
 export interface AdminWorkspaceBillingBody {

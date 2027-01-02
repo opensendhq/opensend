@@ -119,6 +119,12 @@ const extrasIn = (stretches: DashboardStretch[], before: number): DashboardExtra
   }, DASHBOARD_NO_EXTRAS)
 }
 
+export const extrasOfMonth = (row: DashboardWorkspaceRow): DashboardExtras =>
+  DASHBOARD_SENDING_LIMITS.reduce((sum, limitId) => {
+    const stretches = stretchesOf(row, { at: lastMomentOf(row), limitId })
+    return extrasPlus(sum, extrasIn(stretches, countedElsewhere(row, limitId, stretches)))
+  }, DASHBOARD_NO_EXTRAS)
+
 export const extrasMoved = (
   row: DashboardWorkspaceRow,
   place: DashboardCountPlace,

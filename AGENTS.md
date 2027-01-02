@@ -1861,7 +1861,9 @@ another sign-in address, for `account.remove`, which deletes them, and for `memb
 `members.edit`, which read and change the emails about the plan a person gets from a workspace,
 since a key gets none. `billing.inspect` and `billing.edit`, which say what a move to another plan
 costs and make it, answer a signed-in person too: the card of the workspace is charged, and neither a
-leaked key nor a model may spend, nor an admin whom a key made. `domains.claim` finishes a DNS connection with the code the provider sent the
+leaked key nor a model may spend, nor an admin whom a key made. So does `billing.update`, which sets the
+ceiling a workspace gives its extra emails: a key or a model that could take it away could let the bill
+grow, and every program reads it on `workspace.get`. `domains.claim` finishes a DNS connection with the code the provider sent the
 person's browser back with, which no program has. `server.inspect`, which says how a server of one's own sends, answers
 keys since 2026-12-15, with the minor version of every SDK that day (`docs/dashboard.md`, On a
 server of one's own): only the owner of the server, signed in, is told how many domains it

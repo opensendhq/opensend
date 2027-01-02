@@ -282,7 +282,7 @@
     },
     "packages/opensend": {
       "name": "@open-send/sdk",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "devDependencies": {
         "@repo/tsconfig": "workspace:*",
         "@types/node": "20.19.43",

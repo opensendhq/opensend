@@ -456,7 +456,8 @@ export const DOCS_INDEX: DashboardDocsIndex = {
         "workspace.edit",
         "server.update",
         "billing.inspect",
-        "billing.edit"
+        "billing.edit",
+        "billing.update"
       ]
     },
     {

@@ -849,7 +849,7 @@ export const DASHBOARD_REFUSAL_DETAILS: Record<DashboardRefusal, DashboardRefusa
 export const DASHBOARD_ROLE_BY_PROGRAM: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.FORBIDDEN,
   message:
-    'An API key gave you the admin role, so you cannot change the plan yet. Ask the owner of the workspace to set your role to member and back to admin in the dashboard first.',
+    'An API key gave you the admin role, so you cannot change the plan or its ceiling for extra emails yet. Ask the owner of the workspace to set your role to member and back to admin in the dashboard first.',
   messageKey: 'errors.dashboard.roleByProgram',
 }
 
@@ -924,6 +924,13 @@ export const DASHBOARD_EMAILS_ON_HOLD: DashboardRefusalDetail = {
   messageKey: 'errors.dashboard.emailLimitOnHold',
 }
 
+export const DASHBOARD_EMAILS_AT_CEILING: DashboardRefusalDetail = {
+  kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
+  message:
+    'This is more email than this workspace lets itself send past its plan in a month. Its owner or an admin can raise that ceiling under Billing in the dashboard, and the count starts again on the first of the month.',
+  messageKey: 'errors.dashboard.emailLimitAtCeiling',
+}
+
 export const DASHBOARD_EMAILS_ON_SERVER: DashboardRefusalDetail = {
   kind: DASHBOARD_ERROR_CODES.LIMIT_REACHED,
   message:
@@ -995,6 +1002,7 @@ export const DASHBOARD_REFUSAL_VARIANTS: Partial<
     DASHBOARD_OWING_LOCK,
     DASHBOARD_LIMIT_OWING,
     DASHBOARD_EMAILS_ON_HOLD,
+    DASHBOARD_EMAILS_AT_CEILING,
     DASHBOARD_EMAILS_ON_SERVER,
   ],
   [DASHBOARD_REFUSALS.DOMAIN_LIMIT]: DASHBOARD_LIMIT_VARIANTS,

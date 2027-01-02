@@ -4,8 +4,8 @@ Generated from them. Do not edit it by hand.
 """
 
 NAME = "OpenSend"
-VERSION = "1.6.0"
-AGENT = "opensend-python/1.6.0"
+VERSION = "1.7.0"
+AGENT = "opensend-python/1.7.0"
 DEFAULT_URL = "https://api.opensend.sh"
 KEY_ENV = "OPENSEND_API_KEY"
 URL_ENV = "OPENSEND_API_URL"

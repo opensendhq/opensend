@@ -263,6 +263,8 @@ export const ADMIN_LETTER_LABELS: AdminLabels = {
     m['admin.letters.usageNear'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED].id]: () =>
     m['admin.letters.usageReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_REACHED].id]: () =>
+    m['admin.letters.extraReached'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR].id]: () =>
     m['admin.letters.contactsNear'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED].id]: () =>
@@ -335,6 +337,8 @@ export const ADMIN_LETTER_MOMENTS: AdminLabels = {
     m['admin.letterMoments.usageNear'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.USAGE_REACHED].id]: () =>
     m['admin.letterMoments.usageReached'](),
+  [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_REACHED].id]: () =>
+    m['admin.letterMoments.extraReached'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR].id]: () =>
     m['admin.letterMoments.contactsNear'](),
   [DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_REACHED].id]: () =>

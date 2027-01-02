@@ -265,7 +265,7 @@ describe('the billing of a workspace', () => {
       reachable: true,
       priceCents: DASHBOARD_PLANS.pro.priceCents,
       extraEmailCents: DASHBOARD_PLANS.pro.extraEmailCents,
-      extra: { emails: 0, cents: 0 },
+      extra: { emails: 0, cents: 0, limit: null },
       customer: null,
       subscriptions: [],
       orders: [],
@@ -296,8 +296,16 @@ describe('the billing of a workspace', () => {
       })
     past('ws_running', NOW + DAY)
     past('ws_turned', NOW)
-    expect((await get(ada, BILLING('ws_running'))).body.extra).toEqual({ emails: 4_200, cents: 252 })
-    expect((await get(ada, BILLING('ws_turned'))).body.extra).toEqual({ emails: 0, cents: 0 })
+    expect((await get(ada, BILLING('ws_running'))).body.extra).toEqual({ emails: 4_200, cents: 252, limit: null })
+    expect((await get(ada, BILLING('ws_turned'))).body.extra).toEqual({ emails: 0, cents: 0, limit: null })
+    row(world, 'workspaces', 'ws_capped', 'ws_capped', NOW - 20 * DAY, {
+      name: 'ws_capped',
+      slug: 'ws_capped',
+      plan: { id: 'pro', name: 'Pro', limits: {}, interval: 'month', renewsAt: NOW + DAY },
+      usage: {},
+      extraLimit: 10_000,
+    })
+    expect((await get(ada, BILLING('ws_capped'))).body.extra).toEqual({ emails: 0, cents: 0, limit: 10_000 })
   })
 
   test('with Stripe lists the customer, the subscriptions, the invoices with what was given back, and what was paid', async () => {

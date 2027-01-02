@@ -334,12 +334,12 @@ export const workspaceView = z.object({
         .number()
         .nullable()
         .describe(
-          'What every 1,000 emails past the limit cost now, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it.',
+          'What every 1,000 emails past the limit cost now, in cents of a US dollar, counted email by email. `null` when sending stops at the limit and nothing is charged past it. Where a ceiling is set, `extra.limit` says how many such emails a month may have.',
         ),
       stopsAtLimit: z
         .boolean()
         .describe(
-          'Whether sending stops when the emails of the month are used up. When it does not, `extraEmailCents` says what the emails past the limit cost.',
+          'Whether sending stops when the emails of the month are used up. When it does not, `extraEmailCents` says what the emails past the limit cost, and sending still stops once the month has as many of them as `extra.limit` allows, where a ceiling is set.',
         ),
     })
     .describe('The plan the workspace is on.'),
@@ -359,6 +359,13 @@ export const workspaceView = z.object({
         .int()
         .describe('How many emails went past the limits of the plan this month.'),
       cents: z.number().int().describe('What they cost so far, in cents of a US dollar.'),
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe(
+          'The most emails past the limits of the plan that a calendar month may have, both kinds together, as a person set it under Billing in the dashboard. Sending stops there until the count starts again. `0` stops it at the limits of the plan, and `null` means that no ceiling is set. It holds while the workspace pays for a plan, and is kept when a plan ends.',
+        ),
     })
     .describe('What this month has used beyond the plan. Zero on a plan that stops at its limits.'),
   viewer: z

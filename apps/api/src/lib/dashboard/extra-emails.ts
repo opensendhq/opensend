@@ -47,13 +47,20 @@ const log = createLog(DASHBOARD_LOG_SCOPE)
 export const planRateOf = ({ customerId, plan }: DashboardWorkspaceRow): number | null =>
   customerId && plan.subscriptionId ? (dashboardPlanOffer(plan.id)?.extraEmailCents ?? null) : null
 
+export const extraLimitOf = (row: DashboardWorkspaceRow): number | null =>
+  row.plan.owes || planRateOf(row) === null ? null : (row.extraLimit ?? null)
+
 export const extraRateOf = (row: DashboardWorkspaceRow): number | null =>
-  row.plan.owes ? null : planRateOf(row)
+  row.plan.owes || extraLimitOf(row) === 0 ? null : planRateOf(row)
+
+export const leavesWithinThePlan = (row: DashboardWorkspaceRow, at: number | null): boolean =>
+  at !== null &&
+  !row.plan.owes &&
+  planRateOf(row) !== null &&
+  at <= (row.plan.paidUntil ?? 0) - DASHBOARD_EXTRA_LAST_DAY_MS
 
 export const countsWhenItLeaves = (row: DashboardWorkspaceRow, at: number | null): boolean =>
-  at !== null &&
-  extraRateOf(row) !== null &&
-  at <= (row.plan.paidUntil ?? 0) - DASHBOARD_EXTRA_LAST_DAY_MS
+  leavesWithinThePlan(row, at) && extraLimitOf(row) === null
 
 export const extraPast = (limit: number | undefined, used: number): number =>
   limit === undefined ? 0 : Math.max(0, used - limit)
@@ -112,15 +119,18 @@ export const extraReported = async (
   await reportKept(store, ports, workspace, customerId, count)
 }
 
+export const extrasSettled = ({ usage }: DashboardWorkspaceRow): number =>
+  Math.max(0, usage[DASHBOARD_EXTRA_USAGE] ?? 0)
+
 export const extraCounted = async (
   store: DashboardStore,
   ports: DashboardPorts,
   workspace: DashboardWorkspaceRow,
   { emails, cost }: DashboardExtras,
-): Promise<void> => {
-  if ((emails === 0 && cost === 0) || planRateOf(workspace) === null) return
+): Promise<number | null> => {
+  if ((emails === 0 && cost === 0) || planRateOf(workspace) === null) return null
   const { id, plan } = workspace
-  await Promise.all([
+  const [, counted] = await Promise.all([
     extraReported(store, ports, workspace, emails),
     store.amend(DASHBOARD_COLLECTIONS.WORKSPACES, id, id, {
       at: ports.now(),
@@ -131,6 +141,7 @@ export const extraCounted = async (
       },
     }),
   ])
+  return counted ? extrasSettled(counted) : null
 }
 
 const retryAfter = (tries: number): number =>

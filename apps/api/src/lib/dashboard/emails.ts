@@ -92,7 +92,7 @@ import { sentJoined, sentJoinedMany } from '#api/lib/dashboard/inbox-join'
 import { joiningBy, threadIdOfEmail } from '#api/lib/dashboard/inbox-rows'
 import { listedRow, listedTold } from '#api/lib/dashboard/recipient-outcomes'
 import { retried } from '#api/lib/dashboard/retried'
-import { countsWhenItLeaves } from '#api/lib/dashboard/extra-emails'
+import { countsWhenItLeaves, leavesWithinThePlan } from '#api/lib/dashboard/extra-emails'
 import { refuseOtherDomain } from '#api/lib/dashboard/sender'
 import { isUnreached, isUnsureSend, sendRefusalOf } from '#api/lib/dashboard/send-refusal'
 import { sentRowsKept } from '#api/lib/dashboard/sent-rows'
@@ -841,7 +841,7 @@ const takenToMove = async (
   row: DashboardEmailRow,
   at: number,
 ): Promise<DashboardEmailTaking | null> => {
-  if (!row.countsLater || countsWhenItLeaves(await workspaceRowOf(context), at)) return null
+  if (!row.countsLater || leavesWithinThePlan(await workspaceRowOf(context), at)) return null
   return takenFor(context, recipientsOf(row))
 }
 

@@ -10,6 +10,7 @@ import { dashboardLimitValue } from '@/lib/dashboard-format'
 import type { DashboardApiPlan } from '@/types/types/dashboard-api'
 import {
   DASHBOARD_EXTRA_EMAILS_UNIT,
+  dashboardExtraCents,
   dashboardPlanMonthlyCents,
 } from '@repo/api/constants/dashboard-plans'
 import { DASHBOARD_BILLING_INTERVALS } from '@repo/api/constants/dashboard-sets'
@@ -29,6 +30,13 @@ export const dashboardRateText = (rate: number): string =>
     price: dashboardCentsText(rate),
     unit: dashboardSettingsCount(DASHBOARD_EXTRA_EMAILS_UNIT),
   })
+
+export const dashboardExtraCostText = (rate: number, count: number): string => {
+  const cents = dashboardExtraCents(rate, count)
+  return cents === 0 && count > 0
+    ? m['dashboard.usage.lessThan']({ amount: dashboardCentsText(1) })
+    : dashboardCentsText(cents)
+}
 
 export const planSoldBy = (plan: DashboardApiPlan, interval: DashboardBillingInterval): boolean =>
   interval === DASHBOARD_BILLING_INTERVALS.YEAR ? plan.soldYearly : plan.sold

@@ -202,6 +202,7 @@ export const openedWorkspace = (
     replyTo: '',
     hostImages: true,
     requireTwoFactor: false,
+    extraLimit: null,
   }
 }
 

@@ -17,6 +17,11 @@ import {
   dashboardSettingsCount,
 } from '@/constants/dashboard-settings'
 import { dashboardDay, dashboardLimitValue, dashboardLongDay } from '@/lib/dashboard-format'
+import {
+  dashboardCeilingOf,
+  dashboardCeilingRate,
+  dashboardCeilingReached,
+} from '@/lib/dashboard-ceiling'
 import { limitGoesOn } from '@/lib/dashboard-limit-item'
 import { dashboardCentsText, dashboardRateText } from '@/lib/dashboard-prices'
 import { designSystemPercent } from '@/lib/design-system-metrics'
@@ -78,22 +83,39 @@ export const dashboardPeriodOf = (renewsAt: string, now: number): DashboardPerio
   }
 }
 
-const extraLineOf = ({ plan, extra }: DashboardApiWorkspace): string | null =>
-  plan.extraEmailCents !== null && extra.emails > 0
-    ? m['dashboard.usage.extraSoFar']({
-        count: dashboardSettingsCount(extra.emails),
-        amount: dashboardCentsText(extra.cents),
-        rate: dashboardRateText(plan.extraEmailCents),
-      })
-    : null
+const cappedLineOf = (workspace: DashboardApiWorkspace, lead: string): string => {
+  const ceiling = dashboardCeilingOf(workspace)
+  if (ceiling === null) return lead
+  const shown = { lead, ceiling: dashboardSettingsCount(ceiling) }
+  return dashboardCeilingReached(workspace)
+    ? m['dashboard.usage.ceilingStops'](shown)
+    : m['dashboard.usage.ceilingIs'](shown)
+}
+
+const extraLineOf = (workspace: DashboardApiWorkspace): string | null => {
+  const { plan, extra } = workspace
+  const rate = plan.extraEmailCents ?? (plan.owes ? null : dashboardCeilingRate(workspace))
+  if (rate === null || extra.emails <= 0) return null
+  const lead = m['dashboard.usage.extraSoFar']({
+    count: dashboardSettingsCount(extra.emails),
+    amount: dashboardCentsText(extra.cents),
+    rate: dashboardRateText(rate),
+  })
+  return cappedLineOf(workspace, lead)
+}
 
 export const dashboardPastLine = (workspace: DashboardApiWorkspace): string | null => {
   const { owes, interval, stopsAtLimit, extraEmailCents } = workspace.plan
   if (owes && interval) return null
-  if (extraEmailCents === null) return stopsAtLimit ? DASHBOARD_SETTINGS_STOPS_LINE() : null
-  return (
-    extraLineOf(workspace) ??
-    m['dashboard.usage.goesOnPast']({ rate: dashboardRateText(extraEmailCents) })
+  const sent = extraLineOf(workspace)
+  if (sent) return sent
+  if (extraEmailCents === null) {
+    if (dashboardCeilingOf(workspace) === 0) return m['dashboard.usage.stopsNoExtras']()
+    return stopsAtLimit ? DASHBOARD_SETTINGS_STOPS_LINE() : null
+  }
+  return cappedLineOf(
+    workspace,
+    m['dashboard.usage.goesOnPast']({ rate: dashboardRateText(extraEmailCents) }),
   )
 }
 
@@ -132,7 +154,8 @@ const stoppedLimitOf = (
   meter: DashboardSettingsUsageMeter,
   workspace: DashboardApiWorkspace,
 ): DashboardLimitId | null => {
-  if (!workspace.plan.stopsAtLimit || shareOf(meter) < 1) return null
+  const stops = workspace.plan.stopsAtLimit || dashboardCeilingReached(workspace)
+  if (!stops || shareOf(meter) < 1) return null
   return DASHBOARD_SENDING_LIMITS.find((id) => id === meter.id) ?? null
 }
 
@@ -140,6 +163,7 @@ const soonerOf = (workspace: DashboardApiWorkspace, limitId: DashboardLimitId): 
   const { id, onHold, owes, interval } = workspace.plan
   if (id === DASHBOARD_SELF_HOSTED_PLAN_ID) return m['dashboard.usage.whenTheOwnerOf']()
   if (onHold || (owes && interval !== null)) return m['dashboard.usage.onceTheInvoice']()
+  if (dashboardCeilingOf(workspace) !== null) return m['dashboard.usage.onceTheCeiling']()
   const above = dashboardPlanAbove(id, limitId)
   if (!above) return m['dashboard.usage.onAnEnterprisePlan']()
   const { name } = above

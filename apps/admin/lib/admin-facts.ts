@@ -655,6 +655,14 @@ const planStateOf = (workspace: AdminWorkspaceBody): string => {
   return workspace.plan.interval ? m['admin.billing.statePaying']() : m['admin.billing.stateUnpaid']()
 }
 
+const extraCeilingOf = (billing: AdminWorkspaceBillingBody | undefined): string => {
+  const limit = billing?.extra.limit ?? null
+  if (limit === null) return m['admin.list.none']()
+  return limit === 0
+    ? m['admin.billing.extraCeilingOff']()
+    : m['admin.billing.extraCeilingValue']({ count: adminCount(limit) })
+}
+
 export const adminBillingPlanFacts = (
   workspace: AdminWorkspaceBody,
   billing: AdminWorkspaceBillingBody | undefined,
@@ -705,6 +713,12 @@ export const adminBillingPlanFacts = (
           amount: adminMoney(billing.extra.cents, ADMIN_PLAN_CURRENCY),
         })
       : m['admin.list.none'](),
+    counted: true,
+  },
+  {
+    id: 'extraCeiling',
+    label: m['admin.billing.extraCeiling'](),
+    value: extraCeilingOf(billing),
     counted: true,
   },
   {

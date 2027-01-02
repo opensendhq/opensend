@@ -83,7 +83,7 @@ export const planChangeView = z.object({
   currency: z.string().describe('The currency of the amounts.'),
 })
 
-const personAsks = ({ actor }: DashboardContext): boolean =>
+export const personAsks = ({ actor }: DashboardContext): boolean =>
   actor.kind === DASHBOARD_ACTOR_KINDS.SESSION || actor.kind === DASHBOARD_ACTOR_KINDS.DEMO
 
 const moveOf = async (

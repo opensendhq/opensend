@@ -3,6 +3,7 @@ import {
   DASHBOARD_SETTINGS_INTERVAL_WORDS,
   dashboardSettingsCount,
 } from '@/constants/dashboard-settings'
+import { dashboardChargesExtras } from '@/lib/dashboard-ceiling'
 import { dashboardLongDay } from '@/lib/dashboard-format'
 import {
   dashboardCentsText,
@@ -75,7 +76,7 @@ const leftView = (
   const name = heldNameOf(workspace)
   const day = dashboardLongDay(change.startsAt)
   const atOnce = change.starts === DASHBOARD_PLAN_STARTS.NOW
-  const { extraEmailCents, owes } = workspace.plan
+  const { owes } = workspace.plan
   const leftLine = owes
     ? m['dashboard.planSwitch.leftLineOwing']({ name, day })
     : m['dashboard.planSwitch.leftLine']({ name, day })
@@ -85,7 +86,7 @@ const leftView = (
       : [
           m['dashboard.planSwitch.leavesLater']({ name, day }),
           m['dashboard.planSwitch.leavesAfter'](),
-          ...(extraEmailCents === null ? [] : [m['dashboard.planSwitch.leavesExtra']()]),
+          ...(dashboardChargesExtras(workspace) ? [m['dashboard.planSwitch.leavesExtra']()] : []),
           ...undoneLines(workspace),
         ],
     amounts: [],
@@ -126,6 +127,7 @@ const keptView = (workspace: DashboardApiWorkspace): DashboardPlanSwitchView => 
 }
 
 const priceItemsOf = (
+  { extra }: DashboardApiWorkspace,
   { interval }: DashboardPlanChoice,
   { priceCents, extraEmailCents }: DashboardApiPlanChange,
 ): PropertyListItem[] => [
@@ -138,24 +140,27 @@ const priceItemsOf = (
     id: 'past',
     label: m['dashboard.planSwitch.pastTheLimits'](),
     value:
-      extraEmailCents === null
+      extraEmailCents === null || extra.limit === 0
         ? m['dashboard.planSwitch.sendingStops']()
         : dashboardRateText(extraEmailCents),
   },
 ]
 
 const countLines = (
-  { plan }: DashboardApiWorkspace,
+  { plan, extra }: DashboardApiWorkspace,
   { planId }: DashboardPlanChoice,
   { extraEmailCents }: DashboardApiPlanChange,
-): string[] =>
-  planId === plan.id || extraEmailCents === null
-    ? []
-    : [
-        m['dashboard.planSwitch.countGoesOn']({
-          limit: dashboardSettingsCount(dashboardPlanEmails(DASHBOARD_PLANS[planId])),
-        }),
-      ]
+): string[] => {
+  if (planId === plan.id || extraEmailCents === null) return []
+  const limit = dashboardSettingsCount(dashboardPlanEmails(DASHBOARD_PLANS[planId]))
+  if (extra.limit === 0) return [m['dashboard.planSwitch.countGoesOnStops']({ limit })]
+  return [
+    m['dashboard.planSwitch.countGoesOn']({ limit }),
+    ...(extra.limit === null
+      ? []
+      : [m['dashboard.planSwitch.ceilingStays']({ count: dashboardSettingsCount(extra.limit) })]),
+  ]
+}
 
 const startsNowLine = (
   { plan }: DashboardApiWorkspace,
@@ -180,7 +185,7 @@ const nowView = (
     lines: [
       startsNowLine(workspace, choice),
       ...countLines(workspace, choice, change),
-      ...(plan.extraEmailCents === null ? [] : [m['dashboard.planSwitch.extraSoFar']()]),
+      ...(dashboardChargesExtras(workspace) ? [m['dashboard.planSwitch.extraSoFar']()] : []),
       ...undoneLines(workspace),
     ],
     amounts: [
@@ -195,7 +200,7 @@ const nowView = (
             },
           ]
         : []),
-      ...priceItemsOf(choice, change),
+      ...priceItemsOf(workspace, choice, change),
     ],
     action:
       change.dueCents > 0
@@ -228,7 +233,7 @@ const laterView = (
     ],
     amounts: [
       { id: 'starts', label: m['dashboard.planSwitch.starts'](), value: day },
-      ...priceItemsOf(choice, change),
+      ...priceItemsOf(workspace, choice, change),
     ],
     action: m['dashboard.planSwitch.switchOn']({ day }),
     dismiss: DASHBOARD_CREATE_CANCEL(),

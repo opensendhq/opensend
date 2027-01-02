@@ -532,6 +532,19 @@ describe('what the page of one thing lists about it', () => {
       facts.adminBillingPlanFacts(body, billing).find((item) => item.id === 'extraMonth')?.value
     expect(extraOf(ADMIN_TEST_BILLING)).toBe('4,200 for $2.52')
     expect(extraOf(undefined)).toBe(m['admin.list.none']())
+    const ceilingOf = (limit: number | null | undefined) =>
+      facts
+        .adminBillingPlanFacts(
+          body,
+          limit === undefined
+            ? undefined
+            : { ...ADMIN_TEST_BILLING, extra: { ...ADMIN_TEST_BILLING.extra, limit } },
+        )
+        .find((item) => item.id === 'extraCeiling')?.value
+    expect(ceilingOf(10_000)).toBe('10,000 a month')
+    expect(ceilingOf(0)).toBe('Zero, so sending stops at the limits')
+    expect(ceilingOf(null)).toBe(m['admin.list.none']())
+    expect(ceilingOf(undefined)).toBe(m['admin.list.none']())
     expect(ending?.some((item) => item.id === 'cancels')).toBe(true)
     expect(ending?.some((item) => item.id === 'renews')).toBe(false)
   })

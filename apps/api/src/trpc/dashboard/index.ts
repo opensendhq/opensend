@@ -86,6 +86,7 @@ import {
   billingPlans,
   billingPortal,
 } from '#api/lib/dashboard/billing'
+import { billingUpdate } from '#api/lib/dashboard/billing-ceiling'
 import { billingEdit, billingInspect } from '#api/lib/dashboard/billing-switch'
 import {
   contactPropertiesCreate,
@@ -354,6 +355,7 @@ export const dashboardRouter = dashboardTrpcRouter({
     invoices: dashboardQuery(billingInvoices),
     inspect: dashboardQuery(billingInspect),
     edit: dashboardMutation(billingEdit),
+    update: dashboardMutation(billingUpdate),
   }),
   contacts: dashboardTrpcRouter({
     create: dashboardMutation(contactsCreate),

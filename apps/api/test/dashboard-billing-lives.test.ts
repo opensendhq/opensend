@@ -65,6 +65,12 @@ const PAY_BY = /If it is not paid by (\d+ [A-Z][a-z]+ \d{4})/
 const RENEWS_ON = /It renews on (\d+ [A-Z][a-z]+ \d{4})/
 const PAID_UNTIL = /paid until (\d+ [A-Z][a-z]+ \d{4})/
 const COMES = 'The payment for its current period is on its way.'
+const CEILING_NAMED = /this month: ([\d,]+) past what|a ceiling of ([\d,]+) extra emails a month, and this month already has/
+const STARTS_AGAIN = /starts again on (\d+ [A-Z][a-z]+ \d{4})/
+const CEILINGS = [null, 0, 1, 137, 5_000, 40_001, 400_000]
+const CEILING_SEED = 2_003
+const CAPPED_SHARE = 0.3
+const EDGE_SHARE = 0.5
 const SUBSCRIPTION_PATH = /^\/v1\/subscriptions\/(sub_\d+)$/
 const left = new Set<string>()
 const logged: string[] = []
@@ -149,6 +155,11 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
   const lateness = pick([0, 0, 0.5])
   const story: string[] = []
   const faults: string[] = []
+  const aside = randomOf(seed + CEILING_SEED)
+  const isCapped = aside() < CAPPED_SHARE
+  let ceiling: number | null = null
+  const ceilingsTold = new Set<string>()
+  const ceilingsDue = new Set<string>()
 
   left.clear()
   logged.length = 0
@@ -328,6 +339,14 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       if (to !== OWNER) continue
       say(`  a letter says: ${subject} ${mail.number ?? ''}`)
       reached.add(`the letter ${kind}`)
+      if (kind === 'extra-reached') {
+        const [, crossed, setBelow] = CEILING_NAMED.exec(text) ?? []
+        const mark = `${crossed ?? setBelow}:${STARTS_AGAIN.exec(text)?.[1]}`
+        if (setBelow !== undefined) reached.add('a ceiling that is set below what the month has')
+        if (!mark.startsWith(`${ceiling?.toLocaleString('en-US')}:`)) wrong(`"${subject}" names ${mark}, and the ceiling is ${ceiling}`)
+        if (ceilingsTold.has(mark)) wrong(`the ceiling ${mark} is told twice`)
+        ceilingsTold.add(mark)
+      }
       const isCalm = lateness === 0 && waiting.length === 0 && !restore
       if (isCalm && Date.now() - quietSince > DAY) await isTrue(mail)
     }
@@ -474,13 +493,20 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     const kind = !later && chance(0.3) ? 'marketing' : 'transactional'
     const limit = plan.limits[kind]!
     const used = usage[kind] ?? 0
-    const count = pick([100, limit / 2, limit, 30_000, Math.max(100, limit + 4_000 - used)])
+    const picked = pick([100, limit / 2, limit, 30_000, Math.max(100, limit + 4_000 - used)])
     const goesOn = plan.id !== 'free' && !plan.owes
+    const cap = goesOn ? ceiling : null
     const [its, before] = [month, await told()]
     let was = worthOf(month)
+    const stop = cap === null ? limit : Math.max(used, limit) + Math.max(0, cap - was.emails)
+    const isAtEdge = cap !== null && stop > used && aside() < EDGE_SHARE
+    const count = isAtEdge ? stop - used + (aside() < EDGE_SHARE ? 1 : 0) : picked
+    const fits = (goesOn && cap === null) || used + count <= stop
+    if (isAtEdge) reached.add(fits ? 'the last email under a ceiling' : 'one email more than a ceiling allows')
     const taking = await takeEmails(store, world.ports(), WORKSPACE, kind, count)
     say(`${count} ${later ? 'scheduled' : kind} emails past ${used} of ${limit} are ${taking ? 'taken' : 'refused'}`)
-    if ((taking !== null) !== (goesOn || used + count <= limit)) wrong(`${count} past ${used} of ${limit}`)
+    if ((taking !== null) !== fits) wrong(`${count} past ${used} of ${limit}, with a ceiling of ${cap} and ${was.emails} extra emails`)
+    if (!taking && cap !== null) reached.add(cap === 0 ? 'a ceiling of zero that stops the sending' : 'a ceiling that stops the sending')
     if (!taking) return
     const mine = { count, limit, rate: goesOn ? dashboardPlanOffer(plan.id)!.extraEmailCents! : 0 }
     its[kind].push(mine)
@@ -490,13 +516,15 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
       reached.add('emails that are sent while the month turns')
     }
     let back = 0
+    let isPlain = !turning
     if (!later && !turning && chance(0.3) && scheduled.length > 0) {
       const { noted, cost } = its
+      isPlain = false
       back = await calledOff()
       was = { emails: was.emails - (noted - its.noted), cost: was.cost - (cost - its.cost) }
       reached.add('an email that is called off while others are sent')
     }
-    if (!later && chance(0.3)) mine.count = pick([0, count / 2])
+    if (!later && chance(0.3)) mine.count = pick([0, Math.floor(count / 2)])
     await settleEmails(store, world.ports(), taking, mine.count)
     if (mine.count < count) reached.add('emails that are refused')
     const extra = (await told()) - before + back
@@ -508,10 +536,33 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     }
     if (extra !== due) wrong(`${extra} are extra, not ${due}${its === month ? '' : ', of the month that is over'}`)
     if (extra > 0) reached.add(`${kind} emails past the number`)
+    if (cap !== null && now.emails > Math.max(cap, was.emails)) wrong(`${now.emails} extra emails are past the ceiling of ${cap}`)
+    if (cap !== null && isPlain && was.emails < cap && now.emails >= cap) {
+      ceilingsDue.add(`${cap.toLocaleString('en-US')}:${dayText(its.renewsAt)}`)
+    }
     if (!later) return
     const at = Date.now()
     const email = { workspaceId: WORKSPACE, createdAt: at, mode: 'live', counted: countedBy(taking) }
     scheduled.push({ email: email as DashboardEmailRow, its, mine })
+  }
+
+  const ceilingSet = async () => {
+    const extraLimit = CEILINGS[Math.floor(aside() * CEILINGS.length)]!
+    const { customerId, plan } = await world.row()
+    const pays = Boolean(customerId && plan.subscriptionId)
+    const { status, body } = await world.call('PATCH', API_PATHS.DASHBOARD_BILLING_EXTRA, { extraLimit })
+    say(`a ceiling of ${extraLimit} extra emails is answered with ${status} ${body.error?.code ?? ''}`)
+    if (status !== (pays ? 200 : 409)) wrong(`a ceiling was answered with ${status} ${body.error?.code ?? ''}`)
+    if (status !== 200) return
+    if (body.extra.limit !== extraLimit) wrong(`the ceiling is ${body.extra.limit}, not ${extraLimit}`)
+    ceiling = extraLimit
+    reached.add('a ceiling that is set')
+    const seen = await planSeen()
+    const had = worthOf(month).emails
+    const holds = seen.plan.id !== 'free' && !seen.plan.owes
+    if (holds && extraLimit !== null && had > 0 && had >= extraLimit) {
+      ceilingsDue.add(`${extraLimit.toLocaleString('en-US')}:${dayText(month.renewsAt)}`)
+    }
   }
 
   const steps: Record<string, () => Promise<unknown>> = {
@@ -648,10 +699,15 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     const step = pick(odds)
     setSystemTime(Date.now() + 1_000 + Math.floor(random() * 20_000))
     stripe.turns()
+    if (isCapped && aside() < CAPPED_SHARE) await ceilingSet()
     say(step)
     await steps[step]!()
     await delivered()
     await lettersSent()
+    for (const mark of ceilingsDue) {
+      if (!ceilingsTold.has(mark)) wrong(`no letter says that the ceiling ${mark} is reached`)
+    }
+    ceilingsDue.clear()
     await inStep(step)
     await addsUp()
   }
@@ -680,7 +736,9 @@ const lifeOf = async (seed: number, reached: Set<string>): Promise<string[]> => 
     if (use?.value !== count || twice) wrong(`${count} extra emails were told as ${use?.value}`)
     if (count < 0) continue
     const ofIts = ({ metered }: FakeStripeLine) => metered && metered.from <= use!.at && use!.at < metered.to
-    if (stripe.invoices.some(({ lines }) => lines.data.some((line) => ofIts(line) && line.quantity === 0))) continue
+    const comesToNothing = ({ lines }: FakeStripeInvoice) =>
+      lines.data.some((line) => ofIts(line) && (line.quantity === 0 || line.amount === 0))
+    if (stripe.invoices.some(comesToNothing)) continue
     if (stripe.subscriptions.some(({ ended_at: ended }) => ended === use!.at)) continue
     const billed = stripe.invoices.filter(
       ({ id: invoiceId, lines, status }) =>
@@ -710,6 +768,10 @@ test('a plan, its extra emails and its letters add up, whatever happens to a wor
   expect([...reached].toSorted()).toEqual([
     'a cancellation',
     'a card for the plan alone',
+    'a ceiling of zero that stops the sending',
+    'a ceiling that is set',
+    'a ceiling that is set below what the month has',
+    'a ceiling that stops the sending',
     'a move that is planned',
     'a payment that is given up on',
     'a payment that is tried again and goes through',
@@ -731,13 +793,16 @@ test('a plan, its extra emails and its letters add up, whatever happens to a wor
     'marketing emails past the number',
     'max by the month',
     'max by the year',
+    'one email more than a ceiling allows',
     'pro by the month',
     'pro by the year',
     'starter by the month',
     'starter by the year',
+    'the last email under a ceiling',
     'the letter bill-ahead',
     'the letter card-expiring',
     'the letter extra-paid',
+    'the letter extra-reached',
     'the letter extra-unpaid',
     'the letter invoice-paid',
     'the letter payment-confirm',

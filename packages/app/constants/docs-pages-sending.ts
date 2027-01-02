@@ -109,7 +109,7 @@ export const DOCS_PAGE_SENDING: DocsPage = {
           'An email sent with a test key, or only to test addresses, goes to the <sandbox>sandbox</sandbox>: it reaches nobody, and what happens to it is simulated.',
         ),
         docsText(
-          'A sender that is not on a verified domain is refused with `email_domain_missing`, and a send past the number of the month with `email_limit` where sending stops there: on the free plan, and while an invoice for extra emails is not paid. Otherwise a paid plan sends on, and what each extra email costs is under <limits>Limits</limits>. <errors>Errors</errors> lists every code.',
+          'A sender that is not on a verified domain is refused with `email_domain_missing`, and a send past the number of the month with `email_limit` where sending stops there: on the free plan, while an invoice for extra emails is not paid, and once the ceiling a workspace set for its extra emails is reached. Otherwise a paid plan sends on, and what each extra email costs is under <limits>Limits</limits>. <errors>Errors</errors> lists every code.',
         ),
         docsText('<refEmails>The Emails reference</refEmails> lists every field.'),
       ],

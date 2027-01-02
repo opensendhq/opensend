@@ -63,6 +63,7 @@ export const DASHBOARD_NOTICE_KINDS: DashboardNoticeKinds = {
   RENEWAL_AHEAD: 'renewal_ahead',
   EXTRA_UNPAID: 'extra_unpaid',
   EXTRA_PAID: 'extra_paid',
+  EXTRA_REACHED: 'extra_reached',
   INVOICE_PAID: 'invoice_paid',
   PAYMENT_CONFIRM: 'payment_confirm',
   PAYMENT_OPEN: 'payment_open',
@@ -395,6 +396,52 @@ export const dashboardNoticeNearCosts = (limit: string, price: string, date: str
 
 export const dashboardNoticeReachedCosts = (price: string, date: string): string =>
   `Nothing stops. From here on ${extraPrice(price)}, until the count starts again on ${date}.`
+
+export const dashboardNoticeNearCapped = (
+  limit: string,
+  ceiling: string,
+  price: string,
+  date: string,
+): string =>
+  `Past ${limit} sending goes on: ${extraPrice(price)}. It stops at the ceiling for extra emails set under Billing, ${ceiling} a month. The count starts again on ${date}.`
+
+export const dashboardNoticeReachedCapped = (
+  ceiling: string,
+  price: string,
+  date: string,
+): string =>
+  `Sending goes on. From here on ${extraPrice(price)}. It stops at the ceiling for extra emails set under Billing, ${ceiling} a month. The count starts again on ${date}.`
+
+export const dashboardNoticeCeilingFull = (ceiling: string): string =>
+  ` The ceiling for extra emails set under Billing, ${ceiling} a month, is reached, so no email past the plan goes out until it is raised.`
+
+export const dashboardNoticeCeilingReached = (
+  workspace: string,
+  ceiling: string,
+  plan: string,
+): string =>
+  `${workspace} has reached its ceiling for extra emails this month: ${ceiling} past what its ${plan} plan includes.`
+
+export const dashboardNoticeCeilingPassed = (
+  workspace: string,
+  used: string,
+  ceiling: string,
+  plan: string,
+): string =>
+  `${workspace} has more extra emails this month than its ceiling of ${ceiling}: ${used} so far, past what its ${plan} plan includes. Emails that were scheduled while there was no ceiling still leave, and they are charged.`
+
+export const dashboardNoticeCeilingSet = (
+  workspace: string,
+  used: string,
+  ceiling: string,
+  plan: string,
+): string =>
+  `${workspace} now has a ceiling of ${ceiling} extra emails a month, and this month already has ${used} past what its ${plan} plan includes.`
+
+export const DASHBOARD_NOTICE_PASSED_MARK: string = 'passed'
+
+export const DASHBOARD_NOTICE_NO_EXTRAS: string =
+  ' Extra emails are switched off for this workspace under Billing, where they can be allowed again.'
 
 export const dashboardNoticeNextPlan = (
   plan: string,
@@ -775,6 +822,21 @@ export const DASHBOARD_NOTICE_LETTERS: Record<DashboardNoticeKind, DashboardSyst
     action: SEE_USAGE,
     notes: ['You get this email once a month for each kind of email.'],
   },
+  [DASHBOARD_NOTICE_KINDS.EXTRA_REACHED]: {
+    id: 'extra-reached',
+    subject: '{{workspace}} has reached its ceiling for extra emails',
+    preview: 'Sending past the plan has stopped until {{date}}.',
+    eyebrow: 'Usage',
+    title: 'The ceiling for extra emails is reached',
+    lines: [
+      '{{next}}',
+      'Every email the plan does not include is refused from here on, until the count starts again on {{date}}. To go on before that, raise the ceiling under Billing.',
+    ],
+    action: OPEN_BILLING,
+    notes: [
+      'You get this email when a ceiling is reached, or is set at or below what the month already has, once a month for each ceiling, and once more when emails scheduled earlier take the month past it.',
+    ],
+  },
   [DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR]: {
     id: 'contacts-near',
     subject: '{{workspace}} has {{used}} of {{limit}} contacts',
@@ -1020,6 +1082,8 @@ const SAMPLE_PRO: DashboardPlanOffer = DASHBOARD_PLANS[DASHBOARD_PLAN_IDS.PRO]
 
 const SAMPLE_RESET: string = '1 January 2027'
 
+const SAMPLE_CEILING: string = '10,000'
+
 const SAMPLE_SERVER_LIMIT: number = 5
 
 const sampleCount = (value: number | undefined): string =>
@@ -1210,6 +1274,17 @@ export const DASHBOARD_NOTICE_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
       link: SAMPLE_USAGE,
     },
     label: 'Limit reached',
+  },
+  {
+    letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.EXTRA_REACHED],
+    values: {
+      workspace: 'Acme',
+      plan: SAMPLE_PRO.name,
+      next: dashboardNoticeCeilingReached('Acme', SAMPLE_CEILING, SAMPLE_PRO.name),
+      date: SAMPLE_RESET,
+      link: SAMPLE_BILLING,
+    },
+    label: 'Ceiling for extra emails reached',
   },
   {
     letter: DASHBOARD_NOTICE_LETTERS[DASHBOARD_NOTICE_KINDS.CONTACTS_NEAR],

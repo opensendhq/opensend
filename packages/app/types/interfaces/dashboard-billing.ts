@@ -3,6 +3,7 @@ import type {
   DashboardApiPlan,
   DashboardApiWorkspace,
 } from '@/types/types/dashboard-api'
+import type { DashboardCeilingMode } from '@/types/types/dashboard-billing'
 import type {
   DashboardBillingInterval,
   DashboardPlanId,
@@ -12,6 +13,34 @@ import type { PropertyListItem } from '@repo/ui/types/interfaces/shell'
 export interface DashboardPlanChoice {
   planId: DashboardPlanId
   interval: DashboardBillingInterval
+}
+
+export interface DashboardCeilingModes {
+  NONE: 'none'
+  NUMBER: 'number'
+  OFF: 'off'
+}
+
+export interface DashboardCeilingChoice {
+  value: DashboardCeilingMode
+  label: () => string
+  description: () => string
+}
+
+export interface DashboardCeilingDraft {
+  mode: DashboardCeilingMode
+  digits: string
+}
+
+export interface DashboardBillingCeilingProps {
+  workspace: DashboardApiWorkspace
+  changes: boolean
+}
+
+export interface DashboardBillingCeilingDialogProps {
+  workspace: DashboardApiWorkspace
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
 export interface DashboardPlanCard {

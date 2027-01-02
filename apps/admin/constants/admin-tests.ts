@@ -157,7 +157,7 @@ export const ADMIN_TEST_BILLING: AdminWorkspaceBillingBody = {
   reachable: true,
   priceCents: 6_000,
   extraEmailCents: 60,
-  extra: { emails: 4_200, cents: 252 },
+  extra: { emails: 4_200, cents: 252, limit: 10_000 },
   customer: null,
   subscriptions: [],
   orders: [],

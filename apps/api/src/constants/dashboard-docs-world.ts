@@ -217,6 +217,7 @@ export const DASHBOARD_DOCS_PAYING_CALLS: readonly string[] = [
   'billing.invoices',
   'billing.inspect',
   'billing.edit',
+  'billing.update',
   'workspace.get',
   'workspace.update',
 ]

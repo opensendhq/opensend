@@ -130,6 +130,7 @@
   "/docs/api/billing/invoices",
   "/docs/api/billing/plans",
   "/docs/api/billing/portal",
+  "/docs/api/billing/update",
   "/docs/api/broadcasts",
   "/docs/api/broadcasts/create",
   "/docs/api/broadcasts/duplicate",

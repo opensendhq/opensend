@@ -3,6 +3,7 @@ import {
   SITE_CHANGELOG_KINDS,
   SITE_CHANGELOG_SECONDS_PER_MINUTE,
 } from '@/constants/site-changelog-sets'
+import { SITE_CHANGELOG_CEILING_CHANGES } from '@/constants/site-changelog-ceiling'
 import { SITE_CHANGELOG_EVEN_WAYS_CHANGES } from '@/constants/site-changelog-even-ways'
 import { SITE_CHANGELOG_EXTRA_EMAILS_CHANGES } from '@/constants/site-changelog-extra-emails'
 import { SITE_CHANGELOG_INBOX_CHANGES } from '@/constants/site-changelog-inboxes'
@@ -20,6 +21,13 @@ const docs = (topic: string): string => fillPath(APP_PATHS.DOCS_TOPIC, { topic }
 const go: DashboardDocsLanguageFacts = DOCS_FACTS.languages.go
 
 export const SITE_CHANGELOG_GO: SiteChangelogRelease[] = [
+  {
+    date: '2027-01-02',
+    version: '1.7.0',
+    title: () => m['site.changelog.releases.ceilingTitle'](),
+    summary: () => m['site.changelog.releases.ceilingSummary'](),
+    changes: [...SITE_CHANGELOG_CEILING_CHANGES],
+  },
   {
     date: '2027-01-01',
     version: '1.6.0',

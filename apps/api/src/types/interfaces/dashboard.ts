@@ -907,6 +907,7 @@ export interface DashboardWorkspaceRow extends DashboardRow {
   requireTwoFactor: boolean
   customerId?: string
   planNews?: DashboardPlanNews | null
+  extraLimit?: number | null
 }
 
 export interface DashboardUsageReportRow extends DashboardRow {

@@ -447,7 +447,7 @@ export const DASHBOARD_CUSTOMER_FIELD: string = 'customerId'
 
 export const DASHBOARD_PAUSED_REASON_FIELD: string = 'pausedReason'
 
-export const DASHBOARD_API_VERSION: string = '1.10.0'
+export const DASHBOARD_API_VERSION: string = '1.11.0'
 
 export const DASHBOARD_OPENAPI_VERSION: string = '3.1.0'
 

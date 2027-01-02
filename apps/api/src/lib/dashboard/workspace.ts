@@ -140,6 +140,7 @@ export const workspaceViewOf = async (
     extra: {
       emails: Math.max(0, row.usage[DASHBOARD_EXTRA_USAGE] ?? 0),
       cents: dashboardExtraCostCents(Math.max(0, row.usage[DASHBOARD_EXTRA_COST_USAGE] ?? 0)),
+      limit: row.extraLimit ?? null,
     },
     viewer: {
       name: context.actor.name,

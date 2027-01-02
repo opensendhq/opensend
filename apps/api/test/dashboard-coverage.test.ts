@@ -27,6 +27,7 @@ const FOR_PEOPLE = [
   'members.edit',
   'billing.inspect',
   'billing.edit',
+  'billing.update',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

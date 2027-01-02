@@ -1,7 +1,9 @@
+import { DashboardBillingCeiling } from '@/components/dashboard/dashboard-billing-ceiling'
 import { DashboardBillingOffers } from '@/components/dashboard/dashboard-billing-offers'
 import { DashboardBillingPlan } from '@/components/dashboard/dashboard-billing-plan'
 import { DashboardPlanSwitch } from '@/components/dashboard/dashboard-plan-switch'
 import { useDashboardPlanChoice } from '@/hooks/use-dashboard-plan-choice'
+import { dashboardCeilingRate } from '@/lib/dashboard-ceiling'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import type {
   DashboardPlanChoice,
@@ -34,6 +36,9 @@ export function DashboardSettingsBillingPlan({ billing }: DashboardSettingsBilli
         onChoose={onChoose}
         onRetry={billing.retryPlans}
       />
+      {workspace && dashboardCeilingRate(workspace) !== null ? (
+        <DashboardBillingCeiling workspace={workspace} changes={view.changes} />
+      ) : null}
       {workspace && view.offers ? (
         <DashboardBillingOffers
           workspace={workspace}

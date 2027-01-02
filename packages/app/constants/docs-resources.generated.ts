@@ -2524,6 +2524,20 @@ export const DOCS_RESOURCES: DashboardDocsResource[] = [
         "command": null,
         "sdk": false,
         "signedIn": true
+      },
+      {
+        "name": "billing.update",
+        "call": "update",
+        "title": "Set ceiling for extra emails",
+        "verb": "PATCH",
+        "path": "/v1/billing/extra",
+        "scope": "workspace:write",
+        "alsoNeeds": null,
+        "effect": "write",
+        "tool": null,
+        "command": null,
+        "sdk": false,
+        "signedIn": true
       }
     ]
   },

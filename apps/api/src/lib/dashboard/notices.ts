@@ -9,8 +9,10 @@ import {
   DASHBOARD_NOTICE_LARGER_WAITS,
   DASHBOARD_NOTICE_LETTERS_MEMBER,
   DASHBOARD_NOTICE_MARK_JOIN,
+  DASHBOARD_NOTICE_NO_EXTRAS,
   DASHBOARD_NOTICE_NUMBER_LOCALE,
   DASHBOARD_NOTICE_OUTCOMES,
+  DASHBOARD_NOTICE_PASSED_MARK,
   DASHBOARD_NOTICE_SENDING_WAITS,
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_SWITCHED,
@@ -18,13 +20,19 @@ import {
   DASHBOARD_NOTICE_VIEW_PARAM,
   DASHBOARD_NOTICE_TABS,
   DASHBOARD_NOTICE_WHAT,
+  dashboardNoticeCeilingFull,
+  dashboardNoticeCeilingPassed,
+  dashboardNoticeCeilingReached,
+  dashboardNoticeCeilingSet,
   dashboardNoticeLargestPlan,
   dashboardNoticeLettersOf,
   dashboardNoticeMoney,
+  dashboardNoticeNearCapped,
   dashboardNoticeNearCosts,
   dashboardNoticeNearStops,
   dashboardNoticeNextPlan,
   dashboardNoticePlanWaits,
+  dashboardNoticeReachedCapped,
   dashboardNoticeReachedCosts,
   dashboardNoticeReachedStops,
   dashboardNoticeTeamOf,
@@ -50,6 +58,9 @@ import type {
   DashboardStore,
 } from '#api/types/interfaces/dashboard'
 import type {
+  DashboardCeilingCrossing,
+  DashboardCeilingSet,
+  DashboardCeilingTold,
   DashboardNoticeDraft,
   DashboardNoticeRow,
   DashboardReminderDraft,
@@ -213,18 +224,24 @@ export const remindersKept = async (
 }
 
 const usageNextOf = (
-  { workspace, rate, limit }: DashboardUsageCrossing,
+  { workspace, rate, limit, ceiling, left }: DashboardUsageCrossing,
   reached: boolean,
 ): string => {
   const date = noticeDate(workspace.plan.renewsAt)
   const most = noticeCount(limit ?? 0)
-  if (rate === null) {
-    return reached ? dashboardNoticeReachedStops(date) : dashboardNoticeNearStops(most, date)
-  }
+  const stops = reached ? dashboardNoticeReachedStops(date) : dashboardNoticeNearStops(most, date)
+  if (rate === null) return ceiling === null ? stops : `${stops}${DASHBOARD_NOTICE_NO_EXTRAS}`
   const price = dashboardNoticeMoney(rate)
+  if (ceiling === null) {
+    return reached
+      ? dashboardNoticeReachedCosts(price, date)
+      : dashboardNoticeNearCosts(most, price, date)
+  }
+  const top = noticeCount(ceiling)
+  if (left !== null && left <= 0) return `${stops}${dashboardNoticeCeilingFull(top)}`
   return reached
-    ? dashboardNoticeReachedCosts(price, date)
-    : dashboardNoticeNearCosts(most, price, date)
+    ? dashboardNoticeReachedCapped(top, price, date)
+    : dashboardNoticeNearCapped(most, top, price, date)
 }
 
 const usageNotices = async (
@@ -267,6 +284,92 @@ export const usageNoticed = async (
     await usageNotices(store, ports, crossing)
   } catch (error) {
     log.error('usage_notice_failed', { workspaceId: crossing.workspace.id, error })
+  }
+}
+
+const ceilingLetter = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  { workspace, plan }: DashboardCeilingTold,
+  mark: string,
+  next: string,
+): Promise<void> => {
+  const told = noticeManagers(await noticeTeamOf(store, workspace.id))
+  await noticed(store, ports, {
+    workspaceId: workspace.id,
+    kind: DASHBOARD_NOTICE_KINDS.EXTRA_REACHED,
+    mark,
+    to: told.map((member) => member.email),
+    values: {
+      [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
+      [DASHBOARD_NOTICE_SLOTS.PLAN]: plan,
+      [DASHBOARD_NOTICE_SLOTS.NEXT]: next,
+      [DASHBOARD_NOTICE_SLOTS.DATE]: noticeDate(workspace.plan.renewsAt),
+      [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, DASHBOARD_NOTICE_TABS.BILLING),
+    },
+  })
+}
+
+const ceilingMonthOf = ({ workspace, ceiling }: DashboardCeilingTold): string =>
+  `${ceiling}:${workspace.plan.renewsAt}`
+
+const ceilingNotices = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  crossing: DashboardCeilingCrossing,
+): Promise<void> => {
+  const { workspace, ceiling, before, after, plan } = crossing
+  if (!ports.mail || !ports.appUrl || after < ceiling || after <= before) return
+  const month = ceilingMonthOf(crossing)
+  const top = noticeCount(ceiling)
+  await ceilingLetter(
+    store,
+    ports,
+    crossing,
+    before < ceiling ? month : `${DASHBOARD_NOTICE_PASSED_MARK}:${month}`,
+    after > ceiling
+      ? dashboardNoticeCeilingPassed(workspace.name, noticeCount(after), top, plan)
+      : dashboardNoticeCeilingReached(workspace.name, top, plan),
+  )
+}
+
+export const ceilingNoticed = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  crossing: DashboardCeilingCrossing,
+): Promise<void> => {
+  try {
+    await ceilingNotices(store, ports, crossing)
+  } catch (error) {
+    log.error('ceiling_notice_failed', { workspaceId: crossing.workspace.id, error })
+  }
+}
+
+const ceilingSetNotices = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  set: DashboardCeilingSet,
+): Promise<void> => {
+  const { workspace, ceiling, used, plan } = set
+  if (!ports.mail || !ports.appUrl || used <= 0 || used < ceiling) return
+  await ceilingLetter(
+    store,
+    ports,
+    set,
+    ceilingMonthOf(set),
+    dashboardNoticeCeilingSet(workspace.name, noticeCount(used), noticeCount(ceiling), plan),
+  )
+}
+
+export const ceilingSetNoticed = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  set: DashboardCeilingSet,
+): Promise<void> => {
+  try {
+    await ceilingSetNotices(store, ports, set)
+  } catch (error) {
+    log.error('ceiling_notice_failed', { workspaceId: set.workspace.id, error })
   }
 }
 

@@ -80,6 +80,7 @@ const PERSON_ONLY = [
   'members.edit',
   'billing.inspect',
   'billing.edit',
+  'billing.update',
   'workspace.close',
   'workspace.inspect',
   'workspace.edit',

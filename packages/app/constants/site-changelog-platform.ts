@@ -42,6 +42,7 @@ import {
   AGENT_INSTALL_CLAUDE_SECTION,
 } from '@/constants/agent-installs'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
+import { SITE_CHANGELOG_CEILING_NOTE } from '@/constants/site-changelog-ceiling'
 import { BLOG_TOPIC_IDS } from '@/constants/blog-topic-ids'
 import {
   SITE_SENDING_HOLDS_LINE,
@@ -143,6 +144,7 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
         lead: () => m['site.changelog.notes.planCardsLead'](),
         line: () => m['site.changelog.notes.planCardsLine'](),
       },
+      SITE_CHANGELOG_CEILING_NOTE,
       {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.OPERATIONS,

@@ -853,7 +853,7 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
       const { workspace } = world(plan.id, { received: plan.limits.received! + 10 })
       const view = await workspace()
       expect(view.limits.find((each: any) => each.id === 'received').used).toBe(plan.limits.received! + 10)
-      expect(view.extra).toEqual({ emails: 0, cents: 0 })
+      expect(view.extra).toEqual({ emails: 0, cents: 0, limit: null })
     }
   })
 
@@ -864,7 +864,7 @@ describe.each(Object.keys(STORES))('at the limit of a plan, on the %s store', (k
     expect({ status: refusal.status, code: refusal.body.error.code }).toEqual({ status: 403, code: 'email_limit' })
     expect(api.state.emails).toHaveLength(1)
     expect((await limit('transactional')).used).toBe(plan.limits.transactional)
-    expect((await workspace()).extra).toEqual({ emails: 0, cents: 0 })
+    expect((await workspace()).extra).toEqual({ emails: 0, cents: 0, limit: null })
   })
 
   test('it opens again at once when the workspace moves to a larger plan, and the month keeps its count', async () => {

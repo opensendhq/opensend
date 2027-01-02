@@ -33,6 +33,7 @@ export interface DashboardNoticeKinds {
   RENEWAL_AHEAD: 'renewal_ahead'
   EXTRA_UNPAID: 'extra_unpaid'
   EXTRA_PAID: 'extra_paid'
+  EXTRA_REACHED: 'extra_reached'
   INVOICE_PAID: 'invoice_paid'
   PAYMENT_CONFIRM: 'payment_confirm'
   PAYMENT_OPEN: 'payment_open'
@@ -191,5 +192,22 @@ export interface DashboardUsageCrossing {
   after: number
   stops: boolean
   rate: number | null
+  ceiling: number | null
+  left: number | null
   plan: string
+}
+
+export interface DashboardCeilingTold {
+  workspace: DashboardWorkspaceRow
+  ceiling: number
+  plan: string
+}
+
+export interface DashboardCeilingCrossing extends DashboardCeilingTold {
+  before: number
+  after: number
+}
+
+export interface DashboardCeilingSet extends DashboardCeilingTold {
+  used: number
 }

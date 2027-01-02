@@ -19,6 +19,7 @@ import {
 import { DASHBOARD_UNPAID_PLAN } from '#api/constants/dashboard-defaults'
 import { DASHBOARD_NO_EXTRAS } from '#api/constants/dashboard-month-counts'
 import {
+  DASHBOARD_EMAILS_AT_CEILING,
   DASHBOARD_EMAILS_ON_HOLD,
   DASHBOARD_EMAILS_ON_SERVER,
   DASHBOARD_LIMIT_ON_HOLD,
@@ -37,19 +38,22 @@ import { refused, refusedAs } from '#api/lib/dashboard/errors'
 import type { DashboardError } from '#api/lib/dashboard/errors'
 import {
   extraCounted,
+  extraLimitOf,
   extraRateOf,
   extraReported,
+  extrasSettled,
   planRateOf,
 } from '#api/lib/dashboard/extra-emails'
 import {
   countChange,
+  extrasOfMonth,
   extrasPlus,
   extrasMoved,
   isOfThisMonth,
   monthTurned,
   placeNow,
 } from '#api/lib/dashboard/month-counts'
-import { usageNoticed } from '#api/lib/dashboard/notices'
+import { ceilingNoticed, usageNoticed } from '#api/lib/dashboard/notices'
 import { retried } from '#api/lib/dashboard/retried'
 import type {
   DashboardAiRoom,
@@ -146,9 +150,10 @@ export const workspaceWithRoom = async (
 }
 
 const limitDetailOf = (
-  { plan }: DashboardWorkspaceRow,
+  row: DashboardWorkspaceRow,
   refusal: DashboardRefusal,
 ): DashboardRefusalDetail | null => {
+  const { plan } = row
   const sends = refusal === DASHBOARD_REFUSALS.EMAIL_LIMIT
   if (plan.id === DASHBOARD_UNPAID_PLAN.id) return dashboardPlanLockOf(plan)
   if (plan.id === DASHBOARD_SELF_HOSTED_PLAN_ID) {
@@ -156,6 +161,7 @@ const limitDetailOf = (
   }
   if (sends && dashboardPlanWaits(plan)) return DASHBOARD_EMAILS_ON_HOLD
   if (plan.held) return DASHBOARD_LIMIT_ON_HOLD
+  if (sends && extraLimitOf(row) !== null) return DASHBOARD_EMAILS_AT_CEILING
   if (plan.id === DASHBOARD_LARGEST_PLAN) {
     return refusal === DASHBOARD_REFUSALS.STORAGE_FULL ? DASHBOARD_STORAGE_ON_LARGEST : null
   }
@@ -218,10 +224,23 @@ export const aiStepsAllowed = async (
   return { most, roomier: !held && !owes && most < DASHBOARD_MOST_AI_STEPS_PER_DAY }
 }
 
-export const emailRoomOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number => {
+const usedOf = ({ usage }: DashboardWorkspaceRow, limitId: DashboardLimitId): number =>
+  Math.max(0, usage[limitId] ?? 0)
+
+const ceilingStopOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number | undefined => {
+  const ceiling = extraLimitOf(row)
   const limit = planLimitsOf(row)[limitId]
-  if (!stopsAtLimit(row) || limit === undefined) return Number.POSITIVE_INFINITY
-  return Math.max(0, limit - Math.max(0, row.usage[limitId] ?? 0))
+  if (ceiling === null || limit === undefined) return undefined
+  const left = Math.max(0, ceiling - extrasOfMonth(row).emails)
+  return Math.max(usedOf(row, limitId), limit) + left
+}
+
+const stopOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number | undefined =>
+  stopsAtLimit(row) ? planLimitsOf(row)[limitId] : ceilingStopOf(row, limitId)
+
+export const emailRoomOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number => {
+  const stop = stopOf(row, limitId)
+  return stop === undefined ? Number.POSITIVE_INFINITY : Math.max(0, stop - usedOf(row, limitId))
 }
 
 export const limitLookAt = (row: DashboardWorkspaceRow, now: number): number =>
@@ -241,9 +260,6 @@ export const countEmails = async (
     add: { [dashboardUsageField(limitId)]: count },
   })
 }
-
-const stopOf = (row: DashboardWorkspaceRow, limitId: DashboardLimitId): number | undefined =>
-  stopsAtLimit(row) ? planLimitsOf(row)[limitId] : undefined
 
 const lateStopOf: typeof stopOf = (row, limitId) =>
   planRateOf(row) === null ? stopOf(row, limitId) : undefined
@@ -274,13 +290,13 @@ const takenFrom = async (
   }
 }
 
-export const takeEmails = async (
+const takenOnce = async (
   store: DashboardStore,
   ports: DashboardPorts,
   workspaceId: string,
   limitId: DashboardLimitId,
   count: number,
-  stopFor: typeof stopOf = stopOf,
+  stopFor: typeof stopOf,
 ): Promise<DashboardEmailTaking | null> => {
   const now = ports.now()
   const seen = await workspaceNow(store, now, workspaceId)
@@ -292,6 +308,27 @@ export const takeEmails = async (
   const isFull =
     stopFor(stored, limitId) === stop && stored.plan.renewsAt === seen.plan.renewsAt
   return isFull ? null : takenFrom(store, now, stored, limitId, count, stopFor(stored, limitId))
+}
+
+const isPastCeiling = ({ stored, extra }: DashboardEmailTaking): boolean => {
+  const ceiling = extraLimitOf(stored)
+  return ceiling !== null && extra.emails > 0 && extrasOfMonth(stored).emails > ceiling
+}
+
+export const takeEmails = async (
+  store: DashboardStore,
+  ports: DashboardPorts,
+  workspaceId: string,
+  limitId: DashboardLimitId,
+  count: number,
+  stopFor: typeof stopOf = stopOf,
+): Promise<DashboardEmailTaking | null> => {
+  const taking = await takenOnce(store, ports, workspaceId, limitId, count, stopFor)
+  if (!taking || stopFor(taking.stored, limitId) === undefined || !isPastCeiling(taking)) {
+    return taking
+  }
+  await settleEmails(store, ports, taking, 0)
+  return null
 }
 
 const givenBack = (
@@ -347,11 +384,12 @@ const extrasTold = async (
   rows: DashboardWorkspaceRow[],
   { at }: DashboardCountPlace,
   extra: DashboardExtras,
-): Promise<void> => {
+): Promise<number | null> => {
   const paying = rows.find((row) => planRateOf(row) !== null)
-  if (!paying) return
-  if (isOfThisMonth(paying, at)) await extraCounted(store, ports, paying, extra)
-  else await extraReported(store, ports, paying, extra.emails)
+  if (!paying) return null
+  if (isOfThisMonth(paying, at)) return extraCounted(store, ports, paying, extra)
+  await extraReported(store, ports, paying, extra.emails)
+  return null
 }
 
 export const countedBy = ({
@@ -368,9 +406,12 @@ export const settleEmails = async (
   const { limitId } = place
   const unsent = count - sent
   const back = unsent > 0 ? await takenBack(store, ports, workspace, place, unsent) : null
-  const rows = [back?.workspace ?? stored, workspace]
-  await extrasTold(store, ports, rows, place, back ? extrasPlus(extra, back.extra) : extra)
+  const latest = back?.workspace ?? stored
+  const moved = back ? extrasPlus(extra, back.extra) : extra
+  const counted = await extrasTold(store, ports, [latest, workspace], place, moved)
   if (sent === 0) return
+  const ceiling = extraLimitOf(workspace)
+  const settled = counted ?? extrasSettled(latest)
   await usageNoticed(store, ports, {
     workspace,
     limitId,
@@ -379,6 +420,16 @@ export const settleEmails = async (
     after: after - unsent,
     stops: stopsAtLimit(workspace),
     rate: extraRateOf(workspace),
+    ceiling,
+    left: ceiling === null ? null : Math.max(0, ceiling - settled),
+    plan: planNameOf(workspace),
+  })
+  if (ceiling === null || counted === null || moved.emails <= 0) return
+  await ceilingNoticed(store, ports, {
+    workspace,
+    ceiling,
+    before: counted - moved.emails,
+    after: counted,
     plan: planNameOf(workspace),
   })
 }
