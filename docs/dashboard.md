@@ -3444,7 +3444,9 @@ plan: the server as an MCP connector, and the plugin.
 On 2026-12-23 the owner asked for the same in ChatGPT. OpenAI lists plugins, for ChatGPT and Codex: a
 small package that names one MCP server and carries at least one skill. The rules were read that day at
 `developers.openai.com/plugins` (`deploy/submission`, `plugin-guidelines`, `deploy/submission-errors`,
-`deploy/app-review`) and `openai.com/brand`. It is not submitted yet.
+`deploy/app-review`) and `openai.com/brand`. The owner submitted it on 2027-01-01. OpenAI names no
+time for its review and answers by email, and nothing is public before it approves and the owner
+presses Publish plugin (After the approval, below).
 
 - **An address of its own**, because the two directories ask for different things and Claude's list was
   already reviewed. `chatgptToolMethods()` (`lib/dashboard/chatgpt-tools.ts`) builds its tools from the
