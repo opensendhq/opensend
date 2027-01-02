@@ -13,7 +13,40 @@ export const DASHBOARD_ASK_ROUTING: DashboardAskRouting = { provider: { data_col
 
 export const DASHBOARD_ASK_COMPATIBLE: DashboardAskCompatibility = 'compatible'
 
-export const DASHBOARD_ASK_STEPS_MAX: number = 8
+export const DASHBOARD_ASK_ADDRESS: string = 'https://openrouter.ai/api/v1'
+
+export const DASHBOARD_ASK_LOG_SCOPE: string = 'ask'
+
+export const DASHBOARD_ASK_LOG_FAILED: string = 'the model did not answer'
+
+export const DASHBOARD_ASK_OPEN_TOOL: string = 'open_tools'
+
+export const DASHBOARD_ASK_OPEN_MAX: number = 24
+
+export const DASHBOARD_ASK_OPEN_DESCRIPTION: string =
+  'Opens tools from the list in your instructions, by name, several at once. An opened tool shows its full description and its input, and can be called from your next step on. Open every tool the question needs in one call.'
+
+export const DASHBOARD_ASK_OPEN_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    names: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'The names of the tools to open, as the list writes them, such as `domains_list`.',
+    },
+  },
+  required: ['names'],
+  additionalProperties: false,
+}
+
+export const DASHBOARD_ASK_OPEN_RULE: string =
+  '- The tools are listed below by name, with what each does. Only open tools can be called: before you use one, call `open_tools` with the names of all the tools the question needs. A question that needs no tool needs none opened.'
+
+export const DASHBOARD_ASK_CATALOG_HEAD: string = 'The tools:'
+
+export const dashboardAskCatalogLine = (name: string, title: string): string => `${name}: ${title}`
+
+export const DASHBOARD_ASK_STEPS_MAX: number = 10
 
 export const DASHBOARD_ASK_TOKENS_MAX: number = 1_200
 
@@ -130,6 +163,9 @@ export const dashboardAskSystem = (facts: DashboardAskFacts): string =>
     ...(facts.files ? DASHBOARD_ASK_FILE_RULES : []),
     ...(facts.untracked ? [dashboardAskUntracked(facts.untracked)] : []),
     facts.tools ? `About the tools: ${facts.tools}` : '',
+    ...(facts.catalog.length > 0
+      ? [DASHBOARD_ASK_OPEN_RULE, DASHBOARD_ASK_CATALOG_HEAD, ...facts.catalog]
+      : []),
   ]
     .filter(Boolean)
     .join('\n')

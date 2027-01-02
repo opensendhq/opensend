@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { MockLanguageModelV3 } from 'ai/test'
 import { API_PATHS } from '#api/constants/api-paths'
 import { DASHBOARD_READ_SCOPES, DASHBOARD_ROLE_SCOPES } from '#api/constants/dashboard'
 import { DASHBOARD_HOST_NONE } from '#api/constants/dashboard-host'
@@ -6,6 +7,7 @@ import { DASHBOARD_REFUSALS } from '#api/constants/dashboard-sets'
 import { FAKE_IMAGE_PNG } from '#api/constants/fake-images'
 import { pdfFileText } from '#api/constants/pdf-file'
 import { answerAsk } from '#api/lib/dashboard/ask'
+import { askModel } from '#api/lib/dashboard/ask-model'
 import { textWithoutSecrets, withoutSecrets } from '#api/lib/dashboard/ask-secrets'
 import {
   busyBecause,
@@ -80,6 +82,13 @@ const asking = (turns: Turn[] | null, extra: Partial<DashboardPorts> = {}, model
   return { store, ports, call, ask, seen: script?.seen ?? [] }
 }
 
+const listedTo = (options: any): string[] =>
+  JSON.stringify(options.prompt[0])
+    .split('The tools:')[1]!
+    .split('\\n')
+    .map((line) => line.split(':')[0]!)
+    .filter((name) => /^[a-z_]+$/.test(name))
+
 const toolResultsOf = (options: any): string =>
   JSON.stringify(options.prompt.filter((message: any) => message.role === 'tool'))
 
@@ -122,11 +131,12 @@ describe('ask on the dashboard group', () => {
     expect(system).toContain('Never say that a change was made')
     expect(system).not.toContain('counts no opens')
     expect(seen[0].temperature).toBe(0)
-    const offered = seen[0].tools.map((tool: any) => tool.name)
+    expect(seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools', 'domains_list'])
+    const offered = listedTo(seen[0])
     expect(offered).toContain('emails_send')
     expect(offered).toContain('methods_list')
     expect(offered).not.toContain('ask_send')
-    expect(seen[0].tools.find((tool: any) => tool.name === 'emails_send').inputSchema.$schema).toBeUndefined()
+    expect(seen[0].tools.find((tool: any) => tool.name === 'domains_list').inputSchema.$schema).toBeUndefined()
   })
 
   test('never carries out a change by asking: it comes back as a proposal', async () => {
@@ -221,6 +231,65 @@ describe('ask on the dashboard group', () => {
     expect(answer.body.error.code).toBe('ask_unreachable')
   })
 
+  test('asks the fast model when the standard one fails, and starts that attempt afresh', async () => {
+    const broken = scripted([{ calls: [{ name: 'domains_list', args: {} }] }, { fail: true }], 'standard')
+    const spare = scripted([{ calls: [{ name: 'domains_list', args: {} }] }, { text: 'Two domains.' }], 'fast')
+    const { ask } = asking([{ text: 'unused' }], {
+      model: async (choice) => (choice === 'fast' ? spare.model : broken.model),
+    })
+    const answer = await ask('Which domains do I have?')
+    expect(answer.status).toBe(200)
+    expect(answer.body.text).toBe('Two domains.')
+    expect(answer.body.steps).toEqual([{ call: 'domains.list', title: 'List domains', ok: true }])
+    expect(broken.seen).toHaveLength(2)
+    expect(spare.seen).toHaveLength(2)
+
+    const same = asking([{ fail: true }])
+    expect((await same.ask('Anything')).status).toBe(503)
+    expect(same.seen).toHaveLength(1)
+  })
+
+  test('sends the model the list of tools by name, and the input of a tool only once it is opened', async () => {
+    const { ask, seen } = asking([{ text: 'Hello.' }])
+    await ask('hi')
+    expect(seen[0].tools).toHaveLength(1)
+    expect(JSON.stringify(seen[0]).length).toBeLessThan(20_000)
+
+    const steps: any[] = []
+    const direct = new MockLanguageModelV3({
+      doGenerate: async (options: any) => {
+        steps.push(options.tools.map((tool: any) => tool.name))
+        const calls = steps.length === 1
+        return {
+          content: calls
+            ? [{ type: 'tool-call', toolCallId: 'call_1', toolName: 'domains_list', input: '{}' }]
+            : [{ type: 'text', text: 'Fine.' }],
+          finishReason: { unified: calls ? 'tool-calls' : 'stop', raw: undefined },
+          usage: {
+            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 1, text: 1, reasoning: 0 },
+          },
+          warnings: [],
+        }
+      },
+    })
+    const unopened = asking([{ text: 'unused' }], { model: async () => direct })
+    expect((await unopened.ask('Which domains?')).status).toBe(200)
+    expect(steps).toEqual([['open_tools'], ['open_tools', 'domains_list']])
+
+    const wide = asking([{ open: ['domains_list', 'no_such_tool', 'domains_list'], text: 'Fine.' }])
+    await wide.ask('Which domains?')
+    expect(wide.seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools', 'domains_list'])
+    expect(toolResultsOf(wide.seen[0])).toContain('no_such_tool')
+  })
+
+  test('takes the address of OpenRouter itself for no other address', async () => {
+    const named = async (env: DashboardEnv) => ((await askModel(env)!('fast')) as any).modelId
+    expect(await named({ OPEN_ROUTER_API_KEY: 'key' })).toBe('anthropic/claude-haiku-5.5')
+    expect(await named({ OPEN_ROUTER_API_KEY: 'key', OPEN_ROUTER_API_URL: 'https://openrouter.ai/api/v1/' })).toBe('anthropic/claude-haiku-5.5')
+    expect(await named({ OPEN_ROUTER_API_KEY: 'key', OPEN_ROUTER_API_URL: 'https://models.example.com/v1' })).toBe('anthropic/claude-sonnet-5.5')
+  })
+
   test('wants the last message to be the question', async () => {
     const { call } = asking([{ text: 'unused' }])
     const answer = await call('POST', API_PATHS.DASHBOARD_ASK, {
@@ -298,7 +367,8 @@ describe('ask on the dashboard group', () => {
       { messages: [{ role: 'user', text: 'What can I do?' }] },
       dashboardAskConnection,
     )
-    const offered: string[] = seen[0].tools.map((tool: any) => tool.name)
+    expect(seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools'])
+    const offered: string[] = listedTo(seen[0])
     expect(offered).toContain('domains_list')
     expect(offered).not.toContain('emails_send')
     expect(offered).not.toContain('api_keys_create')
@@ -318,9 +388,17 @@ describe('ask on the dashboard group', () => {
     const { ask, call, seen } = asking([{ text: 'Fine.' }])
     await ask('What can you do?')
     const listed = (await call('POST', API_PATHS.DASHBOARD_MCP, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).body.result.tools
-    const offered: any[] = seen[0].tools
-    expect(offered.map((tool) => tool.name).sort()).toEqual(listed.map((tool: any) => tool.name).sort())
-    expect(offered).toHaveLength(dashboardToolMethods().length)
+    expect(listedTo(seen[0]).sort()).toEqual(listed.map((tool: any) => tool.name).sort())
+    expect(listedTo(seen[0])).toHaveLength(dashboardToolMethods().length)
+    expect(seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools'])
+    for (const tool of listed) expect(JSON.stringify(seen[0].prompt[0])).toContain(`${tool.name}: ${tool.title}`)
+    const offered: any[] = []
+    for (let start = 0; start < listed.length; start += 24) {
+      const opened = asking([{ open: listed.slice(start, start + 24).map((tool: any) => tool.name), text: 'Fine.' }])
+      await opened.ask('What can you do?')
+      offered.push(...opened.seen[0].tools.filter((tool: any) => tool.name !== 'open_tools'))
+    }
+    expect(offered).toHaveLength(listed.length)
     for (const tool of listed) {
       const given = offered.find((candidate) => candidate.name === tool.name)
       expect(tool.inputSchema.$schema).toBeUndefined()
@@ -347,7 +425,8 @@ describe('ask on the dashboard group', () => {
           return dashboardLocalTransport(few, context)(message)
         }),
     )
-    expect(seen[0].tools.map((tool: any) => tool.name).sort()).toEqual(['domains_create', 'domains_list'])
+    expect(listedTo(seen[0]).sort()).toEqual(['domains_create', 'domains_list'])
+    expect(seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools', 'domains_list'])
     expect(answer.steps).toEqual([{ call: 'domains.list', title: 'List domains', ok: true }])
     expect(frames.map((frame) => frame.method)).toEqual([
       'initialize',

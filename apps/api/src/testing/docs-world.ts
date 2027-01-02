@@ -1,3 +1,4 @@
+import { DASHBOARD_ASK_OPEN_TOOL } from '#api/constants/dashboard-ask'
 import { DASHBOARD_TWO_FACTOR_CHECKS } from '#api/constants/dashboard-two-factor'
 import { API_PATHS } from '#api/constants/api-paths'
 import {
@@ -184,10 +185,30 @@ const scripted = (turns: DashboardDocsAskTurn[], prompts: unknown[]): MockLangua
   let turn = 0
   return new MockLanguageModelV3({
     doGenerate: async (options): Promise<DashboardDocsModelResult> => {
-      prompts.push(options.prompt)
       const said = turns[Math.min(turn, turns.length - 1)]
-      turn += 1
+      const offered = new Set((options.tools ?? []).map((tool) => tool.name))
+      const closed = Boolean(said?.tool) && !offered.has(said?.tool ?? '')
+      const opens = closed && offered.has(DASHBOARD_ASK_OPEN_TOOL)
+      if (!opens) prompts.push(options.prompt)
+      if (!opens) turn += 1
       const content: DashboardDocsModelResult['content'] = []
+      if (opens) {
+        content.push({
+          type: 'tool-call',
+          toolCallId: `open_${turn}`,
+          toolName: DASHBOARD_ASK_OPEN_TOOL,
+          input: JSON.stringify({ names: [said?.tool] }),
+        })
+        return {
+          content,
+          finishReason: { unified: 'tool-calls', raw: undefined },
+          usage: {
+            inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+            outputTokens: { total: 1, text: 1, reasoning: 0 },
+          },
+          warnings: [],
+        }
+      }
       if (said?.text) content.push({ type: 'text', text: said.text })
       if (said?.tool) {
         content.push({

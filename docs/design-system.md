@@ -703,7 +703,9 @@ day after, at his word too (`docs/dashboard.md`, The docs).
 - `Studio` (`components/shell/studio.tsx`) is the frame of an editor: the place where one thing is
   made, such as an automation, a template or a broadcast that is still a draft. While one is on the
   page the sidebar tucks away (`AppShell` holds `studio` in its context, and `Studio` sets it while
-  it is mounted), so the work gets the whole window. It has a bar on the page ground (the way
+  it is mounted), so the work gets the whole window. Only the page can do that: what is drawn in
+  the panel beside it gets a context whose `setStudio` does nothing, since the docs panel shows
+  pictures of editors, and the one on Automations took the sidebar away until 2027-01-02. It has a bar on the page ground (the way
   back with its name, the title, badges, then the actions and the docs button of the layout) and
   under it one surface that fills the rest, in which the screen lays out its panes. It runs from
   edge to edge under a hairline, and is a rounded frame while a panel is open beside it. Nothing

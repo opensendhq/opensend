@@ -1,4 +1,5 @@
 import {
+  DASHBOARD_ASK_ADDRESS,
   DASHBOARD_ASK_COMPATIBLE,
   DASHBOARD_ASK_FAST_MODEL,
   DASHBOARD_ASK_HEADERS,
@@ -17,7 +18,8 @@ export const askModel = (
   const apiKey = (env.OPEN_ROUTER_API_KEY ?? '').trim()
   if (!apiKey) return null
   const standard = (env.AI_CHAT_MODEL ?? '').trim() || DASHBOARD_ASK_MODEL
-  const baseURL = (env.OPEN_ROUTER_API_URL ?? '').trim().replace(TRAILING_SLASHES, '')
+  const address = (env.OPEN_ROUTER_API_URL ?? '').trim().replace(TRAILING_SLASHES, '')
+  const baseURL = address === DASHBOARD_ASK_ADDRESS ? '' : address
 
   return async (choice = DASHBOARD_AI_MODELS.STANDARD) => {
     const name = choice === DASHBOARD_AI_MODELS.FAST && !baseURL ? DASHBOARD_ASK_FAST_MODEL : standard

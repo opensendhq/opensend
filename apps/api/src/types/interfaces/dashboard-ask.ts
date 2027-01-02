@@ -1,10 +1,12 @@
 import type { DashboardRow } from '#api/types/interfaces/dashboard'
+import type { DashboardMcpConnection } from '#api/types/interfaces/dashboard-surfaces'
 import type { DashboardAskFileKind, DashboardAskFileType } from '#api/types/types/dashboard-ask'
 import type {
   DashboardAskRole,
   DashboardChangeState,
   DashboardEffect,
 } from '#api/types/types/dashboard-sets'
+import type { ModelMessage } from 'ai'
 
 export interface DashboardAskStep {
   call: string
@@ -68,6 +70,20 @@ export interface DashboardAskTurn {
   batching: boolean
   asked: number
   inputs: DashboardAskBatchInput[]
+  open: Set<string>
+}
+
+export interface DashboardAskAsked {
+  connection: DashboardMcpConnection
+  system: string
+  messages: ModelMessage[]
+  batching: boolean
+  signal: AbortSignal
+}
+
+export interface DashboardAskAttempt {
+  turn: DashboardAskTurn
+  text: string | null
 }
 
 export interface DashboardAskFacts {
@@ -77,6 +93,7 @@ export interface DashboardAskFacts {
   day: string
   page: string
   tools: string
+  catalog: string[]
   files: boolean
   untracked: string | null
 }

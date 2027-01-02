@@ -1,5 +1,12 @@
 import {
   DASHBOARD_ASK_CALL_MAX,
+  DASHBOARD_ASK_LOG_FAILED,
+  DASHBOARD_ASK_LOG_SCOPE,
+  DASHBOARD_ASK_OPEN_DESCRIPTION,
+  DASHBOARD_ASK_OPEN_MAX,
+  DASHBOARD_ASK_OPEN_SCHEMA,
+  DASHBOARD_ASK_OPEN_TOOL,
+  dashboardAskCatalogLine,
   DASHBOARD_ASK_CONFIRM_TEXT,
   DASHBOARD_ASK_EMPTY_TEXT,
   DASHBOARD_ASK_LAST_MESSAGE,
@@ -55,6 +62,8 @@ import { dashboardErrorFrom, invalidBecause, refused } from '#api/lib/dashboard/
 import type { DashboardContext } from '#api/types/interfaces/dashboard'
 import { defineDashboardMethod } from '#api/lib/dashboard/method'
 import type {
+  DashboardAskAsked,
+  DashboardAskAttempt,
   DashboardAskBatchInput,
   DashboardAskProposal,
   DashboardAskStep,
@@ -81,7 +90,11 @@ import { PRODUCT_NAME } from '#api/constants/product-config'
 import { API_PATHS } from '#api/constants/api-paths'
 import type { ModelMessage } from 'ai'
 import { isoOf } from '#api/lib/dashboard/page'
+import { DASHBOARD_AI_MODELS } from '#api/constants/dashboard-automations'
+import { createLog } from '#api/lib/log'
 import { z } from 'zod'
+
+const log = createLog(DASHBOARD_ASK_LOG_SCOPE)
 
 const askMessage = z.object({
   role: z.nativeEnum({ ...DASHBOARD_ASK_ROLES }).describe('Who said it: `user` or `assistant`.'),
@@ -179,6 +192,8 @@ export const askView = z.object({
       'What a confirmed change returned, or `null`. For a batch, a list with what each input returned or why it was refused, and how many were done.',
     ),
 })
+
+const openInput = z.object({ names: z.array(z.string()) })
 
 const previewShape = z.object({
   pinned: z.record(z.string(), z.unknown()),
@@ -301,10 +316,25 @@ const proposalOf = (turn: DashboardAskTurn): DashboardAskProposal | null => {
     : { ...turn.proposal, input }
 }
 
+const opened = (connection: DashboardMcpConnection, args: unknown, turn: DashboardAskTurn) => {
+  const asked = [...new Set(openInput.safeParse(args).data?.names)].slice(0, DASHBOARD_ASK_OPEN_MAX)
+  const known = asked.filter((name) => connection.tools.some((offered) => offered.name === name))
+  for (const name of known) turn.open.add(name)
+  return { opened: known, unknown: asked.filter((name) => !known.includes(name)) }
+}
+
 const toolsFor = async (connection: DashboardMcpConnection, turn: DashboardAskTurn) => {
   const { jsonSchema, tool } = await import('#api/lib/dashboard/ask-sdk')
-  return Object.fromEntries(
-    connection.tools.map((offered) => [
+  return Object.fromEntries([
+    [
+      DASHBOARD_ASK_OPEN_TOOL,
+      tool({
+        description: DASHBOARD_ASK_OPEN_DESCRIPTION,
+        inputSchema: jsonSchema(DASHBOARD_ASK_OPEN_SCHEMA),
+        execute: async (args: unknown): Promise<unknown> => opened(connection, args, turn),
+      }),
+    ],
+    ...connection.tools.map((offered) => [
       offered.name,
       tool({
         description: `${offered.title}. ${offered.description}`,
@@ -315,7 +345,18 @@ const toolsFor = async (connection: DashboardMcpConnection, turn: DashboardAskTu
             : proposed(connection, offered, args, turn),
       }),
     ]),
-  )
+  ])
+}
+
+const openFor = (
+  connection: DashboardMcpConnection,
+  turn: DashboardAskTurn,
+  called: string[],
+): string[] => {
+  for (const name of called) {
+    if (connection.tools.some((offered) => offered.name === name)) turn.open.add(name)
+  }
+  return [DASHBOARD_ASK_OPEN_TOOL, ...turn.open]
 }
 
 const resultOf = (data: unknown): Record<string, unknown> =>
@@ -420,6 +461,63 @@ const modelOf = async (
   }
 }
 
+const nameOf = (model: DashboardAskModel): string =>
+  typeof model === 'string' ? model : model.modelId
+
+const spareOf = async (
+  model: NonNullable<DashboardContext['ports']['model']>,
+  chosen: DashboardAskModel,
+  asked: DashboardAskAsked,
+): Promise<DashboardAskModel | null> => {
+  if (asked.batching || asked.signal.aborted) return null
+  const spare = await model(DASHBOARD_AI_MODELS.FAST).catch(() => null)
+  return spare && nameOf(spare) !== nameOf(chosen) ? spare : null
+}
+
+const attempted = async (
+  asked: DashboardAskAsked,
+  model: DashboardAskModel | null,
+): Promise<DashboardAskAttempt> => {
+  const turn: DashboardAskTurn = {
+    steps: [],
+    proposal: null,
+    fault: null,
+    batching: asked.batching,
+    asked: 0,
+    inputs: [],
+    open: new Set(),
+  }
+  if (!model) return { turn, text: null }
+  const { generateText, isStepCount } = await import('#api/lib/dashboard/ask-sdk')
+  const tools = await toolsFor(asked.connection, turn)
+  try {
+    const answer = await generateText({
+      model,
+      system: asked.system,
+      messages: asked.messages,
+      tools,
+      prepareStep: ({ steps }) => ({
+        activeTools: openFor(
+          asked.connection,
+          turn,
+          (steps.at(-1)?.toolCalls ?? []).map((call) => call.toolName),
+        ),
+      }),
+      stopWhen: isStepCount(DASHBOARD_ASK_STEPS_MAX),
+      maxOutputTokens: asked.batching ? DASHBOARD_ASK_FILE_TOKENS_MAX : DASHBOARD_ASK_TOKENS_MAX,
+      temperature: DASHBOARD_ASK_TEMPERATURE,
+      maxRetries: DASHBOARD_ASK_RETRIES,
+      abortSignal: asked.signal,
+    })
+    if (turn.fault) throw turn.fault
+    return { turn, text: answer.text.trim() }
+  } catch (cause) {
+    if (turn.fault) throw turn.fault
+    log.error(DASHBOARD_ASK_LOG_FAILED, { model: nameOf(model), cause })
+    return { turn, text: null }
+  }
+}
+
 export const answerAsk = async (
   context: DashboardContext,
   input: z.output<typeof askInput>,
@@ -443,44 +541,29 @@ export const answerAsk = async (
 
   const workspace = await workspaceRowOf(context)
   const connection = await connect(context)
-  const turn: DashboardAskTurn = {
-    steps: [],
-    proposal: null,
-    fault: null,
+  const asked: DashboardAskAsked = {
+    connection,
+    system: dashboardAskSystem({
+      product: PRODUCT_NAME,
+      workspace: oneLine(workspace.name),
+      person: oneLine(context.actor.name),
+      day: isoOf(context.ports.now()).slice(0, DASHBOARD_DAY_KEY_LENGTH),
+      page: oneLine(input.page ?? ''),
+      tools: connection.instructions,
+      catalog: connection.tools.map((offered) =>
+        dashboardAskCatalogLine(offered.name, offered.title),
+      ),
+      files: files.length > 0,
+      untracked: context.ports.untracked,
+    }),
+    messages: modelMessagesOf(messages, parts),
     batching: files.length > 0,
-    asked: 0,
-    inputs: [],
+    signal: AbortSignal.timeout(DASHBOARD_ASK_TIMEOUT_MS),
   }
-  const { generateText, isStepCount } = await import('#api/lib/dashboard/ask-sdk')
-  const tools = await toolsFor(connection, turn)
-  let text = ''
-  try {
-    const answer = await generateText({
-      model: chosen,
-      system: dashboardAskSystem({
-        product: PRODUCT_NAME,
-        workspace: oneLine(workspace.name),
-        person: oneLine(context.actor.name),
-        day: isoOf(context.ports.now()).slice(0, DASHBOARD_DAY_KEY_LENGTH),
-        page: oneLine(input.page ?? ''),
-        tools: connection.instructions,
-        files: files.length > 0,
-        untracked: context.ports.untracked,
-      }),
-      messages: modelMessagesOf(messages, parts),
-      tools,
-      stopWhen: isStepCount(DASHBOARD_ASK_STEPS_MAX),
-      maxOutputTokens: files.length > 0 ? DASHBOARD_ASK_FILE_TOKENS_MAX : DASHBOARD_ASK_TOKENS_MAX,
-      temperature: DASHBOARD_ASK_TEMPERATURE,
-      maxRetries: DASHBOARD_ASK_RETRIES,
-      abortSignal: AbortSignal.timeout(DASHBOARD_ASK_TIMEOUT_MS),
-    })
-    text = answer.text.trim()
-  } catch {
-    if (turn.fault) throw turn.fault
-    throw refused(DASHBOARD_REFUSALS.ASK_UNREACHABLE)
-  }
-  if (turn.fault) throw turn.fault
+  const tried = await attempted(asked, chosen)
+  const { turn, text } =
+    tried.text === null ? await attempted(asked, await spareOf(model, chosen, asked)) : tried
+  if (text === null) throw refused(DASHBOARD_REFUSALS.ASK_UNREACHABLE)
 
   const proposal = proposalOf(turn)
   return {

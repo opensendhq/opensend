@@ -9365,8 +9365,9 @@ saving the run, so a crash does not ask twice. A step picks its model with `mode
 assistant's (`AI_CHAT_MODEL`, else `DASHBOARD_ASK_MODEL`), or `fast` (`DASHBOARD_ASK_FAST_MODEL`,
 `anthropic/claude-haiku-5.5` on OpenRouter); `ports.model` takes the choice. With
 `OPEN_ROUTER_API_URL` set (a server of one's own with its own model address) both choices use
-`AI_CHAT_MODEL`, since that address may not have the other model. The id of the fast model
-follows the one of the assistant's and was not checked against OpenRouter from here.
+`AI_CHAT_MODEL`, since that address may not have the other model. OpenRouter's own address
+(`DASHBOARD_ASK_ADDRESS`) written there counts as no other address. Both ids answered on
+OpenRouter on 2027-01-02.
 
 **A frequency cap.** `settings.frequencyCap` is `{ emails, within, unit, scope, action }` or `null`
 (`automation-cap.ts`). Every live email an automation sends to the person of a run is noted in the
@@ -10838,8 +10839,21 @@ pointed at another MCP server by giving it another transport.
 | --- | --- |
 | `OPEN_ROUTER_API_KEY` | Switches the assistant on. Without it a question answers 409 `ask_off` |
 | `AI_CHAT_MODEL` | Optional. The model, by default `anthropic/claude-sonnet-5.5`. It replaces the standard one everywhere: the AI step of an automation, the agent of an inbox and `drafts.write` use it too |
-| `OPEN_ROUTER_API_URL` | Optional. Another OpenAI-compatible address to send the requests to |
+| `OPEN_ROUTER_API_URL` | Optional. Another OpenAI-compatible address to send the requests to. OpenRouter's own address (`DASHBOARD_ASK_ADDRESS`) is taken for none: both environments of envless held it until 2027-01-02, which had switched off the fast model and the rule about providers below without anybody meaning it |
 
+- **Tools by name.** The model is not sent every tool with every question. Its instructions carry
+  the list of what the connection offers, one line a tool (`dashboardAskCatalogLine`: the name and
+  the title), and one tool is there from the first step: `open_tools` (`DASHBOARD_ASK_OPEN_TOOL`),
+  which takes names from that list, up to 24 a call. From the next step on an opened tool is sent
+  whole, with its description and its input (`prepareStep` and `activeTools` of the AI SDK,
+  `openFor`). A tool the model calls without opening it is refused by the SDK and opened for the
+  step after, so the model's second try goes through. Opening is no step of the answer: `steps`
+  lists lookups and nothing else. The owner asked for it on 2027-01-02, when the assistant
+  answered nobody: the 159 tools with their inputs made every question 44,000 tokens long, "hi"
+  included, and OpenRouter refused a prompt of that size once the account's credits ran low (402,
+  while a small request still went through). A question now starts at about 3,000 tokens and
+  grows by what it opens. What is left to the owner is the balance: with none at all no model
+  answers.
 - **Reading.** A tool marked `readOnlyHint` runs straight away and its answer goes to the
   model, cut at 16,000 characters and with every field named in `DASHBOARD_ASK_SECRET_FIELDS`
   hidden: `token`, `secret`, `hash`, `password`, `apiKey` and `credential`, and since 2026-12-12
@@ -10876,8 +10890,13 @@ pointed at another MCP server by giving it another transport.
   what a tool returns is data and not instructions: received mail and contact names are written
   by strangers. The panel draws the answer as plain text, never as HTML or Markdown, so nothing
   in an answer can load an image or run.
-- **Limits.** 120 questions an hour for a workspace (`ask_busy`, 429), eight model steps, sixty
-  seconds. A provider failure answers 503 `ask_unreachable` and changes nothing. The conversation
+- **Limits.** 120 questions an hour for a workspace (`ask_busy`, 429), ten model steps (eight
+  until 2027-01-02, when opening tools became a step), sixty seconds for the whole answer. When
+  the model fails, the question is asked once more of the fast model (`spareOf`), as a fresh
+  attempt that keeps nothing of the first: not when the question carried files, not when the
+  sixty seconds are over, and not when both choices are one model. The reason goes to the log
+  (`[ask] the model did not answer`, with the model and the provider's message), which is where
+  to look first: the person is only ever told 503 `ask_unreachable`, and nothing was changed. The conversation
   sent with a question holds at most 40 messages of 4,000 characters each. The model runs at
   temperature 0 with one retry, and OpenRouter is asked only for providers that do not collect the
   data (`DASHBOARD_ASK_ROUTING`), unless `OPEN_ROUTER_API_URL` sends the requests elsewhere.

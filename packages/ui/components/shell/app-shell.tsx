@@ -1,6 +1,7 @@
 import { FloatingBarSlot } from '#ui/components/floating-bar-slot'
 import { Sheet, SheetContent, SheetTitle } from '#ui/components/sheet'
 import {
+  INERT_SHELL,
   SHELL_COLLAPSE_HOTKEY,
   SHELL_FOOTER_CLASS,
   SHELL_FRAME_CLASS,
@@ -79,6 +80,7 @@ export function AppShell({
     preventDefault: true,
   })
   const expanded = useMemo(() => ({ ...shell, collapsed: false }), [shell])
+  const beside = useMemo(() => ({ ...shell, setStudio: INERT_SHELL.setStudio }), [shell])
 
   return (
     <ShellContext value={shell}>
@@ -157,7 +159,7 @@ export function AppShell({
                   key={turn}
                   className={shownWide ? SHELL_PANEL_BODY_WIDE_CLASS : SHELL_PANEL_BODY_CLASS}
                 >
-                  {shown}
+                  <ShellContext value={beside}>{shown}</ShellContext>
                 </div>
               ) : null}
             </div>
@@ -170,7 +172,7 @@ export function AppShell({
                 className="w-full max-w-full gap-0 p-0 sm:max-w-[400px] [&>button]:hidden"
               >
                 <SheetTitle className="sr-only">{panelLabel}</SheetTitle>
-                {shown}
+                <ShellContext value={beside}>{shown}</ShellContext>
               </SheetContent>
             </Sheet>
           ) : null}

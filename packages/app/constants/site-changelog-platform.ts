@@ -147,6 +147,18 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       SITE_CHANGELOG_CEILING_NOTE,
       SITE_CHANGELOG_PHONE,
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.askLightLead'](),
+        line: () => m['site.changelog.notes.askLightLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.FIXED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.docsSidebarLead'](),
+        line: () => m['site.changelog.notes.docsSidebarLine'](),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.HOSTING,
         lead: () => m['site.changelog.notes.wayPagesLead'](),
