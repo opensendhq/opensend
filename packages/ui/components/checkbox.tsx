@@ -9,7 +9,7 @@ import { CHECKBOX_BOX } from '#ui/constants/ui'
 import { cn } from '#ui/lib/utils'
 
 export const checkboxVariants = cva(
-  `${CHECKBOX_BOX} peer cursor-pointer focus-visible:outline-none disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50`,
+  `${CHECKBOX_BOX} touch-target peer cursor-pointer [--touch-reach-x:0.875rem] [--touch-reach-y:0.875rem] focus-visible:outline-none disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50`,
   {
     variants: {
       variant: {

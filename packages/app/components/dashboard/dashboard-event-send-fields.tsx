@@ -56,7 +56,7 @@ export function DashboardEventSendFields({
                 type="button"
                 variant="outline"
                 size="tiny"
-                className="font-mono"
+                className="font-mono pointer-coarse:h-9"
                 onClick={() => onName(entry)}
               >
                 {entry}

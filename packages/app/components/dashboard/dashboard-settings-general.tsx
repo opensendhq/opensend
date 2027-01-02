@@ -1,3 +1,4 @@
+import { DashboardSettingsPage } from '@/components/dashboard/dashboard-settings-page'
 import {
   DASHBOARD_PICTURE_LABEL,
   DASHBOARD_PICTURE_NOT_SAVED,
@@ -103,7 +104,7 @@ export function DashboardSettingsGeneral() {
   const paid = workspace.data ? dashboardPlanPays(workspace.data) : false
 
   return (
-    <>
+    <DashboardSettingsPage>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -192,6 +193,6 @@ export function DashboardSettingsGeneral() {
         busy={close.isPending}
         onConfirm={() => close.mutate({ confirm: saved })}
       />
-    </>
+    </DashboardSettingsPage>
   )
 }

@@ -26,3 +26,9 @@ procs:
         stop: SIGINT
         autostart: false
         autorestart: true
+    'design-system 7777':
+        shell: bun run dev
+        cwd: <CONFIG_DIR>/apps/design-system
+        stop: SIGINT
+        autostart: false
+        autorestart: true

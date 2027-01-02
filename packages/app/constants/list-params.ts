@@ -25,6 +25,7 @@ export const DASHBOARD_LIST_PARAMS: DashboardListParams = {
   FOLDER: 'folder',
   LABEL: 'label',
   ASSIGNEE: 'assignee',
+  ROLE: 'role',
 }
 
 export const DASHBOARD_TIME_NAMES: ListTimeNames = {

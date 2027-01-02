@@ -12,7 +12,7 @@ import type { DesignSystemCommandOptions } from '@/types/interfaces/design-syste
 import { DASHBOARD_NAV, DASHBOARD_SCREENS } from '@/constants/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
 import type { CommandMenuSection } from '@repo/ui/types/interfaces/shell'
-import { BookOpenText, Keyboard, SquaresFour, UserCircle, Wind } from '@phosphor-icons/react'
+import { BookOpenText, Keyboard, UserCircle, Wind } from '@phosphor-icons/react'
 import { THEME_SWITCH_ITEMS } from '@repo/ui/constants/theme-switch'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
@@ -135,12 +135,6 @@ export const dashboardCommands = ({
         icon: Keyboard,
         keys: DASHBOARD_SHORTCUTS_KEY,
         onSelect: onShortcuts,
-      },
-      {
-        id: 'design-system',
-        label: m['dashboard.designSystemCommands.designSystem'](),
-        icon: SquaresFour,
-        href: APP_PATHS.DESIGN_SYSTEM,
       },
     ],
   },

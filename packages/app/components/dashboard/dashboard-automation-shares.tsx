@@ -122,7 +122,7 @@ export function DashboardAutomationShares({
         <p
           className={cn(
             'text-xs',
-            total === DASHBOARD_PERCENT ? 'text-muted-foreground' : 'text-destructive',
+            total === DASHBOARD_PERCENT ? 'text-muted-foreground' : 'text-danger-text',
           )}
         >
           {editorSharesTotal(total, DASHBOARD_PERCENT)}

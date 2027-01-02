@@ -260,9 +260,9 @@ const SelectItem = Object.assign(
         data-glass-item
         className={cn(
           MENU_ITEM_RADIUS,
-          'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex w-full cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover',
+          'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex w-full cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover pointer-coarse:min-h-11',
           MENU_ITEM_CHECKED,
-          description && 'flex-col items-start gap-0.5',
+          description && 'flex-col items-start justify-center gap-0.5',
           className,
         )}
         {...props}

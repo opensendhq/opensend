@@ -143,7 +143,7 @@ export interface DashboardInvitationSlots {
 
 export interface DashboardSystemMailPreview {
   id: string
-  path: string
+  file: string
   subject: string
   html: string
 }

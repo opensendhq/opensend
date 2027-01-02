@@ -35,7 +35,7 @@ Every rule is spelled out in [House rules](#house-rules) below, and most are enf
    and a regex. Every constant has an explicit type and nothing is written `as const`: a set of
    strings is an interface, a keyed object typed with it, and a union derived from the interface.
 6. **No relative imports.** Use the tree alias: `@/` in `packages/app`, `apps/web`,
-   `apps/dashboard`, `apps/admin`, `packages/sdk` and `scripts`, `#api/` in `apps/api`, `#server/`
+   `apps/dashboard`, `apps/admin`, `apps/design-system`, `packages/sdk` and `scripts`, `#api/` in `apps/api`, `#server/`
    in `apps/server`, `#ui/` in `packages/ui`, `#client/` in `packages/client`, `#messages/` in
    `packages/messages`, `#opensend/` in `packages/opensend`, `#cli/` in `packages/cli`.
    An app reaches a package by its name, as `@repo/ui/components/button` (rule 6).
@@ -100,8 +100,8 @@ bun scripts/comments/index.ts --check <files>
   post is written, the guides to the DNS of each provider and the pages about bounce codes (The docs),
   the pages the build renders as HTML and what a host must serve for them, the
   checks, and what is not built or not connected yet
-- `docs/design-system.md` - the look at `/design-system`: its tokens and typeface, how it is scoped
-  to a page, the `ds:` variant, the catalog and its `uses` inventory, the shell components screens
+- `docs/design-system.md` - the look: its tokens and typeface, how it is scoped
+  to a page, the `ds:` variant, the catalog (an app of its own that nobody outside sees) and its `uses` inventory, the shell components screens
   are built on, the anatomy of a dashboard page, the email editor, the rules for charts, the
   keyboard, motion, empty states, menus and dialogs, and the logo
 - `docs/house-rules.md` - the history behind rule 5
@@ -130,6 +130,10 @@ This is a Bun workspace monorepo:
   (`packages/app/scripts/shared-public.ts`)
 - `apps/admin/` - The admin panel: a third thin React Router 7 app, static files served by its own
   Worker, against the admin API (`docs/admin.md`). Nothing outside it imports it
+- `apps/design-system/` - The catalog of the shared components, for the people who build the product and
+  nobody else: a React Router 7 app that runs on `http://localhost:7777` and nowhere else. It has no
+  build, no Worker and no deploy, reads no value of envless and calls no API, and nothing a customer
+  sees may link to it or name it (`docs/design-system.md`, The catalog)
 - `apps/api/` - The API: Hono and tRPC, written for Cloudflare Workers. One Worker serves
   REST under `/v1`, tRPC, the OpenAPI document, MCP and sign-in, and runs the one-minute schedule.
   Every method is declared once under `src/lib/dashboard/`, and everything it stores sits behind a
@@ -210,20 +214,23 @@ This is a Bun workspace monorepo:
   (`autostart: false`, the owner's request of 2026-12-12): `s` on its pane starts it. Open
   `http://localhost:1111` for the dashboard and
   `http://localhost:5555` for the site: each sends an address of the other one over.
-  `mprocs.yaml` lists those five panes and no other: the owner removed the run in memory on
+  The sixth pane, `design-system 7777`, is stopped until `s` starts it too: the catalog of components
+  (`docs/design-system.md`, The catalog). `mprocs.yaml` lists those six panes and no other: the owner removed the run in memory on
   2026-12-06, and nothing offers it. Every pane has `autorestart: true`, so one that ends on its
   own starts again and `x` stops one for good. The ports are declared in
   `scripts/ports.sh` (rule 15, and 1111 and 5555 again as the message compiler's `WEB_DEV_PORTS`),
   and can be overridden per run:
 
   ```bash
-  API_PORT=8888 DASHBOARD_PORT=7777 bun run dev
+  API_PORT=8888 DASHBOARD_PORT=9999 bun run dev
   ```
 
 - `bun run dev:dashboard` starts the API and the app in one terminal with no panes, for a shell
   that cannot draw them. A dev server runs on production's data (below), so an agent starts one
   only when the owner asks for it, never to try something out: the tests, the stores in memory and
-  in SQLite, and the in-memory previews are where an agent tries things.
+  in SQLite, and the in-memory previews are where an agent tries things. The one exception is
+  `bun run dev:design-system`, which starts the catalog alone: it has sample data and calls no API, so
+  an agent may start it to look at a component.
 - `bun run dev` in `apps/dashboard` or `apps/web` and `bun run dev:dashboard` in `apps/api` start
   one side alone.
 - `bun run dev:contributor` is for everyone else, since the repository is public: the API on a
@@ -349,9 +356,9 @@ it, so what they say is fixed with each version: bring them up to date before a 
 
 - `bunx oxlint@1.97.0 --deny-warnings <files>` - The commit gate, on your files
 - `bun scripts/comments/index.ts --check <files>` - The comment check, on your files
-- `bun run typecheck` in `apps/api`, `apps/web`, `apps/dashboard`, `apps/admin`, `apps/server`,
-  `packages/opensend` or `packages/cli` - Typecheck that project with TypeScript 7. `apps/api` covers its
-  tests and scripts, and `apps/web` covers `packages/app` and what it imports
+- `bun run typecheck` in `apps/api`, `apps/web`, `apps/dashboard`, `apps/admin`, `apps/design-system`,
+  `apps/server`, `packages/opensend` or `packages/cli` - Typecheck that project with TypeScript 7.
+  `apps/api` covers its tests and scripts, and `apps/web` covers `packages/app` and what it imports
 - `bun run test` in `apps/api` - The API tests. They run against the memory store, a local SQLite
   file and stand-ins for the outside services, so they need nothing remote
 - `bun run test` in `apps/admin` or `apps/server`, and `cd scripts && bun test <folder>` for a
@@ -618,8 +625,8 @@ it covers commands, environment and architecture.
    `bun run share:pictures` in `apps/web` with `bun run dev` running. It draws the picture
    a shared link to that page shows, and the build fails while a page names one that is not
    there (`docs/dashboard.md`, Pages made at build time)
-9. After adding a component to `packages/ui` or a card to the catalog, run `bun run design-system`
-   in `apps/web`, which rewrites the inventory the catalog is built from (`docs/design-system.md`,
+9. After adding a component to `packages/ui` or a card to the catalog, run `bun run inventory`
+   in `apps/design-system`, which rewrites the inventory the catalog is built from (`docs/design-system.md`,
    The catalog)
 10. After changing a file that a quickstart prints (`apps/api/test/docs/stacks`), or before raising the
    version its page names, run `STACKS=<id> bun run docs:stacks` in `apps/api`, which builds that app
@@ -856,6 +863,9 @@ How each part works is in `docs/dashboard.md`. These hold everywhere:
   A card paints with `bg-card`, and `bg-background` is the ground of a page only. A page
   description is seven words at most and an empty state five. A page is keyboard first: each
   action on it has a key, shown beside it (`docs/design-system.md`).
+- The design system is for us. No page, menu, message, docs page, `robots.txt` or changelog links to it or
+  names it, and no screen loads a file of its catalog. The owner decided it on 2027-01-01, and
+  `apps/api/test/design-system-app.test.ts` holds the code to it (`docs/design-system.md`, The catalog).
 - Every public page has a Markdown twin at its own address plus `.md`, and `llms.txt` lists
   them. The build writes them (`packages/app/scripts/site-markdown.ts`): a docs page and a blog
   post from their typed blocks, every other page from the HTML the build rendered. So a new
@@ -1010,7 +1020,7 @@ to find.
 
 ### What already exists in `packages/ui/components`
 
-The catalog at `/design-system` shows every component with its variants, and
+The catalog (`bun run dev:design-system`) shows every component with its variants, and
 `packages/app/constants/design-system-inventory.generated.ts` lists them all, with what each exports
 and the catalog page that draws it. Look there before the folder listing (`docs/design-system.md`).
 
@@ -1028,7 +1038,8 @@ Project composites, the ones most often reinvented — `data-table`
 
 A page header keeps its main action and its filters as buttons and puts everything else behind
 one three-dots button (`MoreMenu header` in `components/more-menu.tsx`), which is always the last
-control of the row. Every control in a header is 32px tall.
+control of the row. Every control in a header is 32px tall, and 40px on a touch screen, which the shared
+controls do by themselves (`docs/design-system.md`, On a touch screen).
 `SegmentedTabs` has a fixed height in every size (`SEGMENTED_TABS_LIST_CLASSES` and its
 neighbours in `constants/ui.ts`), so never size one from a call site: a switch inside content
 (code languages, a demo) takes `PANEL` and an icon each, a switch beside the inputs of a toolbar
@@ -1237,7 +1248,7 @@ sentence that opens by restating the question.
 
 ## 5. Types and constants live in one place
 
-This is a must, and oxlint enforces it (see below) in `apps/web`, `apps/admin`, `packages/app`,
+This is a must, and oxlint enforces it (see below) in `apps/web`, `apps/admin`, `apps/design-system`, `packages/app`,
 `apps/api/src`, `apps/api/scripts`, `apps/server/src` and `apps/server/test`. Nothing checks it in
 `apps/dashboard`. Outside
 its three trees, an app declares no `type`, `interface` or `enum`, writes no
@@ -1505,6 +1516,7 @@ does not use it. The message names the alias form to write.
 | `packages/app` | `@/*` | the package root, in `packages/app/tsconfig.json`. `apps/web` maps it there too, so its files compile inside the app |
 | `apps/web` | `@/*` | the app's own tree first, which is its pages under `app/`. Everything else it reaches as `@repo/app/*` |
 | `apps/admin` | `@/*` | its own tree first, as in `apps/web`. It reaches the product code as `@repo/app/*` |
+| `apps/design-system` | `@/*` | as in `apps/web`. It reaches the catalog's screens as `@repo/app/*` |
 | `apps/dashboard` | `@/*` | as in `apps/web`, in its tsconfig. No lint rule checks its imports |
 | `apps/api` | `#api/*` | `./src/*.ts`, a package.json `"imports"` entry |
 | `apps/server` | `#server/*` | `./src/*.ts`, the same kind of entry. It reaches the API as `@repo/api/...` |
@@ -1555,8 +1567,8 @@ import of a file that lives in a package fails the lint with the path to write, 
 a page there imports the product code as `@repo/app/components/...`. A file that lives in a shared
 package is never written again in `packages/app`: `house/shared-files-live-once` refuses it.
 
-Eight files are exempt and import only packages or relative files: `app/routes.ts`,
-`react-router.config.ts` and `vite.config.ts` in `apps/web` and in `apps/admin`, and
+Eleven files are exempt and import only packages or relative files: `app/routes.ts`,
+`react-router.config.ts` and `vite.config.ts` in `apps/web`, `apps/admin` and `apps/design-system`, and
 `app/route-groups.ts` and `constants/app-routes.ts` in `packages/app`. `apps/dashboard` has the
 same three files, and nothing checks them. `packages/app/vite.config.ts`, the build steps both apps
 share, is loaded the same way and imports packages only. React Router loads the route table through its
@@ -1687,7 +1699,7 @@ There are no enums and no `as const`. A set of values is an interface, a constan
 a union derived from the interface (rule 5).
 
 Only default-export where a framework demands it: React Router route modules under `app/` in
-`apps/web`, `apps/dashboard`, `apps/admin` and `packages/app`, and tool configs. Everything else
+`apps/web`, `apps/dashboard`, `apps/admin`, `apps/design-system` and `packages/app`, and tool configs. Everything else
 exports by name.
 
 A few set keys cannot spell their value and are named for their role instead. Leave them as they
@@ -2057,11 +2069,12 @@ carries its port in its name.
 | 3333 | The admin panel (`bun run dev` in `apps/admin`) | `ADMIN_PORT` |
 | 4444 | The admin API Worker (`bun run dev:admin` in `apps/api`) | `ADMIN_API_PORT` |
 | 5555 | The site (`bun run dev` in `apps/web`) | `SITE_PORT` |
+| 7777 | The design system (`bun run dev` in `apps/design-system`) | `DESIGN_SYSTEM_PORT` |
 
 - 6666 is the one slot a browser cannot open. The Fetch standard lists it as a bad port, so Chrome
   answers `ERR_UNSAFE_PORT` whatever is listening, and Node's built-in `fetch` refuses it too. It
   stays empty, and only what no browser opens may ever sit there.
-- 7777, 8888 and 9999 are free. A new dev server takes one of them and declares
+- 8888 and 9999 are free. A new dev server takes one of them and declares
   it in `scripts/ports.sh`, and never reaches for a number outside the set.
 - A Worker's inspector is the one exception: `1` before its port (12222, `API_INSPECTOR_PORT`,
   and 14444, `ADMIN_API_INSPECTOR_PORT`), since only a debugger connects to it.

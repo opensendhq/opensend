@@ -38,12 +38,14 @@ export const useScrollEdges = (): ScrollEdges => {
     watchChildren()
     changes.observe(node, { childList: true })
     node.addEventListener('scroll', schedule, { passive: true })
+    document.fonts?.addEventListener('loadingdone', schedule)
 
     return () => {
       if (frame) cancelAnimationFrame(frame)
       sizes.disconnect()
       changes.disconnect()
       node.removeEventListener('scroll', schedule)
+      document.fonts?.removeEventListener('loadingdone', schedule)
     }
   }, [node])
 

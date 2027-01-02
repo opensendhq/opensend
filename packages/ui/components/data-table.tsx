@@ -54,8 +54,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         <div
           ref={scrollerRef}
           data-clipped={clipped || undefined}
+          tabIndex={clipped && !props.rowHref && !props.onRowClick ? 0 : undefined}
           className={cn(
-            'group/scroller style-scrollbar-x',
+            'group/scroller style-scrollbar-x focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset',
             fill ? 'overflow-auto' : 'overflow-x-auto',
             fill && !showingSlot && 'min-h-0 flex-1',
             dragging && 'select-none',

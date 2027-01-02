@@ -74,7 +74,7 @@ export function CommandMenu({
           optionClassName={COMMAND_MENU_OPTION_CLASS}
         />
         {hints?.length ? (
-          <div className="text-muted-foreground flex shrink-0 items-center gap-4 border-t px-3 py-2 text-support leading-5">
+          <div className="text-muted-foreground pointer-coarse:hidden flex shrink-0 items-center gap-4 border-t px-3 py-2 text-support leading-5">
             {hints.map((hint) => (
               <span key={hint.id} className="flex items-center gap-1.5">
                 <Kbd keys={hint.keys} separator={KBD_SEPARATORS.NONE} />

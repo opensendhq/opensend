@@ -1,9 +1,9 @@
 import { DashboardRecordValue } from '@/components/dashboard/dashboard-record-value'
 import { DashboardSender } from '@/components/dashboard/dashboard-sender'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
-import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, DashboardLog, DashboardPanels, DashboardReceivedRow, DashboardRecord, DashboardScreens, DashboardSettingsTabs } from '@/types/interfaces/dashboard'
-import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab } from '@/types/types/dashboard'
-import { BookOpenText, ChartLine, EnvelopeSimple, Globe, Key, Layout, Lightning, ListMagnifyingGlass, Megaphone, Plus, Pulse, SignOut, Swatches, Tray, TreeStructure, UserCircle, UsersThree, WebhooksLogo } from '@phosphor-icons/react'
+import type { DesignSystemDashboardScreen, DashboardDomainItem, DashboardKey, DashboardLog, DashboardPanels, DashboardReceivedRow, DashboardRecord, DashboardScreens, DashboardSettingsTabs, DashboardSettingsViews } from '@/types/interfaces/dashboard'
+import type { DashboardAppPath, DashboardScreen, DashboardSettingsTab, DashboardSettingsView } from '@/types/types/dashboard'
+import { BookOpenText, ChartLine, EnvelopeSimple, Globe, Key, Layout, Lightning, ListMagnifyingGlass, Megaphone, Plus, Pulse, SignOut, Tray, TreeStructure, UserCircle, UsersThree, WebhooksLogo } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import { m } from '@repo/messages/paraglide/messages'
 import { STATUS_PAGE_HREF } from '@repo/ui/constants/urls'
@@ -101,8 +101,28 @@ export const DASHBOARD_SETTINGS_TAB_IDS: DashboardSettingsTabs = {
 
 export const DASHBOARD_SETTINGS_TAB_PARAM: string = 'tab'
 
-export const dashboardSettingsPath = (tab: DashboardSettingsTab): string =>
-  `${dashboardPath(DASHBOARD_SCREENS.SETTINGS)}?${DASHBOARD_SETTINGS_TAB_PARAM}=${tab}`
+export const DASHBOARD_SETTINGS_VIEW_IDS: DashboardSettingsViews = {
+  CONNECTIONS: 'connections',
+  DEVELOPERS: 'developers',
+  LIMITS: 'limits',
+  MAIL: 'mail',
+  MEMBERS: 'members',
+  PAYMENTS: 'payments',
+  PLAN: 'plan',
+  ROLES: 'roles',
+  SENDING: 'sending',
+  SIGN_UPS: 'sign-ups',
+}
+
+export const DASHBOARD_SETTINGS_VIEW_PARAM: string = 'view'
+
+export const dashboardSettingsPath = (
+  tab: DashboardSettingsTab,
+  view?: DashboardSettingsView,
+): string => {
+  const page = `${dashboardPath(DASHBOARD_SCREENS.SETTINGS)}?${DASHBOARD_SETTINGS_TAB_PARAM}=${tab}`
+  return view ? `${page}&${DASHBOARD_SETTINGS_VIEW_PARAM}=${view}` : page
+}
 
 export const DASHBOARD_NAV = (): ShellNavGroupData[] => [
   {
@@ -263,12 +283,6 @@ export const DASHBOARD_USER_ACTIONS = (): ShellMenuAction[] => [
     external: true,
   },
   {
-    id: 'design-system',
-    label: m['dashboard.main.userActions.designSystem.label'](),
-    icon: Swatches,
-    href: `${SITE_SURFACE_ORIGIN}${APP_PATHS.DESIGN_SYSTEM}`,
-  },
-  {
     id: DASHBOARD_SIGN_OUT_ACTION,
     label: m['dashboard.main.userActions.signOutAction.label'](),
     icon: SignOut,
@@ -387,6 +401,8 @@ export const DASHBOARD_DOMAIN_COLUMNS = (): DataColumn<DashboardDomainItem>[] =>
     id: 'created',
     header: m['dashboard.main.domainColumns.created.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.created,
     cell: (row) => row.created,
   },
 ]
@@ -453,6 +469,7 @@ export const DASHBOARD_RECEIVED_COLUMNS = (): DataColumn<DashboardReceivedRow>[]
     header: m['dashboard.main.receivedColumns.subject.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.subject,
     cell: (row) => row.subject,
   },
   {
@@ -463,8 +480,37 @@ export const DASHBOARD_RECEIVED_COLUMNS = (): DataColumn<DashboardReceivedRow>[]
   },
 ]
 
+export const dashboardRecordFacts = (record: DashboardRecord): PropertyListItem[] => [
+  {
+    id: 'host',
+    label: m['dashboard.main.recordColumns.host.header'](),
+    value: record.host,
+    copy: record.host,
+    mono: true,
+  },
+  {
+    id: 'value',
+    label: m['dashboard.main.recordColumns.value.header'](),
+    value: record.value,
+    copy: record.value,
+    mono: true,
+  },
+  ...(record.priority
+    ? [
+        {
+          id: 'priority',
+          label: m['dashboard.main.recordColumns.priority.header'](),
+          value: record.priority,
+        },
+      ]
+    : []),
+  ...(record.ttl
+    ? [{ id: 'ttl', label: m['dashboard.main.recordColumns.ttl.header'](), value: record.ttl }]
+    : []),
+]
+
 export const DASHBOARD_RECORD_COLUMNS = (): DataColumn<DashboardRecord>[] => [
-  { id: 'type', header: m['dashboard.main.recordColumns.type.header'](), kind: DATA_CELL_KINDS.PRIMARY, width: 'w-[72px]', cell: (row) => row.type },
+  { id: 'type', header: m['dashboard.main.recordColumns.type.header'](), kind: DATA_CELL_KINDS.PRIMARY, width: 'w-[72px] @max-md:w-[72px] @max-md:min-w-0 @max-md:max-w-none', cell: (row) => row.type },
   { id: 'host', header: m['dashboard.main.recordColumns.host.header'](), kind: DATA_CELL_KINDS.MONO, cell: (row) => row.host },
   {
     id: 'value',
@@ -515,6 +561,8 @@ export const DASHBOARD_KEY_COLUMNS = (): DataColumn<DashboardKey>[] => [
     id: 'token',
     header: m['dashboard.main.keyColumns.token.header'](),
     kind: DATA_CELL_KINDS.MONO,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.token,
     cell: (row) => row.token,
   },
   {
@@ -522,6 +570,7 @@ export const DASHBOARD_KEY_COLUMNS = (): DataColumn<DashboardKey>[] => [
     header: m['dashboard.main.keyColumns.permission.header'](),
     kind: DATA_CELL_KINDS.BADGE,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.permission,
     cell: (row) => <Badge variant="neutral">{row.permission}</Badge>,
   },
   {
@@ -542,6 +591,7 @@ export const DASHBOARD_KEY_COLUMNS = (): DataColumn<DashboardKey>[] => [
     id: 'created',
     header: m['dashboard.main.keyColumns.created.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.created,
   },
 ]
@@ -626,6 +676,7 @@ export const DASHBOARD_LOG_COLUMNS = (): DataColumn<DashboardLog>[] => [
     id: 'reason',
     header: m['dashboard.main.logColumns.reason.header'](),
     hideBelow: DATA_HIDE_BELOWS.LG,
+    stacked: (row) => row.reason,
     cell: (row) =>
       row.reason ? <span className="font-mono text-xs">{row.reason}</span> : null,
   },
@@ -636,7 +687,7 @@ export const DASHBOARD_LOG_COLUMNS = (): DataColumn<DashboardLog>[] => [
     hideBelow: DATA_HIDE_BELOWS.MD,
     cell: (row) => row.duration,
   },
-  { id: 'time', header: m['dashboard.main.logColumns.time.header'](), kind: DATA_CELL_KINDS.DATE, cell: (row) => row.time },
+  { id: 'time', header: m['dashboard.main.logColumns.time.header'](), kind: DATA_CELL_KINDS.DATE, hideBelow: DATA_HIDE_BELOWS.MD, stacked: (row) => row.time, cell: (row) => row.time },
 ]
 
 export const DESIGN_SYSTEM_STUDIO_PARAM: string = 'studio'
@@ -663,12 +714,12 @@ export const DESIGN_SYSTEM_SHELL_DEMO_CRUMBS = (): BreadcrumbItem[] => [
   {
     id: 'workspace',
     label: m['dashboard.main.designSystemShellDemoCrumbs.workspace.label'](),
-    href: APP_PATHS.DESIGN_SYSTEM,
+    href: APP_PATHS.DASHBOARD,
   },
   {
     id: 'domains',
     label: m['dashboard.main.designSystemShellDemoCrumbs.domains.label'](),
-    href: APP_PATHS.DESIGN_SYSTEM,
+    href: APP_PATHS.DASHBOARD,
   },
   { id: 'domain', label: 'mail.example.com' },
 ]
@@ -677,12 +728,12 @@ export const DESIGN_SYSTEM_SHELL_DEMO_TAG_CRUMBS = (): BreadcrumbItem[] => [
   {
     id: 'workspace',
     label: m['dashboard.main.designSystemShellDemoCrumbs.workspace.label'](),
-    href: APP_PATHS.DESIGN_SYSTEM,
+    href: APP_PATHS.DASHBOARD,
   },
   {
     id: 'domains',
     label: m['dashboard.main.designSystemShellDemoCrumbs.domains.label'](),
-    href: APP_PATHS.DESIGN_SYSTEM,
+    href: APP_PATHS.DASHBOARD,
     icon: Globe,
   },
 ]

@@ -115,7 +115,7 @@ export function HomepageAskPreview() {
           }}
         />
       ) : null}
-      <div inert aria-hidden className="-mx-3 mt-auto select-none">
+      <div inert data-figure="" aria-hidden className="-mx-3 mt-auto select-none">
         <AskComposer
           placeholder={m['homepage.agents.askPlaceholder']()}
           sendLabel={m['homepage.agents.askPlaceholder']()}

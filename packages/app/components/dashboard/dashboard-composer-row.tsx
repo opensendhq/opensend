@@ -11,12 +11,16 @@ export function DashboardComposerRow({
     <div className="flex items-start gap-3 py-1.5">
       <Label
         htmlFor={htmlFor}
-        className="text-muted-foreground flex h-8 w-14 shrink-0 items-center font-normal"
+        className="text-muted-foreground flex h-[calc(2rem+var(--control-grow))] w-14 shrink-0 items-center font-normal"
       >
         {label}
       </Label>
-      <div className="flex min-h-8 min-w-0 flex-1 items-center">{children}</div>
-      {trailing ? <div className="flex h-8 shrink-0 items-center gap-1">{trailing}</div> : null}
+      <div className="flex min-h-[calc(2rem+var(--control-grow))] min-w-0 flex-1 items-center">{children}</div>
+      {trailing ? (
+        <div className="flex h-[calc(2rem+var(--control-grow))] shrink-0 items-center gap-1">
+          {trailing}
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { STUDIO_ICON_ACTION_CLASS } from '@repo/ui/constants/shell'
 import { DashboardCreateDialog } from '@/components/dashboard/dashboard-create-dialog'
 import { DashboardDesignConvertDialog } from '@/components/dashboard/dashboard-design-convert-dialog'
 import { DashboardDesignConvertItem } from '@/components/dashboard/dashboard-design-convert-item'
@@ -180,6 +181,7 @@ export function DashboardTemplateActions({
         <Button
           type="button"
           size="sm"
+          className={STUDIO_ICON_ACTION_CLASS}
           variant="outline"
           disabled={working || convert.isPending}
           onClick={() => setConverting(true)}
@@ -191,13 +193,14 @@ export function DashboardTemplateActions({
       <SubmitButton
         type="button"
         size="sm"
+        className={STUDIO_ICON_ACTION_CLASS}
         variant="outline"
         data-demo="test-template"
         blockedReason={problem ?? (editor.draft ? studioBodyProblem(editor.draft) : null)}
         onClick={() => setTesting(true)}
       >
         <Flask />
-        {DASHBOARD_STUDIO_TEST()}
+        <span className="max-sm:sr-only">{DASHBOARD_STUDIO_TEST()}</span>
       </SubmitButton>
       <SubmitButton
         type="button"

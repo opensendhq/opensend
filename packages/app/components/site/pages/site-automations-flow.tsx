@@ -18,7 +18,7 @@ export function SiteAutomationsFlow({ starter }: SiteAutomationsFlowProps) {
       aria-label={m['site.automations.flowWindow']({ name: flow.name })}
       className={SITE_AUTOMATIONS_CANVAS_CLASS}
     >
-      <div inert className="absolute inset-0 select-none">
+      <div inert data-figure="" className="absolute inset-0 select-none">
         <FlowCanvas
           key={starter}
           nodes={flow.nodes}

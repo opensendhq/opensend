@@ -77,7 +77,7 @@ export function FlowNodeCard({
         <span className="min-w-0 flex-1">
           <span className="text-foreground block truncate text-support font-medium leading-5">
             {title}
-          </span>
+          </span>{' '}
           {summary ? (
             <span className="text-muted-foreground block truncate text-[11.5px] leading-4">
               {summary}

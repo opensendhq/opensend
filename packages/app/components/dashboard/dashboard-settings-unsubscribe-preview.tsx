@@ -84,7 +84,7 @@ export function DashboardSettingsUnsubscribePreview({
           {page.button}
         </span>
       ) : null}
-      {name ? <p className="text-xs text-[#8b8d98]">{dashboardUnsubscribeFooter(name)}</p> : null}
+      {name ? <p className="text-xs text-[#60646c]">{dashboardUnsubscribeFooter(name)}</p> : null}
     </BrowserFrame>
   )
 }

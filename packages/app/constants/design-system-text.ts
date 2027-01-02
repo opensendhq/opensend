@@ -1,5 +1,5 @@
 import type { DesignSystemTextReveal } from '@/types/interfaces/design-system-text'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
 import type { BoxSides } from '@repo/ui/types/types/ui'
 
 export const DESIGN_SYSTEM_TEXT_QUERY: string = 'november invoice'
@@ -33,7 +33,7 @@ export const DESIGN_SYSTEM_TEXT_RICH: string =
   'Publish the <b>MX</b> record with the value <code>10 inbound.example.net</code>. By adding a domain you agree to the <policy>sending policy</policy>. The <guide>domain guide</guide> has every step, and <mail>support@example.com</mail> answers within a day. An <other>unknown tag</other> stays plain text.'
 
 export const DESIGN_SYSTEM_TEXT_RICH_LINKS: Record<string, string> = {
-  policy: APP_PATHS.DESIGN_SYSTEM,
+  policy: DESIGN_SYSTEM_APP_PATHS.HOME,
   guide: 'https://example.com/docs/domains',
   mail: 'mailto:support@example.com',
 }

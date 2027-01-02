@@ -9,7 +9,7 @@ import { cn } from '#ui/lib/utils'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const copyButtonVariants = cva(
-  'focus-visible:ring-ring inline-flex shrink-0 cursor-pointer items-center justify-center transition-hover focus-visible:outline-none focus-visible:ring-2',
+  'touch-target focus-visible:ring-ring inline-flex shrink-0 cursor-pointer items-center justify-center transition-hover focus-visible:outline-none focus-visible:ring-2',
   {
     variants: {
       variant: {

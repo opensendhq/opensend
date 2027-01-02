@@ -16,7 +16,7 @@ import { PixelLoader } from '#ui/components/pixel-loader'
 import { cn } from '#ui/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center cursor-pointer gap-2 whitespace-nowrap rounded-control text-sm font-medium ring-offset-background transition-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 aria-busy:cursor-progress',
+  'touch-target inline-flex items-center justify-center cursor-pointer gap-2 whitespace-nowrap rounded-control text-sm font-medium ring-offset-background transition-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 aria-busy:cursor-progress',
   {
     variants: {
       variant: {
@@ -49,12 +49,12 @@ const buttonVariants = cva(
           'text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground',
       },
       size: {
-        sm: 'h-8 px-3',
-        md: 'h-9 px-3',
+        sm: 'h-[calc(2rem+var(--control-grow))] px-3',
+        md: 'h-[calc(2.25rem+var(--control-grow))] px-3',
         lg: 'h-11 px-6',
         tiny: 'h-6 gap-1.5 px-2 text-caption',
-        icon: 'size-9',
-        iconSmall: 'size-8',
+        icon: 'size-[calc(2.25rem+var(--control-grow))]',
+        iconSmall: 'size-[calc(2rem+var(--control-grow))]',
         iconCompact: 'size-7',
         iconTiny: 'size-6',
         dropdownItem: 'px-2 py-1.5',

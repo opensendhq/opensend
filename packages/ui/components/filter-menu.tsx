@@ -6,6 +6,7 @@ import {
 import { FilterTriggerLabel } from '#ui/components/filter-trigger-label'
 import type { FilterMenuProps } from '#ui/types/interfaces/ui'
 import { CONTROL_TRIGGER_WIDTHS } from '#ui/constants/ui'
+import { m } from '@repo/messages/paraglide/messages'
 import { controlTriggerVariants } from '#ui/lib/control-trigger'
 
 export function FilterMenu({
@@ -19,7 +20,7 @@ export function FilterMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={label}
+        aria-label={`${text ?? m['app.filterTrigger.filters']()}, ${label}`}
         className={controlTriggerVariants({ size, width })}
       >
         <FilterTriggerLabel text={text} icon={icon} />

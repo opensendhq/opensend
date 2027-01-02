@@ -60,7 +60,7 @@ export function Tooltip({
           ) : (
             <>
               {heading && (
-                <div className="text-muted-foreground mb-0.5 font-mono text-[10px]">{heading}</div>
+                <div className="text-muted-foreground mb-0.5 font-mono text-[11px]">{heading}</div>
               )}
               <div className="flex flex-col gap-0.5">
                 {items.map((item) => (

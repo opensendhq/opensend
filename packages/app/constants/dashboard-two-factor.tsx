@@ -323,7 +323,7 @@ export const DASHBOARD_SECURITY_MEMBER_COLUMNS = (): DataColumn<DashboardSecurit
     width: 'w-[34%]',
     cell: (row) => (
       <span className="flex min-w-0 items-center gap-2.5">
-        <EntityAvatar id={row.id} name={row.name} className="size-7" />
+        <EntityAvatar id={row.id} name={row.name} decorative className="size-7" />
         <span className="min-w-0 truncate">{row.name}</span>
         {row.you ? <MetaChip>{m['dashboard.twoFactor.you']()}</MetaChip> : null}
       </span>
@@ -334,6 +334,7 @@ export const DASHBOARD_SECURITY_MEMBER_COLUMNS = (): DataColumn<DashboardSecurit
     header: m['dashboard.twoFactor.securityMemberColumns.email.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
+    stacked: (row) => row.email,
     cell: (row) => row.email,
   },
   {

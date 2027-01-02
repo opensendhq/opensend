@@ -2,7 +2,9 @@ import type {
   DashboardAssignableRole,
   DashboardImportResource,
   DashboardMemberRole,
+  DashboardMemberStatus,
 } from '@repo/api/types/types/dashboard-sets'
+import type { DashboardFilterPair } from '@/types/types/list-params'
 import type { DashboardApiImport, DashboardApiInventory } from '@/types/types/dashboard-api'
 import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import type { Icon } from '@phosphor-icons/react'
@@ -88,17 +90,15 @@ export interface DashboardSettingsMember {
   name: string
   email: string
   role: DashboardMemberRole
+  status: DashboardMemberStatus
   joined: string
   active: string
+  invitation: DashboardSettingsInvitation | null
   you: boolean
 }
 
 export interface DashboardSettingsInvitation {
-  id: string
-  email: string
-  role: DashboardMemberRole
-  invitedBy: string
-  sent: string
+  by: string
   expires: string
   link: string | null
 }
@@ -107,6 +107,55 @@ export interface DashboardSettingsTeamMemberActionsProps {
   member: DashboardSettingsMember
   onRole: (member: DashboardSettingsMember, role: DashboardAssignableRole) => void
   onRemove: (member: DashboardSettingsMember) => void
+}
+
+export interface DashboardSettingsTeamInvitationActionsProps {
+  member: DashboardSettingsMember
+  invitation: DashboardSettingsInvitation
+  manages: boolean
+  onResend: (member: DashboardSettingsMember) => void
+  onRevoke: (member: DashboardSettingsMember) => void
+}
+
+export interface DashboardTeamState {
+  members: DashboardSettingsMember[] | undefined
+  loading: boolean
+  failed: boolean
+  retry: () => void
+  manages: boolean
+  alone: boolean
+  full: boolean
+  held: string | null
+  seats: string | null
+  inviting: boolean
+  setInviting: (open: boolean) => void
+  sending: boolean
+  invite: (email: string, role: DashboardAssignableRole) => void
+  changeRole: (member: DashboardSettingsMember, role: DashboardAssignableRole) => void
+  resend: (member: DashboardSettingsMember) => void
+  removing: boolean
+  remove: (member: DashboardSettingsMember, done: () => void) => void
+}
+
+export interface DashboardTeamFilters {
+  query: string
+  setQuery: (query: string) => void
+  status: DashboardFilterPair
+  role: DashboardFilterPair
+  matches: (member: DashboardSettingsMember) => boolean
+}
+
+export interface DashboardSettingsTeamProps {
+  team: DashboardTeamState
+}
+
+export interface DashboardSettingsTeamMembersProps extends DashboardSettingsTeamProps {
+  matches: (member: DashboardSettingsMember) => boolean
+}
+
+export interface DashboardSettingsTeamToolbarProps {
+  filters: DashboardTeamFilters
+  shortcut?: boolean
 }
 
 export interface DashboardTeamInviteFieldsProps {

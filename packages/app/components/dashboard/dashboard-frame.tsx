@@ -23,6 +23,7 @@ import {
   DASHBOARD_DEFAULT_SCREEN,
   DASHBOARD_PANELS,
   DASHBOARD_SCREEN_PATHS,
+  DASHBOARD_SCREENS,
   dashboardPath,
 } from '@/constants/dashboard'
 import {
@@ -32,6 +33,7 @@ import {
 import {
   DASHBOARD_TWO_FACTOR_GATE_KEY,
   DASHBOARD_GATE_UNAUTHORIZED,
+  DASHBOARD_HOME_PATH,
 } from '@/constants/dashboard-gate'
 import { DASHBOARD_ACTOR_KINDS, DASHBOARD_MEMBER_ROLES } from '@repo/api/constants/dashboard-sets'
 import { DashboardHydrateFallback } from '@/components/dashboard/dashboard-hydrate-fallback'
@@ -45,6 +47,7 @@ import { DashboardApiButton } from '@/components/dashboard/dashboard-api-button'
 import { DashboardLatePage } from '@/components/dashboard/dashboard-late-page'
 import { DASHBOARD_UNPAID_PLAN } from '@repo/api/constants/dashboard-defaults'
 import { useDashboardServerSettling } from '@/hooks/use-dashboard-server-settling'
+import { useDashboardSettingsPage } from '@/hooks/use-dashboard-settings-page'
 import { useDashboardSettingsTabs } from '@/hooks/use-dashboard-settings-tabs'
 import { useDashboardHeldText } from '@/hooks/use-dashboard-held-text'
 import { dashboardWorkspaceGroups } from '@/constants/dashboard-settings-tabs'
@@ -85,6 +88,7 @@ import { dashboardSignInPath } from '@/lib/dashboard-session'
 import { dashboardAskPage } from '@/constants/dashboard-ask'
 import { useDashboardAsk } from '@/hooks/use-dashboard-ask'
 import { useKeyHints } from '@repo/ui/hooks/use-key-hints'
+import { useRetained } from '@repo/ui/hooks/use-retained'
 import { overlayIsOpen } from '@repo/ui/lib/action-button'
 import { dashboardTrailOf } from '@/lib/dashboard-screens'
 import { m } from '@repo/messages/paraglide/messages'
@@ -147,14 +151,18 @@ export function DashboardFrame() {
     return true
   })
 
-  useEffect(() => {
-    main.current?.scrollTo({ top: 0 })
-  }, [pathname])
-
   const entry =
     DASHBOARD_SCREEN_LIST.find((candidate) =>
       matchPath({ path: DASHBOARD_SCREEN_PATHS[candidate.id], end: true }, pathname),
     ) ?? DASHBOARD_SCREEN_LIST.find((candidate) => candidate.id === DASHBOARD_DEFAULT_SCREEN)
+  const inSettings = entry?.nav === DASHBOARD_SCREENS.SETTINGS
+  const before = useRetained(inSettings ? null : `${pathname}${search}`)
+  const settings = useDashboardSettingsPage()
+  const settingsPage = inSettings ? settings.entry?.id : null
+
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0 })
+  }, [pathname, settingsPage])
   const documented = entry ? dashboardApiScreenOf(entry) : null
 
   useHotkeys(
@@ -253,7 +261,13 @@ export function DashboardFrame() {
         <AppShell
           skipLabel={m['dashboard.frame.skipToContent']()}
           mobileLabel={m['dashboard.frame.workspace']()}
-          sidebar={<DashboardSidebar activeId={entry.nav} onSearch={() => setSearching(true)} />}
+          sidebar={
+            <DashboardSidebar
+              activeId={entry.nav}
+              back={before ?? DASHBOARD_HOME_PATH}
+              onSearch={() => setSearching(true)}
+            />
+          }
           panel={
             reading && documented ? (
               <Suspense fallback={<DashboardPanelLoading />}>

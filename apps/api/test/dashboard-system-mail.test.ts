@@ -4,7 +4,7 @@ import {
   DASHBOARD_SYSTEM_DARK,
   DASHBOARD_SYSTEM_LETTER_SAMPLES,
   DASHBOARD_SYSTEM_LIGHT,
-  DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR,
+  DASHBOARD_SYSTEM_MAIL_PREVIEW_DIR,
 } from '#api/constants/dashboard-system-mail'
 import {
   systemBrandOf,
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const folder = resolve(here, DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR)
+const folder = resolve(here, DASHBOARD_SYSTEM_MAIL_PREVIEW_DIR)
 
 const HOME = 'https://opensend.test'
 const BRAND: DashboardSystemBrand = {
@@ -111,13 +111,13 @@ describe("the product's own mail", () => {
     expect(unsafe.html).not.toContain('href="javascript:')
   })
 
-  test('the previews in the web app are what the letters make now (run bun run mail:previews)', async () => {
+  test('the previews the design system shows are what the letters make now (run bun run mail:previews)', async () => {
     const previews = await systemMailPreviews()
     expect(previews.map((preview) => preview.id)).toEqual(
       DASHBOARD_SYSTEM_LETTER_SAMPLES.map((sample) => sample.letter.id),
     )
     for (const preview of previews) {
-      expect(readFileSync(join(folder, preview.path), 'utf8')).toBe(preview.html)
+      expect(readFileSync(join(folder, preview.file), 'utf8')).toBe(preview.html)
     }
   })
 })

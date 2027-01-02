@@ -17,6 +17,11 @@ export interface DashboardServerLimitsProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }
 
+export interface DashboardSettingsServerPartProps {
+  server: DashboardApiServer | undefined
+  onKept: (next: DashboardApiServer) => void
+}
+
 export interface DashboardServerSendingChoice {
   value: DashboardServerSending
   label: string

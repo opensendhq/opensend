@@ -25,7 +25,7 @@ export function HomepageDevelopers() {
     <HomepageSection
       id={HOMEPAGE_SECTION_IDS.DEVELOPERS}
       tone={mark.tone}
-      className="bg-border grid gap-px"
+      className="bg-border grid grid-cols-1 gap-px"
     >
       <HomepageIntro
         section={HOMEPAGE_SECTION_IDS.DEVELOPERS}
@@ -40,7 +40,7 @@ export function HomepageDevelopers() {
           </Link>
         </Button>
       </HomepageIntro>
-      <div className="bg-border grid gap-px lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="bg-border grid grid-cols-1 gap-px lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <SiteFigure
           lead={m['homepage.developers.hooksLead']()}
           rest={m['homepage.developers.hooksRest']()}

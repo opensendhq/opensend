@@ -267,9 +267,9 @@ export const DASHBOARD_EDITOR_LAST_REASON = (): string =>
 export const DASHBOARD_EDITOR_TABS_CLASS: string = 'flex h-full min-h-0 flex-col'
 
 export const DASHBOARD_EDITOR_BAR_CLASS: string =
-  'flex min-h-12 shrink-0 items-stretch justify-between gap-x-4 border-b px-4'
+  'flex min-h-12 shrink-0 items-stretch justify-between gap-x-4 border-b px-4 max-sm:flex-col'
 
-export const DASHBOARD_EDITOR_TABS_LIST_CLASS: string = 'w-auto min-w-0 items-end shadow-none'
+export const DASHBOARD_EDITOR_TABS_LIST_CLASS: string = 'w-auto min-w-0 items-end shadow-none max-sm:shrink-0'
 
 export const DASHBOARD_EDITOR_NOTICE_CLASS: string = 'shrink-0 border-b px-3 py-2.5'
 
@@ -522,7 +522,10 @@ export const DASHBOARD_EDITOR_ELLIPSIS: string = '\u2026'
 export const DASHBOARD_EDITOR_LABEL_MAX: number = 22
 
 export const DASHBOARD_EDITOR_PALETTE_CLASS: string =
-  'bg-card flex min-h-0 flex-col gap-3 overflow-y-auto border-b px-2 pb-4 pt-3 @max-4xl:max-h-44 @4xl:border-b-0 @4xl:border-r'
+  'bg-card flex min-h-0 gap-3 border-b px-2 @max-4xl:items-center @max-4xl:overflow-x-auto @max-4xl:overflow-y-hidden @max-4xl:py-1.5 @4xl:flex-col @4xl:border-b-0 @4xl:border-r @4xl:pb-4 @4xl:pt-3'
+
+export const DASHBOARD_EDITOR_PALETTE_GROUP_CLASS: string =
+  'flex gap-0.5 @max-4xl:shrink-0 @max-4xl:[&>button]:w-auto @max-4xl:[&>button]:shrink-0 @max-4xl:[&>button]:pr-2.5 @4xl:flex-col'
 
 export const DASHBOARD_EDITOR_FLOW_CLASS: string = '@container flex h-full min-h-0 flex-col'
 

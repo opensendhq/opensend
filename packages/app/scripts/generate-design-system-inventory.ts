@@ -103,7 +103,7 @@ const current = existsSync(target) ? readFileSync(target, 'utf8') : ''
 
 if (check && current !== next) {
   console.error(
-    `design system: the inventory is out of step with the examples. Run ${DESIGN_SYSTEM_INVENTORY_COMMAND} in the web app and commit the result.`,
+    `design system: the inventory is out of step with the examples. Run ${DESIGN_SYSTEM_INVENTORY_COMMAND} in apps/design-system and commit the result.`,
   )
   process.exit(1)
 }

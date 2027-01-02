@@ -33,7 +33,7 @@ export function DashboardBillingPlan({
 }: DashboardBillingPlanProps) {
   const portal = useDashboardPortal()
   const plan = workspace?.plan
-  const features = workspace ? dashboardPlanFeaturesOf(workspace) : []
+  const features = workspace && view.lists ? dashboardPlanFeaturesOf(workspace) : []
   const lines = workspace
     ? [dashboardPaidLine(workspace), dashboardAheadLine(workspace)].flatMap((line) => line ?? [])
     : []

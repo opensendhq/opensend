@@ -185,7 +185,7 @@
 }
 
 .dark [data-tone='violet'] {
-  --tone-solid: #7c66dc;
+  --tone-solid: #7963d9;
   --tone-on: #ffffff;
   --tone-ink: #baa7ff;
   --tone-soft: #1a152e;
@@ -388,4 +388,11 @@
 :root[data-design-system][data-key-hints='off']
   [data-key-hint]:not([data-key-hints-keep] [data-key-hint]) {
   display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :root[data-design-system]
+    [data-key-hint]:not([data-key-hints-keep] [data-key-hint], [data-figure] [data-key-hint]) {
+    display: none;
+  }
 }

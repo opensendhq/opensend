@@ -46,7 +46,7 @@ export function DashboardTwoFactorSetupFields({
           label={DASHBOARD_TWO_FACTOR_CODE_LABEL()}
         />
         {state.problem ? (
-          <p role="alert" className="text-destructive text-support leading-5">
+          <p role="alert" className="text-danger-text text-support leading-5">
             {state.problem}
           </p>
         ) : null}

@@ -1,11 +1,9 @@
 @import '@repo/ui/styles/globals.css';
 
-@source '../../../packages/app/app/design-system';
 @source '../../../packages/app/app/dashboard';
 @source '../../../packages/app/app/docs';
 @source '../../../packages/app/app/blog';
 @source '../../../packages/app/app/templates';
-@source '../../../packages/app/components/design-system';
 @source '../../../packages/app/components/dashboard';
 @source '../../../packages/app/components/docs';
 @source '../../../packages/app/components/blog';

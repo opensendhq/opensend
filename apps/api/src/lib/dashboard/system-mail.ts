@@ -24,7 +24,7 @@ import {
   DASHBOARD_SYSTEM_TEXT_JOIN,
   DASHBOARD_SYSTEM_TEXT_RULE,
   DASHBOARD_SYSTEM_WIDTH,
-  dashboardSystemMailPreviewPath,
+  dashboardSystemMailPreviewFile,
 } from '#api/constants/dashboard-system-mail'
 import {
   DASHBOARD_DESIGN_ALIGNS,
@@ -581,7 +581,7 @@ export const systemMailPreviews = async (): Promise<DashboardSystemMailPreview[]
     const body = await systemLetterBody(letter, DASHBOARD_SYSTEM_PREVIEW_BRAND, values)
     previews.push({
       id: letter.id,
-      path: dashboardSystemMailPreviewPath(letter.id),
+      file: dashboardSystemMailPreviewFile(letter.id),
       subject: body.subject,
       html: body.html,
     })

@@ -34,14 +34,14 @@ export const INERT_SHELL: ShellContextValue = {
 }
 
 export const SHELL_SIDEBAR_CLASS: string =
-  'bg-sidebar text-sidebar-foreground border-sidebar-border flex h-full shrink-0 flex-col border-r transition-[width] duration-200 ease-out motion-reduce:transition-none'
+  'bg-sidebar text-sidebar-foreground border-sidebar-border flex h-full shrink-0 flex-col border-r [@media(max-height:35rem)]:overflow-y-auto transition-[width] duration-200 ease-out motion-reduce:transition-none'
 
 export const SHELL_SIDEBAR_WIDTH_CLASS: string = 'w-60'
 
 export const SHELL_SIDEBAR_COLLAPSED_WIDTH_CLASS: string = 'w-14'
 
 export const SHELL_NAV_ITEM_CLASS: string =
-  'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground group/nav relative isolate flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium no-underline outline-none transition-hover focus-visible:ring-2 aria-disabled:pointer-events-none aria-disabled:opacity-50'
+  'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground group/nav relative isolate flex h-[calc(2rem+1.5*var(--control-grow))] w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium no-underline outline-none transition-hover focus-visible:ring-2 aria-disabled:pointer-events-none aria-disabled:opacity-50'
 
 export const SHELL_NAV_ICON_CLASS: string = `size-4 shrink-0 ${ICON_LIFT_CLASS}`
 
@@ -63,10 +63,10 @@ export const SHELL_SKIP_CLASS: string =
   'bg-primary text-primary-foreground focus-visible:ring-ring ring-offset-background absolute left-3 top-3 z-50 -translate-y-16 cursor-pointer rounded-md px-3 py-2 text-sm font-medium outline-none transition-hover focus-visible:translate-y-0 focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transition-none'
 
 export const SHELL_NAV_LABEL_CLASS: string =
-  'text-muted-foreground px-2 pb-2 text-[10.5px] font-medium uppercase leading-4 tracking-[0.14em]'
+  'text-muted-foreground px-2 pb-2 text-[11px] font-medium uppercase leading-4 tracking-[0.12em]'
 
 export const SHELL_TRIGGER_CLASS: string =
-  'hover:bg-accent focus-visible:ring-ring data-[state=open]:bg-accent flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg p-1.5 text-left outline-none focus-visible:ring-2'
+  'hover:bg-accent focus-visible:ring-ring data-[state=open]:bg-accent flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg p-1.5 text-left outline-none focus-visible:ring-2 pointer-coarse:min-h-11'
 
 export const TIMELINE_DOT_CLASSES: Record<TimelineTone, string> = {
   [TIMELINE_TONES.NEUTRAL]: 'bg-gray-8',
@@ -106,7 +106,7 @@ export const COMMAND_MENU_FIELD_CLASS: string =
 
 export const COMMAND_MENU_LIST_CLASS: string = 'max-h-none min-h-0 flex-1 px-1.5 py-1.5'
 
-export const COMMAND_MENU_OPTION_CLASS: string = 'h-9 rounded-md px-2.5'
+export const COMMAND_MENU_OPTION_CLASS: string = 'h-9 rounded-md px-2.5 pointer-coarse:h-11'
 
 export const PROPERTY_LIST_DEFAULT_COLUMNS: number = 3
 
@@ -198,7 +198,7 @@ export const SHELL_SIDEBAR_SLOT_BODY_CLASS: string = 'flex h-full min-h-0 min-w-
 
 export const STUDIO_CLASS: string = 'flex h-full min-h-0 min-w-0 flex-col'
 
-export const STUDIO_BAR_CLASS: string = `flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 transition-[padding,min-height] ${SHELL_MOTION_CLASS}`
+export const STUDIO_BAR_CLASS: string = `flex min-h-13 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 max-sm:pointer-coarse:[--control-grow:0.25rem] transition-[padding,min-height] ${SHELL_MOTION_CLASS}`
 
 export const STUDIO_BAR_FRAMED_CLASS: string = 'min-h-11 px-1 pt-0'
 
@@ -207,7 +207,10 @@ export const STUDIO_HEAD_CLASS: string = 'flex min-w-0 flex-1 basis-40 items-cen
 export const STUDIO_META_CLASS: string = 'flex shrink-0 items-center gap-2 whitespace-nowrap'
 
 export const STUDIO_ACTIONS_CLASS: string =
-  'ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2'
+  'ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-sm:gap-1.5'
+
+export const STUDIO_ICON_ACTION_CLASS: string =
+  'max-sm:w-[calc(2rem+var(--control-grow))] max-sm:px-0'
 
 export const STUDIO_WELL_CLASS: string = 'min-h-0 flex-1'
 
@@ -222,7 +225,7 @@ export const STUDIO_TITLE_HOLD_CLASS: string =
   'text-foreground min-w-0 text-sm font-medium leading-7'
 
 export const STUDIO_TITLE_BUTTON_CLASS: string =
-  'hover:bg-accent focus-visible:ring-ring block max-w-full cursor-text truncate rounded-md px-1.5 text-left outline-none transition-hover focus-visible:ring-2'
+  'hover:bg-accent focus-visible:ring-ring block max-w-full cursor-text truncate rounded-md px-1.5 pointer-coarse:leading-9 text-left outline-none transition-hover focus-visible:ring-2'
 
 export const STUDIO_TITLE_FIELD_CLASS: string =
   'inline-grid min-w-8 max-w-full text-sm font-medium leading-7'
@@ -236,11 +239,12 @@ export const STUDIO_TITLE_INPUT_CLASS: string =
 export const STUDIO_TITLE_BLANK: string = '\u00a0'
 
 export const STUDIO_BACK_CLASS: string =
-  'text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium no-underline outline-none transition-hover focus-visible:ring-2 [&_svg]:size-4'
+  'text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring touch-target flex h-[calc(1.75rem+var(--control-grow))] shrink-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium no-underline outline-none transition-hover focus-visible:ring-2 [&_svg]:size-4'
 
 export const STUDIO_TITLE_MAX: number = 120
 
-export const STUDIO_FIGURES_CLASS: string = 'flex min-w-0 items-center gap-x-5 gap-y-1 overflow-hidden'
+export const STUDIO_FIGURES_CLASS: string =
+  'flex min-w-0 items-center gap-x-5 gap-y-1 overflow-hidden max-sm:flex-wrap max-sm:py-2.5'
 
 export const STUDIO_FIGURE_CLASS: string =
   'focus-visible:ring-ring flex items-baseline gap-1.5 whitespace-nowrap rounded-sm outline-none focus-visible:ring-2'

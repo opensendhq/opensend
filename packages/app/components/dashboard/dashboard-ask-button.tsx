@@ -15,6 +15,7 @@ export function DashboardAskButton({ asking, onAsk, ref }: DashboardAskButtonPro
       aria-pressed={asking}
       data-demo="ask"
       onClick={onAsk}
+      className="[--touch-reach-y:0.625rem]"
     >
       <Sparkle weight={asking ? 'fill' : 'regular'} />
       {DASHBOARD_ASK_TITLE()}

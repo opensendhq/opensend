@@ -154,7 +154,7 @@ describe('what a page of the app leaves for when it is opened', () => {
     async () => {
       const files = await loadedFirst(join(APP_PAGES, 'settings.tsx'))
       expect(files.length).toBeGreaterThan(100)
-      expect(matching(files, [/\/dashboard-settings-[a-z-]+\.tsx$/])).toEqual([])
+      expect(matching(files, [/\/dashboard-settings-(?!page\.|frame\.)[a-z-]+\.tsx$/])).toEqual([])
     },
     BUILD_TIMEOUT_MS,
   )

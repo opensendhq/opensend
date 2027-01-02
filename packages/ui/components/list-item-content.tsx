@@ -20,7 +20,7 @@ export function ListItemContent({
         <span className="flex items-center gap-2">
           <span className={NAVIGATION_MENU_ITEM_TITLE_CLASS}>{title}</span>
           {badge && (
-            <span className="text-muted-foreground inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.12em]">
+            <span className="text-muted-foreground inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-[0.12em]">
               {badge}
             </span>
           )}

@@ -1,3 +1,4 @@
+import { DashboardSettingsPage } from '@/components/dashboard/dashboard-settings-page'
 import {
   DASHBOARD_IMPORT_ACTIVE,
   DASHBOARD_IMPORT_DESCRIPTION,
@@ -157,137 +158,139 @@ export function DashboardSettingsImport() {
   const earlier = (list.data?.data ?? []).filter((entry) => !isActive(entry))
 
   return (
-    <div className="flex flex-col">
-      {current && isActive(current) ? (
-        <SettingsSection
-          title={m['dashboard.settingsImport.runningNow']()}
-          description={m['dashboard.settingsImport.itGoesOnIf']()}
-          action={
-            <Button
-              type="button"
-              variant="outline"
-              disabled={cancel.isPending}
-              onClick={() => setStopping(true)}
-            >
-              {m['dashboard.settingsImport.cancelImport']()}
-            </Button>
-          }
-        >
-          <DashboardImportReport entry={current} />
-        </SettingsSection>
-      ) : null}
-
-      {busy ? null : (
-        <SettingsSection
-          title={DASHBOARD_IMPORT_TITLE()}
-          description={DASHBOARD_IMPORT_DESCRIPTION()}
-        >
-          <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL()} hint={DASHBOARD_IMPORT_KEY_HINT()}>
-            <form
-              noValidate
-              className="flex flex-wrap items-start gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                look()
-              }}
-            >
-              <div className="w-full sm:w-96">
-                <PasswordInput
-                  value={key}
-                  onChange={(event) => {
-                    setKey(event.target.value)
-                    setInventory(null)
-                    setProblem('')
-                  }}
-                  placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER()}
-                  aria-label={DASHBOARD_IMPORT_KEY_LABEL()}
-                  aria-invalid={problem ? true : undefined}
-                  aria-describedby={problemId}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <FieldError id={problemId} message={problem} collapse />
-              </div>
+    <DashboardSettingsPage>
+      <div className="flex flex-col">
+        {current && isActive(current) ? (
+          <SettingsSection
+            title={m['dashboard.settingsImport.runningNow']()}
+            description={m['dashboard.settingsImport.itGoesOnIf']()}
+            action={
               <Button
-                type="submit"
+                type="button"
                 variant="outline"
-                data-demo="import-look"
-                disabled={!secret || inspect.isPending}
+                disabled={cancel.isPending}
+                onClick={() => setStopping(true)}
               >
-                {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN() : DASHBOARD_IMPORT_LOOK()}
+                {m['dashboard.settingsImport.cancelImport']()}
               </Button>
-            </form>
-          </SettingsRow>
-          {inventory ? (
-            <>
-              <DashboardImportPick inventory={inventory} picked={picked} onPick={pick} />
-              <SettingsRow
-                label={DASHBOARD_IMPORT_READY_LABEL()}
-                value={DASHBOARD_IMPORT_READY_VALUE()}
-                action={
-                  <Button
-                    type="button"
-                    data-demo="import-start"
-                    disabled={picked.length === 0 || create.isPending}
-                    onClick={start}
-                  >
-                    {DASHBOARD_IMPORT_START()}
-                  </Button>
-                }
-              />
-            </>
-          ) : null}
-        </SettingsSection>
-      )}
+            }
+          >
+            <DashboardImportReport entry={current} />
+          </SettingsSection>
+        ) : null}
 
-      {earlier.length > 0 ? (
-        <SettingsSection
-          title={DASHBOARD_IMPORT_EARLIER_TITLE()}
-          description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION()}
-        >
-          {earlier.map((entry) => (
-            <div key={entry.id}>
-              <SettingsRow
-                label={m['dashboard.settingsImport.resend']({ ago: dashboardAgo(entry.createdAt) })}
-                value={entry.error ?? dashboardImportTotal(entry.report)}
-                badge={
-                  <Badge variant={DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].variant}>
-                    {DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].label()}
-                  </Badge>
-                }
-                action={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setOpened(opened === entry.id ? null : entry.id)}
-                  >
-                    {opened === entry.id
-                      ? m['dashboard.settingsImport.hideReport']()
-                      : m['dashboard.settingsImport.showReport']()}
-                  </Button>
-                }
-              />
-              {opened === entry.id ? (
-                <div data-demo="import-report">
-                  <DashboardImportReport entry={entry} />
+        {busy ? null : (
+          <SettingsSection
+            title={DASHBOARD_IMPORT_TITLE()}
+            description={DASHBOARD_IMPORT_DESCRIPTION()}
+          >
+            <SettingsRow label={DASHBOARD_IMPORT_KEY_LABEL()} hint={DASHBOARD_IMPORT_KEY_HINT()}>
+              <form
+                noValidate
+                className="flex flex-wrap items-start gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  look()
+                }}
+              >
+                <div className="w-full sm:w-96">
+                  <PasswordInput
+                    value={key}
+                    onChange={(event) => {
+                      setKey(event.target.value)
+                      setInventory(null)
+                      setProblem('')
+                    }}
+                    placeholder={DASHBOARD_IMPORT_KEY_PLACEHOLDER()}
+                    aria-label={DASHBOARD_IMPORT_KEY_LABEL()}
+                    aria-invalid={problem ? true : undefined}
+                    aria-describedby={problemId}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <FieldError id={problemId} message={problem} collapse />
                 </div>
-              ) : null}
-            </div>
-          ))}
-        </SettingsSection>
-      ) : null}
-      <DashboardRemoveDialog
-        open={stopping}
-        onOpenChange={setStopping}
-        title={m['dashboard.settingsImport.cancelThisImport']()}
-        description={m['dashboard.settingsImport.whatItAlreadyBrought']()}
-        actionLabel={m['dashboard.settingsImport.cancelImport']()}
-        cancelLabel={m['dashboard.settingsImport.keepImporting']()}
-        busy={cancel.isPending}
-        onConfirm={() => {
-          if (current) cancel.mutate({ id: current.id })
-        }}
-      />
-    </div>
+                <Button
+                  type="submit"
+                  variant="outline"
+                  data-demo="import-look"
+                  disabled={!secret || inspect.isPending}
+                >
+                  {inventory ? DASHBOARD_IMPORT_LOOK_AGAIN() : DASHBOARD_IMPORT_LOOK()}
+                </Button>
+              </form>
+            </SettingsRow>
+            {inventory ? (
+              <>
+                <DashboardImportPick inventory={inventory} picked={picked} onPick={pick} />
+                <SettingsRow
+                  label={DASHBOARD_IMPORT_READY_LABEL()}
+                  value={DASHBOARD_IMPORT_READY_VALUE()}
+                  action={
+                    <Button
+                      type="button"
+                      data-demo="import-start"
+                      disabled={picked.length === 0 || create.isPending}
+                      onClick={start}
+                    >
+                      {DASHBOARD_IMPORT_START()}
+                    </Button>
+                  }
+                />
+              </>
+            ) : null}
+          </SettingsSection>
+        )}
+
+        {earlier.length > 0 ? (
+          <SettingsSection
+            title={DASHBOARD_IMPORT_EARLIER_TITLE()}
+            description={DASHBOARD_IMPORT_EARLIER_DESCRIPTION()}
+          >
+            {earlier.map((entry) => (
+              <div key={entry.id}>
+                <SettingsRow
+                  label={m['dashboard.settingsImport.resend']({ ago: dashboardAgo(entry.createdAt) })}
+                  value={entry.error ?? dashboardImportTotal(entry.report)}
+                  badge={
+                    <Badge variant={DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].variant}>
+                      {DASHBOARD_IMPORT_STATUS_DETAILS[entry.status].label()}
+                    </Badge>
+                  }
+                  action={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setOpened(opened === entry.id ? null : entry.id)}
+                    >
+                      {opened === entry.id
+                        ? m['dashboard.settingsImport.hideReport']()
+                        : m['dashboard.settingsImport.showReport']()}
+                    </Button>
+                  }
+                />
+                {opened === entry.id ? (
+                  <div data-demo="import-report">
+                    <DashboardImportReport entry={entry} />
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </SettingsSection>
+        ) : null}
+        <DashboardRemoveDialog
+          open={stopping}
+          onOpenChange={setStopping}
+          title={m['dashboard.settingsImport.cancelThisImport']()}
+          description={m['dashboard.settingsImport.whatItAlreadyBrought']()}
+          actionLabel={m['dashboard.settingsImport.cancelImport']()}
+          cancelLabel={m['dashboard.settingsImport.keepImporting']()}
+          busy={cancel.isPending}
+          onConfirm={() => {
+            if (current) cancel.mutate({ id: current.id })
+          }}
+        />
+      </div>
+    </DashboardSettingsPage>
   )
 }

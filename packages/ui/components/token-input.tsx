@@ -6,6 +6,7 @@ import {
   TOKEN_INPUT_TOKEN_CLASS,
 } from '#ui/constants/token-input'
 import type { TokenInputProps } from '#ui/types/interfaces/token-input'
+import { CHIP_REMOVE_CLASS } from '#ui/constants/ui'
 import { X } from '@phosphor-icons/react'
 import { cn } from '#ui/lib/utils'
 import type { ClipboardEvent, KeyboardEvent } from 'react'
@@ -88,7 +89,7 @@ export function TokenInput({
               )
               field.current?.focus()
             }}
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -mr-1 shrink-0 cursor-pointer rounded-full p-0.5 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default"
+            className={CHIP_REMOVE_CLASS}
           >
             <X aria-hidden className="size-3" />
           </button>

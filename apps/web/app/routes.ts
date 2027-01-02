@@ -2,7 +2,6 @@ import { type RouteConfig, index, route } from '@react-router/dev/routes'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 import {
   blogRoutes,
-  designSystemRoutes,
   docsRoutes,
   productSiteRoutes,
   shareRoutes,
@@ -17,6 +16,5 @@ export default [
   ...templateRoutes,
   ...shareRoutes,
   ...docsRoutes,
-  ...designSystemRoutes,
   route(APP_PATHS.NOT_FOUND, 'not-found.tsx'),
 ] satisfies RouteConfig

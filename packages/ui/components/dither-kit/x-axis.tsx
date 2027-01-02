@@ -43,7 +43,7 @@ export function XAxis({
   const y = ctx.plot.height + tickMargin
 
   return (
-    <g className="text-muted-foreground fill-current font-mono text-[10px]">
+    <g className="text-muted-foreground fill-current font-mono text-[11px]">
       {ctx.data.map((row, i) => {
         const stepped = i % step === 0 && !(crowded && i === lastStepped)
         if (!(stepped || i === last)) return null

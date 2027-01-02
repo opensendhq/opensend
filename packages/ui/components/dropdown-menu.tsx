@@ -65,7 +65,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
     data-glass-item
     className={cn(
       MENU_ITEM_RADIUS,
-      'focus:text-accent-foreground data-[state=open]:text-accent-foreground outline-hidden flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0',
+      'focus:text-accent-foreground data-[state=open]:text-accent-foreground outline-hidden flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover pointer-coarse:min-h-11 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0',
       inset && 'pl-8',
       className,
     )}
@@ -188,7 +188,7 @@ const DropdownMenuItem = React.forwardRef<
         className={cn(
           MENU_ITEM_RADIUS,
           MENU_ITEM_ICON_LIFT,
-          'group/nav focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+          'group/nav focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center gap-2 px-2 py-1.5 text-sm transition-hover pointer-coarse:min-h-11 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
           inset && 'pl-8',
           variant === DROPDOWN_MENU_ITEM_VARIANTS.WARNING && WARNING_ITEM,
           variant === DROPDOWN_MENU_ITEM_VARIANTS.DESTRUCTIVE && DESTRUCTIVE_ITEM,
@@ -219,7 +219,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
     data-glass-item
     className={cn(
       MENU_ITEM_RADIUS,
-      'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover',
+      'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover pointer-coarse:min-h-11',
       MENU_ITEM_CHECKED,
       className,
     )}
@@ -241,7 +241,7 @@ const DropdownMenuRadioItem = React.forwardRef<
     data-glass-item
     className={cn(
       MENU_ITEM_RADIUS,
-      'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover',
+      'focus:text-accent-foreground outline-hidden data-disabled:pointer-events-none data-disabled:cursor-default relative flex cursor-pointer select-none items-center py-1.5 pl-2 pr-8 text-sm transition-hover pointer-coarse:min-h-11',
       MENU_ITEM_CHECKED,
       className,
     )}

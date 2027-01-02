@@ -1,6 +1,7 @@
 # The design system
 
-The look of the product lives at `/design-system`. It is a catalog: the shared components are
+The look of the product is shown by a catalog, an app of its own that runs only on the computer of
+whoever builds the product (The catalog, below). The shared components are
 drawn there with the tokens, grouped by what they are for, with the file to import beside each,
 and the All components page names the few that have no card yet. The dashboard, at the root of
 the app on `app.`, is built from nothing but those components, and its screens read and write
@@ -42,7 +43,7 @@ The selectors carry the extra `:root` and `.dark` on purpose. `globals.css` sets
 names later in the file and inside an `@supports` block, and the scope has to win over all of them.
 
 Each app's style entry (`apps/web/app/app.css`, `apps/dashboard/app/app.css`,
-`apps/admin/app/app.css`) imports `globals.css` and names with `@source` the files of
+`apps/admin/app/app.css`, `apps/design-system/app/app.css`) imports `globals.css` and names with `@source` the files of
 `packages/app` that Tailwind reads. Tailwind does not see a class written in a file of
 `packages/app` outside those lines.
 
@@ -472,8 +473,34 @@ page carries the attribute, so a `ds:` class always applies.
 
 ## The catalog
 
-The routes are `APP_PATHS.DESIGN_SYSTEM` (the overview) and `APP_PATHS.DESIGN_SYSTEM_PAGE` (one
-page per group of components). None is prerendered or indexed.
+The catalog is for the people who build the product, and nobody else sees it. The owner decided on
+2027-01-01 that it is not shown in public, that nothing refers to it and that it runs as an app of its
+own which does not start by default. Until then it stood on the site at `/design-system`, with a link in
+the account menu of the dashboard, an entry in its search and a line in `robots.txt`. All of them are
+gone, and that address is not found.
+
+- It is `apps/design-system` (`@repo/design-system`): a root, a route table and three small route files
+  around the screens in `packages/app/components/design-system`. `bun run dev:design-system` at the root
+  starts it on `http://localhost:7777` (`DESIGN_SYSTEM_PORT`), and so does `s` on the pane
+  `design-system 7777` of `bun run dev`, which is listed and stopped like the admin pair.
+- It has no `build` and no `deploy` script, no Worker and no wrangler config, so `bun run build` and
+  Workers Builds pass it by and nothing can ship it. It answers on 127.0.0.1 alone.
+- It reads nothing from envless and asks no API anything: what it draws is sample data, and the address
+  of the API it prints is `api.example.com`. So it is the one dev server that does not touch production's
+  data, and an agent may start it to look at a component. Its root (`DesignSystemRootLayout`) is the
+  document every page has (`DashboardRootHtml`) without what the site and the app add: the visit, the
+  activity and the script that hands a signed-in person over to the dashboard.
+- Its pictures and icons are the site's own (`publicDir` is `apps/web/public`). The product's own letters,
+  which the Brand page shows, are files of this app (`letters/`, written by `bun run mail:previews` in
+  `apps/api`), and its dev server answers them at `/letters/<id>.html`. They are in no public folder.
+- `apps/api/test/design-system-app.test.ts` holds all of it: no address, route, list for search engines,
+  message or style sheet of the product names the catalog, no screen loads a file of it, and its app has
+  nothing that builds or ships it.
+
+The repository is public, so its source can be read there like the rest of the code.
+
+The routes are `DESIGN_SYSTEM_APP_PATHS` (`packages/app/constants/design-system-app-paths.ts`): the
+overview at `/` and one page per group of components at `/<page>`.
 Their copy is typed constants and plain text, not
 message keys, because only people building the product read it. The exception is a constant of
 these files that a dashboard screen shows too, because a customer reads it there: the labels,
@@ -493,7 +520,7 @@ their file (`dashboard.designSystemMetrics.eventList.delivered.label`), since 20
   the file under `packages/ui/components`, without the extension. The card prints each name with a
   button that copies its import line (`import { Slider } from '@repo/ui/components/slider'`), which
   is how a screen gets what it needs.
-- `bun run design-system` (in `apps/web`) reads every `uses` and every component file and
+- `bun run inventory` (in `apps/design-system`) reads every `uses` and every component file and
   writes `constants/design-system-inventory.generated.ts`: every component file, the names it
   exports, and the page that draws it. The All components page, the import lines and the search
   (`mod+k`, which also finds a component by an exported name such as `DialogContent`) are built
@@ -566,11 +593,11 @@ every analytics component (`StatTile`, `ActivityArea`, `Columns`, `StackedColumn
 ## The shell
 
 The frame of a signed-in page is a set of components in `packages/ui/components/shell`, and the
-catalog itself is built on them. Since 2026-12-05 it carries two things of the public site,
+catalog itself is built on them. Since 2026-12-05 it carries one thing of the public site,
 which the owner asked for so that the dashboard reads as the same product ("the same theme ...
 as homepage, put somewhere a little of decoration"): the names of the sidebar's groups are
-stamps, and a band of grey pixels sits at the foot of the sidebar, as in the docs. It still
-shows no tone: all of it is grey.
+stamps. A band of grey pixels at the foot of the sidebar came with them, and he had it taken out on
+2027-01-01, so no pattern is drawn in the dashboard's frame. The docs' sidebar keeps its own.
 
 - `AppShell` lays out a sidebar beside a column, holds whether the sidebar is collapsed, and turns
   the sidebar into a sheet on a phone.
@@ -609,8 +636,9 @@ shows no tone: all of it is grey.
   optionally a link, a count or a badge. Collapsed, an item is its icon with a hint. The highlight
   of the current item slides to the next one.
 - `ShellWorkspaceSwitcher` lists the workspaces and, under them, any `groups` of links: the
-  dashboard puts the workspace's settings there (usage, billing, team and so on), so settings is
-  not an item in the navigation. `ShellUserMenu` and `ShellSearchButton` are the other two.
+  dashboard puts the pages of the workspace's settings there (usage, billing, team and so on), so
+  settings is not an item in the navigation. On one of those pages the navigation lists them instead
+  (The dashboard, below). `ShellUserMenu` and `ShellSearchButton` are the other two.
 - There is no top bar. `ShellMain` is the scrolling column and `ShellPage` the page container:
   breadcrumbs, the title, a description, actions and a toolbar. `ShellMain` is positioned, and the
   shell clips what leaves it, because text that is hidden for screen readers is placed absolutely:
@@ -720,7 +748,7 @@ shows no tone: all of it is grey.
   `href` the whole card is one link (the plan's name is the link, stretched over the card), so
   there is no "Manage" beside it. The foot of the sidebar has no line above it: the list above
   fades out as it scrolls. The dashboard gives it the two sending limits only (emails and marketing), with no
-  reset date: every other limit is on the Usage tab of the settings. Given more items than
+  reset date: every other limit is on the Usage page of the settings. Given more items than
   `visible` and both `moreLabel` and `lessLabel`, it shows the closest to their limit and unfolds
   to all of them, which the catalog still shows.
 - `ScrollFade` (`components/scroll-fade.tsx`) is the area that scrolls: a `div` that fades its
@@ -911,6 +939,54 @@ Everything works without a pointer, and a page says which keys it has.
   status text and small captions now pass 4.5 to 1, a tab always has its panel, key caps and
   avatars are labelled once.
 
+## On a touch screen
+
+The owner asked on 2027-01-01 for "a deep check for mobile responsive" and for the best practices of a
+phone. What follows holds on every surface, and a new screen gets it from the components.
+
+- A finger needs about 44 pixels. One variable, `--control-grow` (`styles/globals.css`), is 0 for a
+  mouse and 8 pixels on `(pointer: coarse)`, and every shared control adds it to its height: a button, an
+  input, a dropdown and a segmented switch of 32 pixels is 40 on a phone, one of 36 is 44, and rows of
+  the sidebar and items of a menu are 44. So a new control writes `h-[calc(2rem+var(--control-grow))]`
+  and not `h-8`. The bar of a studio takes 4 pixels in place of 8 on a phone, so that its buttons stay on one
+  row, and its icon buttons take `STUDIO_ICON_ACTION_CLASS`. The desktop looks as it did.
+- What must stay small to the eye, such as a switch, a checkbox, an icon button, a breadcrumb, the cross
+  that takes a label or a recipient away (`CHIP_REMOVE_CLASS`) or a "read more" link, carries the class
+  `touch-target`. It adds an area nobody sees around the control, up to 44
+  pixels, and never more than `--touch-reach-x` and `--touch-reach-y` on each side (half a rem unless it is
+  set), so two that stand beside each other do not take each other's taps.
+- A picture of the product is no control. `data-figure` on it (`SiteWindow` has it) sets the growth back to
+  nothing and takes the areas away.
+- Text that is typed is 16 pixels wherever a finger types it, because an iPhone zooms the page for anything
+  smaller. A smaller size is written `md:pointer-fine:text-sm`, never `md:text-sm`: a phone on its side is
+  wider than `md`.
+- No text is smaller than 11 pixels, apart from the line under the logo that names the platform, which is
+  part of the mark at 10, and the small copies of a screen inside a picture.
+- Keys are not shown where there are none: a key cap hides on a touch screen with no hover, and so does the
+  line of keys under the command menu. The docs and the catalog keep them (`data-key-hints-keep`).
+- A list never runs off a phone. A column that hides (`hideBelow`) may say with `stacked` what it shows
+  on a second line under the name of its row until there is room for it, as the subject and the time of an
+  email do, or the address and the role of a member. The line says the name of the column to a screen
+  reader. Under 320 pixels of room its parts stand under each other. Records somebody has to copy are a
+  list of their own there (`DashboardDomainRecords`), since a second line cuts them.
+- What scrolls sideways can be reached with the keyboard: `CodeScroll` for code, `DataTable` and
+  `ResponsiveTable` take the focus and a name while they are wider than their place, and only then.
+- The name a screen reader is given begins with the text one sees, so that somebody who speaks to the phone
+  can say what is written on the button. A row of an inbox is named by who wrote and then the subject, as
+  it reads, with "unread" at the end.
+- A grid names its first column too (`grid-cols-1`). Without it the widest word of a card decides how wide
+  the page is on a phone of 320 pixels.
+- A phone on its side is 390 pixels high: the sidebar then scrolls as a whole, and a menu never grows
+  past the screen.
+
+How it was checked: every page of the dashboard, the admin and the site in a browser with touch at 320,
+390 and 768 pixels, light and dark, and 844 by 390, with axe, the size of every target measured and every
+dialog open. The dashboard had sample data for it: emails, domains, an inbox with threads, a note and a
+draft, and a template made of blocks.
+
+One thing is not for a phone: the editor that builds an email from blocks shows the email and its subject
+under 768 pixels and says that adding and styling blocks needs a wider screen.
+
 ## The item you are on
 
 The item that stands for the page shown or the choice already made does nothing: the sidebar
@@ -993,9 +1069,9 @@ action on that everywhere").
   clouds drift (an eighth of the squares is measured again every 110ms, so all of it moves in
   just under a second), and a dithered one (the frame of a `FigureStage`, the edges of a
   `ToneBand`, the rise at the foot of the docs' sidebar) stays still and swells where the wave
-  passes. The squares of a `PixelCorner` blink in turn. Three
-  things stay still on purpose: the band in the dashboard's sidebar, and the pictures that
-  are drawn into files (a blog cover, a share picture). The bar of `PixelProgress` follows the
+  passes. The squares of a `PixelCorner` blink in turn. Two
+  things stay still on purpose: the pictures that are drawn into files, which are a blog cover
+  and a share picture. The bar of `PixelProgress` follows the
   scroll and nothing else. A field is only made when it is within 400 pixels of the screen
   (`PIXEL_NEAR_SCREEN`), and it draws only while it is on it. The owner said on 2026-12-05 that the
   hero's grid started late and slowly and that the other patterns did not move at all: the
@@ -1179,7 +1255,7 @@ gets it for free.
 
 ## The dashboard
 
-The dashboard started as a preview with sample data at `/design-system/preview`. It now lives at
+The dashboard started as a preview with sample data in the catalog. It now lives at
 the root of the app, one route per screen, and every screen reads and writes through the API
 (`docs/dashboard.md` covers the routes, the data and the API). A new screen starts as a copy of
 one of them (`packages/app/components/dashboard/`, with its constants in the
@@ -1187,7 +1263,8 @@ one of them (`packages/app/components/dashboard/`, with its constants in the
 
 The sidebar has two groups, Messaging (emails, inboxes, broadcasts, audiences, templates, automations,
 metrics) and Developers (domains, API keys, webhooks, logs). Settings open from the workspace
-menu.
+menu, and while they are open the sidebar lists their pages in place of the two groups, under a Back
+item that leads to the page a person came from.
 
 Every list page has the same anatomy:
 
@@ -1265,15 +1342,21 @@ from the kind filter of Emails, Events is a tab of Automations, and Contacts, To
 Then metrics (a domain filter, an event filter and the shared time filter, with every figure, line and
 table following them), with a second view under `PageTabs`, Statistics (`?tab=statistics`:
 each recipient once, by where it stands now, as tiles, one chart and three `RankedBars`, with a sender, a
-recipient, a tag and the points as filters, `docs/dashboard.md`, Statistics), and settings
-as tabs chosen by `?tab=` (usage, billing, team, security, integrations, unsubscribe page,
+recipient, a tag and the points as filters, `docs/dashboard.md`, Statistics), and settings,
+whose pages are in the sidebar and are chosen by `?tab=` (usage, billing, team, security, integrations, unsubscribe page,
 import, documents and general, one file per tab, registered in
 `constants/dashboard-settings-tabs.ts`). On a server of one's own, billing and documents give way
-to the server's own settings (`DASHBOARD_SETTINGS_CLOUD_TABS`). Documents is a list of the site's
+to the server's own settings (`DASHBOARD_SETTINGS_CLOUD_TABS`). Until 2027-01-01 they were tabs of one
+page. The owner asked for them in the sidebar with a Back item, so that a page can have tabs of its own:
+Usage has Limits and Sending, Billing has Plan and Payment and invoices, Team has Members and Roles,
+Integrations has Send and receive, Developers and agents, and Connections, and a server's page has
+Sending, Limits and Sign-ups. The tab is `view` in the address, and the first one is not written. The rest
+are one page each. Every page draws itself in `DashboardSettingsPage`, which takes its title, its line and
+its tabs from that registry, and the docs' pictures draw the same frame (`DocsSceneSettingsPage`). Documents is a list of the site's
 legal and security pages, each with a link that opens it and its Markdown twin to download.
 
 Around every screen: the sidebar with the logo, the theme icon, the workspace switcher, the
-search, the plan card and the account menu (profile, docs, status, the design system and sign
+search, the plan card and the account menu (profile, docs, status and sign
 out), and a bar at the foot of the window with "Ask anything" (which opens the ask panel, `mod+j`).
 
 The API reference is generated, not written by hand. The panel asks the API for its own list of
@@ -1301,7 +1384,7 @@ studios draw it with one component, `DashboardDesignEditor`
 (`components/dashboard/dashboard-design-editor.tsx`), and neither holds a copy of it. It is three
 panes in one container grid (`DASHBOARD_DESIGN_LAYOUT_CLASS`): the rail, the stage and the
 inspector. Below 48rem of container width only the stage is shown, with a line that says to widen
-the window. The catalog shows the parts on their own at `/design-system/email-editor`.
+the window. The catalog shows the parts on their own on its page `/email-editor`.
 
 - **The shared frame.** `DashboardDesignEditor` is the tabs (`PageTabs`, with two switches
   beside them while Design is open: light or dark, and desktop or phone) and everything in the

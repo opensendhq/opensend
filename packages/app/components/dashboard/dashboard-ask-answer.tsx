@@ -55,7 +55,7 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
         </p>
       ) : null}
       {entry.fault ? (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-danger-text">
           {entry.fault}
         </p>
       ) : (
@@ -102,7 +102,7 @@ export function DashboardAskAnswer({ entry, onConfirm, onDismiss }: DashboardAsk
         </p>
       ))}
       {change?.state === DASHBOARD_ASK_CHANGE_STATES.FAILED && change.fault ? (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-danger-text">
           {change.fault}
         </p>
       ) : null}

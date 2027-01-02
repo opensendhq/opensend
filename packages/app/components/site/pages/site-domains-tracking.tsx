@@ -39,10 +39,10 @@ export function SiteDomainsTracking() {
       </SettingsSection>
       <div className="bg-card rounded-surface flex min-h-11 flex-wrap items-center gap-1.5 border px-4 py-2">
         <p className="text-muted-foreground mr-1 text-xs">{m['site.domains.eventsLabel']()}</p>
-        <code className={cn(HOMEPAGE_CODE_CHIP_CLASS, opens ? null : 'line-through opacity-40')}>
+        <code className={cn(HOMEPAGE_CODE_CHIP_CLASS, opens ? null : 'line-through opacity-70')}>
           {DASHBOARD_WEBHOOK_EVENTS.EMAIL_OPENED}
         </code>
-        <code className={cn(HOMEPAGE_CODE_CHIP_CLASS, clicks ? null : 'line-through opacity-40')}>
+        <code className={cn(HOMEPAGE_CODE_CHIP_CLASS, clicks ? null : 'line-through opacity-70')}>
           {DASHBOARD_WEBHOOK_EVENTS.EMAIL_CLICKED}
         </code>
       </div>

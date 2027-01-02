@@ -59,7 +59,7 @@ export function SiteUnsubscribePage({ step, wrap, steady }: SiteUnsubscribePageP
       className="text-foreground"
       bodyClassName={SITE_AUDIENCES_LEAVE_BODY_CLASS}
     >
-      <div inert className="grid w-full max-w-[22rem] select-none">
+      <div inert data-figure="" className="grid w-full max-w-[22rem] select-none">
         {layers.map((layer) => (
           <div
             key={layer}

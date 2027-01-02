@@ -2,6 +2,7 @@ import type { DesignSystemOption } from '@/types/interfaces/design-system'
 import type {
   DashboardScreen,
   DashboardSettingsTab,
+  DashboardSettingsView,
 } from '@/types/types/dashboard'
 import type { DashboardApiInboundFile } from '@/types/types/dashboard-api'
 import type { Icon } from '@phosphor-icons/react'
@@ -65,10 +66,52 @@ export interface DashboardSettingsTabs {
   SERVER: 'server'
 }
 
+export interface DashboardSettingsViews {
+  CONNECTIONS: 'connections'
+  DEVELOPERS: 'developers'
+  LIMITS: 'limits'
+  MAIL: 'mail'
+  MEMBERS: 'members'
+  PAYMENTS: 'payments'
+  PLAN: 'plan'
+  ROLES: 'roles'
+  SENDING: 'sending'
+  SIGN_UPS: 'sign-ups'
+}
+
+export interface DashboardSettingsViewEntry {
+  id: DashboardSettingsView
+  label: string
+  description: string
+  icon: Icon
+}
+
 export interface DashboardSettingsTabEntry {
   id: DashboardSettingsTab
   label: string
+  description?: string
   icon: Icon
+  views?: DashboardSettingsViewEntry[]
+}
+
+export interface DashboardSettingsPlace {
+  entry: DashboardSettingsTabEntry | undefined
+  view: DashboardSettingsView | undefined
+  viewLabel: string | undefined
+  description: string | undefined
+}
+
+export interface DashboardSettingsPageProps {
+  description?: ReactNode
+  actions?: ReactNode
+  toolbar?: ReactNode
+  contentLabel?: string
+  children: ReactNode
+}
+
+export interface DashboardSettingsFrameProps extends DashboardSettingsPageProps {
+  place: DashboardSettingsPlace
+  className?: string
 }
 
 export interface DashboardLatePageProps {
@@ -77,6 +120,7 @@ export interface DashboardLatePageProps {
 
 export interface DashboardSidebarProps {
   activeId: DashboardScreen
+  back: string
   onSearch: () => void
 }
 
@@ -132,6 +176,16 @@ export interface DashboardRecord {
   ttl: string
   status: NonNullable<BadgeProps['variant']>
   statusLabel: string
+}
+
+export interface DashboardDomainRecordProps {
+  record: DashboardRecord
+}
+
+export interface DashboardDomainRecordsProps {
+  records: DashboardRecord[] | undefined
+  label: string
+  isLoading: boolean
 }
 
 export interface DashboardRecordValueProps {

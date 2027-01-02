@@ -6,6 +6,7 @@ const PRODUCT_CODE = join(REPO, 'packages/app')
 const RENDERER = join(REPO, 'apps/web/node_modules/react-dom/server.browser.js')
 const TIMEOUT_MS = 60_000
 const ID = 'some_id'
+const UNDECLARED_VIEWS = { '/settings': ['usage/sending', 'billing/payments', 'team/roles'] }
 
 const SCRIPT = `
 import { DASHBOARD_PAGE_ROUTES } from '@/constants/app-routes'
@@ -25,6 +26,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { renderToReadableStream } from ${JSON.stringify(RENDERER)}
 
 const ID = ${JSON.stringify(ID)}
+const UNDECLARED_VIEWS = ${JSON.stringify(UNDECLARED_VIEWS)}
 const DRAFT = { 'broadcasts.get': { status: 'draft' } }
 const nameOf = (key) => (Array.isArray(key[0]) ? key[0].join('.') : '')
 
@@ -81,8 +83,10 @@ for (const [path, file] of DASHBOARD_PAGE_ROUTES) {
     continue
   }
   const element = createElement((await import('@/app/' + file)).default)
-  for (const tab of ['', ...Object.keys(opening.tabs ?? {})]) {
-    const at = path.replace(':id', ID) + (tab ? '?tab=' + tab : '')
+  for (const place of ['', ...Object.keys(opening.tabs ?? {}), ...(UNDECLARED_VIEWS[path] ?? [])]) {
+    const [tab, view] = place.split('/')
+    const at = path.replace(':id', ID) + (tab ? '?tab=' + tab : '') + (view ? '&view=' + view : '')
+    const asks = opening.tabs?.[place] ?? opening.tabs?.[tab] ?? opening.asks
     const client = new Watched()
     await drawn(client, at, path, element)
     const first = Object.fromEntries(client.asked)
@@ -90,7 +94,7 @@ for (const [path, file] of DASHBOARD_PAGE_ROUTES) {
     client.asked.clear()
     await drawn(client, at, path, element)
     const then = Object.fromEntries([...client.asked].filter(([hash]) => !(hash in first)))
-    screens.push({ path, at, declared: true, held: heldBy(tab ? opening.tabs[tab] : opening.asks), first, then })
+    screens.push({ path, at, declared: true, held: heldBy(asks), first, then })
   }
 }
 
@@ -197,8 +201,7 @@ const WAITS_FOR_AN_ANSWER: Record<string, string[]> = {
   '/inboxes/drafts/some_id': ['inboxes.get'],
   '/inboxes/threads/some_id': ['inboxes.get'],
   '/metrics': ['server.inspect'],
-  '/settings': ['metrics.get'],
-  '/settings?tab=billing': ['metrics.get'],
+  '/settings?tab=usage&view=sending': ['metrics.get'],
   '/webhooks': ['server.inspect'],
 }
 
@@ -298,6 +301,9 @@ describe('the requests that leave before the code of the page is there', () => {
     expect(callsOf(loadOf('/audiences?tab=topics').early)).not.toContain('audiences.list')
     expect(loadOf('/audiences?tab=nothing').early).toEqual(loadOf('/audiences').early)
     expect(loadOf('/audiences?tab=constructor').early).toEqual(loadOf('/audiences').early)
+    expect(callsOf(loadOf('/settings?tab=integrations').early)).toContain('apiKeys.list')
+    expect(callsOf(loadOf('/settings?tab=integrations&view=connections').early)).toEqual(FRAME)
+    expect(callsOf(loadOf('/settings?tab=billing&view=payments').early)).toContain('billing.invoices')
   })
 
   test('leave out what a filter in the address would change', () => {

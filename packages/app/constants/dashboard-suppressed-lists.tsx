@@ -72,6 +72,7 @@ export const DASHBOARD_SUPPRESSED_COLUMNS = (): DataColumn<DashboardSuppressed>[
     header: m['dashboard.lists.suppressedColumns.added.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.SM,
+    stacked: (row) => row.added,
     cell: (row) => row.added,
   },
 ]

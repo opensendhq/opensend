@@ -133,6 +133,8 @@ export const DASHBOARD_WEBHOOK_COLUMNS = (): DataColumn<DashboardWebhook>[] => [
     id: 'created',
     header: m['dashboard.lists.webhookColumns.created.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.created,
     cell: (row) => row.created,
   },
 ]

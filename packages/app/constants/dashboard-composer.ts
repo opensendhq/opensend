@@ -67,4 +67,4 @@ export const DASHBOARD_RECIPIENTS_SPACES: RegExp = /\s+/
 export const DASHBOARD_COMPOSER_WRONG_FIELD: string = '[aria-invalid="true"]'
 
 export const DASHBOARD_COMPOSER_FIELD_CLASS: string =
-  'h-8 rounded-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent'
+  'h-[calc(2rem+var(--control-grow))] rounded-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent'

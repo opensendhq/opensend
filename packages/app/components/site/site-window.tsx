@@ -6,6 +6,7 @@ export function SiteWindow({ label, title, className, children }: SiteWindowProp
   return (
     <div
       role="img"
+      data-figure=""
       aria-label={label}
       className={cn(
         'bg-card rounded-surface shadow-raised min-w-0 overflow-hidden border',

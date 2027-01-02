@@ -40,7 +40,7 @@ export function SiteSupportAsk() {
           ),
         }}
       />
-      <div inert aria-hidden className="-mx-3 select-none">
+      <div inert data-figure="" aria-hidden className="-mx-3 select-none">
         <AskComposer
           placeholder={m['homepage.agents.askPlaceholder']()}
           sendLabel={m['homepage.agents.askPlaceholder']()}

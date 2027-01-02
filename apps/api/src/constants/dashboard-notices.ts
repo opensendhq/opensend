@@ -513,7 +513,7 @@ export const DASHBOARD_NOTICE_LETTERS_MEMBER: string =
   'These emails can be turned off on the profile page, under Letters.'
 
 export const dashboardNoticeLettersOf = (workspace: string): string =>
-  `This address is the billing email of ${workspace}. Its owner or an admin can change that on the Billing tab.`
+  `This address is the billing email of ${workspace}. Its owner or an admin can change that on the Billing page.`
 
 const TURN_OFF: string = '{{letters}}'
 

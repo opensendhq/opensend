@@ -113,10 +113,7 @@ export const siteHeaderRules = (origin: string): SiteHeaderRule[] => [
     headers: [typeHeader(`${SITE_FEED_TYPE}${SITE_CHARSET}`)],
   })),
   ...SITE_PICTURE_PATHS.map((path) => ({ path, headers: [SITE_HEADERS_KEPT_DAY] })),
-  ...[SYSTEM_PATHS.HEADERS_TEMPLATE_PREVIEWS, SYSTEM_PATHS.HEADERS_MAIL_PREVIEWS].map((path) => ({
-    path,
-    headers: [SITE_HEADERS_FRAME_ONLY],
-  })),
+  { path: SYSTEM_PATHS.HEADERS_TEMPLATE_PREVIEWS, headers: [SITE_HEADERS_FRAME_ONLY] },
 ]
 
 export const siteHeaderLines = (origin: string): string[] =>

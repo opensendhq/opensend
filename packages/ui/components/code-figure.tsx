@@ -1,3 +1,4 @@
+import { CodeScroll } from '#ui/components/code-scroll'
 import { CodeTokens } from '#ui/components/code-tokens'
 import { tokenize } from '#ui/components/docs/highlight'
 import {
@@ -72,7 +73,7 @@ export function CodeFigure({
           folds && !open && CODE_FOLD_CLASS,
         )}
       >
-        <pre dir="ltr" className="overflow-x-auto px-4 py-3.5 text-[12.5px] leading-[1.7] ds:text-support">
+        <CodeScroll className="px-4 py-3.5 text-[12.5px] leading-[1.7] ds:text-support">
           <code className="font-code">
             {lines
               ? lines.map((tokens, i) => (
@@ -83,7 +84,7 @@ export function CodeFigure({
                 ))
               : code}
           </code>
-        </pre>
+        </CodeScroll>
       </div>
       {folds ? (
         <button

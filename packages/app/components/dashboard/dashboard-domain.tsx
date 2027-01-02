@@ -4,7 +4,6 @@ import {
   DASHBOARD_DOMAIN_EYEBROW,
   DASHBOARD_DOMAIN_NO_RECORDS,
   DASHBOARD_DOMAIN_RECORDS_DESCRIPTION,
-  DASHBOARD_DOMAIN_RECORDS_EMPTY,
   DASHBOARD_DOMAIN_RECORDS_MISSING,
   DASHBOARD_DOMAIN_RECORDS_RECEIVING,
   DASHBOARD_DOMAIN_RECORDS_TITLE,
@@ -27,7 +26,7 @@ import {
   DASHBOARD_PAGE_STACK_CLASS,
 } from '@/constants/dashboard-live'
 import { DASHBOARD_DOMAIN_TABS, dashboardDomainTabItems } from '@/constants/dashboard-domain-tabs'
-import { DASHBOARD_RECORD_COLUMNS, DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
+import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { DashboardDomainPublished } from '@/components/dashboard/dashboard-domain-published'
 import { DashboardDomainPublish } from '@/components/dashboard/dashboard-domain-publish'
 import { DashboardRemoveDialog } from '@/components/dashboard/dashboard-remove-dialog'
@@ -57,7 +56,7 @@ import { DROPDOWN_MENU_ITEM_VARIANTS } from '@repo/ui/constants/ui'
 import { useDashboardFilter } from '@/hooks/use-dashboard-filter'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { DASHBOARD_LIST_PARAMS } from '@/constants/list-params'
-import { DataTable } from '@repo/ui/components/data-table'
+import { DashboardDomainRecords } from '@/components/dashboard/dashboard-domain-records'
 import { PageTabs } from '@repo/ui/components/page-tabs'
 import { MoreMenu } from '@repo/ui/components/more-menu'
 import { dashboardFailed, dashboardFailureText } from '@/lib/dashboard-toasts'
@@ -76,7 +75,6 @@ import { wantedValue } from '@/lib/wanted-value'
 import { useMemo, useState } from 'react'
 
 export function DashboardDomain() {
-  const recordColumns = useMemo(() => DASHBOARD_RECORD_COLUMNS(), [])
   const { id = '' } = useParams()
   const api = useDashboard()
   const queryClient = useQueryClient()
@@ -224,12 +222,10 @@ export function DashboardDomain() {
                 }
                 action={<DashboardDomainPublish domainId={id} onPublished={setPublished} />}
               />
-              <DataTable
-                items={data?.records.map(recordRowOf)}
-                columns={recordColumns}
-                itemKey={(row) => row.id}
+              <DashboardDomainRecords
+                records={data?.records.map(recordRowOf)}
+                label={DASHBOARD_DOMAIN_RECORDS_TITLE()}
                 isLoading={domain.isPending}
-                empty={{ title: DASHBOARD_DOMAIN_RECORDS_EMPTY() }}
               />
             </div>
             {published && (receiver === null || publishStuck(published)) ? (

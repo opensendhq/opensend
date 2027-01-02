@@ -53,7 +53,7 @@ export function ColorInput({
             <button
               type="button"
               aria-label={m['app.blockInspector.pickColour']()}
-              className={cn(COLOR_SWATCH_CLASS, 'size-6', !value && 'border-dashed')}
+              className={cn(COLOR_SWATCH_CLASS, 'touch-target size-6', !value && 'border-dashed')}
               style={value ? { backgroundColor: value } : undefined}
             />
           </PopoverTrigger>
@@ -99,7 +99,7 @@ export function ColorInput({
             <button
               type="button"
               aria-label={m['app.blockInspector.clearColour']()}
-              className="text-muted-foreground hover:text-foreground mr-1 flex size-5 shrink-0 items-center justify-center rounded hover:bg-[var(--glass-fill)]"
+              className="text-muted-foreground hover:text-foreground touch-target mr-1 flex size-5 shrink-0 items-center justify-center rounded hover:bg-[var(--glass-fill)]"
               onClick={() => choose(undefined)}
             >
               <X className="size-3" />

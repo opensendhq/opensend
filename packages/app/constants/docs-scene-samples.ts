@@ -1,3 +1,4 @@
+import { DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import {
   DOCS_SCENE_BROADCAST_NAME,
   DOCS_SCENE_DELIVERY_ROWS,
@@ -37,6 +38,7 @@ import type {
 import {
   DASHBOARD_EMAIL_STATUSES,
   DASHBOARD_MEMBER_ROLES,
+  DASHBOARD_MEMBER_STATUSES,
   DASHBOARD_OBJECTS,
   DASHBOARD_SANDBOX_OUTCOMES,
   DASHBOARD_SUPPRESSION_REASONS,
@@ -53,6 +55,7 @@ import {
   DASHBOARD_AUTOMATIONS_STARTER_FIELD,
 } from '@/constants/dashboard-automations'
 import {
+  DASHBOARD_SETTINGS_VIEW_IDS,
   DASHBOARD_EMAIL_PROPERTIES,
   DASHBOARD_LOG_COLUMNS,
   DASHBOARD_RECEIVED_COLUMNS,
@@ -119,7 +122,11 @@ import type { DashboardAutomationItem } from '@/types/interfaces/dashboard-autom
 import { dashboardAutomationStarter } from '@/constants/dashboard-automation-starters'
 import type { PropertyListItem, TimelineItem } from '@repo/ui/types/interfaces/shell'
 import { HOMEPAGE_TEMPLATE_BASE, HOMEPAGE_TEMPLATE_TAIL } from '@/constants/homepage'
-import type { DashboardSettingsMember } from '@/types/interfaces/dashboard-settings'
+import { DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
+import type {
+  DashboardSettingsMember,
+  DashboardTeamFilters,
+} from '@/types/interfaces/dashboard-settings'
 import { DASHBOARD_TWO_FACTOR_SETUP_STEPS } from '@/constants/dashboard-two-factor'
 import { SITE_API_KEYS_ROWS, SITE_API_KEYS_TOKEN } from '@/constants/site-api-keys'
 import type { DashboardSmtpHost } from '@repo/api/types/interfaces/dashboard-host'
@@ -139,6 +146,7 @@ import { emailSendFields } from '@/lib/dashboard-email-fields'
 import { DOCS_INDEX } from '@/constants/docs-index.generated'
 import type { DataColumn } from '@repo/ui/types/types/ui'
 import type { DocsSceneMark } from '@/types/types/docs'
+import type { DashboardSettingsView } from '@/types/types/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
 import { siteLogsLive } from '@/constants/site-logs'
 
@@ -350,7 +358,9 @@ export const DOCS_SCENE_SCHEDULED_FACTS = (): PropertyListItem[] =>
   DASHBOARD_EMAIL_PROPERTIES().filter((item) => item.id !== DOCS_SCENE_SENT_FACT)
 
 export const DOCS_SCENE_MEMBER_COLUMNS = (): DataColumn<DashboardSettingsMember>[] =>
-  docsSceneNarrow(DASHBOARD_SETTINGS_MEMBER_COLUMNS())
+  DASHBOARD_SETTINGS_MEMBER_COLUMNS().filter(
+    (column) => !column.hideBelow || column.hideBelow === DATA_HIDE_BELOWS.SM,
+  )
 
 export const DOCS_SCENE_MEMBERS: DashboardSettingsMember[] = [
   {
@@ -358,8 +368,10 @@ export const DOCS_SCENE_MEMBERS: DashboardSettingsMember[] = [
     name: 'Ada Lovelace',
     email: 'ada@example.com',
     role: DASHBOARD_MEMBER_ROLES.OWNER,
+    status: DASHBOARD_MEMBER_STATUSES.ACTIVE,
     joined: '12 Nov 2026',
     active: 'Just now',
+    invitation: null,
     you: true,
   },
   {
@@ -367,20 +379,32 @@ export const DOCS_SCENE_MEMBERS: DashboardSettingsMember[] = [
     name: 'Grace Hopper',
     email: 'grace@example.com',
     role: DASHBOARD_MEMBER_ROLES.ADMIN,
+    status: DASHBOARD_MEMBER_STATUSES.ACTIVE,
     joined: '14 Nov 2026',
     active: '2 hours ago',
+    invitation: null,
     you: false,
   },
   {
     id: 'mem_03',
-    name: 'Linus Torvalds',
+    name: 'linus@example.org',
     email: 'linus@example.org',
     role: DASHBOARD_MEMBER_ROLES.MEMBER,
-    joined: '20 Nov 2026',
-    active: 'Yesterday',
+    status: DASHBOARD_MEMBER_STATUSES.INVITED,
+    joined: 'Expires 27 Nov 2026',
+    active: 'Invited yesterday',
+    invitation: { by: 'Ada Lovelace', expires: '27 Nov 2026', link: null },
     you: false,
   },
 ]
+
+export const DOCS_SCENE_TEAM_FILTERS: DashboardTeamFilters = {
+  query: '',
+  setQuery: () => undefined,
+  status: [DASHBOARD_FILTER_ALL, () => undefined],
+  role: [DASHBOARD_FILTER_ALL, () => undefined],
+  matches: () => true,
+}
 
 export const DOCS_SCENE_TWO_FACTOR_STATE: DashboardTwoFactorSetupState = {
   step: DASHBOARD_TWO_FACTOR_SETUP_STEPS.SCAN,
@@ -505,4 +529,10 @@ export const DOCS_SCENE_SMTP: DashboardSmtpHost = {
   port: DASHBOARD_SMTP_PORT,
   plainHost: DASHBOARD_SMTP_PLAIN_HOST,
   plainPort: DASHBOARD_SMTP_PLAIN_PORT,
+}
+
+export const DOCS_SCENE_SERVER_VIEWS: Partial<Record<DocsSceneMark, DashboardSettingsView>> = {
+  [DOCS_SCENE_MARKS.SERVER_SIGN_UPS]: DASHBOARD_SETTINGS_VIEW_IDS.SIGN_UPS,
+  [DOCS_SCENE_MARKS.SERVER_SENDING]: DASHBOARD_SETTINGS_VIEW_IDS.SENDING,
+  [DOCS_SCENE_MARKS.SERVER_LIMITS]: DASHBOARD_SETTINGS_VIEW_IDS.LIMITS,
 }

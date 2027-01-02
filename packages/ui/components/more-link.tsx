@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { cn } from '#ui/lib/utils'
 
 const moreLinkVariants = cva(
-  'group inline-flex items-center gap-2 text-support transition-hover',
+  'group touch-target inline-flex items-center gap-2 text-support transition-hover [--touch-reach-y:0.75rem]',
   {
     variants: {
       tone: {

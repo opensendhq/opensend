@@ -400,7 +400,7 @@ describe('what the site tells a program', () => {
   })
 
   test('an email shown in a frame is listed in search as no page of its own, and stays open to a crawler', () => {
-    const framed = ['/templates/preview/', '/brand/mail/']
+    const framed = ['/templates/preview/']
     const files = readdirSync(join(SITE_FOLDER, 'public'), { recursive: true })
       .map((file) => `/${file}`)
       .filter((file) => file.endsWith('.html'))

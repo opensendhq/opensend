@@ -34,7 +34,7 @@ export function WebhookSignatureCheckerField({
           {...shared}
           rows={rows}
           onChange={(event) => state.setText(field, event.target.value)}
-          className="font-mono text-xs [overflow-wrap:anywhere] md:text-xs"
+          className="font-mono [overflow-wrap:anywhere] md:pointer-fine:text-xs"
         />
       ) : (
         <Input

@@ -1,7 +1,7 @@
 import { DESIGN_SYSTEM_TITLE } from '@/constants/design-system'
 import { DESIGN_SYSTEM_NAV_GROUPS } from '@/constants/design-system-pages'
 import type { DesignSystemSidebarProps } from '@/types/interfaces/design-system'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
 import { ProductMark } from '@repo/ui/components/product-mark'
 import { ShellBrand } from '@repo/ui/components/shell/shell-brand'
 import { ShellNav } from '@repo/ui/components/shell/shell-nav'
@@ -15,7 +15,7 @@ export function DesignSystemSidebar({ activeId, onSearch }: DesignSystemSidebarP
       header={
         <>
           <ShellBrand
-            href={APP_PATHS.DESIGN_SYSTEM}
+            href={DESIGN_SYSTEM_APP_PATHS.HOME}
             label={DESIGN_SYSTEM_TITLE}
             mark={<ProductMark className="h-5" />}
             actions={<ThemeSwitch />}

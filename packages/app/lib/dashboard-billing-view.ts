@@ -37,13 +37,15 @@ export const dashboardBillingViewOf = ({
   const sold = plans?.data.some((plan) => plan.sold || plan.soldYearly) ?? false
   const paperwork = connected !== false && managed
   const known = connected !== null && invoices !== undefined
+  const offers = works && sold && !arriving && !waits
   return {
     connected,
     pays,
     arriving,
     changes: works && pays,
     managed: works && managed,
-    offers: works && sold && !arriving && !waits,
+    offers,
+    lists: !offers && (connected !== null || failed || !manages),
     retry: failed && connected === null && manages,
     line: workspace
       ? changesLineOf(connected, failed, manages, pays)

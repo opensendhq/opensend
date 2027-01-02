@@ -153,6 +153,24 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       },
       SITE_CHANGELOG_BROADCAST_REASONS,
       {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.settingsPagesLead'](),
+        line: () => m['site.changelog.notes.settingsPagesLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.planCardsLead'](),
+        line: () => m['site.changelog.notes.planCardsLine'](),
+      },
+      {
+        kind: SITE_CHANGELOG_KINDS.IMPROVED,
+        area: SITE_CHANGELOG_AREAS.OPERATIONS,
+        lead: () => m['site.changelog.notes.phoneLead'](),
+        line: () => m['site.changelog.notes.phoneLine'](),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.NEW,
         area: SITE_CHANGELOG_AREAS.SITE,
         lead: () => m['site.changelog.notes.freeToolsLead'](),

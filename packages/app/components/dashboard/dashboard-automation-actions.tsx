@@ -1,3 +1,4 @@
+import { STUDIO_ICON_ACTION_CLASS } from '@repo/ui/constants/shell'
 import {
   DASHBOARD_EDITOR_DELETED_DETAIL,
   DASHBOARD_EDITOR_DELETED_TITLE,
@@ -293,13 +294,14 @@ export function DashboardAutomationActions({
       <SubmitButton
         type="button"
         size="sm"
+        className={STUDIO_ICON_ACTION_CLASS}
         variant="outline"
         data-demo="test-automation"
         blockedReason={steps.length === 0 ? DASHBOARD_EDITOR_TEST_EMPTY_REASON() : null}
         onClick={() => setTesting(true)}
       >
         <Flask />
-        {DASHBOARD_EDITOR_TEST()}
+        <span className="max-sm:sr-only">{DASHBOARD_EDITOR_TEST()}</span>
       </SubmitButton>
       {active || waits ? (
         <Button

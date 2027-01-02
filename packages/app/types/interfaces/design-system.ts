@@ -236,3 +236,15 @@ export interface DesignSystemThumbPick {
   selected: boolean
   html?: string
 }
+
+export interface DesignSystemPlanCard {
+  id: string
+  name: string
+  tag?: string
+  price: string
+  caption: string
+  other: string
+  lines: string[]
+  action: string
+  current: boolean
+}

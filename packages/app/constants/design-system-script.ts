@@ -17,4 +17,4 @@ export const DESIGN_SYSTEM_TYPE_EXPORT_PREFIX: string = 'type '
 
 export const DESIGN_SYSTEM_EXPORT_ALIAS_SEPARATOR: string = ' as '
 
-export const DESIGN_SYSTEM_INVENTORY_COMMAND: string = 'bun run design-system'
+export const DESIGN_SYSTEM_INVENTORY_COMMAND: string = 'bun run inventory'

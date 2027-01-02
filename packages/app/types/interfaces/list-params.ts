@@ -25,6 +25,7 @@ export interface DashboardListParams {
   FOLDER: string
   LABEL: string
   ASSIGNEE: string
+  ROLE: string
 }
 
 export interface DashboardParamsState {

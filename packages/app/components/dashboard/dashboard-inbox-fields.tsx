@@ -31,7 +31,7 @@ export function DashboardInboxFields({ values, domains, onChange }: DashboardInb
     <div className="grid gap-4" data-demo="create-fields">
       <div className="grid gap-2">
         <Label htmlFor={addressId}>{m['dashboard.inboxes.address']()}</Label>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             id={addressId}
             value={values.local}
@@ -43,7 +43,7 @@ export function DashboardInboxFields({ values, domains, onChange }: DashboardInb
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            className="min-w-0 flex-1"
+            className="min-w-0 flex-1 max-sm:basis-full"
           />
           <span aria-hidden className="text-muted-foreground text-sm">
             {DASHBOARD_INBOX_AT}

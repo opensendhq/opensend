@@ -27,8 +27,8 @@ export function UsageMeter({
 
   return (
     <div className={cn('grid gap-1.5', className)}>
-      <div className="flex items-baseline justify-between gap-3 text-support leading-5">
-        <span className="text-foreground truncate font-medium">{label}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-support leading-5">
+        <span className="text-foreground min-w-0 font-medium">{label}</span>
         <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
           <AnimatedNumber
             value={limit === null ? show(used) : `${show(used)} / ${show(limit)}`}

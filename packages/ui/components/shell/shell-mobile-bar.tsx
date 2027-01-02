@@ -10,7 +10,7 @@ export function ShellMobileBar({ children, menuLabel, className }: ShellMobileBa
   if (studio) return null
 
   return (
-    <div
+    <header
       className={cn(
         'bg-background flex h-12 shrink-0 items-center gap-2 border-b px-3 lg:hidden',
         className,
@@ -26,6 +26,6 @@ export function ShellMobileBar({ children, menuLabel, className }: ShellMobileBa
         <List />
       </Button>
       <div className="text-foreground flex min-w-0 flex-1 items-center">{children}</div>
-    </div>
+    </header>
   )
 }

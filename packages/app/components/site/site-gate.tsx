@@ -52,7 +52,7 @@ export function SiteGate({ prerendered = false, className, children }: SiteGateP
   }
 
   return (
-    <div ref={slot} className={cn('grid min-w-0', className)}>
+    <div ref={slot} className={cn('grid min-w-0 grid-cols-1', className)}>
       <Suspense fallback={waiting}>{view()}</Suspense>
     </div>
   )

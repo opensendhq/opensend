@@ -1,3 +1,4 @@
+import { DashboardSettingsPage } from '@/components/dashboard/dashboard-settings-page'
 import { DASHBOARD_LIVE_MS } from '@/constants/dashboard-live'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import {
@@ -47,6 +48,7 @@ import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
 import { EASED_UNDERLINE_CLASS } from '@repo/ui/constants/ui'
 import { toast } from '@repo/ui/lib/toast'
+import { cn } from '@repo/ui/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
@@ -90,99 +92,104 @@ export function DashboardSettingsSecurity() {
   ) : unready ? (
     <Notice tone="warn" icon={Warning}>
       {DASHBOARD_SECURITY_OWNER_FIRST()}
-      <PageLink to={dashboardPath(DASHBOARD_SCREENS.PROFILE)} className={EASED_UNDERLINE_CLASS}>
+      <PageLink
+        to={dashboardPath(DASHBOARD_SCREENS.PROFILE)}
+        className={cn(EASED_UNDERLINE_CLASS, 'touch-target [--touch-reach-y:0.75rem]')}
+      >
         {DASHBOARD_SECURITY_PROFILE_LINK()}
       </PageLink>
     </Notice>
   ) : null
 
   return (
-    <div className="flex flex-col gap-8">
-      <SettingsSection
-        title={DASHBOARD_TWO_FACTOR_TITLE()}
-        description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}
-        className="mb-0"
-      >
-        <SettingsRow
-          label={DASHBOARD_SECURITY_RULE_LABEL()}
-          icon={ShieldCheck}
-          hint={DASHBOARD_SECURITY_RULE_HINT()}
-          badge={
-            held ? (
-              <Badge variant={required ? 'outlineGood' : 'outlineMuted'}>
-                {required ? DASHBOARD_SECURITY_REQUIRED() : DASHBOARD_SECURITY_OPTIONAL()}
-              </Badge>
-            ) : undefined
-          }
-          action={
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              data-demo="require-two-factor"
-              disabled={!held || !owner || unready || edit.isPending}
-              onClick={() =>
-                required ? edit.mutate({ requireTwoFactor: false }) : setConfirming(true)
-              }
-            >
-              {required ? DASHBOARD_SECURITY_RELAX_ACTION() : DASHBOARD_SECURITY_CONFIRM_ACTION()}
-            </Button>
-          }
+    <DashboardSettingsPage>
+      <div className="flex flex-col gap-8">
+        <SettingsSection
+          title={DASHBOARD_TWO_FACTOR_TITLE()}
+          description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}
+          className="mb-0"
         >
-          {note}
-        </SettingsRow>
-      </SettingsSection>
-      {held?.members || security.isPending || security.isError ? (
-        <div>
-          <SectionHeading
-            title={DASHBOARD_SECURITY_MEMBERS_TITLE()}
-            description={
-              held?.members ? (
-                <AnimatedNumber value={dashboardSecurityCount(protectedCount, members.length)} />
+          <SettingsRow
+            label={DASHBOARD_SECURITY_RULE_LABEL()}
+            icon={ShieldCheck}
+            hint={DASHBOARD_SECURITY_RULE_HINT()}
+            badge={
+              held ? (
+                <Badge variant={required ? 'outlineGood' : 'outlineMuted'}>
+                  {required ? DASHBOARD_SECURITY_REQUIRED() : DASHBOARD_SECURITY_OPTIONAL()}
+                </Badge>
               ) : undefined
             }
-          />
-          <DataTable
-            items={held ? members : undefined}
-            columns={securityMemberColumns}
-            itemKey={(row) => row.id}
-            isLoading={security.isPending}
-            isError={security.isError}
-            onRetry={() => void security.refetch()}
-            empty={{
-              title: m['dashboard.settingsSecurity.nobodyHereYet'](),
-              description: m['dashboard.settingsSecurity.membersShowUpHere'](),
-            }}
-          />
-        </div>
-      ) : null}
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent
-          frameTitle={DASHBOARD_TWO_FACTOR_TITLE()}
-          onFormSubmit={() => {
-            if (!edit.isPending) edit.mutate({ requireTwoFactor: true })
-          }}
-          frameActions={
-            <>
-              <DialogClose asChild>
-                <Button type="button" variant="ghost">
-                  {m['common.actions.cancel']()}
-                </Button>
-              </DialogClose>
-              <Button type="submit" defaultAction isLoading={edit.isPending}>
-                {DASHBOARD_SECURITY_CONFIRM_ACTION()}
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-demo="require-two-factor"
+                disabled={!held || !owner || unready || edit.isPending}
+                onClick={() =>
+                  required ? edit.mutate({ requireTwoFactor: false }) : setConfirming(true)
+                }
+              >
+                {required ? DASHBOARD_SECURITY_RELAX_ACTION() : DASHBOARD_SECURITY_CONFIRM_ACTION()}
               </Button>
-            </>
-          }
-        >
-          <DialogHeader>
-            <DialogTitle>{DASHBOARD_SECURITY_CONFIRM_TITLE()}</DialogTitle>
-            <DialogDescription>
-              {dashboardSecurityConfirmDescription(members.length - protectedCount)}
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
-    </div>
+            }
+          >
+            {note}
+          </SettingsRow>
+        </SettingsSection>
+        {held?.members || security.isPending || security.isError ? (
+          <div>
+            <SectionHeading
+              title={DASHBOARD_SECURITY_MEMBERS_TITLE()}
+              description={
+                held?.members ? (
+                  <AnimatedNumber value={dashboardSecurityCount(protectedCount, members.length)} />
+                ) : undefined
+              }
+            />
+            <DataTable
+              items={held ? members : undefined}
+              columns={securityMemberColumns}
+              itemKey={(row) => row.id}
+              isLoading={security.isPending}
+              isError={security.isError}
+              onRetry={() => void security.refetch()}
+              empty={{
+                title: m['dashboard.settingsSecurity.nobodyHereYet'](),
+                description: m['dashboard.settingsSecurity.membersShowUpHere'](),
+              }}
+            />
+          </div>
+        ) : null}
+        <Dialog open={confirming} onOpenChange={setConfirming}>
+          <DialogContent
+            frameTitle={DASHBOARD_TWO_FACTOR_TITLE()}
+            onFormSubmit={() => {
+              if (!edit.isPending) edit.mutate({ requireTwoFactor: true })
+            }}
+            frameActions={
+              <>
+                <DialogClose asChild>
+                  <Button type="button" variant="ghost">
+                    {m['common.actions.cancel']()}
+                  </Button>
+                </DialogClose>
+                <Button type="submit" defaultAction isLoading={edit.isPending}>
+                  {DASHBOARD_SECURITY_CONFIRM_ACTION()}
+                </Button>
+              </>
+            }
+          >
+            <DialogHeader>
+              <DialogTitle>{DASHBOARD_SECURITY_CONFIRM_TITLE()}</DialogTitle>
+              <DialogDescription>
+                {dashboardSecurityConfirmDescription(members.length - protectedCount)}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </DashboardSettingsPage>
   )
 }

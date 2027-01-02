@@ -33,7 +33,7 @@ export function ShellWorkspaceSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={ariaLabel}
+        aria-label={collapsed ? ariaLabel : undefined}
         className={cn(SHELL_TRIGGER_CLASS, collapsed && 'justify-center p-1')}
       >
         <EntityAvatar
@@ -42,10 +42,12 @@ export function ShellWorkspaceSwitcher({
           name={current.name}
           kind={ENTITY_KINDS.ORG}
           square
+          decorative
           className="size-7 rounded-md"
         />
         {collapsed ? null : (
           <>
+            <span className="sr-only">{ariaLabel}</span>
             <span className="min-w-0 flex-1">
               <span className="text-foreground block truncate text-sm font-semibold leading-tight">
                 {current.name}

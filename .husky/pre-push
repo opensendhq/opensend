@@ -120,6 +120,15 @@ DashboardGenerated() {
     }
 }
 
+DesignSystemGenerated() {
+    ( cd apps/design-system && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen ) > "$WORK/design-system-generated.log" 2>&1 || {
+        cat "$WORK/design-system-generated.log"
+        echo 'pre-push: the route types of the design system could not be generated, so it cannot be'
+        echo '  typechecked. Run it by hand: cd apps/design-system && bunx react-router typegen'
+        return 1
+    }
+}
+
 ApiTests() {
     ( cd apps/api && bun run test ) > "$WORK/api-tests.log" 2>&1 || {
         cat "$WORK/api-tests.log"
@@ -246,6 +255,11 @@ if Touches 'apps/web/' || Touches 'apps/dashboard/' || Touches 'apps/api/' || To
     Generated && Typecheck web apps/web/tsconfig.json || STATUS=1
     echo 'pre-push: typechecking apps/dashboard'
     DashboardGenerated && Typecheck dashboard apps/dashboard/tsconfig.json || STATUS=1
+fi
+
+if Touches 'apps/design-system/' || Touches 'packages/app/' || Touches 'packages/ui/'; then
+    echo 'pre-push: typechecking apps/design-system'
+    DesignSystemGenerated && Typecheck design-system apps/design-system/tsconfig.json || STATUS=1
 fi
 
 if Touches 'apps/admin/' || Touches 'apps/api/' || Touches 'packages/app/' || Touches 'packages/ui/' || Touches 'packages/messages/'; then

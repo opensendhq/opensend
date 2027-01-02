@@ -37,7 +37,7 @@ export function SiteState({
         <div
           className={cn(
             HOMEPAGE_INSET_CLASS,
-            'grid items-center gap-10 py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16 lg:py-24',
+            'grid grid-cols-1 items-center gap-10 py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16 lg:py-24',
           )}
         >
           <div className="min-w-0">
@@ -68,7 +68,7 @@ export function SiteState({
           </div>
           <Reveal when="load" delay={0.16} className="justify-self-start lg:justify-self-end">
             <div className={cn(EDGE_SURFACE_CLASS, DOT_GROUND_CLASS, 'p-6 sm:p-9')}>
-              <PixelGlyphs text={code} label={code} live className="text-tone h-24 sm:h-32 lg:h-40" />
+              <PixelGlyphs text={code} label={code} live className="text-tone h-24 max-[22.5rem]:h-20 sm:h-32 lg:h-40" />
             </div>
           </Reveal>
         </div>

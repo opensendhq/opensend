@@ -60,8 +60,7 @@ export const DASHBOARD_BOOT_REDIRECT: string = [
   '}catch(e){}',
 ].join('')
 
-export const DASHBOARD_PREPAINT: string = [
-  DASHBOARD_BOOT_REDIRECT,
+export const DASHBOARD_LOOK_PREPAINT: string = [
   `try{var t=localStorage.getItem('${DASHBOARD_THEME_STORE}'),`,
   "s=matchMedia('(prefers-color-scheme:dark)').matches,",
   "d=t==='dark'||(t!=='light'&&s),r=document.documentElement;",
@@ -73,6 +72,8 @@ export const DASHBOARD_PREPAINT: string = [
   `if(localStorage.getItem('${KEY_HINTS_KEY}')==='${KEY_HINTS_OFF}')`,
   `r.setAttribute('${KEY_HINTS_ATTRIBUTE}','${KEY_HINTS_OFF}')}catch(e){}`,
 ].join('')
+
+export const DASHBOARD_PREPAINT: string = `${DASHBOARD_BOOT_REDIRECT}${DASHBOARD_LOOK_PREPAINT}`
 
 export const DASHBOARD_TOOLTIP_SKIP_MS: number = 300
 

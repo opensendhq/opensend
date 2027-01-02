@@ -27,7 +27,7 @@ import { CommandMenu } from '@repo/ui/components/command-menu'
 import { Breadcrumbs } from '@repo/ui/components/breadcrumbs'
 import { KEY_HINTS_KEEP } from '@repo/ui/constants/generals'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
 import { Toaster } from '@repo/ui/components/toaster'
 import { IconContext } from '@phosphor-icons/react'
 import { useHotkeys } from 'react-hotkeys-hook'
@@ -53,7 +53,7 @@ export function DesignSystemLayout() {
   const entry = DESIGN_SYSTEM_PAGES.find((candidate) => candidate.id === page)
   const group = DESIGN_SYSTEM_GROUPS.find((candidate) => candidate.id === entry?.group)
   const crumbs = [
-    { id: DESIGN_SYSTEM_OVERVIEW_ID, label: DESIGN_SYSTEM_TITLE, href: APP_PATHS.DESIGN_SYSTEM },
+    { id: DESIGN_SYSTEM_OVERVIEW_ID, label: DESIGN_SYSTEM_TITLE, href: DESIGN_SYSTEM_APP_PATHS.HOME },
     ...(group ? [{ id: `group-${group.id}`, label: group.title }] : []),
   ]
 

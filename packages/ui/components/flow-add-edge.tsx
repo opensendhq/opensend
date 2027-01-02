@@ -38,7 +38,7 @@ const flowAddZoneVariants = cva('rounded-xl border border-transparent transition
 })
 
 const flowAddButtonVariants = cva(
-  'bg-background text-muted-foreground focus-visible:ring-ring flex size-6 items-center justify-center rounded-full border shadow-xs outline-none transition-hover focus-visible:ring-2 [&_svg]:size-3',
+  'bg-background text-muted-foreground focus-visible:ring-ring touch-target flex size-6 [--touch-reach-y:0.625rem] items-center justify-center rounded-full border shadow-xs outline-none transition-hover focus-visible:ring-2 [&_svg]:size-3',
   {
     variants: {
       state: {

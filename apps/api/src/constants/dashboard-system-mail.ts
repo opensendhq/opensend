@@ -12,7 +12,6 @@ import {
 } from '#api/constants/dashboard-text'
 import { APP_PATHS } from '#api/constants/app-paths'
 import { DASHBOARD_DESIGN_ALIGNS } from '#api/constants/dashboard-design'
-import { fillPath } from '#api/constants/paths'
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from '#api/constants/product-config'
 import type {
   DashboardInvitationSlots,
@@ -355,10 +354,10 @@ export const DASHBOARD_SYSTEM_LETTER_SAMPLES: DashboardSystemLetterSample[] = [
 
 export const DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX: string = '.html'
 
-export const dashboardSystemMailPreviewPath = (id: string): string =>
-  fillPath(APP_PATHS.BRAND_MAIL, { file: `${id}${DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX}` })
+export const dashboardSystemMailPreviewFile = (id: string): string =>
+  `${id}${DASHBOARD_SYSTEM_MAIL_PREVIEW_SUFFIX}`
 
-export const DASHBOARD_SYSTEM_MAIL_PUBLIC_DIR: string = '../../web/public'
+export const DASHBOARD_SYSTEM_MAIL_PREVIEW_DIR: string = '../../design-system/letters'
 
 export const DASHBOARD_SYSTEM_PREVIEW_BRAND: DashboardSystemBrand = {
   name: PRODUCT_NAME,

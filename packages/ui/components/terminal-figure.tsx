@@ -1,3 +1,4 @@
+import { CodeScroll } from '#ui/components/code-scroll'
 import { CodeTokens } from '#ui/components/code-tokens'
 import { CopyButton } from '#ui/components/copy-button'
 import { tokenize, tokenizeLine } from '#ui/components/docs/highlight'
@@ -31,7 +32,7 @@ export function TerminalFigure({
         {sessions.map(({ typed, printed }) => (
           <li key={typed} className={cn('min-w-0', compact ? 'text-xs' : 'text-support')}>
             <div className="flex items-start gap-2 pr-2">
-              <pre dir="ltr" className={cn(TERMINAL_LINES_CLASS, 'flex-1 pt-3.5')}>
+              <CodeScroll className={cn(TERMINAL_LINES_CLASS, 'flex-1 pt-3.5')}>
                 <code className="font-code">
                   {tokenize(typed, CODE_LANGUAGES.BASH).map((tokens, index) => (
                     // eslint-disable-next-line no-array-index-key
@@ -45,7 +46,7 @@ export function TerminalFigure({
                     </span>
                   ))}
                 </code>
-              </pre>
+              </CodeScroll>
               <CopyButton
                 value={typed}
                 label={m['app.codeFigure.copyCommand']()}
@@ -53,7 +54,7 @@ export function TerminalFigure({
                 className="mt-2.5 shrink-0"
               />
             </div>
-            <pre dir="ltr" className={cn(TERMINAL_LINES_CLASS, 'pb-3.5')}>
+            <CodeScroll className={cn(TERMINAL_LINES_CLASS, 'pb-3.5')}>
               <code className="font-code">
                 {printed.split('\n').map((line, index) => (
                   // eslint-disable-next-line no-array-index-key
@@ -66,7 +67,7 @@ export function TerminalFigure({
                   </span>
                 ))}
               </code>
-            </pre>
+            </CodeScroll>
           </li>
         ))}
       </ul>

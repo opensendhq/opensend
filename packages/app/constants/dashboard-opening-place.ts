@@ -4,6 +4,15 @@ export const DASHBOARD_OPENING_ID_SHAPE: RegExp = /^[\w-]+$/
 
 export const DASHBOARD_OPENING_TAB_PARAM: string = 'tab'
 
+export const DASHBOARD_OPENING_VIEW_PARAM: string = 'view'
+
+export const DASHBOARD_OPENING_PARAMS: string[] = [
+  DASHBOARD_OPENING_TAB_PARAM,
+  DASHBOARD_OPENING_VIEW_PARAM,
+]
+
+export const dashboardOpeningView = (tab: string, view: string): string => `${tab}/${view}`
+
 export const DASHBOARD_OPENING_LEAVING: string = 'hidden'
 
 export const DASHBOARD_OPENING_LINK_REL: string = 'modulepreload'

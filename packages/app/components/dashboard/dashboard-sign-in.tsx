@@ -205,7 +205,7 @@ export function DashboardSignIn() {
                 label={DASHBOARD_SIGN_IN_SECOND_LABEL()}
               />
               {state.problem ? (
-                <p role="alert" className="text-destructive text-support leading-5">
+                <p role="alert" className="text-danger-text text-support leading-5">
                   {state.problem}
                 </p>
               ) : null}
@@ -257,7 +257,7 @@ export function DashboardSignIn() {
             label={m['dashboard.signIn.signInCode']()}
           />
           {state.problem ? (
-            <p role="alert" className="text-destructive text-support leading-5">
+            <p role="alert" className="text-danger-text text-support leading-5">
               {state.problem}
             </p>
           ) : null}

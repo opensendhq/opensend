@@ -21,7 +21,7 @@ export const SITE_TOOL_EMAIL_SOURCE_CLASS: string =
   'flex min-w-0 flex-col gap-5 lg:sticky lg:top-20'
 
 export const SITE_TOOL_EMAIL_CODE_CLASS: string =
-  'scroll-mt-20 font-mono text-xs leading-5 md:text-xs [tab-size:2]'
+  'scroll-mt-20 font-mono leading-5 md:pointer-fine:text-xs [tab-size:2]'
 
 export const SITE_TOOL_EMAIL_TEXT_CLASS: string =
   'rounded-surface focus-visible:ring-ring max-h-[600px] overflow-y-auto whitespace-pre-wrap border p-4 font-mono text-[13px] leading-6 outline-none [overflow-wrap:anywhere] focus-visible:ring-2 sm:p-5'

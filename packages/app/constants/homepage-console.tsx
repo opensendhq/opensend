@@ -183,12 +183,15 @@ export const HOMEPAGE_EMAIL_COLUMNS = (): DataColumn<HomepageEmailRow>[] => [
     header: m['homepage.console.emailsSubject'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.subject,
     cell: (row) => row.subject,
   },
   {
     id: 'sent',
     header: m['homepage.console.emailsSent'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.sent(),
     cell: (row) => row.sent(),
   },
 ]

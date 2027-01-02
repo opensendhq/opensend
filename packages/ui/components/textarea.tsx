@@ -14,10 +14,10 @@ const textareaVariants = cva(
         ghost: 'rounded-none border-0 bg-transparent',
       },
       size: {
-        sm: 'min-h-16 px-3 py-1.5 text-base md:text-sm',
-        md: 'min-h-[80px] px-3 py-2 text-base md:text-sm',
-        lg: 'min-h-28 px-4 py-3 text-base md:text-[15px]',
-        line: 'field-sizing-content min-h-9 px-3 py-2 text-base md:text-support',
+        sm: 'min-h-16 px-3 py-1.5 text-base md:pointer-fine:text-sm',
+        md: 'min-h-[80px] px-3 py-2 text-base md:pointer-fine:text-sm',
+        lg: 'min-h-28 px-4 py-3 text-base md:pointer-fine:text-[15px]',
+        line: 'field-sizing-content min-h-[calc(2.25rem+var(--control-grow))] px-3 py-2 text-base md:pointer-fine:text-support',
       },
     },
     defaultVariants: {

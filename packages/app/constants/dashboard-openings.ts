@@ -23,7 +23,8 @@ import { DASHBOARD_THREAD_EMAILS_MAX } from '@repo/api/constants/dashboard-inbox
 import { DASHBOARD_PROPERTIES_MAX } from '@repo/api/constants/dashboard-people'
 import type { DashboardOpening } from '@/types/interfaces/dashboard-openings'
 import type { DashboardOpeningAsks } from '@/types/types/dashboard-openings'
-import { DASHBOARD_SETTINGS_TAB_IDS } from '@/constants/dashboard'
+import { DASHBOARD_SETTINGS_TAB_IDS, DASHBOARD_SETTINGS_VIEW_IDS } from '@/constants/dashboard'
+import { dashboardOpeningView } from '@/constants/dashboard-opening-place'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
 
 export const DASHBOARD_OPENING_FRAME: DashboardOpeningAsks = ({ api, read }) => [
@@ -264,12 +265,28 @@ export const DASHBOARD_OPENINGS: DashboardOpening[] = [
         read(api.webhooks.list.queryOptions({ limit: 1 })),
         read(api.server.inspect.queryOptions({})),
       ],
+      [dashboardOpeningView(
+        DASHBOARD_SETTINGS_TAB_IDS.INTEGRATIONS,
+        DASHBOARD_SETTINGS_VIEW_IDS.DEVELOPERS,
+      )]: () => [],
+      [dashboardOpeningView(
+        DASHBOARD_SETTINGS_TAB_IDS.INTEGRATIONS,
+        DASHBOARD_SETTINGS_VIEW_IDS.CONNECTIONS,
+      )]: () => [],
       [DASHBOARD_SETTINGS_TAB_IDS.IMPORT]: ({ api, read }) => [
         read(api.imports.list.queryOptions({ limit: DASHBOARD_IMPORT_LIST_LIMIT })),
       ],
       [DASHBOARD_SETTINGS_TAB_IDS.SERVER]: ({ api, read }) => [
         read(api.server.inspect.queryOptions({})),
       ],
+      [dashboardOpeningView(
+        DASHBOARD_SETTINGS_TAB_IDS.SERVER,
+        DASHBOARD_SETTINGS_VIEW_IDS.LIMITS,
+      )]: () => [],
+      [dashboardOpeningView(
+        DASHBOARD_SETTINGS_TAB_IDS.SERVER,
+        DASHBOARD_SETTINGS_VIEW_IDS.SIGN_UPS,
+      )]: () => [],
     },
   },
   {

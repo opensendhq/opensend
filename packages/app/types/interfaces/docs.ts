@@ -1,3 +1,5 @@
+import type { DashboardSettingsPageProps } from '@/types/interfaces/dashboard'
+import type { DashboardSettingsTab, DashboardSettingsView } from '@/types/types/dashboard'
 import type {
   DocsBlock,
   DocsFace,
@@ -331,6 +333,11 @@ export interface DocsWalkthroughMarkProps extends DocsSceneFocus {
   id: DocsSceneMark
   className?: string
   children: ReactNode
+}
+
+export interface DocsSceneSettingsPageProps extends DashboardSettingsPageProps {
+  tab: DashboardSettingsTab
+  view?: DashboardSettingsView
 }
 
 export interface DocsSceneWindowProps {

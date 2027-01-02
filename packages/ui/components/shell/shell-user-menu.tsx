@@ -19,12 +19,13 @@ export function ShellUserMenu({ user, actions, 'aria-label': ariaLabel }: ShellU
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={ariaLabel}
+        aria-label={collapsed ? ariaLabel : undefined}
         className={cn(SHELL_TRIGGER_CLASS, collapsed && 'justify-center p-1')}
       >
-        <EntityAvatar id={user.id} src={user.imageUrl} name={user.name} className="size-7" />
+        <EntityAvatar id={user.id} src={user.imageUrl} name={user.name} decorative className="size-7" />
         {collapsed ? null : (
           <>
+            <span className="sr-only">{ariaLabel}</span>
             <span className="min-w-0 flex-1">
               <span className="text-foreground block truncate text-sm font-medium leading-tight">
                 {user.name}

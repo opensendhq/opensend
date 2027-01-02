@@ -13,7 +13,7 @@ export function HomepageFooterGroup({ menu, wide = false }: HomepageFooterGroupP
       <p className={cn(STRIP_LABEL_CLASS, 'text-foreground')}>{menu.label()}</p>
       <ul className={cn('mt-3', wide && 'columns-2 gap-x-6')}>
         {menu.links.map((link) => (
-          <li key={link.id} className="break-inside-avoid py-[3px] max-md:py-[5px]">
+          <li key={link.id} className="break-inside-avoid py-[3px] max-md:py-[5px] pointer-coarse:py-2">
             {link.status ? (
               <HomepageStatus plain />
             ) : (

@@ -45,6 +45,8 @@ export const DASHBOARD_AUDIENCE_COLUMNS = (): DataColumn<DashboardAudience>[] =>
     id: 'created',
     header: m['dashboard.lists.audienceColumns.created.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => dashboardDayLabel(row.day),
     cell: (row) => dashboardDayLabel(row.day),
   },
 ]
@@ -72,6 +74,7 @@ export const DASHBOARD_CONTACT_COLUMNS = (): DataColumn<DashboardContact>[] => [
     header: m['dashboard.lists.contactColumns.name.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.name,
     cell: (row) => row.name,
   },
   {
@@ -88,6 +91,8 @@ export const DASHBOARD_CONTACT_COLUMNS = (): DataColumn<DashboardContact>[] => [
     id: 'added',
     header: m['dashboard.lists.contactColumns.added.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.added,
     cell: (row) => row.added,
   },
 ]

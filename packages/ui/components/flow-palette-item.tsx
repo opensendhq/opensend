@@ -4,7 +4,7 @@ import { cva } from 'class-variance-authority'
 import { Hint } from '#ui/components/hint'
 
 const flowPaletteItemVariants = cva(
-  'focus-visible:ring-ring flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-[12.5px] outline-none transition-hover focus-visible:ring-2',
+  'focus-visible:ring-ring flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left text-[12.5px] outline-none transition-hover pointer-coarse:min-h-11 focus-visible:ring-2',
   {
     variants: {
       unavailable: {

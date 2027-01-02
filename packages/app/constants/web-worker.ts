@@ -7,7 +7,6 @@ export const WEB_WORKER_ASSETS: string = APP_PATHS.BUILT_ASSETS
 export const WEB_WORKER_METHODS: string[] = ['GET', 'HEAD']
 
 export const WEB_WORKER_APP_PATHS: string[] = [
-  APP_PATHS.DESIGN_SYSTEM,
   APP_PATHS.BLOG_COVER_SHEET,
   APP_PATHS.SHARE_SHEET,
 ]

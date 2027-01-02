@@ -14,6 +14,19 @@ export interface DashboardPlanChoice {
   interval: DashboardBillingInterval
 }
 
+export interface DashboardPlanCard {
+  id: DashboardPlanId
+  name: string
+  price: string
+  caption: string
+  other: string | undefined
+  lines: string[]
+  badge: string | null
+  action: string
+  primary: boolean
+  choice: DashboardPlanChoice | null
+}
+
 export interface DashboardPlanChoiceState {
   choice: DashboardPlanChoice | null
   interval: DashboardBillingInterval
@@ -67,9 +80,26 @@ export interface DashboardBillingView {
   changes: boolean
   managed: boolean
   offers: boolean
+  lists: boolean
   retry: boolean
   line: string
   card: string | undefined
+}
+
+export interface DashboardBillingState {
+  workspace: DashboardApiWorkspace | undefined
+  plans: DashboardApiPlan[]
+  retryPlans: () => void
+  invoices: DashboardApiInvoice[] | undefined
+  invoicesPending: boolean
+  invoicesFailed: boolean
+  retryInvoices: () => void
+  view: DashboardBillingView
+  settle: () => void
+}
+
+export interface DashboardSettingsBillingPartProps {
+  billing: DashboardBillingState
 }
 
 export interface DashboardBillingPlanProps {

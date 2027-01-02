@@ -7,8 +7,10 @@ import {
 } from '@/constants/design-system-brand'
 import {
   DASHBOARD_SYSTEM_LETTER_SAMPLES,
-  dashboardSystemMailPreviewPath,
+  dashboardSystemMailPreviewFile,
 } from '@repo/api/constants/dashboard-system-mail'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
+import { fillPath } from '@repo/api/constants/paths'
 import { STRIP_LABEL_CLASS } from '@repo/ui/constants/tones'
 import { cn } from '@repo/ui/lib/utils'
 
@@ -28,7 +30,9 @@ export function DesignSystemBrandMail() {
               <div className="overflow-hidden rounded-lg border">
                 <iframe
                   title={`${letter.eyebrow}, ${scheme.label}`}
-                  src={dashboardSystemMailPreviewPath(letter.id)}
+                  src={fillPath(DESIGN_SYSTEM_APP_PATHS.LETTER, {
+                    file: dashboardSystemMailPreviewFile(letter.id),
+                  })}
                   sandbox={DESIGN_SYSTEM_BRAND_MAIL_SANDBOX}
                   loading="lazy"
                   className={cn(DESIGN_SYSTEM_BRAND_MAIL_FRAME_CLASS, scheme.className)}

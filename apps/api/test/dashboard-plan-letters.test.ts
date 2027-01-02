@@ -365,7 +365,7 @@ for (const kind of ['memory', 'd1']) {
       )
       expect(reminded[0]!.text).toContain('These emails can be turned off on the profile page, under Letters.')
       expect(reminded[1]!.text).toContain(
-        'This address is the billing email of Acme. Its owner or an admin can change that on the Billing tab.',
+        'This address is the billing email of Acme. Its owner or an admin can change that on the Billing page.',
       )
       expect(reminded[1]!.text).not.toContain('turned off')
       expect(reminded[0]!.text).toContain(`Open billing: ${BILLING_LINK}ws_a`)

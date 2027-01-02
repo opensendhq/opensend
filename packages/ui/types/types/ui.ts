@@ -117,6 +117,7 @@ export type DataColumn<T> = {
   width?: string
   align?: DataColumnAlign
   hideBelow?: DataHideBelow
+  stacked?: (item: T) => ReactNode
   className?: string
 }
 

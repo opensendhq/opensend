@@ -1,3 +1,4 @@
+import { STUDIO_ICON_ACTION_CLASS } from '@repo/ui/constants/shell'
 import {
   DASHBOARD_BROADCAST_CONFIRM_FIELDS,
   DASHBOARD_BROADCAST_DELETED_DETAIL,
@@ -184,6 +185,7 @@ export function DashboardBroadcastActions({
         <Button
           type="button"
           size="sm"
+          className={STUDIO_ICON_ACTION_CLASS}
           variant="outline"
           disabled={working || convert.isPending}
           onClick={() => setConverting(true)}
@@ -195,6 +197,7 @@ export function DashboardBroadcastActions({
       <SubmitButton
         type="button"
         size="sm"
+        className={STUDIO_ICON_ACTION_CLASS}
         variant="outline"
         data-demo="test-broadcast"
         blockedReason={untestable}
@@ -206,6 +209,7 @@ export function DashboardBroadcastActions({
       <SubmitButton
         type="button"
         size="sm"
+        className={STUDIO_ICON_ACTION_CLASS}
         variant="outline"
         data-demo="schedule-broadcast"
         disabled={send.isPending}

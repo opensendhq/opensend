@@ -15,7 +15,7 @@ const noticeVariants = cva(
         muted: 'text-muted-foreground border-dashed',
         good: 'border-emerald-500/35 bg-emerald-500/[0.06] text-emerald-800 dark:text-emerald-300',
         warn: 'border-amber-500/40 bg-amber-500/[0.07] text-amber-800 dark:text-amber-300',
-        bad: 'border-destructive/40 bg-destructive/[0.06] text-destructive',
+        bad: 'border-danger-border bg-danger-surface text-danger-text',
       },
     },
     defaultVariants: {

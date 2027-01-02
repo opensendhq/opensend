@@ -2,7 +2,10 @@ import {
   DASHBOARD_OPENING_ID,
   DASHBOARD_OPENING_ID_SHAPE,
   DASHBOARD_OPENING_LINK_REL,
+  DASHBOARD_OPENING_PARAMS,
   DASHBOARD_OPENING_TAB_PARAM,
+  DASHBOARD_OPENING_VIEW_PARAM,
+  dashboardOpeningView,
 } from '@/constants/dashboard-opening-place'
 import type {
   DashboardOpeningAt,
@@ -32,10 +35,12 @@ export const openingAsksOf = <Asks>(
   search: string,
 ): Asks | null => {
   const params = new URLSearchParams(search)
-  if ([...params.keys()].some((name) => name !== DASHBOARD_OPENING_TAB_PARAM)) return null
-  const tab = params.get(DASHBOARD_OPENING_TAB_PARAM)
-  const own = Object.entries(page.tabs ?? {}).find(([name]) => name === tab)
-  return own?.[1] ?? page.asks
+  if ([...params.keys()].some((name) => !DASHBOARD_OPENING_PARAMS.includes(name))) return null
+  const tab = params.get(DASHBOARD_OPENING_TAB_PARAM) ?? ''
+  const view = params.get(DASHBOARD_OPENING_VIEW_PARAM) ?? ''
+  const asksAt = (place: string): Asks | undefined =>
+    Object.entries(page.tabs ?? {}).find(([name]) => name === place)?.[1]
+  return asksAt(dashboardOpeningView(tab, view)) ?? asksAt(tab) ?? page.asks
 }
 
 const preloaded = new Set<string>()

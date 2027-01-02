@@ -1,7 +1,6 @@
 import type {
   DashboardSettingsBadgeDetail,
   DashboardSettingsConnection,
-  DashboardSettingsInvitation,
   DashboardSettingsInvoice,
   DashboardSettingsInvoiceStatuses,
   DashboardSettingsMember,
@@ -38,22 +37,24 @@ import type {
 import type { DashboardPlanChoice } from '@/types/interfaces/dashboard-billing'
 import type { DashboardSettingsInvoiceStatus } from '@/types/types/dashboard-settings'
 import { DASHBOARD_SUPPORT_TOPICS } from '@repo/api/constants/dashboard-support'
+import { DASHBOARD_TEAM_STATUS_DETAILS } from '@/constants/dashboard-team'
 import { DASHBOARD_SETTINGS_ROLE_DETAILS } from '@/constants/dashboard-roles'
 import type { DataColumn, SegmentedTabItem } from '@repo/ui/types/types/ui'
 import { DATA_CELL_KINDS, DATA_HIDE_BELOWS } from '@repo/ui/constants/ui'
 import { DOCS_CONNECTIONS_SECTIONS } from '@/constants/docs-connections'
 import { dashboardSettingsMoney } from '@/constants/dashboard-money'
 import { EntityAvatar } from '@repo/ui/components/entity-avatar'
+import { MetaChip } from '@repo/ui/components/meta-chip'
 import type { DocsConnectionsSection } from '@/types/types/docs'
 import { siteContactPath } from '@/constants/site-contact-path'
 import { SITE_SURFACE_ORIGIN } from '@/constants/web-surfaces'
 import { DOCS_FACTS } from '@/constants/docs-facts.generated'
 import { DOCS_PATHS } from '@repo/api/constants/docs-paths'
-import { MetaChip } from '@repo/ui/components/meta-chip'
 import { Progress } from '@repo/ui/components/progress'
 import { m } from '@repo/messages/paraglide/messages'
 import { valuesOf } from '@repo/api/constants/sets'
 import { Badge } from '@repo/ui/components/badge'
+import { Hint } from '@repo/ui/components/hint'
 
 export const dashboardSettingsCount = (value: number): string => value.toLocaleString('en-US')
 
@@ -289,6 +290,7 @@ export const DASHBOARD_SETTINGS_INVOICE_COLUMNS = (): DataColumn<DashboardSettin
     header: m['dashboard.settings.invoiceColumns.date.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.SM,
+    stacked: (row) => row.date,
     cell: (row) => row.date,
   },
   {
@@ -334,8 +336,6 @@ export const DASHBOARD_SETTINGS_INVITATION_DAYS: number = 7
 
 export const DASHBOARD_SETTINGS_ENTERPRISE_HREF: string = `${SITE_SURFACE_ORIGIN}${siteContactPath(DASHBOARD_SUPPORT_TOPICS.SALES)}`
 
-export const DASHBOARD_SETTINGS_SEATS_UNKNOWN = (): string => m['dashboard.settings.seatsUnknown']()
-
 export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSettingsMember>[] => [
   {
     id: 'member',
@@ -344,7 +344,7 @@ export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSetting
     width: 'w-[30%]',
     cell: (row) => (
       <span className="flex min-w-0 items-center gap-2.5">
-        <EntityAvatar id={row.id} name={row.name} className="size-7" />
+        <EntityAvatar id={row.id} name={row.name} decorative className="size-7" />
         <span className="min-w-0 truncate">{row.name}</span>
         {row.you ? <MetaChip>{m['dashboard.settings.you']()}</MetaChip> : null}
       </span>
@@ -354,13 +354,26 @@ export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSetting
     id: 'email',
     header: m['dashboard.settings.memberColumns.email.header'](),
     kind: DATA_CELL_KINDS.TEXT,
-    hideBelow: DATA_HIDE_BELOWS.LG,
-    cell: (row) => row.email,
+    hideBelow: DATA_HIDE_BELOWS.XL5,
+    stacked: (row) => (row.email === row.name ? null : row.email),
+    cell: (row) => (row.email === row.name ? null : row.email),
+  },
+  {
+    id: 'status',
+    header: m['dashboard.settings.memberColumns.status.header'](),
+    kind: DATA_CELL_KINDS.BADGE,
+    cell: (row) => (
+      <Badge variant={DASHBOARD_TEAM_STATUS_DETAILS[row.status].variant}>
+        {DASHBOARD_TEAM_STATUS_DETAILS[row.status].label()}
+      </Badge>
+    ),
   },
   {
     id: 'role',
     header: m['dashboard.settings.memberColumns.role.header'](),
     kind: DATA_CELL_KINDS.BADGE,
+    hideBelow: DATA_HIDE_BELOWS.SM,
+    stacked: (row) => DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label(),
     cell: (row) => (
       <Badge variant="neutral">{DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}</Badge>
     ),
@@ -369,19 +382,24 @@ export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSetting
     id: 'joined',
     header: m['dashboard.settings.memberColumns.joined.header'](),
     kind: DATA_CELL_KINDS.DATE,
-    hideBelow: DATA_HIDE_BELOWS.SM,
+    hideBelow: DATA_HIDE_BELOWS.XL,
     cell: (row) => row.joined,
   },
   {
     id: 'active',
     header: m['dashboard.settings.memberColumns.active.header'](),
     kind: DATA_CELL_KINDS.DATE,
-    hideBelow: DATA_HIDE_BELOWS.XL,
-    cell: (row) => row.active,
+    hideBelow: DATA_HIDE_BELOWS.XL3,
+    cell: (row) =>
+      row.invitation ? (
+        <Hint label={m['dashboard.settingsTeam.invitedBy']({ name: row.invitation.by })}>
+          <span>{row.active}</span>
+        </Hint>
+      ) : (
+        row.active
+      ),
   },
 ]
-
-export const DASHBOARD_SETTINGS_INVITATION_ACTIONS_WIDTH: string = 'w-[52px]'
 
 export const DASHBOARD_SETTINGS_INVITATION_LINK_ACTIONS_WIDTH: string = 'w-[96px]'
 
@@ -396,12 +414,6 @@ export const DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED = (): string =>
 
 export const DASHBOARD_SETTINGS_INVITATION_LINK_NOT_COPIED_DESCRIPTION = (): string =>
   m['dashboard.settings.invitationLinkNotCopiedDescription']()
-
-export const DASHBOARD_SETTINGS_INVITATIONS_DESCRIPTION = (): string =>
-  m['dashboard.settings.invitationsDescription']()
-
-export const DASHBOARD_SETTINGS_INVITATIONS_LINK_DESCRIPTION = (): string =>
-  m['dashboard.settings.invitationsLinkDescription']()
 
 export const dashboardInvitationLinkCopied = (email: string, expires: string): string =>
   m['dashboard.settings.invitationLinkCopiedDescription']({ email, expires })
@@ -423,46 +435,6 @@ export const dashboardInvitationLinkAt = (email: string, days: number): string =
 
 export const dashboardInvitationMade = (email: string, days: number): string =>
   m['dashboard.settings.invitationMade']({ email, days })
-
-export const DASHBOARD_SETTINGS_INVITATION_COLUMNS =
-  (): DataColumn<DashboardSettingsInvitation>[] => [
-    {
-      id: 'email',
-      header: m['dashboard.settings.invitationColumns.email.header'](),
-      kind: DATA_CELL_KINDS.PRIMARY,
-      cell: (row) => row.email,
-    },
-    {
-      id: 'role',
-      header: m['dashboard.settings.invitationColumns.role.header'](),
-      kind: DATA_CELL_KINDS.BADGE,
-      hideBelow: DATA_HIDE_BELOWS.SM,
-      cell: (row) => (
-        <Badge variant="neutral">{DASHBOARD_SETTINGS_ROLE_DETAILS[row.role].label()}</Badge>
-      ),
-    },
-    {
-      id: 'invitedBy',
-      header: m['dashboard.settings.invitationColumns.invitedBy.header'](),
-      kind: DATA_CELL_KINDS.TEXT,
-      hideBelow: DATA_HIDE_BELOWS.XL,
-      cell: (row) => row.invitedBy,
-    },
-    {
-      id: 'sent',
-      header: m['dashboard.settings.invitationColumns.sent.header'](),
-      kind: DATA_CELL_KINDS.DATE,
-      hideBelow: DATA_HIDE_BELOWS.LG,
-      cell: (row) => row.sent,
-    },
-    {
-      id: 'expires',
-      header: m['dashboard.settings.invitationColumns.expires.header'](),
-      kind: DATA_CELL_KINDS.DATE,
-      hideBelow: DATA_HIDE_BELOWS.MD,
-      cell: (row) => row.expires,
-    },
-  ]
 
 const connectionGuide = (section: DocsConnectionsSection): string =>
   `${SITE_SURFACE_ORIGIN}${DOCS_PATHS.CONNECTIONS}#${section}`

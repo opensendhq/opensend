@@ -353,7 +353,7 @@ export const DASHBOARD_DESIGN_CANVAS_NAME_CLASS: string =
   'text-foreground min-w-0 gap-1 px-1.5 [&_svg]:text-muted-foreground'
 
 export const DASHBOARD_DESIGN_CANVAS_HINT_LABEL_CLASS: string =
-  'absolute whitespace-nowrap rounded-full bg-(--design-canvas-accent) px-1.5 py-0.5 text-[10px] font-medium leading-none text-white'
+  'absolute whitespace-nowrap rounded-full bg-(--design-canvas-accent) px-1.5 py-0.5 text-[11px] font-medium leading-none text-white'
 
 export const DASHBOARD_DESIGN_CANVAS_LINE_CLASS: string =
   'pointer-events-none absolute h-0.5 rounded-full bg-(--design-canvas-accent)'

@@ -226,7 +226,7 @@ export function DashboardEmails() {
           isError={list.isError}
           onRetry={() => void list.refetch()}
           rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.EMAIL, row.id)}
-          rowLabel={(row) => row.subject}
+          rowLabel={(row) => `${row.to}, ${row.subject}`}
           empty={dashboardEmpty(DASHBOARD_SCREENS.EMAILS, narrowed, () => setCreating(true))}
         />
         <DashboardPager

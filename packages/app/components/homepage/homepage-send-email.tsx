@@ -13,11 +13,11 @@ export function HomepageSendEmail({ letter }: HomepageSendEmailProps) {
           <p className="truncate text-[13px] font-semibold leading-5 text-black/85">
             {HOMEPAGE_SEND_SENDER}
           </p>
-          <p className="truncate text-xs leading-4 text-black/50">
+          <p className="truncate text-xs leading-4 text-black/60">
             {m['homepage.send.to']({ address: HOMEPAGE_SEND_RECIPIENT })}
           </p>
         </div>
-        <p className="shrink-0 text-xs leading-5 text-black/45">{letter.when()}</p>
+        <p className="shrink-0 text-xs leading-5 text-black/60">{letter.when()}</p>
       </div>
       <p className="mt-3.5 truncate text-[15px] font-semibold leading-6 tracking-[-0.01em] text-black/90">
         {letter.subject}
@@ -29,7 +29,7 @@ export function HomepageSendEmail({ letter }: HomepageSendEmailProps) {
         ) : null}
       </p>
       {letter.note ? (
-        <p className="mt-2.5 border-t border-black/10 pt-2 text-xs leading-4 text-black/45">
+        <p className="mt-2.5 border-t border-black/10 pt-2 text-xs leading-4 text-black/60">
           {letter.note()}
         </p>
       ) : null}

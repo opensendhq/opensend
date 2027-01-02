@@ -191,7 +191,8 @@ export const TABLE_FRAME_CLASS: string = 'bg-card rounded-surface min-w-0 overfl
 
 export const TABLE_FLUSH_FRAME_CLASS: string = 'bg-background min-w-0 overflow-hidden'
 
-export const TABLE_SCROLL_FRAME_CLASS: string = 'overflow-x-auto'
+export const TABLE_SCROLL_FRAME_CLASS: string =
+  'focus-visible:ring-ring overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset'
 
 export const TABLE_SCROLL_WIDTH_CLASS: string = 'min-w-89'
 

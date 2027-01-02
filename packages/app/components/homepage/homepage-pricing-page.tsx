@@ -23,7 +23,7 @@ export function HomepagePricingPage() {
 
   return (
     <HomepageFrame>
-      <HomepageSection className="bg-border grid gap-px">
+      <HomepageSection className="bg-border grid grid-cols-1 gap-px">
         <HomepagePricingHead interval={interval} onIntervalChange={setInterval} />
         <HomepagePricingVolume
           step={step}

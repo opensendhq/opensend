@@ -85,7 +85,8 @@ export function PageTabs<T extends string>({
             value={item.value}
             disabled={item.disabled}
             asChild={linked}
-            className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground text-support ds:text-sm transition-hover relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-0.5 pt-1 pb-2.5 font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:cursor-default"
+            {...(children ? {} : { 'aria-controls': undefined })}
+            className="ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground text-support ds:text-sm transition-hover relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-0.5 pt-[calc(0.25rem+1.25*var(--control-grow))] pb-2.5 font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none focus-visible:ring-inset disabled:pointer-events-none disabled:cursor-default"
           >
             {linked ? (
               <PageLink to={item.href as string} current={item.value === selected}>

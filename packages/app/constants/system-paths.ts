@@ -21,7 +21,6 @@ export const SYSTEM_PATHS: SystemPaths = {
   HEADERS_TWIN_PAGE: '/:splat',
   HEADERS_SKILLS: '/.well-known/agent-skills/*',
   HEADERS_TEMPLATE_PREVIEWS: '/templates/preview/*',
-  HEADERS_MAIL_PREVIEWS: '/brand/mail/*',
   API_CATALOG_FILE: '.well-known/api-catalog',
   AI_CATALOG_FILE: '.well-known/ai-catalog.json',
   MCP_SERVER_CARD_FILE: '.well-known/mcp/server-card.json',

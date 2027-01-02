@@ -41,8 +41,8 @@ export function Breadcrumbs({
                     item.icon
                       ? cn(TONE_TAG_LINK_CLASS, 'mt-[3px]')
                       : cn(
-                          'text-muted-foreground hover:text-foreground no-underline',
-                          end && 'truncate',
+                          'text-muted-foreground hover:text-foreground touch-target no-underline [--touch-reach-y:0.75rem]',
+                          end && 'pointer-fine:truncate',
                         )
                   }
                 >

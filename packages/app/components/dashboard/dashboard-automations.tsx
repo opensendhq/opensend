@@ -230,7 +230,7 @@ export function DashboardAutomations() {
           isError={list.isError}
           onRetry={() => void list.refetch()}
           rowHref={(row) => dashboardPath(DASHBOARD_SCREENS.AUTOMATION, row.id)}
-          rowLabel={(row) => row.name}
+          rowLabel={(row) => [row.name, row.description].filter(Boolean).join(' ')}
           empty={dashboardEmpty(DASHBOARD_SCREENS.AUTOMATIONS, narrowed, () => setCreating(true))}
         />
         <DashboardPager

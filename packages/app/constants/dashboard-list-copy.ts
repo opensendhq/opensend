@@ -1,11 +1,5 @@
 import { m } from '@repo/messages/paraglide/messages'
 
-export const DASHBOARD_SETTINGS_DESCRIPTION = (): string =>
-  m['dashboard.listCopy.settingsDescription']()
-
-export const DASHBOARD_SETTINGS_SERVER_DESCRIPTION = (): string =>
-  m['dashboard.listCopy.settingsDescriptionServer']()
-
 export const DASHBOARD_TEAM_MEMBERS_TITLE = (): string => m['dashboard.listCopy.teamMembersTitle']()
 
 export const DASHBOARD_TEAM_INVITE = (): string => m['dashboard.listCopy.teamInvite']()

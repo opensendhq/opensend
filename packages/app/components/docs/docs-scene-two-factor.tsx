@@ -1,15 +1,14 @@
 import { DashboardTwoFactorSetupFields } from '@/components/dashboard/dashboard-two-factor-setup-fields'
 import { DocsSceneDialog } from '@/components/docs/docs-scene-dialog'
 import { DocsSceneSubmit } from '@/components/docs/docs-scene-submit'
+import { DocsSceneSettingsPage } from '@/components/docs/docs-scene-settings-page'
 import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DASHBOARD_SETTINGS_DESCRIPTION } from '@/constants/dashboard-list-copy'
+import { DASHBOARD_SETTINGS_TAB_IDS } from '@/constants/dashboard'
 import {
   DASHBOARD_PROFILE_DESCRIPTION,
   DASHBOARD_PROFILE_TITLE,
 } from '@/constants/dashboard-profile'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import {
   DASHBOARD_SECURITY_CONFIRM_ACTION,
   DASHBOARD_SECURITY_OPTIONAL,
@@ -44,11 +43,7 @@ export function DocsSceneTwoFactor({ scene, mark, step }: DocsSceneTwoFactorProp
   if (scene === DOCS_SCENES.SECURITY) {
     return (
       <DocsSceneWindow scene={scene}>
-        <ShellPage
-          title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
-          description={DASHBOARD_SETTINGS_DESCRIPTION()}
-          className={DOCS_SCENE_PAGE_CLASS}
-        >
+        <DocsSceneSettingsPage tab={DASHBOARD_SETTINGS_TAB_IDS.SECURITY}>
           <SettingsSection
             title={DASHBOARD_TWO_FACTOR_TITLE()}
             description={DASHBOARD_TWO_FACTOR_DESCRIPTION()}
@@ -71,7 +66,7 @@ export function DocsSceneTwoFactor({ scene, mark, step }: DocsSceneTwoFactorProp
               }
             />
           </SettingsSection>
-        </ShellPage>
+        </DocsSceneSettingsPage>
       </DocsSceneWindow>
     )
   }

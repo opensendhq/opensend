@@ -7,7 +7,7 @@ export function YAxis({ tickFormatter, tickCount = Y_AXIS_DEFAULT_TICK_COUNT }: 
   if (!ctx.ready) return null
 
   return (
-    <g className="text-muted-foreground fill-current font-mono text-[10px]">
+    <g className="text-muted-foreground fill-current font-mono text-[11px]">
       {ctx.y.ticks(tickCount).map((t) => (
         <text
           key={t}

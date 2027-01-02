@@ -161,7 +161,7 @@ export const SEGMENTED_TABS_LIST_CLASS: string =
   'bg-muted/60 inline-flex w-fit items-center gap-1 rounded-control max-md:max-w-full max-md:overflow-x-auto max-md:overflow-y-hidden dark:bg-[#161616]'
 
 export const SEGMENTED_TABS_TRIGGER_CLASS: string =
-  'ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control-inset font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-default'
+  'touch-target [--touch-reach-x:0px] [--touch-reach-y:0.375rem] ring-offset-background focus-visible:ring-ring text-muted-foreground hover:text-foreground data-[state=active]:text-foreground relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control-inset font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-default'
 
 export const SEGMENTED_LINKS_LIST_CLASS: string =
   'bg-muted/60 flex w-full items-stretch gap-1 rounded-[1.25rem] max-md:h-auto dark:bg-[#161616] md:inline-flex md:w-fit md:items-center md:rounded-control'
@@ -172,26 +172,26 @@ export const SEGMENTED_LINKS_LINK_CLASS: string =
   'w-full max-md:h-auto max-md:min-h-9 max-md:whitespace-normal max-md:rounded-2xl max-md:px-2 max-md:py-1.5 max-md:text-center max-md:leading-snug'
 
 export const SEGMENTED_TABS_LIST_CLASSES: Record<SegmentedTabsSize, string> = {
-  [SEGMENTED_TABS_SIZES.DEFAULT]: 'h-10 p-1.5',
-  [SEGMENTED_TABS_SIZES.COMPACT]: 'h-7 p-0.5',
-  [SEGMENTED_TABS_SIZES.PANEL]: 'h-8 p-0.5',
-  [SEGMENTED_TABS_SIZES.TOOLBAR]: 'h-9 p-0.5',
+  [SEGMENTED_TABS_SIZES.DEFAULT]: 'h-[calc(2.5rem+var(--control-grow))] p-1.5',
+  [SEGMENTED_TABS_SIZES.COMPACT]: 'h-[calc(1.75rem+var(--control-grow))] p-0.5',
+  [SEGMENTED_TABS_SIZES.PANEL]: 'h-[calc(2rem+var(--control-grow))] p-0.5',
+  [SEGMENTED_TABS_SIZES.TOOLBAR]: 'h-[calc(2.25rem+var(--control-grow))] p-0.5',
   [SEGMENTED_TABS_SIZES.LARGE]: 'h-11 p-1',
 }
 
 export const SEGMENTED_TABS_TRIGGER_CLASSES: Record<SegmentedTabsSize, string> = {
-  [SEGMENTED_TABS_SIZES.DEFAULT]: 'h-7 px-4 text-[12.5px] leading-5 ds:text-support',
-  [SEGMENTED_TABS_SIZES.COMPACT]: 'h-6 px-2.5 text-caption leading-4',
-  [SEGMENTED_TABS_SIZES.PANEL]: 'h-7 px-2.5 text-[13px] leading-5',
-  [SEGMENTED_TABS_SIZES.TOOLBAR]: 'h-8 px-3 text-support leading-5 ds:text-sm',
+  [SEGMENTED_TABS_SIZES.DEFAULT]: 'h-[calc(1.75rem+var(--control-grow))] px-4 text-[12.5px] leading-5 ds:text-support',
+  [SEGMENTED_TABS_SIZES.COMPACT]: 'h-[calc(1.5rem+var(--control-grow))] px-2.5 text-caption leading-4',
+  [SEGMENTED_TABS_SIZES.PANEL]: 'h-[calc(1.75rem+var(--control-grow))] px-2.5 text-[13px] leading-5',
+  [SEGMENTED_TABS_SIZES.TOOLBAR]: 'h-[calc(2rem+var(--control-grow))] px-3 text-support leading-5 ds:text-sm',
   [SEGMENTED_TABS_SIZES.LARGE]: 'h-9 px-4 text-[13.5px] leading-5',
 }
 
 export const SEGMENTED_TABS_ICON_ONLY_CLASSES: Record<SegmentedTabsSize, string> = {
-  [SEGMENTED_TABS_SIZES.DEFAULT]: 'size-7 px-0',
-  [SEGMENTED_TABS_SIZES.COMPACT]: 'size-6 px-0',
-  [SEGMENTED_TABS_SIZES.PANEL]: 'size-7 px-0',
-  [SEGMENTED_TABS_SIZES.TOOLBAR]: 'size-8 px-0',
+  [SEGMENTED_TABS_SIZES.DEFAULT]: 'size-[calc(1.75rem+var(--control-grow))] px-0',
+  [SEGMENTED_TABS_SIZES.COMPACT]: 'size-[calc(1.5rem+var(--control-grow))] px-0',
+  [SEGMENTED_TABS_SIZES.PANEL]: 'size-[calc(1.75rem+var(--control-grow))] px-0',
+  [SEGMENTED_TABS_SIZES.TOOLBAR]: 'size-[calc(2rem+var(--control-grow))] px-0',
   [SEGMENTED_TABS_SIZES.LARGE]: 'size-9 px-0',
 }
 
@@ -303,6 +303,19 @@ export const HIDE_BELOW: Record<DataHideBelow, string> = {
   '5xl': 'hidden @5xl:table-cell',
 }
 
+export const STACKED_BELOW: Record<DataHideBelow, string> = {
+  sm: '@sm:hidden',
+  md: '@md:hidden',
+  lg: '@lg:hidden',
+  xl: '@xl:hidden',
+  '2xl': '@2xl:hidden',
+  '3xl': '@3xl:hidden',
+  '4xl': '@4xl:hidden',
+  '5xl': '@5xl:hidden',
+}
+
+export const DATA_TABLE_LEAD_CELL_CLASS: string = '@max-md:w-full @max-md:min-w-32 @max-md:max-w-0'
+
 export const MORE_MENU_SPLIT_CLASS: string = 'inline-flex shrink-0 items-stretch'
 
 export const MORE_MENU_SPLIT_ACTION_CLASS: string =
@@ -349,7 +362,7 @@ export const KIND: Record<
     align: DATA_COLUMN_ALIGNS.END,
   },
   badge: {
-    size: 'w-[116px]',
+    size: 'w-[116px] @max-md:w-px',
     cell: '',
     inner: 'flex flex-wrap items-center gap-1.5 [&>*]:whitespace-nowrap',
     align: DATA_COLUMN_ALIGNS.START,
@@ -769,7 +782,7 @@ export const CODE_FOLD_CLASS: string = 'max-h-80 print:max-h-none'
 
 export const TERMINAL_PROMPT: string = '$ '
 
-export const TERMINAL_LINES_CLASS: string = 'min-w-0 overflow-x-auto px-4 leading-[1.7]'
+export const TERMINAL_LINES_CLASS: string = 'min-w-0 px-4 leading-[1.7]'
 
 export const TERMINAL_JSON_LINE: RegExp = /^\s*[{}[\]"]/
 
@@ -871,8 +884,8 @@ export const CONTROL_TRIGGER_WIDTHS: ControlTriggerWidths = {
 }
 
 export const CONTROL_TRIGGER_SIZE_CLASSES: Record<ControlTriggerSize, string> = {
-  [CONTROL_TRIGGER_SIZES.SM]: 'h-8 px-3 text-sm',
-  [CONTROL_TRIGGER_SIZES.MD]: 'h-9 px-3 text-sm',
+  [CONTROL_TRIGGER_SIZES.SM]: 'h-[calc(2rem+var(--control-grow))] px-3 text-sm',
+  [CONTROL_TRIGGER_SIZES.MD]: 'h-[calc(2.25rem+var(--control-grow))] px-3 text-sm',
   [CONTROL_TRIGGER_SIZES.LG]: 'h-11 px-4 text-[15px]',
 }
 
@@ -883,24 +896,27 @@ export const CONTROL_TRIGGER_WIDTH_CLASSES: Record<ControlTriggerWidth, string> 
 }
 
 export const CONTROL_TRIGGER_ICON_ONLY_CLASSES: Record<ControlTriggerSize, string> = {
-  [CONTROL_TRIGGER_SIZES.SM]: 'size-8 justify-center gap-0 px-0',
-  [CONTROL_TRIGGER_SIZES.MD]: 'size-9 justify-center gap-0 px-0',
+  [CONTROL_TRIGGER_SIZES.SM]: 'size-[calc(2rem+var(--control-grow))] justify-center gap-0 px-0',
+  [CONTROL_TRIGGER_SIZES.MD]: 'size-[calc(2.25rem+var(--control-grow))] justify-center gap-0 px-0',
   [CONTROL_TRIGGER_SIZES.LG]: 'size-11 justify-center gap-0 px-0',
 }
 
 export const CONTROL_TRIGGER_ICON_CLASS: string = 'text-muted-foreground size-3.5 shrink-0'
 
-export const SEARCH_SHELL_CLASS: string = `${CONTROL_BOX_CLASS} text-muted-foreground flex h-9 min-w-0 items-center gap-2 px-3 transition-hover`
+export const SEARCH_SHELL_CLASS: string = `${CONTROL_BOX_CLASS} text-muted-foreground flex h-[calc(2.25rem+var(--control-grow))] min-w-0 items-center gap-2 px-3 transition-hover`
 
 export const SEARCH_BUTTON_CLASS: string =
-  'text-muted-foreground hover:bg-muted hover:text-foreground flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-hover'
+  'touch-target text-muted-foreground hover:bg-muted hover:text-foreground flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-hover'
 
 export const SEARCH_TOOLBAR_CLASS: string = 'min-w-[220px] flex-1 sm:mr-auto sm:max-w-sm'
 
-export const FILTER_CHIP_CLASS: string = `${CONTROL_BOX_CLASS} flex h-9 min-w-0 max-w-full items-center gap-1.5 py-1 pl-3 pr-1 text-sm`
+export const FILTER_CHIP_CLASS: string = `${CONTROL_BOX_CLASS} flex h-[calc(2.25rem+var(--control-grow))] min-w-0 max-w-full items-center gap-1.5 py-1 pl-3 pr-1 text-sm`
 
 export const FILTER_CHIP_REMOVE_CLASS: string =
-  'text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-control-inset transition-hover focus-visible:outline-none focus-visible:ring-2'
+  'text-muted-foreground hover:bg-foreground/10 hover:text-foreground focus-visible:ring-ring touch-target flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-control-inset transition-hover focus-visible:outline-none focus-visible:ring-2'
+
+export const CHIP_REMOVE_CLASS: string =
+  'text-muted-foreground hover:text-foreground focus-visible:ring-ring touch-target -mr-1 shrink-0 cursor-pointer rounded-full p-0.5 [--touch-reach-x:0.75rem] [--touch-reach-y:0.75rem] focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default'
 
 export const TAB_PANEL_ENTER_CLASS: string =
   'animate-in fade-in-0 duration-(--glass-duration) ease-(--glass-ease) motion-safe:slide-in-from-bottom-1 motion-reduce:duration-[120ms]'
@@ -994,10 +1010,10 @@ export const UNITLESS_LABEL: string = '-'
 export const UNIT_STEPS: Record<string, number> = { '': 0.1, em: 0.1, rem: 0.1 }
 
 export const COMPACT_FIELD_CLASS: string =
-  'border-input bg-card focus-within:ring-ring flex h-8 min-w-0 items-center rounded-lg border text-caption transition-hover focus-within:ring-1 data-[invalid=true]:border-destructive/60'
+  'border-input bg-card focus-within:ring-ring flex h-[calc(2rem+var(--control-grow))] min-w-0 items-center rounded-lg border text-caption transition-hover focus-within:ring-1 data-[invalid=true]:border-destructive/60'
 
 export const COMPACT_INPUT_CLASS: string =
-  'placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent tabular-nums outline-none'
+  'placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent tabular-nums outline-none pointer-coarse:text-base'
 
 export const SCRUB_HANDLE_CLASS: string =
   'text-muted-foreground hover:text-foreground flex h-full shrink-0 cursor-ew-resize touch-none select-none items-center justify-center'

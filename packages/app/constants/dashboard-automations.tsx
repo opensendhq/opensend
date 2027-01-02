@@ -43,7 +43,7 @@ export const DASHBOARD_AUTOMATIONS_COLUMNS = (): DataColumn<DashboardAutomationI
     className: 'max-w-[360px]',
     cell: (row) => (
       <>
-        {row.name}
+        {row.name}{' '}
         {row.description ? (
           <span className="text-muted-foreground block w-0 min-w-full truncate text-xs font-normal">
             {row.description}

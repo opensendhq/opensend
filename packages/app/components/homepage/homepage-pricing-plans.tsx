@@ -31,8 +31,8 @@ export function HomepagePricingPlans({ interval, emails }: HomepagePricingPlansP
   )
 
   return (
-    <div className="bg-border grid gap-px">
-      <div className="bg-border grid gap-px sm:grid-cols-2 lg:grid-cols-4">
+    <div className="bg-border grid grid-cols-1 gap-px">
+      <div className="bg-border grid grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-4">
         {DASHBOARD_PLAN_ORDER.map((id) => {
           const plan = DASHBOARD_PLANS[id]
           const fit = plan.id === fitting?.id
@@ -59,7 +59,7 @@ export function HomepagePricingPlans({ interval, emails }: HomepagePricingPlansP
           )
         })}
       </div>
-      <div className="bg-border grid gap-px lg:grid-cols-2">
+      <div className="bg-border grid grid-cols-1 gap-px lg:grid-cols-2">
         <HomepagePricingCard
           wide
           name={m['homepage.pricing.enterprise']()}

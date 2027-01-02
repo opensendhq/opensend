@@ -21,6 +21,7 @@ export const DASHBOARD_INBOX_COLUMNS = (): DataColumn<DashboardInboxItem>[] => [
     header: m['dashboard.inboxes.columns.name'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.LG,
+    stacked: (row) => row.name,
     cell: (row) => row.name,
   },
   {

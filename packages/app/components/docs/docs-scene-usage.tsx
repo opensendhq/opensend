@@ -1,17 +1,14 @@
 import { DashboardUsageGroups } from '@/components/dashboard/dashboard-usage-groups'
+import { DocsSceneSettingsPage } from '@/components/docs/docs-scene-settings-page'
 import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
-import { DASHBOARD_SETTINGS_DESCRIPTION } from '@/constants/dashboard-list-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
+import { DASHBOARD_SETTINGS_TAB_IDS } from '@/constants/dashboard'
 import {
   DOCS_SCENE_MARKS,
-  DOCS_SCENE_PAGE_CLASS,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
 } from '@/constants/docs-scenes'
 import { docsSceneUsage } from '@/lib/docs-scenes'
 import type { DocsSceneUsageProps } from '@/types/types/docs'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { useMemo } from 'react'
 
 export function DocsSceneUsage({ scene, mark, step }: DocsSceneUsageProps) {
@@ -19,11 +16,7 @@ export function DocsSceneUsage({ scene, mark, step }: DocsSceneUsageProps) {
 
   return (
     <DocsSceneWindow scene={scene}>
-      <ShellPage
-        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
-        description={DASHBOARD_SETTINGS_DESCRIPTION()}
-        className={DOCS_SCENE_PAGE_CLASS}
-      >
+      <DocsSceneSettingsPage tab={DASHBOARD_SETTINGS_TAB_IDS.USAGE}>
         <DocsWalkthroughMark
           id={DOCS_SCENE_MARKS.USAGE_METERS}
           mark={mark}
@@ -32,7 +25,7 @@ export function DocsSceneUsage({ scene, mark, step }: DocsSceneUsageProps) {
         >
           <DashboardUsageGroups groups={view?.groups ?? []} />
         </DocsWalkthroughMark>
-      </ShellPage>
+      </DocsSceneSettingsPage>
     </DocsSceneWindow>
   )
 }

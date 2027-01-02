@@ -35,6 +35,7 @@ export const DASHBOARD_EVENTS_COLUMNS = (): DataColumn<DashboardEventItem>[] => 
     header: m['dashboard.events.columns.lastReceived.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.lastReceived,
     cell: (row) => row.lastReceived,
   },
 ]
@@ -96,7 +97,7 @@ export const DASHBOARD_EVENTS_KNOWN_LABEL = (): string => m['dashboard.events.kn
 
 export const DASHBOARD_EVENTS_NOTE_CLASS: string = 'text-muted-foreground text-xs leading-5'
 
-export const DASHBOARD_EVENTS_CODE_CLASS: string = 'font-mono text-xs'
+export const DASHBOARD_EVENTS_CODE_CLASS: string = 'font-mono md:pointer-fine:text-xs'
 
 export const DASHBOARD_EVENTS_FIELD_SEPARATOR: string = ': '
 

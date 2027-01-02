@@ -100,6 +100,7 @@ export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] 
     header: m['dashboard.lists.broadcastColumns.audience.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.audience,
     cell: (row) => row.audience,
   },
   {
@@ -120,6 +121,8 @@ export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] 
     id: 'when',
     header: m['dashboard.lists.broadcastColumns.when.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.when,
     cell: (row) => row.when,
   },
 ]

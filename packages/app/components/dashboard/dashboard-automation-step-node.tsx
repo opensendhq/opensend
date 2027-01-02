@@ -24,7 +24,7 @@ export function DashboardAutomationStepNode({
         muted={data.muted}
         label={[data.title, data.summary, data.count > 0 ? data.countLabel : '']
           .filter(Boolean)
-          .join('. ')}
+          .join(' ')}
         onSelect={data.onSelect}
         trailing={
           data.count > 0 ? (

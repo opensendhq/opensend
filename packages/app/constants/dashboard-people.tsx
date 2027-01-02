@@ -134,6 +134,8 @@ export const DASHBOARD_TOPIC_COLUMNS = (): DataColumn<DashboardTopicItem>[] => [
     id: 'added',
     header: m['dashboard.people.topicColumns.added.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.added,
     cell: (row) => row.added,
   },
 ]
@@ -161,6 +163,8 @@ export const DASHBOARD_PROPERTY_COLUMNS = (): DataColumn<DashboardPropertyItem>[
     id: 'added',
     header: m['dashboard.people.propertyColumns.added.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.added,
     cell: (row) => row.added,
   },
 ]

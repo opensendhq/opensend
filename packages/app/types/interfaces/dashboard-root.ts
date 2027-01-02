@@ -8,6 +8,10 @@ export interface DashboardRootDocumentProps extends DashboardRootLayoutProps {
   opening?: ReactNode
 }
 
+export interface DashboardRootHtmlProps extends DashboardRootDocumentProps {
+  prepaint: string
+}
+
 export interface DashboardRootErrorProps {
   error: unknown
 }

@@ -16,7 +16,7 @@ export const methodTagVariants = cva(
         unknown: 'border-foreground/25 text-muted-foreground',
       },
       size: {
-        rail: 'px-1 py-px text-[9px] leading-[1.4]',
+        rail: 'px-1 py-px text-[11px] leading-[1.35]',
         bar: 'px-1.5 py-0.5 text-[11px] leading-[1.35]',
       },
     },

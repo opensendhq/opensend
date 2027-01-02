@@ -8,6 +8,7 @@ import type {
   HomepageSectionIds,
   HomepageSiteGroupKinds,
 } from '@/types/interfaces/homepage'
+import type { DashboardPlanOffer } from '@repo/api/types/interfaces/dashboard'
 import type { ComponentType, LazyExoticComponent } from 'react'
 
 export type HomepageSectionId = HomepageSectionIds[keyof HomepageSectionIds]
@@ -27,3 +28,5 @@ export type HomepageIcon = ComponentType<HomepageMarkProps>
 export type HomepageBroadcastStage = HomepageBroadcastStages[keyof HomepageBroadcastStages]
 
 export type HomepageFigure = LazyExoticComponent<ComponentType>
+
+export type HomepagePlanTerms = Omit<DashboardPlanOffer, 'aiPerDay' | 'aiStepsPerDay'>

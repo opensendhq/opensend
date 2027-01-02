@@ -111,7 +111,6 @@ export const BLOG_CHECK_SECURE: string = 'https://'
 export const BLOG_CHECK_INSIDE: string = '/'
 
 export const SITE_FILES_ROBOTS_BLOCKED: string[] = [
-  APP_PATHS.DESIGN_SYSTEM,
   APP_PATHS.BLOG_COVER_SHEET,
   APP_PATHS.SHARE_SHEET,
 ]

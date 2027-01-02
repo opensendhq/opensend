@@ -81,6 +81,8 @@ export const DASHBOARD_TEMPLATE_COLUMNS = (): DataColumn<DashboardTemplate>[] =>
     id: 'updated',
     header: m['dashboard.lists.templateColumns.updated.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.updated,
     cell: (row) => row.updated,
   },
 ]

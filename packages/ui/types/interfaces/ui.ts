@@ -344,6 +344,19 @@ export interface DataTableProps<T> {
   gridded?: boolean
 }
 
+export interface PlanCardProps extends React.ComponentProps<'div'> {
+  name: string
+  tag?: React.ReactNode
+  price: string
+  caption: string
+  other?: string
+  note?: React.ReactNode
+  lines: string[]
+  action: React.ReactNode
+  actionFirst?: boolean
+  wide?: boolean
+}
+
 export interface ConfirmDestructiveProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -392,6 +405,7 @@ export interface EntityAvatarProps {
   className?: string
   square?: boolean
   resolving?: boolean
+  decorative?: boolean
 }
 
 export interface HintProps
@@ -1218,6 +1232,12 @@ export interface DataTableCellProps<T> {
   current: boolean
   onRowClick?: DataTableProps<T>['onRowClick']
   rowLabel?: DataTableProps<T>['rowLabel']
+  stacked?: DataColumn<T>[]
+}
+
+export interface DataTableStackedProps<T> {
+  columns: DataColumn<T>[]
+  item: T
 }
 
 export interface DataTableBodyProps<T> {

@@ -212,7 +212,7 @@ export const DASHBOARD_STARTER_SEEK_FRAMES: number = 12
 
 export const DASHBOARD_STARTER_GRID_COLUMNS: VirtualGridColumns[] = [
   { minRem: 0, count: 1 },
-  { minRem: 28, count: 2 },
+  { minRem: 18, count: 2 },
   { minRem: 44, count: 3 },
 ]
 

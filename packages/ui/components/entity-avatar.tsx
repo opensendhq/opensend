@@ -44,12 +44,13 @@ export function EntityAvatar({
   kind = ENTITY_KINDS.PERSON,
   square,
   resolving,
+  decorative = false,
   className,
 }: EntityAvatarProps) {
   const { skeleton, loaded, onLoadingStatusChange } = useAvatarFallback({ src, resolving })
 
   return (
-    <Avatar className={cn('shrink-0 overflow-hidden rounded-full', className)}>
+    <Avatar aria-hidden={decorative || undefined} className={cn('shrink-0 overflow-hidden rounded-full', className)}>
       <AvatarPhoto src={src} onLoadingStatusChange={onLoadingStatusChange} />
 
       {loaded ? null : (

@@ -19,15 +19,6 @@ import {
   TEMPLATE_PAGE_ROUTES,
 } from '../constants/app-routes'
 
-export const designSystemRoutes: RouteConfigEntry[] = [
-  layout('design-system/layout.tsx', { id: 'design-system' }, [
-    route(APP_PATHS.DESIGN_SYSTEM, 'design-system/page.tsx', { id: 'design-system-home' }),
-    route(APP_PATHS.DESIGN_SYSTEM_PAGE, 'design-system/catalog.tsx', {
-      id: 'design-system-catalog',
-    }),
-  ]),
-]
-
 export const dashboardRoutes: RouteConfigEntry[] = [
   route(APP_PATHS.DASHBOARD_SIGN_IN, DASHBOARD_SIGN_IN_ROUTE_FILE, { id: 'dashboard-sign-in' }),
   route(APP_PATHS.DASHBOARD_INVITATION, DASHBOARD_INVITATION_ROUTE_FILE, {

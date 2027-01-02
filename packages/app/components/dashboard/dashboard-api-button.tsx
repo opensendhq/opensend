@@ -16,7 +16,7 @@ export function DashboardApiButton({ onClick }: DashboardApiButtonProps) {
         bind={false}
         aria-label={DASHBOARD_API_BUTTON()}
         onClick={onClick}
-        className="px-2.5 max-sm:w-8 max-sm:px-0"
+        className="px-2.5 max-sm:w-[calc(2rem+var(--control-grow))] max-sm:px-0"
       >
         <BookOpenText />
       </ActionButton>

@@ -51,7 +51,7 @@ export function HomepageConsolePreview({ view, frameless = false }: HomepageCons
         frameless ? null : 'rounded-surface shadow-overlay border',
       )}
     >
-      <div inert className={cn('flex select-none', frameless ? 'h-[520px]' : 'h-[620px]')}>
+      <div inert data-figure="" className={cn('flex select-none', frameless ? 'h-[520px]' : 'h-[620px]')}>
         <ShellSidebar
           className="max-lg:hidden"
           header={

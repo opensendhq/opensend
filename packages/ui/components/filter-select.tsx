@@ -30,7 +30,7 @@ export function FilterSelect<T extends string>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`${ariaLabel}: ${selected?.label ?? heading}`}
+        aria-label={`${m['app.filterTrigger.filters']()}, ${ariaLabel}: ${selected?.label ?? heading}`}
         className={cn(controlTriggerVariants({ width: CONTROL_TRIGGER_WIDTHS.FIT }), className)}
       >
         <FilterTriggerLabel />

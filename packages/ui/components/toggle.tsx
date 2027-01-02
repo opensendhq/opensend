@@ -15,11 +15,12 @@ const toggleVariants = cva(
         chip: 'rounded-full border border-input bg-transparent hover:bg-accent hover:text-accent-foreground data-[state=on]:border-foreground/40 aria-pressed:border-foreground/40',
       },
       size: {
-        default: 'h-9 px-2 min-w-9',
-        sm: 'h-8 px-1.5 min-w-8',
+        default: 'h-[calc(2.25rem+var(--control-grow))] min-w-[calc(2.25rem+var(--control-grow))] px-2',
+        sm: 'h-[calc(2rem+var(--control-grow))] min-w-[calc(2rem+var(--control-grow))] px-1.5',
         lg: 'h-10 px-2.5 min-w-10',
-        iconTiny: 'size-6 min-w-6 rounded-control-inset px-0 [&_svg]:size-3.5',
-        chip: 'h-8 px-3 text-caption',
+        iconTiny:
+          'size-[calc(1.5rem+var(--control-grow))] rounded-control-inset px-0 [&_svg]:size-3.5',
+        chip: 'h-[calc(2rem+var(--control-grow))] px-3 text-caption',
       },
     },
     defaultVariants: {

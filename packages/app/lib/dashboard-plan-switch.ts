@@ -8,14 +8,12 @@ import {
   dashboardCentsText,
   dashboardPriceText,
   dashboardRateText,
-  planSoldBy,
 } from '@/lib/dashboard-prices'
 import type {
   DashboardPlanChoice,
   DashboardPlanSwitchView,
 } from '@/types/interfaces/dashboard-billing'
 import type {
-  DashboardApiPlan,
   DashboardApiPlanChange,
   DashboardApiWorkspace,
 } from '@/types/types/dashboard-api'
@@ -54,19 +52,6 @@ export const planPeriodAction = (interval: DashboardBillingInterval): string =>
   interval === DASHBOARD_BILLING_INTERVALS.YEAR
     ? m['dashboard.settingsBilling.payByYear']()
     : m['dashboard.settingsBilling.payByMonth']()
-
-export const dashboardOffersOf = (
-  workspace: DashboardApiWorkspace,
-  plans: DashboardApiPlan[],
-  interval: DashboardBillingInterval,
-): DashboardApiPlan[] => {
-  const { id, interval: held, next } = workspace.plan
-  return plans.filter((plan) => {
-    if (!planSoldBy(plan, interval)) return false
-    if (plan.id === next?.id && next.interval === interval) return false
-    return plan.id !== id || (held !== null && held !== interval)
-  })
-}
 
 export const planSwitchTitleOf = (
   workspace: DashboardApiWorkspace,

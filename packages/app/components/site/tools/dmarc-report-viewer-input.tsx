@@ -69,7 +69,7 @@ export function DmarcReportViewerInput({ state }: SiteToolDmarcInputProps) {
           aria-invalid={pastedError ? true : undefined}
           aria-describedby={errorId}
           onChange={(event) => onText(event.target.value)}
-          className="font-mono text-xs md:text-xs"
+          className="font-mono md:pointer-fine:text-xs"
         />
       </Field>
       <SiteToolExamples

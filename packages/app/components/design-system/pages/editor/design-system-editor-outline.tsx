@@ -32,7 +32,7 @@ export function DesignSystemEditorOutline({
                 <span className="text-muted-foreground min-w-0 flex-1 truncate">{preview}</span>
               ) : null}
               {block.style ? (
-                <span className="text-muted-foreground ml-auto shrink-0 font-mono text-[10px]">
+                <span className="text-muted-foreground ml-auto shrink-0 font-mono text-[11px]">
                   {Object.keys(block.style).length}
                 </span>
               ) : null}

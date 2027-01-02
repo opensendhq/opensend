@@ -30,6 +30,7 @@ export function DataTableRow<T>({ item, index, rowKey, table, picking }: DataTab
   const current = rowCurrent?.(item) ?? false
   const picked = selection?.isSelected(rowKey) ?? false
   const locked = selectable ? !selectable(item) : false
+  const stacked = columns.filter((column) => column.stacked)
 
   return (
     <tr
@@ -70,6 +71,7 @@ export function DataTableRow<T>({ item, index, rowKey, table, picking }: DataTab
           current={current}
           onRowClick={onRowClick}
           rowLabel={rowLabel}
+          stacked={stacked}
         />
       ))}
     </tr>

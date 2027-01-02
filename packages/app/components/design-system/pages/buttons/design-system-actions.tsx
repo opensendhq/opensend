@@ -1,7 +1,7 @@
 import { DesignSystemExample } from '@/components/design-system/design-system-example'
 import { DesignSystemPanelActions } from '@/components/design-system/pages/buttons/design-system-panel-actions'
 import { DesignSystemSubmitForm } from '@/components/design-system/pages/buttons/design-system-submit-form'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
 import { MoreLink } from '@repo/ui/components/more-link'
 import { SubmitButton } from '@repo/ui/components/submit-button'
 import { UndoRedoButtons } from '@repo/ui/components/undo-redo-buttons'
@@ -73,9 +73,9 @@ export function DesignSystemActions() {
         note="<MoreLink to tone> default · paper"
         bodyClassName="gap-x-8 gap-y-4"
       >
-        <MoreLink to={APP_PATHS.DESIGN_SYSTEM}>See every page of the design system</MoreLink>
+        <MoreLink to={DESIGN_SYSTEM_APP_PATHS.HOME}>See every page of the design system</MoreLink>
         <span className="rounded-lg bg-[#EFEADD] px-4 py-2.5">
-          <MoreLink to={APP_PATHS.DESIGN_SYSTEM} tone={MORE_LINK_TONES.PAPER}>
+          <MoreLink to={DESIGN_SYSTEM_APP_PATHS.HOME} tone={MORE_LINK_TONES.PAPER}>
             Start at the overview
           </MoreLink>
         </span>

@@ -5,7 +5,7 @@ import type { InputProps } from '#ui/types/interfaces/ui'
 import { cn } from '#ui/lib/utils'
 
 const inputVariants = cva(
-  'w-full focus-visible:outline-none disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50',
+  'w-full text-ellipsis focus-visible:outline-none disabled:pointer-events-none disabled:cursor-default ds:disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -14,9 +14,9 @@ const inputVariants = cva(
         auth: 'rounded-control border border-black/10 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] text-[#141210] dark:text-[#F7F4EC] transition-hover placeholder:text-black/30 dark:placeholder:text-white/30 backdrop-blur-sm focus-visible:border-black/25 dark:focus-visible:border-white/25 focus-visible:bg-white dark:focus-visible:bg-white/[0.07] focus-visible:ring-4 focus-visible:ring-black/[0.06] dark:focus-visible:ring-white/[0.06] aria-invalid:border-red-500/50 aria-invalid:focus-visible:ring-red-500/10',
       },
       size: {
-        sm: 'h-8 px-3 text-base md:text-sm',
-        md: 'h-9 px-3 text-base md:text-sm',
-        lg: 'h-11 px-4 text-base md:text-[15px]',
+        sm: 'h-[calc(2rem+var(--control-grow))] px-3 text-base md:pointer-fine:text-sm',
+        md: 'h-[calc(2.25rem+var(--control-grow))] px-3 text-base md:pointer-fine:text-sm',
+        lg: 'h-11 px-4 text-base md:pointer-fine:text-[15px]',
       },
     },
     defaultVariants: {

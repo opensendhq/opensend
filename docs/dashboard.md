@@ -13,10 +13,11 @@ bun run dev:contributor    # for a contributor: the API on a local database, the
 ```
 
 `bun run dev` opens mprocs (`bunx mprocs@0.9.6`, the version the owner's `website` project
-pins), and `mprocs.yaml` lists its five panes, each named with its port (rule 15): `dashboard 1111`,
+pins), and `mprocs.yaml` lists its six panes, each named with its port (rule 15): `dashboard 1111`,
 `web 5555` and `api 2222` for the product (Two apps, under Hosting, says why there are two web
 apps), `admin 3333` and `admin-api 4444` for the admin panel
-(`docs/admin.md`). The owner removed the run with its data in memory on 2026-12-06. Since
+(`docs/admin.md`), and `design-system 7777` for the catalog of components, which does not start by
+itself either (`docs/design-system.md`, The catalog). The owner removed the run with its data in memory on 2026-12-06. Since
 2026-12-12 the one run is on the real database, at his request ("we share same db same everything
 so it runs like in the prod"): AGENTS.md, Development, says what that means and what guards it. A pane is
 restarted alone, which one terminal cannot do. Every pane has `autorestart: true`: one that ends on
@@ -109,7 +110,7 @@ the API's commands name `server`, the site's `web` and the app's `dashboard`. It
 | `CLOUDFLARE_ADMIN_TOKEN` | set | set | The account token the dev scripts, `secrets:push` and `admin:role` hand wrangler as `CLOUDFLARE_API_TOKEN` (Hosting) |
 | `NEXTMAIL_API_KEY`, `MAIL_FROM` | set | set | The platform: sending, receiving, domains, and sign-in codes and invitations by email |
 | `SUPPORT_EMAIL` | the support address | the support address | Where an answer to the product's own mail goes, as its Reply-To, and where the contact form of the site sends a message (The contact form, below). Nothing is sent to it until the two values above are set |
-| `SMTP_HOST` | empty | empty | The name of our cloud's SMTP relay, such as `smtp.opensend.sh`, once one runs (Hosting, SMTP, Relay only). Set, `server.inspect` answers it as `smtp` on port 465 and the Integrations tab says On; empty, it says Soon. A server of one's own ignores it |
+| `SMTP_HOST` | empty | empty | The name of our cloud's SMTP relay, such as `smtp.opensend.sh`, once one runs (Hosting, SMTP, Relay only). Set, `server.inspect` answers it as `smtp` on port 465 and the Integrations page says On; empty, it says Soon. A server of one's own ignores it |
 | `NEXTMAIL_API_URL`, `PLATFORM_TENANCY` | empty | empty | Optional: another platform address, and `shared` for one key for every workspace |
 | `NEXTMAIL_WEBHOOK_SECRET` | set | set | The signing secret of the platform's webhook at `/webhooks/nextmail`, which hears what became of the product's own mail (The product's own mail). Empty refuses every event |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | set | The two sign-in providers |
@@ -173,8 +174,8 @@ time (Pages made at build time). Their routes come from the group helpers in
   password reset and authorize pages, and the layout with the dashboard's root
   (`dashboard/index.tsx`) and one route per screen, built from `DASHBOARD_PAGE_ROUTES` in
   `packages/app/constants/app-routes.ts`. The paths are `APP_PATHS.DASHBOARD*`.
-- `productSiteRoutes` (the pages `site.tsx` draws), `blogRoutes`, `templateRoutes`, `shareRoutes`,
-  `docsRoutes` and `designSystemRoutes` (the catalog, `docs/design-system.md`): the site's table,
+- `productSiteRoutes` (the pages `site.tsx` draws), `blogRoutes`, `templateRoutes`, `shareRoutes`
+  and `docsRoutes`: the site's table,
   after its homepage and pricing routes.
 
 The site's own files are the root, the two entries, the homepage route at `/` (`app/home.tsx`, see
@@ -226,7 +227,7 @@ const create = useMutation(
   the same moment are merged (`useDashboardParams`), because React Router's own setter would keep
   only the second. A dialog keeps its own state with `useDashboardDialogList()`. A page with tabs
   drops the old tab's list when the tab changes: the settings and the audiences change tab by a
-  link, the automation editor by `useDashboardAutomationTab`, which clears the names of both. Under
+  link (the settings have two levels of them, `tab` for the page and `view` for the tab inside it), the automation editor by `useDashboardAutomationTab`, which clears the names of both. Under
   the table goes
   `<DashboardPager list={rows} total={list.data?.total} failed={list.isError} noun={m['dashboard.domains.domains']()} />`,
   which draws the paging, hides itself while the list is empty or has failed, and steps back when
@@ -435,6 +436,9 @@ data at the same moment, before React is there.
   `test/dashboard-openings.test.ts` draws every page and fails when it asks for something the
   registry does not hold, or when the registry holds something no page asks for. An address with a
   search or a filter in it asks for the frame alone, since the page would ask for something else.
+  A tab inside a page of Settings (`?view=`, below) reads what its page does, unless the registry has an
+  entry for the two together (`dashboardOpeningView`), as for the two tabs of Integrations that read
+  nothing.
 - **The script in the page.** The build turns the registry into a plan (`dashboardOpeningPlanOf`):
   for each page the files it needs and the addresses it will ask. `apps/dashboard/app/entry.server.tsx`
   writes it into `index.html` with a small script (`DashboardOpeningScript`,
@@ -476,7 +480,7 @@ first load of `/emails` from 892 KB in 229 requests to 379 KB in 74.
   `constants/dashboard-late.ts`.
 - **What is late:** the assistant (its history of chats is asked for when it is opened), the welcome,
   the plan and two-factor gates, the dialogs that make a workspace and the offline page
-  (`dashboard-late.ts`), every tab of Settings (`dashboard-settings-screens.ts`), the block editor of
+  (`dashboard-late.ts`), every page of Settings (`dashboard-settings-screens.ts`), the block editor of
   an email inside an automation (`dashboard-automation-late.ts`), the composer of an inbox with its
   text editor (`dashboard-composer-late.ts`, 137 KB compressed), the calendar of a custom range, the
   crop dialog of a picture, and the picture beside the sign-in form (`dashboard-sign-in-late.ts`),
@@ -485,7 +489,7 @@ first load of `/emails` from 892 KB in 229 requests to 379 KB in 74.
   toast says so and the picture stays as it was: that part never loads the page again
   (`partQuietly`), because the form around it may hold what somebody typed.
 - **`useWarmChunks(loads)`** fetches late parts in idle time a second after the page opened, on a
-  connection that is not slow, so that the assistant opens in about 10 ms and a tab of Settings in
+  connection that is not slow, so that the assistant opens in about 10 ms and a page of Settings in
   1 to 20. A page with a button that writes an email fetches the composer that way when the person may
   write (`DASHBOARD_COMPOSER_WARM_LOADS`, `dashboard-write-button.tsx`), so Reply opens at once. The
   sign-in page fetches the files of the page a person asked for while they type their
@@ -1591,7 +1595,8 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
   month. The label says the most a year saves on any plan, in percent, worked out from the object.
 - The calculator in the same band as the plans: a slider over `HOMEPAGE_PRICING_VOLUMES` (arrow
   keys, Home and End move it), a line that names the plan that fits and what it costs, and the
-  cards: the four plans in a row, and under them two wide ones, Enterprise and Self-hosted. Each
+  cards: the four plans in a row, and under them two wide ones, Enterprise and Self-hosted. Each is a
+  `PlanCard` (`packages/ui`), which the Billing page of the dashboard draws the plans with too. Each
   plan's card shows a month of the chosen period in large and the other period under it ("$15 per
   month, paid yearly", then "$20 per month, paid monthly"), and never what a whole year comes to
   (Billing, How a price is shown). It says what the chosen volume costs on it, extra emails included, and
@@ -1609,7 +1614,7 @@ the numbers passed in as parameters, so no price or limit is typed into a senten
 - "Every limit, side by side", a `ResponsiveTable` that stays a table on a phone (`stacked={false}`)
   and is `flush`: it runs from rail to rail with its first column on the page's inset. Its rows are
   the two prices, each for a month, `HOMEPAGE_PRICING_TABLE_LIMITS`, every limit
-  the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage tab,
+  the plans have (storage joined on 2026-12-12, last, written by the formatter of the Usage page,
   `dashboardStorageValue`: bytes below a gigabyte, then gigabytes), three for what a model may do in a day
   (`aiPerDay`: the emails the agents of the inboxes read and the texts it writes, and `aiStepsPerDay`:
   the AI steps of automations), and two about sending: no daily limit, and what happens past the
@@ -1808,7 +1813,7 @@ Where the page could say more than the product does, this is what holds:
   of one's own. A page about one of them leads to `/self-host` and not to our cloud (`SiteHero`,
   `ownServer`), its title starts with "Self-host" or its description names the server you host,
   and a list of the ways to send stands under "You host it". The API holds to it as well: on our
-  cloud `server.update` is refused and the dashboard has no Server tab, so there is nothing to
+  cloud `server.update` is refused and the dashboard has no Server page, so there is nothing to
   choose.
 - **What it sends through is decided, and one part of that is not offered.** Sending reaches the
   outside world through `context.ports` (Ports, below), and the only thing that fills those ports
@@ -1923,7 +1928,7 @@ Where the page could say more than the product does, this is what holds:
   menu, the homepage's question, the self-host page and the answer about what is not built say
   that it ships with the server a team hosts and that our cloud does not run it yet, because that
   needs a host, a certificate and a DNS name only the owner can set up. The dashboard's
-  Integrations tab says On or Off on a server of one's own, and on our cloud On once `SMTP_HOST`
+  Integrations page says On or Off on a server of one's own, and on our cloud On once `SMTP_HOST`
   names a running relay, Soon until then.
 - One question on the homepage and one on the Migrate from Resend page say that Resend is a
   trademark of its owner and that the product is independent of it. Keep both: the site still
@@ -2988,9 +2993,17 @@ for a person.
   workspace opens again once the invoice is paid (`planGateWordsOf`). It asks for the
   workspace every four seconds and gives way by itself when the payment has arrived. The
   workspace menu captions such a workspace "Locked until paid".
-- The Team tab says "The free plan is for you alone. Teammates come with a paid plan." and
+- The Team page has two tabs, Members and Roles, and one table for everybody: who is in the workspace and
+  who was invited, with a status, and a search and filters for the status and the role above it
+  (`?q=`, `?status=invited`, `?role=admin`). Until 2027-01-01 the open invitations had a table of their own.
+  The owner wanted one ("no pending ones, we have filters for that"). `memberRowOf` makes a row of either:
+  an invitation says when it runs out in the place of the day somebody joined, and when it was sent in the
+  place of when they were last here, with who invited them on hover. Resend and Revoke are in the three
+  dots of its row, and the button that copies its link stands beside them where there is a link. All of them
+  are asked for at once (`DASHBOARD_LIST_LIMIT`) and filtered in the browser.
+- The Team page says "The free plan is for you alone. Teammates come with a paid plan." and
   offers See plans in place of Invite. While a paid plan is on hold it says that in place of it, with
-  a button to the Billing tab. The paid plans have no limit on seats since 2026-12-22.
+  a button to the Billing page. The paid plans have no limit on seats since 2026-12-22.
   Where a plan has one (a server of one's own whose owner set it, or a plan agreed by hand), Invite
   is off while every seat is taken. Its buttons are there for the owner and the admins, who may use
   them (`dashboardManages`). The pricing page says "1 team member" for the free plan and
@@ -3815,11 +3828,11 @@ are all zero, and `self_hosted` (below) are not in the object either, and both s
 workspace has not paid the last ones (`extraRateOf`).
 
 `workspace.get` returns every limit with what is used and whether sending stops at the limit. The
-sidebar card, the Usage tab and the Billing tab all read that. It also returns `usage`:
-everything that is counted, limited or not. The Usage tab takes its totals from there, because a
+sidebar card, the Usage page and the Billing page all read that. It also returns `usage`:
+everything that is counted, limited or not. The Usage page takes its totals from there, because a
 workspace may have no limit on what it counts: domains and members on every paid plan, contacts on
-Max, anything on a server of one's own. Such a count has its row on the Usage tab all the same,
-with No limit in place of a bar (`UsageMeter` with `limit: null`), and the Billing tab lists it as
+Max, anything on a server of one's own. Such a count has its row on the Usage page all the same,
+with No limit in place of a bar (`UsageMeter` with `limit: null`), and the Billing page lists it as
 Unlimited. What goes past the number is in three fields: `plan.extraEmailCents` is what every 1,000
 emails more cost, or `null` where sending stops, `extra` holds the month's extra emails and what they
 cost so far, and `plan.owes` says that an invoice for some is unpaid: on a plan paid by the year, or
@@ -3982,7 +3995,7 @@ workspace at once.
   there is room), `images.upload` answers `403 storage_full`, a file of received mail is
   `not_kept` with that reason, and a received email keeps neither its text nor its HTML and says
   so in `bodyReason`. Nothing already stored is deleted, and mail is never turned away. Deleting
-  an image, a received file or a received email gives its room back. The Usage tab shows the
+  an image, a received file or a received email gives its room back. The Usage page shows the
   figure under Platform, in bytes below a gigabyte, and the pricing page shows each plan's figure
   the same way (`dashboardStorageValue`, The pricing page).
 - **The measure of what was stored before.** `0047_storage_measure.sql` writes one row in
@@ -4047,7 +4060,7 @@ environment switches on.
 | `botCheck` | `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | Asking for a sign-in code needs no check, and the sign-in page draws no widget |
 | `locator` | `IP2GEO_API_URL` and `IP2GEO_SECRET_KEY` | A visit is placed from what Cloudflare says about the request, or not at all |
 | `sleep` | Always: a timer | - |
-| `billing` | `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` | The Billing tab shows the plan and nothing can be bought: `billing_off`. No extra email is reported |
+| `billing` | `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` | The Billing page shows the plan and nothing can be bought: `billing_off`. No extra email is reported |
 | `model` | `OPEN_ROUTER_API_KEY` | Ask anything answers `ask_off` and the panel says it is not connected. The AI step of an automation and the agent of an inbox stay off, and `drafts.write` answers `writing_off` |
 | `forwardingDomain` | `FORWARDING_DOMAIN` | An inbox gets its address to forward to at a domain of the workspace that receives, and `forwarding_off` answers when there is none (Inboxes) |
 | `webhooksAfter` | Set by the route of the platform's events alone | A webhook is sent at once and waited for, as in the schedule. With it, it is stored first and sent after the answer (A workspace's own webhooks) |
@@ -4776,7 +4789,7 @@ platform's, so it has a layer of its own beside `platform*.ts`, behind the same 
 | --- | --- |
 | `open-email-client.ts` | One `fetch` with the key as a bearer, which follows no redirect and waits 20 seconds at most. `OpenEmailFailure` carries OpenEmail's `error` code, and `openEmailFailureOf` reads a 429, a 5xx and a failed connection as "not reached" and every other answer as a refusal |
 | `open-email-shapes.ts` | The zod shapes of the answers and of the two webhook bodies. Every field is read with a fallback, so a field OpenEmail adds or drops cannot throw |
-| `open-email.ts` | `dashboardOpenEmail`, the link: who the key is, the row in `platform_links`, the secret of the webhooks and the mailbox of each domain. Also `openEmailKeyProblem`, which the Server tab asks before a key is kept |
+| `open-email.ts` | `dashboardOpenEmail`, the link: who the key is, the row in `platform_links`, the secret of the webhooks and the mailbox of each domain. Also `openEmailKeyProblem`, which the Server page asks before a key is kept |
 | `open-email-domains.ts` | The `domains` port: taking a domain, its sender mailbox, the catch-all and the webhooks, and removing them |
 | `open-email-send.ts`, `open-email-headers.ts` | `deliver`, `deliverMany`, `mail` and `room`, and the headers OpenEmail takes |
 | `open-email-dns.ts` | The `dns` port, which turns receiving on |
@@ -6326,7 +6339,7 @@ The input rules are in `lib/dashboard/email-input.ts`, an email is put together 
   way (`automation-send.ts`), so a step with a template needs no sender of its own.
 - **The reply address of the workspace.** The workspace row has `replyTo`, empty for none:
   `workspace.get` answers it, `workspace.update` takes an address or an empty string, and the
-  General tab of the settings has a row for it (`dashboard-settings-reply-to.tsx`). It is the
+  General page of the settings has a row for it (`dashboard-settings-reply-to.tsx`). It is the
   last place a message looks for a reply address. The order is the message's own (`replyTo` on
   the request, on the broadcast or on the send step), then its template's, then the workspace's,
   and with none of them replies go to the sender. `emails.send` and `emails.batch` read the
@@ -9405,7 +9418,7 @@ numbers are in `constants/dashboard-automations.ts`.
   state, Test, Pause or Resume, Publish, and a menu with Enrol, Enter people who already qualify,
   Version history, Duplicate and Delete. While it waits at the limit of the plan the button reads
   Keep paused, and a notice says when it goes on, with a link to the plans
-  (`dashboard-limit-notice.tsx`, the one a broadcast's page and the Usage tab show). Under it one
+  (`dashboard-limit-notice.tsx`, the one a broadcast's page and the Usage page show). Under it one
   frame holds three tabs, with the four totals of the automation beside them. **Flow** is the
   shared canvas (`FlowCanvas` in `packages/ui`) with the steps to add on its left and the settings
   of the selected step on its right, each step carrying its counts. With nothing selected the
@@ -9559,7 +9572,7 @@ nowhere on our side, since Stripe's page shows it before anybody pays. So:
   tab of a workspace that pays nothing yet, for a new workspace and for a locked one. Who pays already
   starts with the period they have. A program that names no `interval` still buys a month.
 - Every list of plans shows `dashboardPlanMonthlyCents`: the cards and the table of the pricing page, the
-  table in the docs and the Billing tab. "Paid yearly" stands beside each yearly price, and where a plan is
+  table in the docs and the Billing page. "Paid yearly" stands beside each yearly price, and where a plan is
   chosen it says that a year is paid at once, so the sum on Stripe's page is no surprise. The yearly
   prices of today come to whole dollars a month. One that does not is shown with its cents.
 - Two places still name the sum. The dialog that changes a plan (A plan is changed in the
@@ -9605,7 +9618,7 @@ prices by the year on 2027-01-01:
   the Limits page of the docs name both, and the Agent tab the first.
 - **Enterprise is a price agreed by hand**, the owner's word of 2026-12-22, for who stays far above
   Max or needs other limits. It is not in the object and nothing sells it: the pricing page has a card
-  for it, the Billing tab a row and the letters a sentence, and the first two lead to the contact page
+  for it, the Billing page a row and the letters a sentence, and the first two lead to the contact page
   with the topic Sales. Nothing puts a workspace on such a plan yet. The code keeps the name and the
   limits on the row of a workspace whose plan id the object does not know (the demo's `growth`), but no
   screen and no method sets one, and the events of the payment provider know nothing of it. The owner
@@ -9636,7 +9649,7 @@ What reads the object, so that one edit changes all of it:
 | --- | --- |
 | What a workspace is allowed, where sending stops, what an extra email costs and how often a day a model works for an inbox | `lib/dashboard/plan-usage.ts`, `lib/dashboard/extra-emails.ts` |
 | `billing.plans`, `workspace.get`, and through them REST, the SDK, the CLI and MCP | `lib/dashboard/billing.ts`, `workspace.ts` |
-| The dashboard's Billing and Usage tabs and the sidebar card | read `workspace.get` and `billing.plans`, and take the next plan from `dashboardPlanAbove` |
+| The dashboard's Billing and Usage pages and the sidebar card | read `workspace.get` and `billing.plans`, and take the next plan from `dashboardPlanAbove` |
 | The pricing page, its calculator, its table and the numbers in its answers | `lib/homepage-pricing.ts`, `components/homepage/homepage-pricing-*.tsx` |
 | The homepage's Price section, the site's structured data, the domains page and the page on choosing between the cloud and a server | `lib/homepage-price.ts`, `lib/site-data.ts`, `constants/site-domains.ts`, `constants/site-hosting-choice.ts` |
 | Which plan a letter about a limit names, and what it says an extra email costs | `noticeRoomier` and `usageNextOf` in `lib/dashboard/notices.ts` |
@@ -9669,10 +9682,10 @@ Stripe.
 
 | Value | What it is |
 | --- | --- |
-| `STRIPE_SECRET_KEY` | The secret key of the account. A sandbox's is for a copy that is not our cloud. Payments are on only while this and the next both have a value. Without them the Billing tab only shows the plan. The live one is made under API keys, "Create secret key", for an integration of one's own and with "Full access (except sensitive permissions)": that covers everything asked for here, and a key that leaks cannot send money out of the account. It is never made for "Giving an AI agent access to operate your account": Stripe has a person approve what such a key does before it ends a plan or pays money back, and answers `approval_required` meanwhile (seen on 2026-12-31). The code could then not end a plan that was paid twice, one that nobody pays for, or one that somebody leaves with a bill open |
+| `STRIPE_SECRET_KEY` | The secret key of the account. A sandbox's is for a copy that is not our cloud. Payments are on only while this and the next both have a value. Without them the Billing page only shows the plan. The live one is made under API keys, "Create secret key", for an integration of one's own and with "Full access (except sensitive permissions)": that covers everything asked for here, and a key that leaks cannot send money out of the account. It is never made for "Giving an AI agent access to operate your account": Stripe has a person approve what such a key does before it ends a plan or pays money back, and answers `approval_required` meanwhile (seen on 2026-12-31). The code could then not end a plan that was paid twice, one that nobody pays for, or one that somebody leaves with a bill open |
 | `STRIPE_WEBHOOK_SECRET` | The signing secret of the webhook that points at `POST /webhooks/stripe`. Stripe tells it once, in the answer to the request that makes the webhook, so `billing:sync --apply --webhook` hands it to envless there and then and shows it nowhere. For a webhook that is older than that, or made by hand, the script says that the value is missing, and it is read in Stripe's dashboard (Webhooks, the endpoint, "Click to reveal") |
 | `STRIPE_TAX` | How tax is dealt with (Tax, below): empty for none, `automatic` for Stripe Tax, `managed` for Managed Payments. Anything else is logged (`billing_tax_unknown`) and read as empty |
-| `APP_URL` | Where Stripe sends the person back to: the Billing tab |
+| `APP_URL` | Where Stripe sends the person back to: the Billing page |
 
 No price is a value of ours. The code finds each by its lookup key (`plan_pro_year`,
 `extra_emails_pro`), keeps the list it read for ten minutes (`stripeCatalogOf`) and asks once more
@@ -9689,7 +9702,23 @@ leaves, and whoever waited for it would wait for good.
   workspace is a customer of its own at Stripe, made at its first checkout and kept on its row
   (`customerId`), so a person may pay for several with one address. A checkout asks Stripe first
   whether it still has that customer and makes another one if it was deleted there.
-- **What the Billing tab shows, and to whom** (`dashboardBillingViewOf` in
+- **The plans stand side by side on the Billing page**, which the owner asked for on 2027-01-01 in place of
+  a list with a button each ("maybe we reuse the same component as pricing"). Each is a `PlanCard`, the
+  block the pricing page draws its cards with, and its price, its lines and its words come from the same
+  helpers (`lib/homepage-pricing.ts`), so the two never say different things. `dashboardPlanCardsOf`
+  (`packages/app/lib/dashboard-plan-cards.ts`) decides what each card offers: the plan the workspace has is
+  marked and offers nothing, or the other period when that is the one shown, or to be kept when it was
+  about to end or to change. A larger plan says Upgrade to, a smaller one Switch to, and one that is
+  already planned the day it starts. The free plan is offered to who pays and opens the dialog that
+  cancels. The button stands above the lines, one card has the filled button (the next plan up), and
+  Enterprise is a row under the cards. Only who pays nothing goes to a checkout from here: everyone else
+  sees what the move costs first (A plan is changed in the dashboard, below). While the cards are shown,
+  the card of the current plan leaves out its own list (`view.lists`).
+- **Billing has two tabs**, the owner's words of the same day: Plan, and Payment and invoices
+  (`?view=payments`), which holds the card, the billing email, the invoice details and the invoices. Both
+  read the same (`use-dashboard-billing.ts`), since what the first offers depends on whether anything was
+  paid.
+- **What the Billing page shows, and to whom** (`dashboardBillingViewOf` in
   `packages/app/lib/dashboard-billing-view.ts`). Everybody in a workspace reads its plan, its billing
   email and its invoices. The buttons and the other plans are there for the owner and the admins, who
   may use them, and the others read that only those two can change the plan. While an invoice is open no
@@ -9712,7 +9741,7 @@ leaves, and whoever waited for it would wait for good.
   both looks, which shows on a white form too. A logo at an address that is not public
   (`http://localhost`) is left out, and the icon of the account stands there.
 - **The way back from each page of Stripe.** A checkout has an arrow beside the logo, on a phone too. It
-  leads to the Billing tab, or home when another workspace was about to be bought (`cancel_url`). On the
+  leads to the Billing page, or home when another workspace was about to be bought (`cancel_url`). On the
   billing page it is our name at the top left, which turns into "Back" under the pointer
   (`return_url`). Stripe has nothing plainer there: the one line of text it lets us write shows beside
   the form of a new card only, and on no phone. The page of an invoice has no way back. The app never
@@ -9724,10 +9753,10 @@ leaves, and whoever waited for it would wait for good.
   receipt never goes to an address the screen no longer shows. A checkout brings it in step too. The
   billing page at Stripe does not let a customer change it. The name, the postal address and the tax
   id are the customer's to change there, since an invoice needs the name of a company and not the one
-  of a workspace: renaming the workspace leaves them alone. The row Invoice details of the Billing tab
+  of a workspace: renaming the workspace leaves them alone. The row Invoice details of the Billing page
   leads to it, once something was paid.
 - **Nobody pays for two plans.** For a workspace that pays already, `billing.checkout` answers with
-  the address of its own Billing tab with the plan and the period chosen, where a person confirms the
+  the address of its own Billing page with the plan and the period chosen, where a person confirms the
   move (below), and for one whose plan is on hold with the billing page, where the payment is settled.
   The plan it has, or moves to already, is refused with `plan_current` (`alreadyOn`).
   No checkout is made while Stripe holds a subscription for the customer, and a customer has one open
@@ -9791,7 +9820,7 @@ leaves, and whoever waited for it would wait for good.
 - **What is ahead for a plan is told.** `workspace.get` answers on `plan`: `endsAt`, when a cancelled
   plan ends, `next`, the plan it moves to with its period and its day, `onHold`, the paid plan that
   waits for a payment, and `owes`, whether extra emails are unpaid, also when the plan is over. The
-  Billing tab says each in a sentence and in its badge. What is unpaid, a plan on hold as much as extra
+  Billing page says each in a sentence and in its badge. What is unpaid, a plan on hold as much as extra
   emails, stands in the card of the plan as a red notice (`dashboardUnpaidLine`), with Pay the invoice
   beside it for whoever manages the plan.
 - `billing.invoices` lists what was charged, the 50 newest (`DASHBOARD_BILLING_INVOICE_LIMIT`),
@@ -9935,7 +9964,7 @@ leaves, and whoever waited for it would wait for good.
   right after it, so whichever comes last closes the page (`again`). That holds for a customer that is
   kept for a last bill too, and a plan that was bought on the way refuses the closing after all. Stripe
   was asked before the removal began, so one that stops answering on the way holds nothing up. The
-  General tab says at the button that the plan has to be cancelled and its period over.
+  General page says at the button that the plan has to be cancelled and its period over.
 
 **Extra emails** (`lib/dashboard/extra-emails.ts`). They are counted where every email is, in
 `takeEmails` and `settleEmails` (What the plan allows), and Stripe is told after the sending, and only of
@@ -9943,7 +9972,7 @@ what went out.
 
 - `usage.extra` and `usage.extraCost` on the workspace row are the month's extra emails and what they
   cost, at the price of the moment each was counted. `workspace.get` answers them as `extra`, in emails and
-  cents. The Usage tab and the Billing tab show both, the sidebar card shows the two meters going past
+  cents. The Usage page and the Billing page show both, the sidebar card shows the two meters going past
   their number, and the admin shows both for any workspace.
 - Stripe is told in reports, a row of `usage_reports` for every five minutes in which a workspace sent
   extra emails. The minute job `reportExtraEmails` sends each to the meter `extra_emails` once its
@@ -9987,7 +10016,7 @@ what went out.
 - **They stay owed after the plan is over.** The last ones come on an invoice an hour after its end, and
   when that is refused the workspace `owes` too, on Free or on `none`, and its owner gets the letter. No
   new plan is sold before it is paid (`plan_overdue` from `billing.checkout`). A workspace that is back
-  on Free finds the billing page on its Billing tab, as long as it has invoices, and a locked one finds a
+  on Free finds the billing page on its Billing page, as long as it has invoices, and a locked one finds a
   button for it in place of the plans (`dashboard-plan-gate-owes.tsx`). When somebody deleted that
   customer at Stripe by hand there is nothing left to pay with: opening the billing page then answers
   409 `not_subscribed`, takes `owes` off the row (`debtForgotten`), and the plans are back.
@@ -9999,7 +10028,7 @@ where it has one (`https://stripe.com/tax/pricing`, read on 2026-12-31). With `m
 the owner's place, under the name Link, and registers, files and pays the tax in more than 80 countries,
 Germany included, for 3.5% on top of its fees (`https://stripe.com/managed-payments/pricing`, read on
 2026-12-30). In any other country that stays with the owner, and so does the tax on what the owner
-earns. Every price is before tax, as the pricing page, the terms, the Billing tab, the choice of a plan,
+earns. Every price is before tax, as the pricing page, the terms, the Billing page, the choice of a plan,
 the dialog of a change and the letters that name a price say.
 
 Asked on 2026-12-31 which of the three it is to be, the owner did not know which is easiest for one
@@ -10054,7 +10083,7 @@ nothing (`billingSynced`). It covers:
 changed by it. Stripe never changes a price either,
 so `--apply --prices` makes a new one, which takes over the lookup key. Whoever is subscribed already
 keeps paying the old one until they change plan, and has the limits of the plan, which are read here.
-Our own words know only today's price: the Billing tab, the cost of the extra emails so far and the
+Our own words know only today's price: the Billing page, the cost of the extra emails so far and the
 letter before a yearly renewal would tell such a customer the new one. So look at Stripe first whether
 anybody is subscribed, and if so move them to the new price there, or teach those places the price they
 pay. When prices changed on 2027-01-01, nobody was.
@@ -10215,7 +10244,7 @@ payment takes a day from one that was refused.
 | `dashboard-billing.test.ts` | The methods with a port of their own, and what an event does to a workspace |
 | `billing-sync.test.ts` | What the script finds, makes and leaves alone, and the way of the webhook's signing secret into envless |
 | `billing-rehearsal.test.ts` | The parts of the rehearsal, on the stand-in |
-| `dashboard-billing-screens.test.ts` | The words of the dialog, the plans and the notices for each case, and what the Billing tab shows to each role, while an invoice is open, while the plans do not load and right after a payment |
+| `dashboard-billing-screens.test.ts` | The words of the dialog, the plans and the notices for each case, and what the Billing page shows to each role, while an invoice is open, while the plans do not load and right after a payment |
 | `dashboard-payment-letters.test.ts` | The emails about money, from Stripe's event to the letter: an invoice, a refund, a payment the bank wants approved or that stays open, a card that expires, a plan that ends, an invoice with extra emails ahead, a plan that changes, ends or is paid while the events are still on their way, and Stripe not answering meanwhile |
 | `dashboard-billing-turns.test.ts` | The turn `plan_turn`, and a new card that pays in the moment an unpaid plan ends: at the last try, as the next month begins and when its owner ends it, each in twenty random orders for the card of the plan and for the usual one. Whoever was charged has to have the plan |
 | `dashboard-billing-breaks.test.ts` | Thirteen events of a plan, from its first payment to a refund, on both stores. In the first part each call to the database breaks off in turn, before it was carried out or after, once or from there on. In the second the events of one moment are worked on at once, each step of them in a random order, and half the time each event comes twice. The letters, the plan, the people, their keys, the order, the invoices and the reminders have to be those of a day on which nothing went wrong. A repeat that breaks off too, and one that comes after midnight, have tests of their own |
@@ -10833,10 +10862,11 @@ the same letter, and `platformMail` sends all three. `DashboardSystemMail` has a
 `html` for that.
 
 **Seeing them.** `bun run mail:previews` in `apps/api` writes each letter with sample values to
-`apps/web/public/brand/mail/<id>.html`. The Brand page of the catalog shows every letter,
+`apps/design-system/letters/<id>.html`. The Brand page of the design system shows every letter,
 once in a frame set to the light scheme and once in one set to the dark scheme
-(`DesignSystemBrandMail`), and the files open by themselves too. `test/dashboard-system-mail.test.ts`
-fails while a preview is stale, and checks the logo, the typeface, both themes, the escaping
+(`DesignSystemBrandMail`). Nobody outside sees them: the files were in the site's public folder until
+2027-01-01, and the design system's own dev server answers them since, at `/letters/<id>.html`.
+`test/dashboard-system-mail.test.ts` fails while a preview is stale, and checks the logo, the typeface, both themes, the escaping
 and the letter without an address.
 
 **What is kept of it.** On 2026-12-13 the owner asked to see the platform's own mail in the admin:
@@ -12695,7 +12725,7 @@ The address carries the code because that is what people type.
   sidebar, the hub, the decoder, the search and the share card follow.
 
 **Connect other tools.** On 2026-12-12 the owner agreed to a guide in place of the three
-connections the Integrations tab of the settings marked Soon: `/docs/connections`
+connections the Integrations page of the settings marked Soon: `/docs/connections`
 (`DOCS_PAGE_CONNECTIONS` in `constants/docs-pages-connections.ts`, in the Integrate group after
 Webhooks). Its three sections have ids that the guide and the dashboard both read from a leaf
 file, `DOCS_CONNECTIONS_SECTIONS` in `constants/docs-connections.ts`, whose slug is taken from
@@ -12776,7 +12806,7 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   with More options open (`moreOpen`) and one field ringed (`fieldMark`) when a step is about
   that field, `DocsSceneSecret` the dialog that shows a key or a signing secret once.
   `DocsSceneServerSending` is the form that says how a server sends, which the setup page and the
-  Server tab of the settings both show. `DocsSceneSheet` is a panel that slides over a page from
+  Server page of the settings both show. `DocsSceneSheet` is a panel that slides over a page from
   the right (the version history, one run). `DocsSceneStudio` is the real `Studio` bar around a body, for templates,
   broadcasts and automations: their pictures show the bar, the tabs and the Preview pane, the
   flow or the runs, and not the block editor. Give it `sheet` and the panel lies over the
@@ -12806,7 +12836,7 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   `design-system-data.tsx`), gathered in `constants/docs-scene-samples.ts`. The import's pictures
   read the answers the reference printed for `imports.inspect` and `imports.get`
   (`docsSceneInventory`, `docsSceneImport`), the usage reads the one for `workspace.get`
-  (`docsSceneUsage`), the run the one for `runs.get`, the Server tab the one for `server.get`
+  (`docsSceneUsage`), the run the one for `runs.get`, the Server page the one for `server.get`
   (`docsSceneServer`), and the assistant the question and answer printed for `ask.send` and the
   MCP example of `apiKeys.create` as the change it proposes (`docsSceneAskAnswer`,
   `docsSceneAskChange`). The step that attaches a file shows a question with a CSV and one card
@@ -13594,7 +13624,7 @@ file. A full build takes about twenty seconds.
   lets the sign-in client load while there is no address, which no request ever uses.
 - **The files beside the pages.** `packages/app/scripts/site-files.ts` runs last, after the Markdown
   twins, whose text it reads:
-  `robots.txt` always (the catalog and the sheets the picture scripts draw from are closed to
+  `robots.txt` always (the sheets the picture scripts draw from are closed to
   crawlers; the app's Worker answers a `robots.txt` of its own that closes the whole app),
   and, when `APP_URL` is set, `sitemap.xml` with the day each page changed (below) and the pictures of
   the blog and the gallery, `blog/rss.xml`, the headers, the API catalog and the files for agents
@@ -13629,7 +13659,7 @@ file. A full build takes about twenty seconds.
   `search=yes, ai-input=yes, ai-train=yes`: the site and the docs may be indexed, quoted in an
   answer and trained on. That last word was my choice, since a model that has read the docs
   writes working code for the SDK. It is one constant, `SITE_FILES_ROBOTS_SIGNAL`. The two
-  drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed like the catalog. One thing
+  drawing sheets (`/blog/cover-sheet`, `/share-sheet`) are closed. One thing
   is outside the code: Cloudflare can block AI crawlers for a whole zone in its own dashboard,
   and that setting wins over this file.
 - **The API tells crawlers what is not for them.** `api.` has a `robots.txt` of its own since 2027-01-01
@@ -13642,13 +13672,12 @@ file. A full build takes about twenty seconds.
   unsubscribe page stay open, and so do the OpenAPI document and the addresses a program signs in with.
   The addresses it closes move to "Blocked by robots.txt" in Search Console, which is what is wanted.
 - **An email in a frame is no page of its own.** The previews of the templates (`/templates/preview/`)
-  and of the product's own letters (`/brand/mail/`) are the only HTML files of the site that are not
-  pages: 455 of them, with no title. Until 2027-01-01 a search engine could list each one by itself, and
-  an email that says a payment failed and answers 200 reads as an error page with the wrong status. They
-  are sent with `X-Robots-Tag: noindex, indexifembedded` since (`SITE_HEADERS_FRAME_ONLY`): Google counts
+  are the only HTML files of the site that are not pages: 414 of them, with no title. Until 2027-01-01 a
+  search engine could list each one by itself, and an email that says a payment failed and answers 200
+  reads as an error page with the wrong status. They are sent with `X-Robots-Tag: noindex, indexifembedded` since (`SITE_HEADERS_FRAME_ONLY`): Google counts
   the words of a preview for the template page that shows it and lists no preview alone. They are not in
   `robots.txt`, since a crawler has to open a file to see the rule. `test/site-search.test.ts` fails when
-  an HTML file is added to `apps/web/public` outside those two folders.
+  an HTML file is added to `apps/web/public` outside that folder.
 - **What a crawler reads in the head.** `withShareMeta` (`lib/site-meta.ts`) gives every public
   page the same set: its canonical address, `robots` with `max-image-preview:large` (without
   it a search result shows a small picture), a link to its Markdown twin, the Open Graph and
@@ -14103,7 +14132,7 @@ On 2026-12-10 the owner asked for two apps that share everything: "homepage mark
 should be two apps, all shared same system". The question had waited since 2026-12-05, when he
 first thought of moving the platform to `app.` as the version people host themselves.
 
-**What there is.** `apps/web` is the site (marketing pages, docs, blog, templates, design system),
+**What there is.** `apps/web` is the site (marketing pages, docs, blog, templates),
 the Worker `opensend-web` on `opensend.sh`. `apps/dashboard` is the app (the dashboard with
 sign-in, setup, invitation, password reset and the page that allows a program), the Worker
 `opensend-dashboard` on `app.opensend.sh`, built by a Workers Builds project of its own since
@@ -14152,8 +14181,8 @@ Two paths are on both hosts and are never handed over: `/`, the homepage and the
 `/templates`, the gallery and the dashboard's templates. So a link from one app into the other
 names the other's address: `DASHBOARD_SURFACE_ORIGIN` before the path on the site, as Sign in
 (`HOMEPAGE_SIGN_IN_PATH`), the docs' links to API keys, domains and webhooks, the contact page's
-billing card and the catalog have it, and `SITE_SURFACE_ORIGIN` in the app, as Docs and Design
-system in the account menu and every link of the template gallery (`lib/templates.ts`) have it.
+billing card have it, and `SITE_SURFACE_ORIGIN` in the app, as Docs
+in the account menu and every link of the template gallery (`lib/templates.ts`) have it.
 Each is empty in the app it names. `packages/ui/constants/urls.ts` knows which part a build
 serves (`SERVES_SITE`, `SERVES_DASHBOARD`) and where the other part is (`APP_URL`, `SITE_URL`),
 from what its Vite config builds in, and an app with no site of its own, as on a server of one's
@@ -14785,7 +14814,7 @@ the package's README say so since that day). Its sidebar's logo stays in the app
 build with no site of its own, which is what `build:portable` makes (it takes no `SITE_URL` from
 the shell either), leads it to that first page instead (`brandTargetOf` in
 `packages/app/lib/web-surface.ts`, `SURFACE_HAS_SITE` in `constants/web-surfaces.ts`). Settings
-has no Documents tab there either: the terms and the privacy page are the hosted service's, and
+has no Documents page there either: the terms and the privacy page are the hosted service's, and
 the privacy page says it does not cover such a server.
 
 | Command | What it does |
@@ -14941,7 +14970,7 @@ first person. The owner is made on the setup page (below) or, where no browser i
 (Signing in). That account owns the server (its id is written into the server's settings), and
 the command run for another account that exists hands the server over. Sign-ups are closed
 until the owner opens them, so everyone else comes in by invitation: the owner copies the link
-beside a waiting invitation on the Team tab and sends it by hand, and the person chooses a
+beside a waiting invitation on the Team page and sends it by hand, and the person chooses a
 password and joins (Signing in, An invitation link). Once the server sends its own mail, an invited
 person can sign in with a code instead and join on the page of their invitations. They get a
 workspace of their own then, as everyone who signs in does.
@@ -14957,7 +14986,7 @@ cloud makes no extra request). The page has two steps
    /v1/sign-in/setup` (`lib/dashboard/setup.ts`) makes the account, writes it into the server's
    settings as the owner, gives the first workspace the company's name and answers 201. The page
    then signs in with the password.
-2. **How the server sends.** The same form as the Server tab (below), and a Later button. It opens
+2. **How the server sends.** The same form as the Server page (below), and a Later button. It opens
    on the way the server already sends, which on a new one with no key in its settings is the
    engine (Sending, below).
 
@@ -14993,7 +15022,7 @@ setup page calls for a server nobody owns, so two setups at the same moment make
 person only, and since 2027-01-01 with `tracking` whether opens and clicks are counted at all (Opens and
 clicks counted here). Where the product is not hosted by a team itself, `server.get` says so
 (`selfHosted: false`, no limits) and `server.update` answers `not_self_hosted`. The dashboard
-shows the settings as the Server tab of Settings, on such a server only
+shows the settings as the Server page of Settings, on such a server only
 (`components/dashboard/dashboard-settings-server.tsx`): everybody sees them, the owner changes
 them, and the tab says when opening sign-ups cannot let anybody in yet because the server
 offers no emailed code, no Google and no GitHub.
@@ -15007,7 +15036,7 @@ longer writes `SERVER_SIGN_UPS` into the file for that reason.
 
 **Plans.** A workspace made on such a server is on the `self_hosted` plan: the limits of the
 server's settings, and no limit on what is not named. A changed limit holds for every workspace
-at once, the ones that exist already included (What the plan allows). The Server tab offers the
+at once, the ones that exist already included (What the plan allows). The Server page offers the
 five limits that stop something (`DASHBOARD_SERVER_LIMIT_IDS`): `transactional`, `marketing`,
 `contacts`, `domains` and `members`. `storage`, in bytes, stops something too and has no field there:
 `SERVER_PLAN_LIMITS` sets it, and past it uploads are refused (`storage_full`) and the files and texts
@@ -15015,7 +15044,7 @@ of mail that arrives are not kept. `received` and `requests` can be given a numb
 where they are only shown.
 
 **Sending.** There are five ways, and the owner of the server chooses between them in the
-dashboard, on the setup page or on the Server tab (`DashboardServerSending`): the engine on the
+dashboard, on the setup page or on the Server page (`DashboardServerSending`): the engine on the
 server itself, the platform with one of its API keys, since 2026-12-13 OpenEmail with an
 account API key of it (OpenEmail, above), and since 2026-12-31 Cloudflare Email with an API token
 (Cloudflare Email, above) and Amazon SES with a Region and an access key (Amazon SES, above). The
@@ -15029,7 +15058,7 @@ and that a saved choice replaces it. Each way has a mark before its name
 (`DashboardServerSendingMark`): the engine the product's, under the name `PRODUCT_ENGINE_NAME`, the
 platform its own (`AppMark`, in its own colour, at the owner's request of 2026-12-12), and OpenEmail,
 Cloudflare and Amazon SES theirs, in
-the one list (`DashboardServerSendingChoices`) that the setup page, the Server tab and the docs'
+the one list (`DashboardServerSendingChoices`) that the setup page, the Server page and the docs'
 scene share. A way that takes a key or a token has one line in `DASHBOARD_SERVER_SENDING_SECRETS`,
 from which the form draws its field, its placeholder and what it says when it is empty or refused.
 The access key of Amazon has two parts and a Region beside it, so that line also says how the three are
@@ -15077,7 +15106,7 @@ ways that a self-hoster would feel is a change to that table and to the page of 
   another `AUTH_SECRET`, as on a server that was moved without it, cannot be read. The log then says so with
   what to do (`sending_key_unread`), and the server sends with what its settings file gives, if anything. With
   nothing there it refuses every email with the reason (Ports, above), and over SMTP with a `451`, so whoever
-  sends tries again. The Server tab asks for the old secret or the key (`dashboardServerKeyUnread`: a way was
+  sends tries again. The Server page asks for the old secret or the key (`dashboardServerKeyUnread`: a way was
   chosen and its key is kept, and the server does not send that way). The old secret is the better of the two.
   The names of what a server makes at Cloudflare and Amazon come from it, so a key that is entered again
   starts anew there, and what stands under the old names stays until somebody deletes it. At Amazon the
@@ -15637,8 +15666,8 @@ Checked:
   company and a weak password are each named on their field, the link from the log fills the
   code in, the account step is followed by the sending step with the platform chosen and the
   engine said to be missing, a key the stand-in platform refuses is not kept and one it accepts
-  opens the dashboard in a workspace named after the company, the Server tab says how the
-  server sends and that a key is saved, there is no Billing tab, `/setup` then says the server
+  opens the dashboard in a workspace named after the company, the Server page says how the
+  server sends and that a key is saved, there is no Billing page, `/setup` then says the server
   is set up, and a signed-out visitor gets the sign-in page. No page logged an error.
 - `test/dashboard-instance.test.ts` in `apps/api`: passwords and changing one while signed in,
   closed sign-ups with an invitation, the limit on guessing, the self-hosted plan, the server's
@@ -15655,7 +15684,7 @@ Checked:
   opened from. Fifteen checks, all passed. That run is not a test in this tree, because the
   engine's package was not on npm then and is no dependency here.
 - By hand on 2026-11-30, the same way, 32 checks, all passed. In headless Chrome the owner
-  opened sign-ups and saved two limits on the Server tab, which the workspace and its Usage tab
+  opened sign-ups and saved two limits on the Server page, which the workspace and its Usage page
   showed at once, invited someone and copied the link; that person opened it, was told a weak
   password is weak, chose a good one, landed in the dashboard, saw the server's settings without
   being able to change them, and changed the password on the profile page. A used link said so.
@@ -15704,8 +15733,8 @@ Checked:
     address of the setup page and its code. In headless Chrome, 23 checks, all passed: the
     page found by every visitor, a wrong code, an empty company and a weak password each
     named, the link filling the code in, the sending step with the engine installed and
-    running, the engine kept, the workspace named after the company, the Server tab, no
-    Billing tab, `/setup` done afterwards. Then over the API: a password sign-in, the
+    running, the engine kept, the workspace named after the company, the Server page, no
+    Billing page, `/setup` done afterwards. Then over the API: a password sign-in, the
     `self_hosted` plan with sending and receiving connected through the engine, and a test
     key whose email ended `delivered`. The log held `setup_needed` once and
     `sending_changed` once.
@@ -15725,7 +15754,7 @@ Checked:
     `/setup`, the link filling the code in, an empty company and a weak password named, the
     sending step saying the engine is not installed, Later, a workspace named after the
     company, a test key made from the session and an email sent with it over REST that ended
-    `delivered` in test mode, the Server tab and no Billing tab, `/setup` done. After a real
+    `delivered` in test mode, the Server page and no Billing page, `/setup` done. After a real
     restart, four more: the sign-in page for a signed-out visitor, the owner signing in with
     the password, the email still there, no page error. `owner` named the owner.
   - The image, in a virtual machine (Docker 29, arm64, 2 CPUs, 4 GB). The first build stopped
@@ -15894,7 +15923,7 @@ Not proven, or not built:
   taken as the same account. Workspaces that were linked under the old account keep their old
   links, so a move to another account means removing the domains first, like a change of way.
 
-Closed on 2026-12-06: the Billing tab is not shown on such a server any more
+Closed on 2026-12-06: the Billing page is not shown on such a server any more
 (`dashboardSettingsTabs`), and an invitation that is seven days old no longer admits someone
 who signs in by code, on a closed server or an open one (`invitationOpen` in
 `lib/dashboard/membership.ts`, which the request for a code and `invitationsOf` both ask).
@@ -16045,7 +16074,7 @@ and renew the certificate of that name, and the image's `certificate` command co
 cloud, a small server runs that file with `SERVER_NAME=smtp.opensend.sh` and
 `SMTP_API_URL=https://api.opensend.sh` once the name points at it; then `SMTP_HOST` in the `prod`
 values names it and `bun run secrets:push` sends it, `server.inspect` answers `smtp` on our cloud
-(`cloudSmtpOf`) and the Integrations tab says On. The server and the DNS record are the owner's,
+(`cloudSmtpOf`) and the Integrations page says On. The server and the DNS record are the owner's,
 and the site's SMTP page keeps saying that our cloud has none until that day.
 
 **In the dashboard.** Since 2026-12-12 `server.inspect` answers `smtp`: the server's name, the
@@ -16053,8 +16082,8 @@ port with TLS, and the address and the port without TLS, or `null` while SMTP is
 new answer field, and since 2026-12-15 the method is a tool, a command and a method of every
 SDK, in the versions cut that day (the item on `server.inspect` above). The
 server notes it with its other facts (`DashboardHost.smtp`, given to `openInstance` from the
-ports that were bound). The Server tab shows it last (`DashboardServerSmtp`, which the docs
-scene of that tab draws too), and the Integrations tab says On or Off on such a server, and on
+ports that were bound). The Server page shows it last (`DashboardServerSmtp`, which the docs
+scene of that page draws too), and the Integrations page says On or Off on such a server, and on
 our cloud On once `SMTP_HOST` names a running relay and Soon until then.
 
 **Checked.** `test/smtp.test.ts` in `apps/server` (29 tests, with nodemailer as the client over
@@ -16334,7 +16363,7 @@ runs need their languages, and of the tests of the scripts the push hook runs on
 
 ```bash
 cd apps/server && bun run test && bun run typecheck
-cd apps/web && bun ../../packages/app/scripts/generate-design-system-inventory.ts --check
+cd apps/design-system && bun run inventory --check
 cd apps/api && bun run sdk:python
 cd apps/api && bun run sdk:ruby
 cd apps/api && bun run sdk:go

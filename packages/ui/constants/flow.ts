@@ -129,7 +129,7 @@ export const FLOW_ADD_POSITION_CLASS: string =
   'pointer-events-auto absolute left-0 top-0 flex items-center justify-center'
 
 export const FLOW_LABEL_CLASS: string =
-  'bg-background pointer-events-none absolute left-0 top-0 rounded-full border px-2 py-px text-[10.5px] font-medium leading-4'
+  'bg-background pointer-events-none absolute left-0 top-0 rounded-full border px-2 py-px text-[11px] font-medium leading-4'
 
 export const FLOW_CONTROLS_CLASS: string =
   'bg-background flex items-center gap-0.5 rounded-xl border p-0.5 shadow-sm'

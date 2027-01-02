@@ -21,7 +21,7 @@ export function HomepageBandFacts({ facts, className }: HomepageFactsProps) {
             <p className="mt-4 text-[19px] font-medium leading-6 tracking-[-0.02em]">
               {fact.title()}
             </p>
-            <p className="mt-1.5 text-[14px] leading-[1.5] opacity-75">{fact.line()}</p>
+            <p className="mt-1.5 text-[14px] leading-[1.5] opacity-85">{fact.line()}</p>
           </li>
         )
       })}

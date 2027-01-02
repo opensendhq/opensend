@@ -82,7 +82,7 @@ export function DashboardAutomationInspector({
       <header className="flex items-center gap-2.5 border-b px-4 py-3">
         <IconTile icon={step ? DASHBOARD_EDITOR_STEP_LOOKS[step.kind].icon : Lightning} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{title}</p>
+          <h2 className="truncate text-sm font-medium">{title}</h2>
           <p className="text-muted-foreground truncate text-xs">
             {step ? DASHBOARD_EDITOR_STEP_KIND_HINTS[step.kind]?.() : DASHBOARD_EDITOR_TRIGGER_HINT()}
           </p>

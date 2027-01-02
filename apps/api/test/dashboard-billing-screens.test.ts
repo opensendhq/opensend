@@ -8,6 +8,7 @@ import { networkBack, stripeWorld } from '#api-test/stripe-world'
 const NOW = Date.UTC(2026, 10, 9, 10, 1)
 const DAY = 86_400_000
 const PLAN_SWITCH = 'lib/dashboard-plan-switch.ts'
+const PLAN_CARDS = 'lib/dashboard-plan-cards.ts'
 const BILLING_VIEW = 'lib/dashboard-billing-view.ts'
 const USAGE = 'lib/dashboard-usage.ts'
 const { pro } = DASHBOARD_PLANS
@@ -192,28 +193,93 @@ describe('the dialog that changes a plan', () => {
 })
 
 describe('the plans that are offered', () => {
-  test('leave out the one the workspace has and the one it moves to, and offer the same plan by the other period', async () => {
+  interface Card {
+    id: string
+    badge: string | null
+    action: string
+    primary: boolean
+    choice: { planId: string; interval: string } | null
+  }
+
+  const shown = (calls: unknown[][]) =>
+    appWords<Card[]>(PLAN_CARDS, 'dashboardPlanCardsOf', calls).map((cards) =>
+      cards.map(({ id, badge, action, primary, choice }) =>
+        [id, action, ...(badge ? [badge] : []), ...(primary ? ['first'] : []), ...(choice ? [] : ['off'])].join(' | '),
+      ),
+    )
+
+  const plansOf = async (world: { call: (verb: string, path: string) => Promise<any> }) =>
+    (await world.call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body.data
+
+  test('show every plan side by side, with the one the workspace has and the same plan by the other period', async () => {
     const world = await paying('pro')
-    const plans = (await world.call('GET', API_PATHS.DASHBOARD_BILLING_PLANS)).body.data
-    const first = await world.workspace()
-    await world.moves('starter')
-    const second = await world.workspace()
+    const plans = await plansOf(world)
+    const held = await world.workspace()
     const free = await stripeWorld()
     await free.store.adjust('workspaces', 'ws_demo', 'ws_demo', { at: Date.now(), set: { 'plan.id': 'free', 'plan.name': 'Free' } })
-    const third = await free.workspace()
-    const offers = appWords<{ id: string }[]>(PLAN_SWITCH, 'dashboardOffersOf', [
-      [first, plans, 'month'],
-      [first, plans, 'year'],
-      [second, plans, 'month'],
-      [second, plans, 'year'],
-      [third, plans, 'month'],
+    const unpaid = await free.workspace()
+    expect(shown([[held, plans, 'month'], [held, plans, 'year'], [unpaid, plans, 'month']])).toEqual([
+      [
+        'free | Switch to Free',
+        'starter | Switch to Starter',
+        'pro | Your plan | Current plan | off',
+        'max | Upgrade to Max | first',
+      ],
+      [
+        'free | Switch to Free',
+        'starter | Switch to Starter',
+        'pro | Pay by the year | Current plan',
+        'max | Upgrade to Max | first',
+      ],
+      [
+        'free | Your plan | Current plan | off',
+        'starter | Upgrade to Starter | first',
+        'pro | Upgrade to Pro',
+        'max | Upgrade to Max',
+      ],
     ])
-    expect(offers.map((list) => list.map(({ id }) => id))).toEqual([
-      ['starter', 'max'],
-      ['starter', 'pro', 'max'],
-      ['max'],
-      ['starter', 'pro', 'max'],
-      ['starter', 'pro', 'max'],
+  })
+
+  test('name the day a planned move starts, and let the plan that is left be kept', async () => {
+    const world = await paying('pro')
+    const plans = await plansOf(world)
+    await world.moves('starter')
+    const moving = await world.workspace()
+    const day = '9 December 2026'
+    const ending = { ...moving, plan: { ...moving.plan, next: null, endsAt: moving.plan.next.startsAt } }
+    expect(shown([[moving, plans, 'month'], [moving, plans, 'year'], [ending, plans, 'month']])).toEqual([
+      [
+        'free | Switch to Free',
+        `starter | Planned | Starts ${day} | off`,
+        'pro | Keep Pro | Current plan',
+        'max | Upgrade to Max | first',
+      ],
+      [
+        'free | Switch to Free',
+        'starter | Switch to Starter',
+        'pro | Pay by the year | Current plan',
+        'max | Upgrade to Max | first',
+      ],
+      [
+        `free | Planned | Starts ${day} | off`,
+        'starter | Switch to Starter',
+        'pro | Keep Pro | Current plan',
+        'max | Upgrade to Max | first',
+      ],
+    ])
+  })
+
+  test('leave out a plan that is not sold, and offer no period the plan of the workspace is not sold by', async () => {
+    const world = await paying('pro')
+    const held = await world.workspace()
+    const unsold = (await plansOf(world)).map((plan: { id: string }) => ({
+      ...plan,
+      sold: plan.id === 'starter',
+      soldYearly: false,
+    }))
+    expect(shown([[held, unsold, 'month'], [held, unsold, 'year']])).toEqual([
+      ['free | Switch to Free', 'starter | Switch to Starter', 'pro | Your plan | Current plan | off'],
+      ['free | Switch to Free', 'pro | Your plan | Current plan | off'],
     ])
   })
 })
@@ -252,6 +318,20 @@ describe('what the billing tab shows', () => {
     const buys = { buttons: ['offers'], line: THE_PAGE, card: NO_CARD }
     const reads = { buttons: [], line: NOT_YOURS, card: NO_CARD }
     expect(shown(roles.map((role) => ({ workspace: seenBy(free, role), invoices: { data: [] } })))).toEqual([buys, buys, reads, reads])
+  })
+
+  test('lists what the plan allows only where no card of the plans says it', async () => {
+    const { paid, plans, seenBy } = await tabOf()
+    const lists = (given: object[]) =>
+      appWords<{ lists: boolean }>(BILLING_VIEW, 'dashboardBillingViewOf', given.map((each) => [
+        { workspace: paid, plans, invoices: { data: [] }, failed: false, bought: false, ...each },
+      ])).map((view) => view.lists)
+    expect(lists([{}, { plans: undefined }, { plans: undefined, failed: true }, { workspace: seenBy(paid, 'member') }])).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ])
   })
 
   test('offers no other plan while an invoice is open, and still opens the page where it is paid', async () => {

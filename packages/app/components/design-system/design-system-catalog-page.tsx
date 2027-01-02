@@ -1,6 +1,6 @@
 import { DESIGN_SYSTEM_GROUPS } from '@/constants/design-system'
 import { DESIGN_SYSTEM_PAGES } from '@/constants/design-system-pages'
-import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
 import { EmptySlot } from '@repo/ui/components/empty-slot'
 import { ShellPage } from '@repo/ui/components/shell/shell-page'
 import { Suspense } from 'react'
@@ -16,7 +16,7 @@ export function DesignSystemCatalogPage() {
         tone="search"
         title="There is no such page"
         description="That page does not exist."
-        action={{ label: 'Back to the overview', href: APP_PATHS.DESIGN_SYSTEM }}
+        action={{ label: 'Back to the overview', href: DESIGN_SYSTEM_APP_PATHS.HOME }}
       />
     )
   }

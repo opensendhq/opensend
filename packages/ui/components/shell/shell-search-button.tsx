@@ -20,7 +20,7 @@ export function ShellSearchButton({
         onClick={onClick}
         aria-label={collapsed ? label : undefined}
         className={cn(
-          'border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-8 w-full cursor-pointer items-center gap-2 rounded-md border px-2 text-sm outline-none focus-visible:ring-2',
+          'border-input text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex h-[calc(2rem+1.5*var(--control-grow))] w-full cursor-pointer items-center gap-2 rounded-md border px-2 text-sm outline-none focus-visible:ring-2',
           collapsed && 'justify-center px-0',
         )}
       >

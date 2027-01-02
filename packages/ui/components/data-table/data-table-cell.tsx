@@ -1,8 +1,16 @@
-import { DATA_CELL_KINDS, DATA_COLUMN_ALIGNS, HIDE_BELOW, INTERACTIVE, KIND } from '#ui/constants/ui'
+import {
+  DATA_CELL_KINDS,
+  DATA_COLUMN_ALIGNS,
+  DATA_TABLE_LEAD_CELL_CLASS,
+  HIDE_BELOW,
+  INTERACTIVE,
+  KIND,
+} from '#ui/constants/ui'
 import type { DataTableCellProps } from '#ui/types/interfaces/ui'
 import { isRaised } from '#ui/lib/data-table'
 import { cn } from '#ui/lib/utils'
 import { AnimatedNumber } from '#ui/components/animated-number'
+import { DataTableStacked } from '#ui/components/data-table/data-table-stacked'
 import { DataTableRowLink } from '#ui/components/data-table/data-table-row-link'
 
 export function DataTableCell<T>({
@@ -15,6 +23,7 @@ export function DataTableCell<T>({
   current,
   onRowClick,
   rowLabel,
+  stacked,
 }: DataTableCellProps<T>) {
   const kindName = column.kind ?? DATA_CELL_KINDS.TEXT
   const kind = KIND[kindName]
@@ -30,6 +39,7 @@ export function DataTableCell<T>({
         'px-4 py-3',
         kind.size,
         kind.cell,
+        kindName === DATA_CELL_KINDS.PRIMARY && DATA_TABLE_LEAD_CELL_CLASS,
         raised && 'relative z-[1]',
         kind.floating,
         align === DATA_COLUMN_ALIGNS.END && 'text-right',
@@ -56,6 +66,9 @@ export function DataTableCell<T>({
           content
         )}
       </div>
+      {kindName === DATA_CELL_KINDS.PRIMARY && stacked?.length ? (
+        <DataTableStacked columns={stacked} item={item} />
+      ) : null}
     </td>
   )
 }

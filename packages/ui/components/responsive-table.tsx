@@ -19,6 +19,7 @@ import {
 } from '#ui/constants/tones'
 import type { ResponsiveTableProps } from '#ui/types/interfaces/ui'
 import { ScrollFade } from '#ui/components/scroll-fade'
+import { useScrollEdges } from '#ui/hooks/use-scroll-edges'
 import { keyedRows } from '#ui/lib/keyed-rows'
 import { cn } from '#ui/lib/utils'
 import { Fragment } from 'react'
@@ -34,6 +35,8 @@ export function ResponsiveTable({
   flush = false,
   wide = false,
 }: ResponsiveTableProps) {
+  const edges = useScrollEdges()
+  const clipped = edges.left || edges.right
   const folds = stacked && !wide
   const fixed = !stacked && !wide
   const scrolls = fixed && head.length >= TABLE_SCROLL_COLUMNS
@@ -115,6 +118,10 @@ export function ResponsiveTable({
   return (
     <>
       <div
+        ref={scrolls ? edges.ref : undefined}
+        role={scrolls && clipped ? 'region' : undefined}
+        aria-label={scrolls && clipped ? label : undefined}
+        tabIndex={scrolls && clipped ? 0 : undefined}
         className={cn(
           frame,
           folds && 'hidden md:block',
@@ -156,7 +163,7 @@ export function ResponsiveTable({
                     <dt
                       className={cn(
                         STRIP_LABEL_CLASS,
-                        'text-muted-foreground text-[10px] leading-4',
+                        'text-muted-foreground text-[11px] leading-4',
                       )}
                     >
                       {titled(head[column] ?? '')}

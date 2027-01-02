@@ -83,6 +83,7 @@ export const DESIGN_SYSTEM_EMAIL_COLUMNS = (): DataColumn<DesignSystemEmailRow>[
     header: m['dashboard.designSystemData.designSystemEmailColumns.subject.header'](),
     kind: DATA_CELL_KINDS.TEXT,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.subject,
     cell: (row) => row.subject,
   },
   {
@@ -96,6 +97,8 @@ export const DESIGN_SYSTEM_EMAIL_COLUMNS = (): DataColumn<DesignSystemEmailRow>[
     id: 'sent',
     header: m['dashboard.designSystemData.designSystemEmailColumns.sent.header'](),
     kind: DATA_CELL_KINDS.DATE,
+    hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.sent,
     cell: (row) => row.sent,
   },
 ]

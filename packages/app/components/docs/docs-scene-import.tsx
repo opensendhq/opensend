@@ -1,8 +1,9 @@
 import { DashboardImportPick } from '@/components/dashboard/dashboard-import-pick'
 import { DashboardImportReport } from '@/components/dashboard/dashboard-import-report'
+import { DocsSceneSettingsPage } from '@/components/docs/docs-scene-settings-page'
 import { DocsSceneWindow } from '@/components/docs/docs-scene-window'
 import { DocsWalkthroughMark } from '@/components/docs/docs-walkthrough-mark'
-import { DASHBOARD_SCREENS } from '@/constants/dashboard'
+import { DASHBOARD_SETTINGS_TAB_IDS } from '@/constants/dashboard'
 import {
   DASHBOARD_IMPORT_DESCRIPTION,
   DASHBOARD_IMPORT_EARLIER_DESCRIPTION,
@@ -17,13 +18,10 @@ import {
   DASHBOARD_IMPORT_START,
   DASHBOARD_IMPORT_TITLE,
 } from '@/constants/dashboard-import'
-import { DASHBOARD_SETTINGS_DESCRIPTION } from '@/constants/dashboard-list-copy'
-import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import {
   DOCS_SCENE_KEY_FIELD_CLASS,
   DOCS_SCENE_KEY_ROW_CLASS,
   DOCS_SCENE_MARKS,
-  DOCS_SCENE_PAGE_CLASS,
   DOCS_SCENE_RESEND_KEY,
   DOCS_SCENES,
   DOCS_WALKTHROUGH_BLOCK_MARK_CLASS,
@@ -34,7 +32,6 @@ import { Button } from '@repo/ui/components/button'
 import { PasswordInput } from '@repo/ui/components/password-input'
 import { SettingsRow } from '@repo/ui/components/settings/settings-row'
 import { SettingsSection } from '@repo/ui/components/settings/settings-section'
-import { ShellPage } from '@repo/ui/components/shell/shell-page'
 
 export function DocsSceneImport({ scene, mark, step }: DocsSceneImportProps) {
   const inventory = scene === DOCS_SCENES.IMPORT_PICK ? docsSceneInventory() : null
@@ -42,11 +39,7 @@ export function DocsSceneImport({ scene, mark, step }: DocsSceneImportProps) {
 
   return (
     <DocsSceneWindow scene={scene}>
-      <ShellPage
-        title={DASHBOARD_PAGE_TITLES[DASHBOARD_SCREENS.SETTINGS]?.()}
-        description={DASHBOARD_SETTINGS_DESCRIPTION()}
-        className={DOCS_SCENE_PAGE_CLASS}
-      >
+      <DocsSceneSettingsPage tab={DASHBOARD_SETTINGS_TAB_IDS.IMPORT}>
         {report ? (
           <DocsWalkthroughMark
             id={DOCS_SCENE_MARKS.IMPORT_REPORT}
@@ -104,7 +97,7 @@ export function DocsSceneImport({ scene, mark, step }: DocsSceneImportProps) {
             ) : null}
           </SettingsSection>
         )}
-      </ShellPage>
+      </DocsSceneSettingsPage>
     </DocsSceneWindow>
   )
 }

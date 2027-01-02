@@ -94,7 +94,7 @@ export function DashboardThreadSide({
                 ))}
               </span>
             ) : null}
-            <DashboardOptionsMenu {...menuProps(LABEL)}>
+            <DashboardOptionsMenu {...menuProps(LABEL)} label={m['dashboard.thread.addLabel']()}>
               <labelLook.icon />
               {m['dashboard.thread.addLabel']()}
             </DashboardOptionsMenu>

@@ -36,6 +36,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { APP_PATHS } from '@repo/api/constants/app-paths'
+import { DESIGN_SYSTEM_APP_PATHS } from '@/constants/design-system-app-paths'
 import { fillPath } from '@repo/api/constants/paths'
 import type { CommandMenuSection, ShellNavGroupData } from '@repo/ui/types/interfaces/shell'
 import { lazy } from 'react'
@@ -368,6 +369,14 @@ export const DESIGN_SYSTEM_PAGES: DesignSystemPageEntry[] = [
         ),
       },
       {
+        id: 'design-system-plan-cards',
+        Component: lazy(() =>
+          import('@/components/design-system/pages/data/design-system-plan-cards').then((module) => ({
+            default: module.DesignSystemPlanCards,
+          })),
+        ),
+      },
+      {
         id: 'design-system-lists',
         Component: lazy(() =>
           import('@/components/design-system/pages/data/design-system-lists').then((module) => ({
@@ -689,7 +698,7 @@ export const DESIGN_SYSTEM_OVERVIEW_ID: string = 'overview'
 export const DASHBOARD_PATH: string = `${DASHBOARD_SURFACE_ORIGIN}${APP_PATHS.DASHBOARD}`
 
 export const designSystemPagePath = (page: string): string =>
-  fillPath(APP_PATHS.DESIGN_SYSTEM_PAGE, { page })
+  fillPath(DESIGN_SYSTEM_APP_PATHS.PAGE, { page })
 
 export const DESIGN_SYSTEM_NAV_GROUPS: ShellNavGroupData[] = [
   {
@@ -699,7 +708,7 @@ export const DESIGN_SYSTEM_NAV_GROUPS: ShellNavGroupData[] = [
         id: DESIGN_SYSTEM_OVERVIEW_ID,
         label: 'Overview',
         icon: House,
-        href: APP_PATHS.DESIGN_SYSTEM,
+        href: DESIGN_SYSTEM_APP_PATHS.HOME,
       },
     ],
   },
@@ -724,7 +733,7 @@ export const DESIGN_SYSTEM_PAGE_COMMANDS: CommandMenuSection[] = [
         label: DESIGN_SYSTEM_TITLE,
         hint: 'Overview',
         icon: House,
-        href: APP_PATHS.DESIGN_SYSTEM,
+        href: DESIGN_SYSTEM_APP_PATHS.HOME,
       },
     ],
   },

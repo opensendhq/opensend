@@ -13,6 +13,7 @@ import {
   HOMEPAGE_SOLO_SEATS,
 } from '@/constants/homepage-pricing'
 import type { HomepagePlanQuestions } from '@/types/interfaces/homepage-questions'
+import type { HomepagePlanTerms } from '@/types/types/homepage'
 import { dashboardStorageValue } from '@/lib/dashboard-format'
 import { DASHBOARD_LIMIT_IDS } from '@repo/api/constants/dashboard'
 import { DASHBOARD_NOTICE_NEAR_SHARE } from '@repo/api/constants/dashboard-notice-marks'
@@ -47,14 +48,14 @@ export const homepageMoney = (cents: number): string =>
     cents % HOMEPAGE_CENTS_PER_UNIT === 0 ? HOMEPAGE_PRICE_FORMAT : HOMEPAGE_MONEY_FORMAT,
   ).format(cents / HOMEPAGE_CENTS_PER_UNIT)
 
-const rateOf = (plan: DashboardPlanOffer): string =>
+const rateOf = (plan: HomepagePlanTerms): string =>
   new Intl.NumberFormat(getLocale(), HOMEPAGE_MONEY_FORMAT).format(
     (plan.extraEmailCents ?? 0) / HOMEPAGE_CENTS_PER_UNIT,
   )
 
 const unitText = (): string => homepageCount(DASHBOARD_EXTRA_EMAILS_UNIT)
 
-const limitOf = (plan: DashboardPlanOffer, id: string): string => {
+const limitOf = (plan: HomepagePlanTerms, id: string): string => {
   const limit = plan.limits[id]
   if (limit === undefined) return m['homepage.pricing.unlimited']()
   if (id === DASHBOARD_LIMIT_IDS.STORAGE) return dashboardStorageValue(limit)
@@ -63,12 +64,12 @@ const limitOf = (plan: DashboardPlanOffer, id: string): string => {
     : new Intl.NumberFormat(getLocale(), HOMEPAGE_MILLIONS_FORMAT).format(limit)
 }
 
-const domainsOf = (plan: DashboardPlanOffer): string =>
+const domainsOf = (plan: HomepagePlanTerms): string =>
   plan.limits[DASHBOARD_LIMIT_IDS.DOMAINS] === HOMEPAGE_ONE_DOMAIN
     ? m['homepage.pricing.oneDomain']()
     : m['homepage.pricing.domains']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.DOMAINS) })
 
-export const homepagePlanLines = (plan: DashboardPlanOffer): string[] => [
+export const homepagePlanLines = (plan: HomepagePlanTerms): string[] => [
   m['homepage.pricing.emails']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.TRANSACTIONAL) }),
   m['homepage.pricing.contacts']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.CONTACTS) }),
   domainsOf(plan),
@@ -77,14 +78,14 @@ export const homepagePlanLines = (plan: DashboardPlanOffer): string[] => [
     : m['homepage.pricing.members']({ count: limitOf(plan, DASHBOARD_LIMIT_IDS.MEMBERS) }),
 ]
 
-const extraLineOf = (plan: DashboardPlanOffer): string =>
+const extraLineOf = (plan: HomepagePlanTerms): string =>
   m['homepage.pricing.extraLine']({ price: rateOf(plan), unit: unitText() })
 
-const planPastLine = (plan: DashboardPlanOffer): string =>
+const planPastLine = (plan: HomepagePlanTerms): string =>
   plan.extraEmailCents === null ? m['homepage.pricing.stopsLine']() : extraLineOf(plan)
 
 export const homepagePlanCaption = (
-  plan: DashboardPlanOffer,
+  plan: HomepagePlanTerms,
   interval: DashboardBillingInterval,
 ): string => {
   if (plan.priceCents === 0) return m['homepage.pricing.cloudLine']()
@@ -94,7 +95,7 @@ export const homepagePlanCaption = (
 }
 
 export const homepagePlanOther = (
-  plan: DashboardPlanOffer,
+  plan: HomepagePlanTerms,
   interval: DashboardBillingInterval,
 ): string | undefined => {
   const { MONTH, YEAR } = DASHBOARD_BILLING_INTERVALS
@@ -192,7 +193,7 @@ export const homepagePricingRows = (): string[][] => [
   ],
 ]
 
-export const homepagePlanCardLines = (plan: DashboardPlanOffer): string[] => [
+export const homepagePlanCardLines = (plan: HomepagePlanTerms): string[] => [
   ...homepagePlanLines(plan),
   m['homepage.pricing.noDailyLimit'](),
   planPastLine(plan),

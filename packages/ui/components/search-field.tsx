@@ -61,7 +61,7 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
 
     return (
       <div className={cn(SEARCH_SHELL_CLASS, 'focus-within:border-foreground/25', className)}>
-        <MagnifyingGlass className="size-3.5 shrink-0" />
+        <MagnifyingGlass aria-hidden className="pointer-events-none size-3.5 shrink-0" />
         <input
           ref={inputRef}
           type="search"
@@ -69,7 +69,7 @@ export const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
           aria-keyshortcuts={owns ? SEARCH_FOCUS_KEY : undefined}
-          className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 appearance-none bg-transparent text-base focus:outline-none md:text-support ds:md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+          className="text-foreground placeholder:text-muted-foreground -ml-[2.125rem] min-w-0 flex-1 appearance-none self-stretch bg-transparent pl-[2.125rem] text-base focus:outline-none md:pointer-fine:text-support ds:md:pointer-fine:text-sm [&::-webkit-search-cancel-button]:appearance-none"
           {...props}
         />
         {trailing}

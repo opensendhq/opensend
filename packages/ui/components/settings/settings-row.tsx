@@ -21,7 +21,7 @@ export function SettingsRow({
 }: SettingsRowProps) {
   return (
     <div data-row-menu={rowMenu ? '' : undefined} className={cn(SETTINGS_ROW_CLASS, className)}>
-      <div className="min-w-0 flex-1 basis-40">
+      <div className="min-w-0 flex-1 basis-40 max-sm:basis-56">
         <div
           className={cn(
             'text-foreground text-support font-medium',

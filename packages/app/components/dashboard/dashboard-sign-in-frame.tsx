@@ -30,7 +30,9 @@ export function DashboardSignInFrame({
     <IconContext.Provider value={DESIGN_SYSTEM_ICON_CONTEXT}>
       <div className={DASHBOARD_SIGN_IN_PAGE_CLASS}>
         <div className={DASHBOARD_SIGN_IN_FORM_SIDE_CLASS}>
-          <HomepageHomeLink className="self-start" />
+          <header className="flex">
+            <HomepageHomeLink />
+          </header>
           <main className="flex flex-1 items-center justify-center py-10">
             <DashboardSignInBody title={title} description={description} back={back}>
               {children}
