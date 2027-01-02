@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_CONTACTS_IMPORT_ADDED,
   DASHBOARD_CONTACTS_IMPORT_ADDRESS_COLUMN,
@@ -130,7 +131,7 @@ export function DashboardContactsImportRun({
               {
                 id: 'found',
                 label: DASHBOARD_CONTACTS_IMPORT_FOUND(),
-                value: total.toLocaleString(),
+                value: total.toLocaleString(getLocale()),
               },
               {
                 id: 'audience',
@@ -160,7 +161,7 @@ export function DashboardContactsImportRun({
               {
                 id: 'skipped',
                 label: DASHBOARD_CONTACTS_IMPORT_SKIPPED_ROWS(),
-                value: plan.skipped.length.toLocaleString(),
+                value: plan.skipped.length.toLocaleString(getLocale()),
               },
             ]}
           />
@@ -187,26 +188,26 @@ export function DashboardContactsImportRun({
                 {
                   id: 'added',
                   label: DASHBOARD_CONTACTS_IMPORT_ADDED(),
-                  value: state.added.toLocaleString(),
+                  value: state.added.toLocaleString(getLocale()),
                   counted: true,
                 },
                 job?.audienceId
                   ? {
                       id: 'joined',
                       label: DASHBOARD_CONTACTS_IMPORT_JOINED(),
-                      value: state.joined.toLocaleString(),
+                      value: state.joined.toLocaleString(getLocale()),
                       counted: true,
                     }
                   : {
                       id: 'known',
                       label: DASHBOARD_CONTACTS_IMPORT_KNOWN(),
-                      value: state.known.toLocaleString(),
+                      value: state.known.toLocaleString(getLocale()),
                       counted: true,
                     },
                 {
                   id: 'refused',
                   label: DASHBOARD_CONTACTS_IMPORT_REFUSED(),
-                  value: state.refused.length.toLocaleString(),
+                  value: state.refused.length.toLocaleString(getLocale()),
                   counted: true,
                 },
               ]}

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type {
   DashboardBroadcast,
   DashboardCreateField,
@@ -108,7 +109,7 @@ export const DASHBOARD_BROADCAST_COLUMNS = (): DataColumn<DashboardBroadcast>[] 
     header: m['dashboard.lists.broadcastColumns.recipients.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.LG,
-    cell: (row) => row.recipients.toLocaleString(),
+    cell: (row) => row.recipients.toLocaleString(getLocale()),
   },
   {
     id: 'delivered',

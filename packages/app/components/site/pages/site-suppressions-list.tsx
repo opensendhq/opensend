@@ -4,15 +4,16 @@ import { dashboardEmpty } from '@/constants/dashboard-lists'
 import { DASHBOARD_PAGE_TITLES } from '@/constants/dashboard-titles'
 import {
   SITE_SUPPRESSIONS_COLUMNS,
-  SITE_SUPPRESSIONS_ROWS,
   SITE_SUPPRESSIONS_TABLE_CLASS,
+  siteSuppressionsRows,
 } from '@/constants/site-suppressions'
+import type { SiteSuppressionsListProps } from '@/types/interfaces/site-suppressions'
 import { Prohibit } from '@phosphor-icons/react'
 import { m } from '@repo/messages/paraglide/messages'
 import { DataTable } from '@repo/ui/components/data-table'
 import { useMemo } from 'react'
 
-export function SiteSuppressionsList() {
+export function SiteSuppressionsList({ reasons }: SiteSuppressionsListProps) {
   const siteSuppressionsColumns = useMemo(() => SITE_SUPPRESSIONS_COLUMNS(), [])
   return (
     <SiteWindow
@@ -27,7 +28,7 @@ export function SiteSuppressionsList() {
       }
     >
       <DataTable
-        items={SITE_SUPPRESSIONS_ROWS()}
+        items={siteSuppressionsRows(reasons)}
         columns={siteSuppressionsColumns}
         itemKey={(row) => row.id}
         empty={dashboardEmpty(DASHBOARD_SCREENS.SUPPRESSED, false)}

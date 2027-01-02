@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_DURATION_UNSET,
   DASHBOARD_INTERVAL_LABELS,
@@ -35,7 +36,7 @@ export const automationDurationText = (
   unit: DashboardDurationUnit | undefined,
 ): string => {
   if (amount === undefined || unit === undefined) return DASHBOARD_DURATION_UNSET()
-  return `${amount.toLocaleString()} ${amount === 1 ? DASHBOARD_UNIT_ONE[unit]?.() : DASHBOARD_UNIT_MANY[unit]?.()}`
+  return `${amount.toLocaleString(getLocale())} ${amount === 1 ? DASHBOARD_UNIT_ONE[unit]?.() : DASHBOARD_UNIT_MANY[unit]?.()}`
 }
 
 export const automationEventText = (name: string | undefined): string => {

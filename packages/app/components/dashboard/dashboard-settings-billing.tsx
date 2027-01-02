@@ -2,12 +2,15 @@ import { DashboardSettingsBillingPayments } from '@/components/dashboard/dashboa
 import { DashboardSettingsBillingPlan } from '@/components/dashboard/dashboard-settings-billing-plan'
 import { DashboardSettingsPage } from '@/components/dashboard/dashboard-settings-page'
 import { useDashboardSettingsPage } from '@/hooks/use-dashboard-settings-page'
+import { useDashboardPortalReturn } from '@/hooks/use-dashboard-portal-return'
 import { useDashboardBilling } from '@/hooks/use-dashboard-billing'
 import { DASHBOARD_SETTINGS_VIEW_IDS } from '@/constants/dashboard'
 
 export function DashboardSettingsBilling() {
   const { view } = useDashboardSettingsPage()
   const billing = useDashboardBilling()
+
+  useDashboardPortalReturn()
 
   return (
     <DashboardSettingsPage>

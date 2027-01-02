@@ -34,6 +34,6 @@ export interface DashboardParamsState {
 }
 
 export interface DashboardPendingParams {
-  base: string
+  key: string
   next: URLSearchParams
 }

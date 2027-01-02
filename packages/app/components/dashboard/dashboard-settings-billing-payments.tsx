@@ -16,7 +16,7 @@ import { useMemo } from 'react'
 
 export function DashboardSettingsBillingPayments({ billing }: DashboardSettingsBillingPartProps) {
   const invoiceColumns = useMemo(() => DASHBOARD_SETTINGS_INVOICE_COLUMNS(), [])
-  const portal = useDashboardPortal()
+  const portal = useDashboardPortal(true)
   const { view } = billing
 
   return (

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_STATISTICS_KIND_LABELS,
   DASHBOARD_STATISTICS_LOCALE,
@@ -67,7 +68,7 @@ export const dashboardStatisticsViewOf = (
     tiles: DASHBOARD_STATISTICS_TILES.map((tile) => ({
       id: tile.id,
       label: tile.label(),
-      value: (totals?.[tile.id] ?? 0).toLocaleString(),
+      value: (totals?.[tile.id] ?? 0).toLocaleString(getLocale()),
       detail: totals ? tile.detail(totals) : '',
     })),
     series: DASHBOARD_STATISTICS_SERIES.map((entry, slot) => ({

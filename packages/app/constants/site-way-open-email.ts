@@ -1,5 +1,7 @@
 import { HomepageMarkOpenEmail } from '@/components/homepage/homepage-mark-open-email'
+import { SiteSuppressionsAccount } from '@/components/site/pages/site-suppressions-account'
 import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
+import { SITE_SERVER_EVEN_WAYS_VERSION } from '@/constants/site-server-versions'
 import {
   SITE_WAY_FEATURES,
   SITE_WAY_PART_IDS,
@@ -37,9 +39,9 @@ export const SITE_WAY_OPEN_EMAIL: SiteWayPage = {
   },
   glance: siteWayGlance(SITE_SENDING_WAY_IDS.OPENEMAIL, {
     sends: () => m['site.wayOpenEmail.glanceSends'](),
-    receives: () => m['site.wayOpenEmail.glanceReceives'](),
+    receives: () => m['site.wayOpenEmail.glanceReceives']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
     records: () => m['site.wayOpenEmail.glanceRecords'](),
-    tracking: () => m['site.wayOpenEmail.glanceTracking'](),
+    tracking: () => m['site.wayOpenEmail.glanceTracking']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
     needs: () => m['site.wayOpenEmail.glanceNeeds'](),
     bill: () => m['site.wayOpenEmail.glanceBill']({ name: OPEN_EMAIL_NAME }),
   }),
@@ -79,7 +81,11 @@ export const SITE_WAY_OPEN_EMAIL: SiteWayPage = {
     ),
     siteWayStep(SITE_WAY_STEP_IDS.REASON, () => m['site.wayOpenEmail.stepReasonLine']()),
     siteWayStep(SITE_WAY_STEP_IDS.RECEIVED, () => m['site.wayOpenEmail.stepReceivedLine']()),
-    siteWayStep(SITE_WAY_STEP_IDS.STOPPED, () => m['site.wayOpenEmail.stepStoppedLine']()),
+    siteWayStep(
+      SITE_WAY_STEP_IDS.STOPPED,
+      () => m['site.wayOpenEmail.stepStoppedLine'](),
+      SiteSuppressionsAccount,
+    ),
   ],
   tallest: [SITE_WAY_STEP_IDS.RECEIVED],
   split: {
@@ -158,7 +164,7 @@ export const SITE_WAY_OPEN_EMAIL: SiteWayPage = {
       q: m['site.wayOpenEmail.questionNew']({ name: OPEN_EMAIL_NAME }),
       a: m['site.wayOpenEmail.answerNew']({ name: OPEN_EMAIL_NAME }),
     },
-    siteWayHosted(OPEN_EMAIL_NAME),
+    siteWayHosted(),
     siteWayMadeBy(OPEN_EMAIL_NAME, OPEN_EMAIL_NAME),
   ],
 }

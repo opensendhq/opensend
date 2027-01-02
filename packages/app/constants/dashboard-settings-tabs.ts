@@ -229,6 +229,7 @@ export const DASHBOARD_SETTINGS_BACK_ID: string = 'back'
 export const dashboardSettingsNav = (
   tabs: DashboardSettingsTabEntry[],
   back: string,
+  shown?: DashboardSettingsTab | null,
 ): ShellNavGroupData[] => [
   {
     id: DASHBOARD_SETTINGS_BACK_ID,
@@ -249,6 +250,7 @@ export const dashboardSettingsNav = (
       label: tab.label,
       icon: tab.icon,
       href: dashboardSettingsPath(tab.id),
+      current: tab.id === shown || undefined,
     })),
   },
 ]

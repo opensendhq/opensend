@@ -631,10 +631,10 @@ export const DASHBOARD_DESIGN_INSPECTOR_SELECT_CLASS: string =
   'h-8 w-full min-w-0 rounded-lg px-2.5 text-caption'
 
 export const DASHBOARD_DESIGN_INSPECTOR_INPUT_CLASS: string =
-  'h-8 rounded-lg px-2.5 text-caption md:text-caption'
+  'h-8 rounded-lg px-2.5 text-caption md:pointer-fine:text-caption'
 
 export const DASHBOARD_DESIGN_INSPECTOR_TEXTAREA_CLASS: string =
-  'resize-y rounded-lg px-2.5 py-2 text-caption leading-relaxed md:text-caption'
+  'resize-y rounded-lg px-2.5 py-2 text-caption leading-relaxed md:pointer-fine:text-caption'
 
 export const DASHBOARD_DESIGN_INSPECTOR_LABEL_CLASS: string =
   'text-muted-foreground text-[11px] leading-tight'

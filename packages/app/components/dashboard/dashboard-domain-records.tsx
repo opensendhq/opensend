@@ -21,7 +21,7 @@ export function DashboardDomainRecords({ records, label, isLoading }: DashboardD
         />
       </div>
       {listed ? (
-        <ul aria-label={label} className="bg-card rounded-surface divide-y border md:hidden">
+        <ul role="list" aria-label={label} className="bg-card rounded-surface divide-y border md:hidden">
           {records.map((record) => (
             <DashboardDomainRecord key={record.id} record={record} />
           ))}

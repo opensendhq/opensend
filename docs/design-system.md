@@ -785,6 +785,9 @@ day after, at his word too (`docs/dashboard.md`, The docs).
   sheet's body and the preview of an email. Menus do not fade. Write a new scrolling area as
   `<ScrollFade>`, never as a bare `overflow-y-auto`. With `horizontal` it scrolls sideways and
   fades the left and the right edge instead (24px), as the row of the email preview board does.
+  What is scrolled into view, by the keyboard's focus or by code, stops clear of the fade: the area
+  keeps a scroll padding as deep as its mask. Until 2027-01-02 the open page of the docs' sidebar came
+  to rest under the fade, half grey.
   An area that holds nothing a keyboard can stop on, as the preview of an email, names itself with
   `reached`: while it scrolls it is a group with that name that Tab stops on, so the arrow keys
   scroll it in every browser, as a block of code does (`CodeScroll`).
@@ -1000,6 +1003,9 @@ phone. What follows holds on every surface, and a new screen gets it from the co
   list of their own there (`DashboardDomainRecords`), since a second line cuts them.
 - What scrolls sideways can be reached with the keyboard: `CodeScroll` for code, `DataTable` and
   `ResponsiveTable` take the focus and a name while they are wider than their place, and only then.
+  A `DataTable` keeps both when it was scrolled to its end, so the way back is there too. One whose rows
+  open something takes no stop of its own: its rows take the focus, and the browser scrolls to the one
+  that has it.
 - The name a screen reader is given begins with the text one sees, so that somebody who speaks to the phone
   can say what is written on the button. A row of an inbox is named by who wrote and then the subject, as
   it reads, with "unread" at the end.
@@ -1293,7 +1299,10 @@ one of them (`packages/app/components/dashboard/`, with its constants in the
 The sidebar has two groups, Messaging (emails, inboxes, broadcasts, audiences, templates, automations,
 metrics) and Developers (domains, API keys, webhooks, logs). Settings open from the workspace
 menu, and while they are open the sidebar lists their pages in place of the two groups, under a Back
-item that leads to the page a person came from.
+item that leads to the page a person came from. The item of the page shown is the current one while its
+first tab is open with no filter, and does nothing then. On another tab, or with a search or a filter in
+the address, it leads back to the first tab as it opens (`current` on `ShellNavItemData`,
+`dashboardSettingsPlaceAt`).
 
 Every list page has the same anatomy:
 

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type { DashboardThreadEmailsProps } from '@/types/interfaces/dashboard-thread'
 import {
   DASHBOARD_NOT_LOADED_DESCRIPTION,
@@ -69,7 +70,7 @@ export function DashboardThreadEmails({
           <ArrowsOutLineVertical />
           {emails.earlier === 1
             ? m['dashboard.thread.oneEarlier']()
-            : m['dashboard.thread.earlier']({ count: emails.earlier.toLocaleString() })}
+            : m['dashboard.thread.earlier']({ count: emails.earlier.toLocaleString(getLocale()) })}
         </Button>
       ) : null}
       {emails.emails.map((email) => (

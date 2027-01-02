@@ -8,6 +8,7 @@ import { TABLE_STAMPED_CLASS } from '#ui/constants/tones'
 import { useDataTable } from '#ui/hooks/use-data-table'
 import { Pagination } from '#ui/components/pagination'
 import { stepFocus } from '#ui/lib/focus-step'
+import { m } from '@repo/messages/paraglide/messages'
 import { cn } from '#ui/lib/utils'
 
 export function DataTable<T>(props: DataTableProps<T>) {
@@ -29,6 +30,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const {
     scrollerRef,
     clipped,
+    scrolls,
     dragging,
     failed,
     waiting,
@@ -37,6 +39,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     picking,
     ghostRows,
   } = useDataTable(props)
+  const reached = scrolls && !props.rowHref && !props.onRowClick
 
   return (
     <div className={cn('flex flex-col gap-3', fill && 'min-h-0 flex-1')}>
@@ -54,7 +57,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
         <div
           ref={scrollerRef}
           data-clipped={clipped || undefined}
-          tabIndex={clipped && !props.rowHref && !props.onRowClick ? 0 : undefined}
+          role={reached ? 'group' : undefined}
+          aria-label={reached ? m['app.dataTable.scrolls']() : undefined}
+          tabIndex={reached ? 0 : undefined}
           className={cn(
             'group/scroller style-scrollbar-x focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset',
             fill ? 'overflow-auto' : 'overflow-x-auto',

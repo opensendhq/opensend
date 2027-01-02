@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_BYTES_PER_GIGABYTE,
   DASHBOARD_COMPACT_NUMBER,
@@ -51,4 +52,4 @@ export const dashboardMoment = (at: string): string => {
 export const dashboardCountLabel = (count: number, one: string, many: string): string =>
   count === 0
     ? m['dashboard.format.no']({ many })
-    : `${count.toLocaleString()} ${count === 1 ? one : many}`
+    : `${count.toLocaleString(getLocale())} ${count === 1 ? one : many}`

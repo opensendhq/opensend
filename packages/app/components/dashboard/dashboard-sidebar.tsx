@@ -241,7 +241,7 @@ export function DashboardSidebar({ activeId, back, onSearch }: DashboardSidebarP
           <ShellNav
             key={DASHBOARD_SCREENS.SETTINGS}
             aria-label={m['dashboard.settingsTabs.workspaceGroups']()}
-            groups={dashboardSettingsNav(settingsTabs, back)}
+            groups={dashboardSettingsNav(settingsTabs, back, settings.home ? tab : null)}
             activeId={tab}
           />
         ) : (

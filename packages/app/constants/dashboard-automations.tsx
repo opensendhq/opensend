@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_AUTOMATION_STARTER_OPTIONS } from '@/constants/dashboard-automation-starters'
 import { DASHBOARD_AUTOMATION_STATUSES } from '@repo/api/constants/dashboard-automations'
 import { DASHBOARD_FIELD_KINDS, DASHBOARD_FILTER_ALL } from '@/constants/dashboard-lists'
@@ -81,21 +82,21 @@ export const DASHBOARD_AUTOMATIONS_COLUMNS = (): DataColumn<DashboardAutomationI
     header: m['dashboard.automations.columns.active.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.XL4,
-    cell: (row) => row.active.toLocaleString(),
+    cell: (row) => row.active.toLocaleString(getLocale()),
   },
   {
     id: 'entered',
     header: m['dashboard.automations.columns.entered.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.XL3,
-    cell: (row) => row.entered.toLocaleString(),
+    cell: (row) => row.entered.toLocaleString(getLocale()),
   },
   {
     id: 'sent',
     header: m['dashboard.automations.columns.sent.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.XL4,
-    cell: (row) => row.sent.toLocaleString(),
+    cell: (row) => row.sent.toLocaleString(getLocale()),
   },
   {
     id: 'last-run',

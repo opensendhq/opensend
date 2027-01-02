@@ -15,7 +15,10 @@ import { DASHBOARD_BILLING_INTERVALS, DASHBOARD_PLAN_IDS } from '@repo/api/const
 import type { DashboardBillingInterval, DashboardPlanId } from '@repo/api/types/types/dashboard-sets'
 import { m } from '@repo/messages/paraglide/messages'
 
-const rankOf = (id: string): number => DASHBOARD_PLAN_ORDER.findIndex((one) => one === id)
+const rankOf = (id: string): number => {
+  const rank = DASHBOARD_PLAN_ORDER.findIndex((one) => one === id)
+  return rank < 0 ? DASHBOARD_PLAN_ORDER.length : rank
+}
 
 const plannedDayOf = (
   { plan }: DashboardApiWorkspace,
@@ -55,7 +58,7 @@ const deedOf = (
   if (id === plan.id) return heldDeedOf(workspace, offer, interval)
   if (id === DASHBOARD_PLAN_IDS.FREE) {
     return {
-      action: m['dashboard.settingsBilling.switchTo']({ name }),
+      action: m['dashboard.planSwitch.leaveAction'](),
       choice: { planId: id, interval: plan.interval ?? DASHBOARD_BILLING_INTERVALS.MONTH },
     }
   }

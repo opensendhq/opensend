@@ -18,7 +18,7 @@ export function ShellNavItem({ item, active, indicatorId, onSelect }: ShellNavIt
   const isCurrent = useCurrentPage()
   const Icon = item.icon
   const className = cn(SHELL_NAV_ITEM_CLASS, collapsed && 'justify-center px-0')
-  const here = !item.disabled && isCurrent(item.href)
+  const here = !item.disabled && (item.current ?? isCurrent(item.href))
 
   const choose = () => {
     setMobileOpen(false)
@@ -54,6 +54,7 @@ export function ShellNavItem({ item, active, indicatorId, onSelect }: ShellNavIt
       {item.href && !item.disabled ? (
         <PageLink
           to={item.href}
+          current={item.current}
           viewTransition
           aria-current={active ? 'page' : undefined}
           aria-label={collapsed ? item.label : undefined}

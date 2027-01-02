@@ -80,7 +80,6 @@ export interface DashboardBillingView {
   changes: boolean
   managed: boolean
   offers: boolean
-  lists: boolean
   retry: boolean
   line: string
   card: string | undefined

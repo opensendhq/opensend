@@ -252,3 +252,7 @@ export const DASHBOARD_VIEWER_FAILED = (): ShellUser => ({
   name: m['dashboard.live.viewerFailed.name'](),
   email: '',
 })
+
+export const DASHBOARD_PORTAL_FROM_PAYMENTS_STORE: string = 'app:portal-from-payments'
+
+export const DASHBOARD_PORTAL_FROM_PAYMENTS_MS: number = 60 * 60 * 1000

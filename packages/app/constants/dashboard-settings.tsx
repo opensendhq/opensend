@@ -336,6 +336,9 @@ export const DASHBOARD_SETTINGS_INVITATION_DAYS: number = 7
 
 export const DASHBOARD_SETTINGS_ENTERPRISE_HREF: string = `${SITE_SURFACE_ORIGIN}${siteContactPath(DASHBOARD_SUPPORT_TOPICS.SALES)}`
 
+const inviterLineOf = ({ invitation }: DashboardSettingsMember): string | null =>
+  invitation?.by ? m['dashboard.settingsTeam.invitedBy']({ name: invitation.by }) : null
+
 export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSettingsMember>[] => [
   {
     id: 'member',
@@ -362,11 +365,21 @@ export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSetting
     id: 'status',
     header: m['dashboard.settings.memberColumns.status.header'](),
     kind: DATA_CELL_KINDS.BADGE,
-    cell: (row) => (
-      <Badge variant={DASHBOARD_TEAM_STATUS_DETAILS[row.status].variant}>
-        {DASHBOARD_TEAM_STATUS_DETAILS[row.status].label()}
-      </Badge>
-    ),
+    cell: (row) => {
+      const inviter = inviterLineOf(row)
+      const badge = (
+        <Badge variant={DASHBOARD_TEAM_STATUS_DETAILS[row.status].variant}>
+          {DASHBOARD_TEAM_STATUS_DETAILS[row.status].label()}
+        </Badge>
+      )
+      return inviter ? (
+        <Hint label={inviter} tabIndex={0}>
+          {badge}
+        </Hint>
+      ) : (
+        badge
+      )
+    },
   },
   {
     id: 'role',
@@ -390,14 +403,11 @@ export const DASHBOARD_SETTINGS_MEMBER_COLUMNS = (): DataColumn<DashboardSetting
     header: m['dashboard.settings.memberColumns.active.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.XL3,
-    cell: (row) =>
-      row.invitation ? (
-        <Hint label={m['dashboard.settingsTeam.invitedBy']({ name: row.invitation.by })}>
-          <span>{row.active}</span>
-        </Hint>
-      ) : (
-        row.active
-      ),
+    cell: (row) => (
+      <Hint label={inviterLineOf(row)}>
+        <span>{row.active}</span>
+      </Hint>
+    ),
   },
 ]
 

@@ -168,6 +168,6 @@ export const SITE_WAY_PLATFORM: SiteWayPage = {
       q: m['site.wayPlatform.questionWho']({ platform: APP_NAME }),
       a: m['site.wayPlatform.answerWho']({ product: PRODUCT_NAME, platform: APP_NAME }),
     },
-    { q: m['site.wayPlatform.questionLater'](), a: m['site.wayPlatform.answerLater']() },
+    { q: m['site.wayPlatform.questionLater'](), a: m['site.openEmail.answerSwitch']() },
   ],
 }

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type { DashboardAudience, DashboardContact } from '@/types/interfaces/dashboard-lists'
 import type { DashboardApiAudience, DashboardApiContact } from '@/types/types/dashboard-api'
 import type { DesignSystemOption } from '@/types/interfaces/design-system'
@@ -26,5 +27,5 @@ export const contactRowOf = (contact: DashboardApiContact): DashboardContact => 
 export const audienceOptionOf = (audience: DashboardApiAudience): DesignSystemOption => ({
   value: audience.id,
   label: audience.name,
-  description: m['dashboard.rows.subscribed']({ subscribed: audience.subscribed.toLocaleString() }),
+  description: m['dashboard.rows.subscribed']({ subscribed: audience.subscribed.toLocaleString(getLocale()) }),
 })

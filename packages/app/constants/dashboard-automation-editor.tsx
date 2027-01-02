@@ -522,10 +522,10 @@ export const DASHBOARD_EDITOR_ELLIPSIS: string = '\u2026'
 export const DASHBOARD_EDITOR_LABEL_MAX: number = 22
 
 export const DASHBOARD_EDITOR_PALETTE_CLASS: string =
-  'bg-card flex min-h-0 gap-3 border-b px-2 @max-4xl:items-center @max-4xl:overflow-x-auto @max-4xl:overflow-y-hidden @max-4xl:py-1.5 @4xl:flex-col @4xl:border-b-0 @4xl:border-r @4xl:pb-4 @4xl:pt-3'
+  'bg-card flex min-h-0 gap-3 border-b px-2 @max-4xl:max-h-44 @max-2xl:items-center @max-2xl:overflow-x-auto @max-2xl:overflow-y-hidden @max-2xl:py-1.5 @2xl:flex-col @2xl:pb-4 @2xl:pt-3 @4xl:border-b-0 @4xl:border-r'
 
 export const DASHBOARD_EDITOR_PALETTE_GROUP_CLASS: string =
-  'flex gap-0.5 @max-4xl:shrink-0 @max-4xl:[&>button]:w-auto @max-4xl:[&>button]:shrink-0 @max-4xl:[&>button]:pr-2.5 @4xl:flex-col'
+  'flex gap-0.5 @max-2xl:shrink-0 @max-2xl:[&>button]:w-auto @max-2xl:[&>button]:shrink-0 @max-2xl:[&>button]:pr-2.5 @2xl:flex-col'
 
 export const DASHBOARD_EDITOR_FLOW_CLASS: string = '@container flex h-full min-h-0 flex-col'
 

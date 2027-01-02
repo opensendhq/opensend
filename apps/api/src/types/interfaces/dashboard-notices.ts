@@ -136,6 +136,10 @@ export interface DashboardNoticeTabs {
   BILLING: 'billing'
 }
 
+export interface DashboardNoticeViews {
+  PAYMENTS: 'payments'
+}
+
 export interface DashboardNoticeRow extends DashboardRow {
   kind: DashboardNoticeKind
   to: string

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_THREAD_ACTS,
   DASHBOARD_THREAD_PARAMS,
@@ -123,7 +124,7 @@ export const threadsNamed = (threads: readonly DashboardThreadState[]): string =
   const [first] = threads
   return first && threads.length === 1
     ? subjectShown(first.subject)
-    : m['dashboard.threads.count']({ count: threads.length.toLocaleString() })
+    : m['dashboard.threads.count']({ count: threads.length.toLocaleString(getLocale()) })
 }
 
 export const foldersShown = (query: string, filtered: boolean): DashboardInboxFolder[] => {

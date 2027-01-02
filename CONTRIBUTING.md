@@ -52,8 +52,9 @@ bun run dev:contributor
   than one workspace, name yours: `bun run env:setup --workspace <slug>`.
 - `bun run dev:contributor` starts the API on http://localhost:2222 over a local database and
   local files, the dashboard on http://localhost:1111 and the website on http://localhost:5555.
-  Sign in on the dashboard with any address: no mail is sent, and the page shows the code. For
-  other ports: `API_PORT=8888 DASHBOARD_PORT=7777 SITE_PORT=9999 bun run dev:contributor`.
+  Sign in on the dashboard with any address: no mail is sent, and the page shows the code. A port
+  that is taken can move to 8888 or 9999, the two that are free:
+  `API_PORT=8888 DASHBOARD_PORT=9999 bun run dev:contributor`.
 - `bun run dev` is the maintainers' own setup, on our production data, and does not start for you.
 
 ### Turn on a service

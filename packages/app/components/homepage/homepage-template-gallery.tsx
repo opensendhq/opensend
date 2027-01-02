@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_STARTER_STYLE_LABELS, starterPreviewTitle } from '@/constants/dashboard-starters'
 import { HOMEPAGE_FIGURE_TITLE_CLASS } from '@/constants/homepage'
 import { HOMEPAGE_TEMPLATES_GRID_CLASS } from '@/constants/homepage-templates'
@@ -16,7 +17,7 @@ export function HomepageTemplateGallery() {
     <div className="grid min-w-0 gap-5">
       <h3 className={HOMEPAGE_FIGURE_TITLE_CLASS}>
         <span className="text-foreground">
-          {m['homepage.templates.galleryLead']({ count: SITE_STARTERS.total.toLocaleString() })}
+          {m['homepage.templates.galleryLead']({ count: SITE_STARTERS.total.toLocaleString(getLocale()) })}
         </span>{' '}
         {m['homepage.templates.galleryRest']({ looks: SITE_STARTERS.looks })}
       </h3>

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_STATISTICS_KINDS,
   DASHBOARD_STATISTICS_TAG_LIST_SEPARATOR,
@@ -117,10 +118,10 @@ export const DASHBOARD_STATISTICS_TILES: DashboardStatisticsTileEntry[] = [
     detail: (totals) =>
       totals.recipients === 1
         ? m['dashboard.statistics.tiles.sent.detail']({
-            recipients: totals.recipients.toLocaleString(),
+            recipients: totals.recipients.toLocaleString(getLocale()),
           })
         : m['dashboard.statistics.tiles.sent.detail2']({
-            recipients: totals.recipients.toLocaleString(),
+            recipients: totals.recipients.toLocaleString(getLocale()),
           }),
   },
   {
@@ -138,8 +139,8 @@ export const DASHBOARD_STATISTICS_TILES: DashboardStatisticsTileEntry[] = [
     label: () => m['dashboard.statistics.tiles.bounced.label'](),
     detail: (totals) =>
       m['dashboard.statistics.tiles.bounced.detail']({
-        failed: totals.failed.toLocaleString(),
-        uncertain: totals.uncertain.toLocaleString(),
+        failed: totals.failed.toLocaleString(getLocale()),
+        uncertain: totals.uncertain.toLocaleString(getLocale()),
       }),
   },
   {
@@ -147,7 +148,7 @@ export const DASHBOARD_STATISTICS_TILES: DashboardStatisticsTileEntry[] = [
     label: () => m['dashboard.statistics.tiles.complained.label'](),
     detail: (totals) =>
       m['dashboard.statistics.tiles.complained.detail']({
-        pending: totals.pending.toLocaleString(),
+        pending: totals.pending.toLocaleString(getLocale()),
       }),
   },
 ]

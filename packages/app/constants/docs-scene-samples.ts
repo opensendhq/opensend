@@ -150,8 +150,14 @@ import type { DashboardSettingsView } from '@/types/types/dashboard'
 import { m } from '@repo/messages/paraglide/messages'
 import { siteLogsLive } from '@/constants/site-logs'
 
+export const DOCS_SCENE_DATE_COLUMNS: string[] = ['sent', 'created', 'time', 'updated']
+
 export const docsSceneNarrow = <Row>(columns: DataColumn<Row>[]): DataColumn<Row>[] =>
-  columns.filter((column) => !column.hideBelow)
+  columns.filter(
+    (column) =>
+      !column.hideBelow ||
+      (column.hideBelow === DATA_HIDE_BELOWS.MD && DOCS_SCENE_DATE_COLUMNS.includes(column.id)),
+  )
 
 export const DOCS_SCENE_TEST_KEY: string = `${DASHBOARD_TEST_KEY_PREFIX}${SITE_API_KEYS_TOKEN.slice(PRODUCT_KEY_PREFIX.length)}`
 

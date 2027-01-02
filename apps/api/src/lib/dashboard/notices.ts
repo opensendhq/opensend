@@ -15,6 +15,7 @@ import {
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_SWITCHED,
   DASHBOARD_NOTICE_TAB_PARAM,
+  DASHBOARD_NOTICE_VIEW_PARAM,
   DASHBOARD_NOTICE_TABS,
   DASHBOARD_NOTICE_WHAT,
   dashboardNoticeLargestPlan,
@@ -55,7 +56,11 @@ import type {
   DashboardUsageCrossing,
 } from '#api/types/interfaces/dashboard-notices'
 import type { DashboardLimitId } from '#api/types/types/dashboard'
-import type { DashboardNoticeKind, DashboardNoticeTab } from '#api/types/types/dashboard-notices'
+import type {
+  DashboardNoticeKind,
+  DashboardNoticeTab,
+  DashboardNoticeView,
+} from '#api/types/types/dashboard-notices'
 
 const log = createLog(DASHBOARD_LOG_SCOPE)
 
@@ -69,8 +74,12 @@ export const noticeLink = (
   ports: DashboardPorts,
   workspaceId: string,
   tab: DashboardNoticeTab,
-): string =>
-  `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD_SETTINGS}?${DASHBOARD_NOTICE_TAB_PARAM}=${tab}&${DASHBOARD_WORKSPACE_PARAM}=${workspaceId}`
+  view?: DashboardNoticeView,
+): string => {
+  const page = `${ports.appUrl ?? ''}${APP_PATHS.DASHBOARD_SETTINGS}?${DASHBOARD_NOTICE_TAB_PARAM}=${tab}`
+  const shown = view ? `${page}&${DASHBOARD_NOTICE_VIEW_PARAM}=${view}` : page
+  return `${shown}&${DASHBOARD_WORKSPACE_PARAM}=${workspaceId}`
+}
 
 export const noticeRoomier = (
   ports: DashboardPorts,

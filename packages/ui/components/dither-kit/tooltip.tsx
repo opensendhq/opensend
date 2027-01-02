@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { useCommonChart } from '#ui/hooks/use-common-chart'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
@@ -77,7 +78,7 @@ export function Tooltip({
                     <span className="text-foreground ml-auto shrink-0 pl-2">
                       {valueFormatter
                         ? valueFormatter(item.value, item.name)
-                        : item.value.toLocaleString()}
+                        : item.value.toLocaleString(getLocale())}
                     </span>
                   </div>
                 ))}

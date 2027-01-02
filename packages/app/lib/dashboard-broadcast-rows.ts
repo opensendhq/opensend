@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_BROADCAST_UNSCHEDULED } from '@/constants/dashboard-broadcast-lists'
 import type { DashboardBroadcastStatus } from '@repo/api/types/types/dashboard-sets'
 import {
@@ -80,7 +81,7 @@ export const broadcastDetailsOf = (
   {
     id: 'recipients',
     label: m['dashboard.rows.recipients'](),
-    value: broadcast.recipients.toLocaleString(),
+    value: broadcast.recipients.toLocaleString(getLocale()),
     counted: true,
   },
   ...(broadcastEditable(broadcast)
@@ -89,13 +90,13 @@ export const broadcastDetailsOf = (
         {
           id: 'delivered',
           label: m['dashboard.rows.delivered'](),
-          value: broadcast.delivered.toLocaleString(),
+          value: broadcast.delivered.toLocaleString(getLocale()),
           counted: true,
         },
         {
           id: 'failed',
           label: m['dashboard.rows.notSent'](),
-          value: broadcast.failed.toLocaleString(),
+          value: broadcast.failed.toLocaleString(getLocale()),
           counted: true,
         },
         ...(broadcast.failed > 0 && broadcast.failedDetail

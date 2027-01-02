@@ -11,7 +11,7 @@ say() { printf '\033[1;36m[dev-contributor]\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31m[dev-contributor]\033[0m %s\n' "$1" >&2; exit 1; }
 
 for port in "$API_PORT" "$DASHBOARD_PORT" "$SITE_PORT"; do
-  port_busy "$port" && die "port $port is in use. Stop what holds it (lsof -nP -iTCP:$port -sTCP:LISTEN), or pick others: API_PORT=8888 DASHBOARD_PORT=7777 SITE_PORT=9999 bun run dev:contributor"
+  port_busy "$port" && die "port $port is in use. Stop what holds it (lsof -nP -iTCP:$port -sTCP:LISTEN), or give it another one, 8888 or 9999, as in: API_PORT=8888 DASHBOARD_PORT=9999 bun run dev:contributor"
 done
 
 { "$ROOT/scripts/envless.sh" server local true &&

@@ -1,5 +1,6 @@
 import { HomepageMarkCloudflare } from '@/components/homepage/homepage-mark-cloudflare'
 import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
+import { SITE_SERVER_EVEN_WAYS_VERSION } from '@/constants/site-server-versions'
 import { SITE_CLOUDFLARE_CHECKED, SITE_CLOUDFLARE_SOURCE } from '@/constants/site-sending-sources'
 import {
   SITE_WAY_FEATURES,
@@ -40,7 +41,7 @@ export const SITE_WAY_CLOUDFLARE: SiteWayPage = {
     sends: () => m['site.wayCloudflare.glanceSends'](),
     receives: () => m['site.wayCloudflare.glanceReceives'](),
     records: () => m['site.wayCloudflare.glanceRecords'](),
-    tracking: () => m['site.wayCloudflare.glanceTracking'](),
+    tracking: () => m['site.wayCloudflare.glanceTracking']({ version: SITE_SERVER_EVEN_WAYS_VERSION }),
     needs: () => m['site.wayCloudflare.glanceNeeds'](),
     bill: () => m['site.wayCloudflare.glanceBill'](),
   }),
@@ -148,7 +149,7 @@ export const SITE_WAY_CLOUDFLARE: SiteWayPage = {
   questions: () => [
     { q: m['site.wayCloudflare.questionWorker'](), a: m['site.wayCloudflare.answerWorker']() },
     { q: m['site.wayCloudflare.questionFree'](), a: m['site.wayCloudflare.answerFree']() },
-    siteWayHosted(CLOUDFLARE_EMAIL_NAME),
+    siteWayHosted(),
     siteWayMadeBy(CLOUDFLARE_NAME, CLOUDFLARE_EMAIL_NAME),
   ],
   source: siteWaySource(CLOUDFLARE_NAME, SITE_CLOUDFLARE_CHECKED, SITE_CLOUDFLARE_SOURCE, () =>

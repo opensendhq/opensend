@@ -73,6 +73,7 @@ export interface ShellNavItemData {
   label: string
   icon: Icon
   href?: string
+  current?: boolean
   count?: number
   badge?: string
   disabled?: boolean

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_EDITOR_BACK,
   DASHBOARD_EDITOR_BACK_HINT,
@@ -162,19 +163,19 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
               {
                 id: 'entered',
                 label: DASHBOARD_EDITOR_STAT_ENTERED(),
-                value: entered.toLocaleString(),
+                value: entered.toLocaleString(getLocale()),
                 detail: DASHBOARD_EDITOR_STAT_ENTERED_DETAIL(),
               },
               {
                 id: 'active',
                 label: DASHBOARD_EDITOR_STAT_ACTIVE(),
-                value: (stats?.active ?? 0).toLocaleString(),
+                value: (stats?.active ?? 0).toLocaleString(getLocale()),
                 detail: DASHBOARD_EDITOR_STAT_ACTIVE_DETAIL(),
               },
               {
                 id: 'completed',
                 label: DASHBOARD_EDITOR_STAT_COMPLETED(),
-                value: completed.toLocaleString(),
+                value: completed.toLocaleString(getLocale()),
                 detail: editorCompletedDetail(
                   designSystemPercent(entered ? completed / entered : 0),
                 ),
@@ -182,7 +183,7 @@ export function DashboardAutomationScreen({ id }: DashboardAutomationScreenProps
               {
                 id: 'sent',
                 label: DASHBOARD_EDITOR_STAT_SENT(),
-                value: (stats?.sent ?? 0).toLocaleString(),
+                value: (stats?.sent ?? 0).toLocaleString(getLocale()),
                 detail: stats?.lastRunAt
                   ? editorSentDetail(dashboardAgo(stats.lastRunAt).toLowerCase())
                   : DASHBOARD_EDITOR_STAT_NEVER_RAN(),

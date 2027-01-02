@@ -17,7 +17,7 @@ export function useDataTable<T>({
   countKey,
 }: DataTableProps<T>) {
   const { ref: dragRef, dragging } = useDragScroll<HTMLDivElement>()
-  const { ref: edgesRef, right: clipped } = useScrollEdges()
+  const { ref: edgesRef, left, right: clipped } = useScrollEdges()
   const scrollerRef = useCallback(
     (node: HTMLDivElement | null) => {
       dragRef.current = node
@@ -51,6 +51,7 @@ export function useDataTable<T>({
   return {
     scrollerRef,
     clipped,
+    scrolls: left || clipped,
     dragging,
     failed,
     waiting,

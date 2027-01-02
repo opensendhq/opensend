@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_EVENTS_ANY_DATA,
   DASHBOARD_EVENTS_DATA_NOT_JSON,
@@ -77,7 +78,7 @@ export const eventOutcomeText = (
   ).toLowerCase()
   return m['dashboard.events.itStartedLetGo']({
     started,
-    resumed: receipt.resumed.toLocaleString(),
-    exited: receipt.exited.toLocaleString(),
+    resumed: receipt.resumed.toLocaleString(getLocale()),
+    exited: receipt.exited.toLocaleString(getLocale()),
   })
 }

@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type {
   DashboardContactsImportPhases,
   DashboardContactsImportState,
@@ -150,14 +151,14 @@ export const DASHBOARD_CONTACTS_IMPORT_PROGRESS_LABEL = (): string =>
 
 export const dashboardContactsImportProgress = (done: number, total: number): string =>
   m['dashboard.contactsImport.progress']({
-    done: done.toLocaleString(),
-    total: total.toLocaleString(),
+    done: done.toLocaleString(getLocale()),
+    total: total.toLocaleString(getLocale()),
   })
 
 export const dashboardContactsImportStart = (count: number): string =>
   count === 1
-    ? m['dashboard.contactsImport.start']({ count: count.toLocaleString() })
-    : m['dashboard.contactsImport.start2']({ count: count.toLocaleString() })
+    ? m['dashboard.contactsImport.start']({ count: count.toLocaleString(getLocale()) })
+    : m['dashboard.contactsImport.start2']({ count: count.toLocaleString(getLocale()) })
 
 export const dashboardContactsImportFields = (
   audiences: readonly DashboardApiAudience[] | undefined,

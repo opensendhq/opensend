@@ -9,7 +9,14 @@ import { stripeClientOf } from '#api/lib/dashboard/stripe-read'
 import type { DashboardPorts, DashboardStore, DashboardSystemMail } from '#api/types/interfaces/dashboard'
 import type { FakeStripeSubscription } from '#api/types/interfaces/fake-stripe'
 import type { DashboardBillingInterval, DashboardPlanId } from '#api/types/types/dashboard-sets'
-import { networkBack, STORES, stripeWorld, TAB, WORKSPACE } from '#api-test/stripe-world'
+import {
+  networkBack,
+  PAYMENTS_TAB,
+  STORES,
+  stripeWorld,
+  TAB,
+  WORKSPACE,
+} from '#api-test/stripe-world'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -399,6 +406,7 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
       For: 'Pro',
       'Invoice total': '$60.00',
       'Paid back': '$12.50',
+      'Open billing': PAYMENTS_TAB,
     })
     expect(refund!.text).toContain('Nothing else changes: the Pro plan goes on.')
     world.stripe.refunds(charge!.id, 750)
@@ -487,7 +495,7 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
       Card: 'Visa ending in 4242',
       'Valid until the end of': 'March 2027',
       'Plan paid until': '9 November 2027',
-      'Change the card': TAB,
+      'Change the card': PAYMENTS_TAB,
     })
     expect(told!.kept?.text).not.toContain('4242')
     await world.later(DAY)
@@ -974,7 +982,9 @@ describe.each(Object.keys(STORES))('the letters about payments, on the %s store'
     yearly.stripe.declines = false
     await yearly.swapsCard(year, 'pm_new')
     expect([extras.status, (await yearly.plan()).owes]).toEqual(['paid', false])
-    expect(await yearly.subjects()).toEqual(['The extra emails of Acme Mail are settled'])
+    const [settled, ...more] = await yearly.letters()
+    expect([settled!.subject, more]).toEqual(['The extra emails of Acme Mail are settled', []])
+    expect(settled!.text).toContain(`Open billing: ${PAYMENTS_TAB}`)
   })
 
   test('a new card that is refused as well changes nothing, and the event is answered', async () => {

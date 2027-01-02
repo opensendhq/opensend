@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   HOMEPAGE_BROADCAST_RECIPIENTS,
   HOMEPAGE_DELIVERY_STATES,
@@ -141,7 +142,7 @@ export const HOMEPAGE_SEND_KIND_ENTRIES: Record<HomepageSendKind, HomepageSendKi
       when: () => m['homepage.send.now'](),
       foot: () => m['homepage.send.unsubscribe'](),
       note: () =>
-        m['homepage.send.copies']({ count: HOMEPAGE_BROADCAST_RECIPIENTS.toLocaleString() }),
+        m['homepage.send.copies']({ count: HOMEPAGE_BROADCAST_RECIPIENTS.toLocaleString(getLocale()) }),
     },
   },
   [HOMEPAGE_SEND_KINDS.TEMPLATE]: {

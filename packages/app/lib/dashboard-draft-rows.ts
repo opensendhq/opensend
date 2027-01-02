@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_SCREENS, dashboardPath } from '@/constants/dashboard'
 import { dashboardAgo } from '@/lib/dashboard-format'
 import { subjectShown, threadPath } from '@/lib/dashboard-threads'
@@ -53,7 +54,7 @@ export const draftsBulkActions = (count: number, onRun: () => Promise<void>): Bu
       confirm: {
         title: one
           ? m['dashboard.drafts.discardTitle']()
-          : m['dashboard.drafts.discardManyTitle']({ count: count.toLocaleString() }),
+          : m['dashboard.drafts.discardManyTitle']({ count: count.toLocaleString(getLocale()) }),
         description: one
           ? m['dashboard.drafts.discardWarning']()
           : m['dashboard.drafts.discardManyWarning'](),

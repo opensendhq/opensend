@@ -1,10 +1,11 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { CHAR_PX, TEXT_ANCHORS } from '#ui/constants/dither-kit'
 import type { TextAnchor } from '#ui/types/types/dither-kit'
 import type { ChartInk, HexColor } from '#ui/types/types/lib'
 import type { RankedRow } from '#ui/types/types/analytics'
 import { orderedInk, slotInk } from '#ui/lib/chart-ink'
 
-export const countTick = (value: number) => (Number.isInteger(value) ? value.toLocaleString() : '')
+export const countTick = (value: number) => (Number.isInteger(value) ? value.toLocaleString(getLocale()) : '')
 
 export function rankStep(
   ink: ChartInk,

@@ -220,13 +220,13 @@ describe('the plans that are offered', () => {
     const unpaid = await free.workspace()
     expect(shown([[held, plans, 'month'], [held, plans, 'year'], [unpaid, plans, 'month']])).toEqual([
       [
-        'free | Switch to Free',
+        'free | Cancel plan',
         'starter | Switch to Starter',
         'pro | Your plan | Current plan | off',
         'max | Upgrade to Max | first',
       ],
       [
-        'free | Switch to Free',
+        'free | Cancel plan',
         'starter | Switch to Starter',
         'pro | Pay by the year | Current plan',
         'max | Upgrade to Max | first',
@@ -249,13 +249,13 @@ describe('the plans that are offered', () => {
     const ending = { ...moving, plan: { ...moving.plan, next: null, endsAt: moving.plan.next.startsAt } }
     expect(shown([[moving, plans, 'month'], [moving, plans, 'year'], [ending, plans, 'month']])).toEqual([
       [
-        'free | Switch to Free',
+        'free | Cancel plan',
         `starter | Planned | Starts ${day} | off`,
         'pro | Keep Pro | Current plan',
         'max | Upgrade to Max | first',
       ],
       [
-        'free | Switch to Free',
+        'free | Cancel plan',
         'starter | Switch to Starter',
         'pro | Pay by the year | Current plan',
         'max | Upgrade to Max | first',
@@ -269,6 +269,16 @@ describe('the plans that are offered', () => {
     ])
   })
 
+  test('call no plan an upgrade for a workspace on a plan the table does not know', async () => {
+    const world = await paying('pro')
+    const plans = await plansOf(world)
+    const held = await world.workspace()
+    const own = { ...held, plan: { ...held.plan, id: 'custom', name: 'Custom' } }
+    expect(shown([[own, plans, 'month']])).toEqual([
+      ['free | Cancel plan', 'starter | Switch to Starter', 'pro | Switch to Pro', 'max | Switch to Max'],
+    ])
+  })
+
   test('leave out a plan that is not sold, and offer no period the plan of the workspace is not sold by', async () => {
     const world = await paying('pro')
     const held = await world.workspace()
@@ -278,8 +288,8 @@ describe('the plans that are offered', () => {
       soldYearly: false,
     }))
     expect(shown([[held, unsold, 'month'], [held, unsold, 'year']])).toEqual([
-      ['free | Switch to Free', 'starter | Switch to Starter', 'pro | Your plan | Current plan | off'],
-      ['free | Switch to Free', 'pro | Your plan | Current plan | off'],
+      ['free | Cancel plan', 'starter | Switch to Starter', 'pro | Your plan | Current plan | off'],
+      ['free | Cancel plan', 'pro | Your plan | Current plan | off'],
     ])
   })
 })
@@ -318,20 +328,6 @@ describe('what the billing tab shows', () => {
     const buys = { buttons: ['offers'], line: THE_PAGE, card: NO_CARD }
     const reads = { buttons: [], line: NOT_YOURS, card: NO_CARD }
     expect(shown(roles.map((role) => ({ workspace: seenBy(free, role), invoices: { data: [] } })))).toEqual([buys, buys, reads, reads])
-  })
-
-  test('lists what the plan allows only where no card of the plans says it', async () => {
-    const { paid, plans, seenBy } = await tabOf()
-    const lists = (given: object[]) =>
-      appWords<{ lists: boolean }>(BILLING_VIEW, 'dashboardBillingViewOf', given.map((each) => [
-        { workspace: paid, plans, invoices: { data: [] }, failed: false, bought: false, ...each },
-      ])).map((view) => view.lists)
-    expect(lists([{}, { plans: undefined }, { plans: undefined, failed: true }, { workspace: seenBy(paid, 'member') }])).toEqual([
-      false,
-      false,
-      true,
-      true,
-    ])
   })
 
   test('offers no other plan while an invoice is open, and still opens the page where it is paid', async () => {

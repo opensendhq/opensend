@@ -5,6 +5,8 @@ import {
   DASHBOARD_NOTICE_LETTERS,
   DASHBOARD_NOTICE_TAB_PARAM,
   DASHBOARD_NOTICE_TABS,
+  DASHBOARD_NOTICE_VIEW_PARAM,
+  DASHBOARD_NOTICE_VIEWS,
 } from '#api/constants/dashboard-notices'
 import { valuesOf } from '#api/constants/sets'
 import { tidyOldRows } from '#api/lib/dashboard/housekeeping'
@@ -634,5 +636,7 @@ describe('the letters about a plan and its limits', () => {
     expect(app).toContain(`DASHBOARD_SETTINGS_TAB_PARAM: string = '${DASHBOARD_NOTICE_TAB_PARAM}'`)
     expect(app).toContain(`USAGE: '${DASHBOARD_NOTICE_TABS.USAGE}'`)
     expect(app).toContain(`BILLING: '${DASHBOARD_NOTICE_TABS.BILLING}'`)
+    expect(app).toContain(`DASHBOARD_SETTINGS_VIEW_PARAM: string = '${DASHBOARD_NOTICE_VIEW_PARAM}'`)
+    expect(app).toContain(`PAYMENTS: '${DASHBOARD_NOTICE_VIEWS.PAYMENTS}'`)
   })
 })

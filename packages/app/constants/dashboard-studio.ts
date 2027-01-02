@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_EMAIL_KEY,
   DASHBOARD_FIRST_NAME_KEY,
@@ -438,8 +439,8 @@ export const DASHBOARD_BROADCAST_CONFIRM_FIELDS: DashboardCreateField[] = []
 
 export const broadcastPeople = (people: number): string =>
   people === 1
-    ? m['dashboard.studio.broadcastPeople']({ people: people.toLocaleString() })
-    : m['dashboard.studio.broadcastPeople2']({ people: people.toLocaleString() })
+    ? m['dashboard.studio.broadcastPeople']({ people: people.toLocaleString(getLocale()) })
+    : m['dashboard.studio.broadcastPeople2']({ people: people.toLocaleString(getLocale()) })
 
 export const broadcastSentDetail = (people: number, audience: string): string =>
   m['dashboard.studio.broadcastSentDetail']({ broadcastPeople: broadcastPeople(people), audience })

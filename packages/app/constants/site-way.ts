@@ -48,6 +48,7 @@ import { APP_NAME } from '@repo/api/constants/app-config'
 import { PRODUCT_NAME } from '@repo/api/constants/product-config'
 import { m } from '@repo/messages/paraglide/messages'
 import type { FaqEntry } from '@repo/ui/types/interfaces/ui'
+import type { ComponentType } from 'react'
 
 export const SITE_WAY_STEP_IDS: SiteWayStepIds = {
   SENT: 'sent',
@@ -145,10 +146,15 @@ export const SITE_WAY_FEATURE_ICONS: Record<SiteWayFeature, Icon> = {
   [SITE_WAY_FEATURES.LOGS]: ListMagnifyingGlass,
 }
 
-export const siteWayStep = (id: SiteWayStepId, line: () => string): SiteWayStep => ({
+export const siteWayStep = (
+  id: SiteWayStepId,
+  line: () => string,
+  figure?: ComponentType,
+): SiteWayStep => ({
   id,
   line,
   ...SITE_WAY_STEPS[id],
+  figure: figure ?? SITE_WAY_STEPS[id].figure,
 })
 
 export const siteWayPart = (id: SiteWayPartId, line: () => string): HomepageFact => ({
@@ -207,9 +213,9 @@ export const siteWaySignposts = (ids: SiteWayFeature[]): SiteSignpost[] =>
       })),
   )
 
-export const siteWayHosted = (name: string): FaqEntry => ({
+export const siteWayHosted = (): FaqEntry => ({
   q: m['site.way.questionHosted'](),
-  a: m['site.way.answerHosted']({ name, platform: APP_NAME }),
+  a: m['site.way.answerHosted']({ platform: APP_NAME }),
 })
 
 export const siteWayMadeBy = (company: string, name: string): FaqEntry => ({

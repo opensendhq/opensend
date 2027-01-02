@@ -27,6 +27,7 @@ export const APP = 'https://app.opensend.test'
 export const HOOK = `https://api.opensend.test${API_PATHS.DASHBOARD_HOOK_STRIPE}`
 export const WORKSPACE = 'ws_demo'
 export const TAB = `${APP}/settings?tab=billing&workspace=${WORKSPACE}`
+export const PAYMENTS_TAB = `${APP}/settings?tab=billing&view=payments&workspace=${WORKSPACE}`
 export const SENDER = 'Acme <hello@mail.example.com>'
 const OWNER = 'nm_live_owner'
 const network = globalThis.fetch

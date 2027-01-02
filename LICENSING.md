@@ -2,8 +2,8 @@
 
 OpenSend is open source under the MIT licence, whose text is in [LICENSE](LICENSE): the dashboard,
 the API with its MCP server, the SDKs, the command line, the server you can host yourself, the docs,
-the copy of the Nextmail SDK the API sends through (`packages/sdk`), and the tooling that builds and
-checks them.
+the copy of the Nextmail SDK the API sends through (`packages/sdk`), the catalog of the components
+they are built from (`apps/design-system`), and the tooling that builds and checks them.
 
 A few parts of this repository are published but not open source. The MIT licence does not cover
 them. They are listed here, with what you may do with them.

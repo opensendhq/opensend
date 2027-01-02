@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_AUTOMATION_STEPS_MAX } from '@repo/api/constants/dashboard-automations'
 import type { DashboardStepCounter } from '@repo/api/types/types/dashboard-automations'
 import { m } from '@repo/messages/paraglide/messages'
@@ -121,7 +122,7 @@ export const editorRemoveTitle = (title: string, count: number): string => {
 }
 
 export const editorCountLabel = (count: number, what: string): string =>
-  `${count.toLocaleString()} ${what}`
+  `${count.toLocaleString(getLocale())} ${what}`
 
 export const DASHBOARD_EDITOR_FACT_LABELS = (): Record<DashboardStepCounter, string> => ({
   entered: m['dashboard.automationEditorCopy.editorFactLabels.entered'](),
@@ -378,10 +379,10 @@ export const DASHBOARD_EDITOR_WEBHOOK_OFF = (): string =>
   m['dashboard.automationEditorCopy.editorWebhookOff']()
 
 export const editorEventReceived = (count: number): string =>
-  m['dashboard.automationEditorCopy.editorEventReceived']({ count: count.toLocaleString() })
+  m['dashboard.automationEditorCopy.editorEventReceived']({ count: count.toLocaleString(getLocale()) })
 
 export const editorSubscribedCount = (count: number): string =>
-  m['dashboard.automationEditorCopy.editorSubscribedCount']({ count: count.toLocaleString() })
+  m['dashboard.automationEditorCopy.editorSubscribedCount']({ count: count.toLocaleString(getLocale()) })
 
 export const DASHBOARD_EDITOR_STEP_PLACEHOLDER = (): string =>
   m['dashboard.automationEditorCopy.editorStepPlaceholder']()
@@ -509,7 +510,7 @@ export const editorOutcomeText = (label: string, detail: string): string => {
 }
 
 export const editorAiAllowance = (calls: number): string =>
-  m['dashboard.automationEditorCopy.editorAiAllowance']({ calls: calls.toLocaleString() })
+  m['dashboard.automationEditorCopy.editorAiAllowance']({ calls: calls.toLocaleString(getLocale()) })
 
 export const editorBackTo = (title: string): string =>
   m['dashboard.automationEditorCopy.editorBackTo']({ title })
@@ -741,9 +742,9 @@ export const editorBackfillProgress = (checked: number, total: number, entered: 
   total === 0
     ? m['dashboard.automationEditorCopy.editorBackfillProgress']()
     : m['dashboard.automationEditorCopy.editorBackfillProgress2']({
-        checked: checked.toLocaleString(),
-        total: total.toLocaleString(),
-        entered: entered.toLocaleString(),
+        checked: checked.toLocaleString(getLocale()),
+        total: total.toLocaleString(getLocale()),
+        entered: entered.toLocaleString(getLocale()),
       })
 
 export const DASHBOARD_EDITOR_VERSION_FLOW = (): string =>

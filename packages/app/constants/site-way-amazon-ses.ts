@@ -1,5 +1,5 @@
 import { HomepageMarkAmazonSes } from '@/components/homepage/homepage-mark-amazon-ses'
-import { AMAZON_SES_PRICES, SENDING_PRICES_MONTH } from '@/constants/sending-prices'
+import { AMAZON_SES_PLAN_PRICES, SENDING_PRICES_MONTH } from '@/constants/sending-prices'
 import { SITE_SENDING_WAY_IDS } from '@/constants/site-sending'
 import { SITE_AMAZON_SES_CHECKED, SITE_AMAZON_SES_SOURCE } from '@/constants/site-sending-sources'
 import {
@@ -109,7 +109,7 @@ export const SITE_WAY_AMAZON_SES: SiteWayPage = {
       title: () => m['site.wayAmazonSes.fitVolumeTitle'](),
       line: () =>
         m['site.wayAmazonSes.fitVolumeLine']({
-          price: sendingPrice(AMAZON_SES_PRICES.sent),
+          price: sendingPrice(AMAZON_SES_PLAN_PRICES.ESSENTIALS.tiers[0]?.perThousand ?? 0),
           month: SENDING_PRICES_MONTH,
         }),
     },
@@ -157,7 +157,7 @@ export const SITE_WAY_AMAZON_SES: SiteWayPage = {
   questions: () => [
     { q: m['site.wayAmazonSes.questionReach'](), a: m['site.wayAmazonSes.answerReach']() },
     { q: m['site.wayAmazonSes.questionTeams'](), a: m['site.wayAmazonSes.answerTeams']() },
-    siteWayHosted(AMAZON_SES_NAME),
+    siteWayHosted(),
     siteWayMadeBy(AMAZON_NAME, AMAZON_SES_NAME),
   ],
   source: siteWaySource(AMAZON_NAME, SITE_AMAZON_SES_CHECKED, SITE_AMAZON_SES_SOURCE, () =>

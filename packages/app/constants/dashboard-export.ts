@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { m } from '@repo/messages/paraglide/messages'
 
 export const DASHBOARD_EXPORT_MAX_ROWS: number = 10_000
@@ -24,7 +25,7 @@ export const DASHBOARD_EXPORT_FAILED = (): string => m['dashboard.export.failed'
 
 export const dashboardExportNote = (rows: number, file: string): string =>
   rows >= DASHBOARD_EXPORT_MAX_ROWS
-    ? m['dashboard.export.note']({ rows: rows.toLocaleString(), file })
+    ? m['dashboard.export.note']({ rows: rows.toLocaleString(getLocale()), file })
     : rows === 1
-      ? m['dashboard.export.note2']({ rows: rows.toLocaleString(), file })
-      : m['dashboard.export.note3']({ rows: rows.toLocaleString(), file })
+      ? m['dashboard.export.note2']({ rows: rows.toLocaleString(getLocale()), file })
+      : m['dashboard.export.note3']({ rows: rows.toLocaleString(getLocale()), file })

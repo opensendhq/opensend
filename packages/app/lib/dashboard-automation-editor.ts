@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_EDITOR_BRANCH_FACTS,
   DASHBOARD_EDITOR_BRANCH_SLOT_PREFIX,
@@ -783,7 +784,7 @@ export const editorStepFacts = (
   return factsShown(step).map((counter) => ({
     id: counter,
     label: labels[counter],
-    value: counts[counter].toLocaleString(),
+    value: counts[counter].toLocaleString(getLocale()),
     counted: true,
   }))
 }

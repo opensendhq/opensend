@@ -48,7 +48,9 @@ import {
   DASHBOARD_NOTICE_SETTLED_PAID,
   DASHBOARD_NOTICE_SLOTS,
   DASHBOARD_NOTICE_SOON_MS,
+  DASHBOARD_NOTICE_PAYMENTS_KINDS,
   DASHBOARD_NOTICE_TABS,
+  DASHBOARD_NOTICE_VIEWS,
   DASHBOARD_NOTICE_TAX_LATER,
   DASHBOARD_NOTICE_TURNED,
   DASHBOARD_NOTICE_UNPAID_KINDS,
@@ -106,7 +108,11 @@ import type {
   DashboardNoticeRow,
   DashboardReminderDraft,
 } from '#api/types/interfaces/dashboard-notices'
-import type { DashboardNoticeKind, DashboardReminderTold } from '#api/types/types/dashboard-notices'
+import type {
+  DashboardNoticeKind,
+  DashboardNoticeView,
+  DashboardReminderTold,
+} from '#api/types/types/dashboard-notices'
 import type { DashboardBillingInterval } from '#api/types/types/dashboard-sets'
 
 const monthOf = (at: number): string =>
@@ -116,6 +122,9 @@ const dayOf = (at: number): number => Math.floor(at / DASHBOARD_NOTICE_DAY_MS)
 
 const ownerIn = (team: DashboardMemberRow[]): DashboardMemberRow | undefined =>
   team.find((member) => member.role === DASHBOARD_MEMBER_ROLES.OWNER)
+
+const viewOf = (kind: DashboardNoticeKind): DashboardNoticeView | undefined =>
+  DASHBOARD_NOTICE_PAYMENTS_KINDS.includes(kind) ? DASHBOARD_NOTICE_VIEWS.PAYMENTS : undefined
 
 const workspaceTold = async (
   store: DashboardStore,
@@ -132,7 +141,7 @@ const workspaceTold = async (
     to: [ownerIn(team)?.email, workspace.billingEmail],
     values: {
       [DASHBOARD_NOTICE_SLOTS.WORKSPACE]: workspace.name,
-      [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, tab),
+      [DASHBOARD_NOTICE_SLOTS.LINK]: noticeLink(ports, workspace.id, tab, viewOf(kind)),
       ...values,
     },
   })

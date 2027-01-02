@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type { DashboardInboxTitleProps } from '@/types/interfaces/dashboard-inboxes'
 import { AnimatedNumber } from '@repo/ui/components/animated-number'
 import { m } from '@repo/messages/paraglide/messages'
@@ -15,7 +16,7 @@ export function DashboardInboxTitle({
       {unread > 0 ? (
         <Badge variant="info" data-demo="inbox-unread">
           <AnimatedNumber
-            value={m['dashboard.inbox.unread']({ count: unread.toLocaleString() })}
+            value={m['dashboard.inbox.unread']({ count: unread.toLocaleString(getLocale()) })}
           />
         </Badge>
       ) : null}

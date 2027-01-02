@@ -25,6 +25,7 @@ import type {
   DashboardNoticeOutcomes,
   DashboardNoticeSlots,
   DashboardNoticeTabs,
+  DashboardNoticeViews,
 } from '#api/types/interfaces/dashboard-notices'
 import type {
   DashboardSystemLetter,
@@ -183,6 +184,12 @@ export const DASHBOARD_NOTICE_TABS: DashboardNoticeTabs = {
 
 export const DASHBOARD_NOTICE_TAB_PARAM: string = 'tab'
 
+export const DASHBOARD_NOTICE_VIEWS: DashboardNoticeViews = {
+  PAYMENTS: 'payments',
+}
+
+export const DASHBOARD_NOTICE_VIEW_PARAM: string = 'view'
+
 export const DASHBOARD_NOTICE_ID_PREFIX: string = 'ntc'
 
 export const DASHBOARD_NOTICE_ID_LENGTH: number = 24
@@ -262,6 +269,12 @@ export const DASHBOARD_NOTICE_UNPAID_KINDS: DashboardNoticeKind[] = [
   DASHBOARD_NOTICE_KINDS.PAYMENT_FAILED,
   DASHBOARD_NOTICE_KINDS.PAYMENT_CONFIRM,
   DASHBOARD_NOTICE_KINDS.EXTRA_UNPAID,
+]
+
+export const DASHBOARD_NOTICE_PAYMENTS_KINDS: DashboardNoticeKind[] = [
+  DASHBOARD_NOTICE_KINDS.CARD_EXPIRING,
+  DASHBOARD_NOTICE_KINDS.EXTRA_PAID,
+  DASHBOARD_NOTICE_KINDS.PAYMENT_REFUNDED,
 ]
 
 export const DASHBOARD_NOTICE_OPEN_KINDS: DashboardNoticeKind[] = [

@@ -225,7 +225,8 @@ const create = useMutation(
   `DASHBOARD_LIST_PARAMS` and `DASHBOARD_TIME_NAMES`. A default writes nothing, a value that is not
   one of the choices reads as the default, and every change goes back to page one. Two changes in
   the same moment are merged (`useDashboardParams`), because React Router's own setter would keep
-  only the second. A dialog keeps its own state with `useDashboardDialogList()`. A page with tabs
+  only the second. What is merged belongs to the page it was made on: a change that waits is dropped
+  once the address moved on, so it never lands on the next page. A dialog keeps its own state with `useDashboardDialogList()`. A page with tabs
   drops the old tab's list when the tab changes: the settings and the audiences change tab by a
   link (the settings have two levels of them, `tab` for the page and `view` for the tab inside it), the automation editor by `useDashboardAutomationTab`, which clears the names of both. Under
   the table goes
@@ -1352,7 +1353,13 @@ What the groups hold:
   `SITE_AMAZON_SES_CHECKED` in `constants/site-sending-sources.ts`, which the setup pages print
   too). Every sentence about a service is one the setup page or the hosting guide already makes:
   a page of a way says nothing new about another company, and nothing about Cloudflare or Amazon
-  that was not read in their documentation on that day. What keeps the two pages apart and together:
+  that was not read in their documentation on that day. Three things a check of 2027-01-02 set right
+  hold for a new way too. The shared sentences of these pages (`site.way.*`) never take the name of a
+  way, since the engine's name needs an article the others do not. A figure shows what the way shows:
+  OpenEmail lists no bounces, so its step about who is no longer written to has none
+  (`SiteSuppressionsAccount`). And a row of the facts that names a feature which came later than the
+  way names that version (`SITE_SERVER_EVEN_WAYS_VERSION`), and a price is the one the setup page
+  prints. What keeps the two pages apart and together:
   - **The colour.** A page of a way and its setup page take the tone of the way
     (`siteSendingToneOf`): Cloudflare's orange, Amazon's orange, the platform's red, violet for
     OpenEmail and blue for the engine (`docs/design-system.md`, Tones and pixels). While no
@@ -3062,9 +3069,11 @@ for a person.
   (`?q=`, `?status=invited`, `?role=admin`). Until 2027-01-01 the open invitations had a table of their own.
   The owner wanted one ("no pending ones, we have filters for that"). `memberRowOf` makes a row of either:
   an invitation says when it runs out in the place of the day somebody joined, and when it was sent in the
-  place of when they were last here, with who invited them on hover. Resend and Revoke are in the three
+  place of when they were last here. Who invited them is the hint of the badge Invited, which the
+  pointer, the keyboard and a tap on a phone all reach, and of the day it was sent. Resend and Revoke are in the three
   dots of its row, and the button that copies its link stands beside them where there is a link. All of them
-  are asked for at once (`DASHBOARD_LIST_LIMIT`) and filtered in the browser.
+  are asked for at once (`DASHBOARD_LIST_LIMIT`) and filtered in the browser. The search and the filters
+  are read only while Members is shown (`DashboardSettingsTeamList`), so Roles carries none of them.
 - The Team page says "The free plan is for you alone. Teammates come with a paid plan." and
   offers See plans in place of Invite. While a paid plan is on hold it says that in place of it, with
   a button to the Billing page. The paid plans have no limit on seats since 2026-12-22.
@@ -9775,11 +9784,14 @@ leaves, and whoever waited for it would wait for good.
   (`packages/app/lib/dashboard-plan-cards.ts`) decides what each card offers: the plan the workspace has is
   marked and offers nothing, or the other period when that is the one shown, or to be kept when it was
   about to end or to change. A larger plan says Upgrade to, a smaller one Switch to, and one that is
-  already planned the day it starts. The free plan is offered to who pays and opens the dialog that
-  cancels. The button stands above the lines, one card has the filled button (the next plan up), and
+  already planned the day it starts. The free plan is offered to who pays as "Cancel plan", the words
+  of the dialog it opens, and never as a plan to switch to. A plan the table does not know, as the one
+  of a server of one's own, ranks above every plan there, so no card calls anything an upgrade for it.
+  The button stands above the lines, one card has the filled button (the next plan up), and
   Enterprise is a row under the cards. Only who pays nothing goes to a checkout from here: everyone else
-  sees what the move costs first (A plan is changed in the dashboard, below). While the cards are shown,
-  the card of the current plan leaves out its own list (`view.lists`).
+  sees what the move costs first (A plan is changed in the dashboard, below). What the current plan
+  allows stays listed above the cards, for the members who see no card too: the cards came in addition
+  to that list, and it was put back on 2027-01-02 after a check found it gone for whoever sees them.
 - **Billing has two tabs**, the owner's words of the same day: Plan, and Payment and invoices
   (`?view=payments`), which holds the card, the billing email, the invoice details and the invoices. Both
   read the same (`use-dashboard-billing.ts`), since what the first offers depends on whether anything was
@@ -9794,8 +9806,9 @@ leaves, and whoever waited for it would wait for good.
 - **Back from the checkout page** the address has `bought=1` (`DASHBOARD_BILLING_BOUGHT_PARAM`). Until
   Stripe's event has set the plan, the tab says that the payment is being confirmed, asks for the
   workspace every five seconds and offers no second plan (`useDashboardBoughtPlan`). It stops after a
-  minute (`DASHBOARD_BILLING_WATCH_MS`), or as soon as the plan is there. Coming back changes nothing by
-  itself.
+  minute (`DASHBOARD_BILLING_WATCH_MS`), or as soon as the plan is there. The tab remembers that it saw
+  the mark, so opening the other tab in that minute, which drops the mark from the address, does not end
+  the wait. Coming back changes nothing by itself.
 - **A checkout has our look, light or dark like the app** (`lib/dashboard/checkout-look.ts`), which the
   owner asked for on 2027-01-01. It is made with our logo, the ground of our pages and Inter, the
   typeface nearest to ours that Stripe has (`branding_settings`). The app says that it is dark in the
@@ -9811,7 +9824,10 @@ leaves, and whoever waited for it would wait for good.
   billing page it is our name at the top left, which turns into "Back" under the pointer
   (`return_url`). Stripe has nothing plainer there: the one line of text it lets us write shows beside
   the form of a new card only, and on no phone. The page of an invoice has no way back. The app never
-  opens it, only our emails and the billing page do.
+  opens it, only our emails and the billing page do. Stripe's billing page leads back to the Billing
+  page and knows no tab of it. So whoever left from Payment and invoices is shown that tab again: the
+  browser keeps a mark of the leaving for an hour (`lib/dashboard-portal-return.ts`,
+  `useDashboardPortalReturn`), and an address that names a tab itself wins over it.
 - **The billing email is set here, and what else stands on an invoice is set on Stripe's page.** The
   customer at Stripe is made with the name and the billing email of the workspace. A new billing
   email, saved in the dashboard, over the API or in the admin, is given to that customer first
@@ -10613,7 +10629,10 @@ What Stripe would write to a customer, and what we write in its place:
   store test reads the plan of the real query. Migration `0063_mail_outcomes.sql` gave the rows that were
   there their `outcome`, and the reminders that waited the name their day has now (`values.at`).
 - **Links.** The button of a billing letter opens Settings, Billing, and of a usage letter
-  Settings, Usage, with `workspace=<id>` in the address. `invoice_paid` and `payment_confirm` open the
+  Settings, Usage, with `workspace=<id>` in the address. The letters about a card that runs out, a
+  settled invoice for extra emails and a refund open the tab Payment and invoices there
+  (`view=payments`, `DASHBOARD_NOTICE_PAYMENTS_KINDS`), since the card and the invoices are on it.
+  `invoice_paid` and `payment_confirm` open the
   invoice on Stripe's page, and Settings, Billing when it has no such page. The dashboard opens that workspace
   first when the person is in it (`use-dashboard-arriving-workspace.ts`), and drops the name
   when they are not. The return from a checkout adds `paid=1`, the one case in which it waits
@@ -12920,7 +12939,9 @@ place of the one its mark has (`DOCS_SCENE_MARK_ICONS`):
   labels, classes and plain strings only.
 - **A table shows the columns a narrow screen shows** (`docsSceneNarrow` drops every column with
   a `hideBelow`), because the window is about 540px wide and the columns hide by the width of
-  their container. A facts card takes two columns there (`DOCS_SCENE_FACT_COLUMNS`).
+  their container. The column with the date stays (`DOCS_SCENE_DATE_COLUMNS`): the real screen says it
+  on a second line there, and a figure with no date would say less than the screen. A facts card takes
+  two columns there (`DOCS_SCENE_FACT_COLUMNS`).
 - **A mark** (`DOCS_SCENE_MARKS`) rings the control to press and shows the number of its step. Its
   value is the `data-demo` attribute of that control on the real screen, written there as a
   literal, and `test/docs-walkthrough.test.ts` in `apps/api` fails when the dashboard no longer
@@ -13292,6 +13313,10 @@ have a system for", as his other site has.
   `DESIGN_SYSTEM_PORT` from `scripts/ports.sh`, or takes `--origin=<address>`. Chrome is found at
   the usual places (`SYSTEM_PATHS`) or at `CHROME_PATH`. The browser is driven by
   `lib/headless-browser.ts`, which nothing in the web app imports.
+- A picture is written once the same bytes came out twice (`steadyShot`, six tries at most). A
+  capture of a part outside the window now and then carries a stray mark, which the check of
+  2027-01-02 found in one share picture of 257, and a few covers differ by a handful of pixels
+  from one capture to the next.
 - The pages show the files, never the live component: `BlogCover` is an `<img>` with both
   sizes in `srcSet`, on the post and as the thumbnail of every row. So a list of posts costs
   one small image for each and no canvas, and what a reader sees is what a link preview shows.
@@ -13313,10 +13338,6 @@ link (`SHARE_CARD_LEDE_MAX`).
 ## The changelog
 
 The owner asked on 2026-12-06 for "a changelog page for the platform, then tabs ... for the CLI and
-- A picture is written once the same bytes came out twice (`steadyShot`, six tries at most). A
-  capture of a part outside the window now and then carries a stray mark, which the check of
-  2027-01-02 found in one share picture of 257, and a few covers differ by a handful of pixels
-  from one capture to the next.
 the SDK as versions, we show the version number for them". The changelog has twelve tracks
 (`SITE_CHANGELOG_TRACK_ORDER`): the platform by day at `/changelog`, and by version the SDK, Python,
 Ruby, Go, PHP, the Laravel package, Java, .NET, Rust, the CLI and the server at `/changelog/sdk`,
@@ -13601,6 +13622,13 @@ file. A full build takes about twenty seconds.
   why it went unseen: check with the browser in another zone (`TZ=America/New_York` in front
   of headless Chrome). Checked that day on a build with the browser in New York, in Tokyo and
   in UTC: 40 pages, no error, and the same text from Safari's engine as from the build.
+  Nor may it depend on the reader's language. A number is written with the product's one locale,
+  `toLocaleString(getLocale())`, and never with the bare call, which takes the browser's: the build
+  writes "12,480" and a German browser "12.480", so React threw away `/engine`, `/nextmail`,
+  `/amazon-ses`, `/features/broadcasts`, `/features/metrics` and `/features/audiences` for every reader
+  whose browser is not set to English. Since 2027-01-02 no file of `packages/app` or `packages/ui` has
+  the bare call, the dashboard included, whose figures now read the same for everybody. Check with the
+  browser in another language (`Emulation.setLocaleOverride` with `de-DE`).
   `apps/admin/test/app-sample-zone.test.ts` holds the pin and the join.
   Nor may it depend on the day. Until 2026-12-23 the sample contact of `/features/audiences`,
   `/marketing` and one guide had joined a number of days before today, so from the morning after a

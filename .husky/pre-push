@@ -124,7 +124,8 @@ DesignSystemGenerated() {
     ( cd apps/design-system && bun ../../packages/messages/scripts/compile.ts && bunx react-router typegen ) > "$WORK/design-system-generated.log" 2>&1 || {
         cat "$WORK/design-system-generated.log"
         echo 'pre-push: the route types of the design system could not be generated, so it cannot be'
-        echo '  typechecked. Run it by hand: cd apps/design-system && bunx react-router typegen'
+        echo '  typechecked. Install the packages first (bun install), then run it by hand:'
+        echo '  cd apps/design-system && bunx react-router typegen'
         return 1
     }
 }

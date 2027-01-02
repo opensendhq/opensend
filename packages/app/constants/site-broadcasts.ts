@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DASHBOARD_BROADCAST_CHUNK,
   DASHBOARD_EMAIL_KEY,
@@ -377,14 +378,14 @@ export const siteBroadcastsReportFacts = (sent: DashboardApiBroadcast): Property
   {
     id: 'recipients',
     label: m['homepage.broadcasts.recipients'](),
-    value: sent.recipients.toLocaleString(),
+    value: sent.recipients.toLocaleString(getLocale()),
   },
   {
     id: 'delivered',
     label: m['homepage.broadcasts.delivered'](),
-    value: sent.delivered.toLocaleString(),
+    value: sent.delivered.toLocaleString(getLocale()),
   },
-  { id: 'failed', label: m['homepage.broadcasts.failed'](), value: sent.failed.toLocaleString() },
+  { id: 'failed', label: m['homepage.broadcasts.failed'](), value: sent.failed.toLocaleString(getLocale()) },
   {
     id: 'sent',
     label: m['site.broadcasts.reportSent'](),

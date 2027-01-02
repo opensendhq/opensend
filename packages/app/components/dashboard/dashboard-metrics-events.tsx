@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   DESIGN_SYSTEM_METRICS_ALL,
   DESIGN_SYSTEM_METRICS_BOUNCE_LIMIT,
@@ -148,7 +149,7 @@ export function DashboardMetricsEvents() {
           <div className={DASHBOARD_METRICS_TILES_CLASS}>
             <StatTile
               label={m['dashboard.metricsEvents.emails']()}
-              value={sent.toLocaleString()}
+              value={sent.toLocaleString(getLocale())}
               detail={view.hint}
               loading={loading}
             />
@@ -156,7 +157,7 @@ export function DashboardMetricsEvents() {
               label={m['dashboard.metricsEvents.deliverability']()}
               value={designSystemPercent(rates?.delivered ?? 0)}
               detail={m['dashboard.metricsEvents.accepted']({
-                delivered: events.delivered.toLocaleString(),
+                delivered: events.delivered.toLocaleString(getLocale()),
               })}
               loading={loading}
             />
@@ -170,8 +171,8 @@ export function DashboardMetricsEvents() {
               detail={
                 uncounted === null
                   ? m['dashboard.metricsEvents.openedClicked']({
-                      opened: events.opened.toLocaleString(),
-                      clicked: events.clicked.toLocaleString(),
+                      opened: events.opened.toLocaleString(getLocale()),
+                      clicked: events.clicked.toLocaleString(getLocale()),
                     })
                   : m['dashboard.metricsEvents.notCountedBy']({ name: uncounted })
               }
@@ -181,8 +182,8 @@ export function DashboardMetricsEvents() {
               label={m['dashboard.metricsEvents.bounceRate']()}
               value={designSystemPercent(rates?.bounced ?? 0)}
               detail={m['dashboard.metricsEvents.returnedComplaints']({
-                bounced: events.bounced.toLocaleString(),
-                complained: events.complained.toLocaleString(),
+                bounced: events.bounced.toLocaleString(getLocale()),
+                complained: events.complained.toLocaleString(getLocale()),
               })}
               loading={loading}
             />

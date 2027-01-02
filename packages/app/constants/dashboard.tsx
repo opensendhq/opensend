@@ -592,6 +592,7 @@ export const DASHBOARD_KEY_COLUMNS = (): DataColumn<DashboardKey>[] => [
     header: m['dashboard.main.keyColumns.created.header'](),
     kind: DATA_CELL_KINDS.DATE,
     hideBelow: DATA_HIDE_BELOWS.MD,
+    stacked: (row) => row.created,
     cell: (row) => row.created,
   },
 ]

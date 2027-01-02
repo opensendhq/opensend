@@ -156,6 +156,6 @@ export const SITE_WAY_ENGINE: SiteWayPage = {
       q: m['site.wayEngine.questionWho'](),
       a: m['site.wayEngine.answerWho']({ platform: APP_NAME, product: PRODUCT_NAME }),
     },
-    siteWayHosted(PRODUCT_ENGINE_NAME),
+    siteWayHosted(),
   ],
 }

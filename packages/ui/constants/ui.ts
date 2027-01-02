@@ -608,7 +608,7 @@ export const SCROLL_TRAP_POSITIONS: string[] = ['sticky', 'fixed']
 export const SCROLL_FADE_CLASS: string =
   '[--fade-top:0px] [--fade-bottom:0px] data-[fade-top]:[--fade-top:32px] data-[fade-bottom]:[--fade-bottom:32px] [mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-top),black_calc(100%_-_var(--fade-bottom)),transparent)]'
 
-export const SCROLL_FADE_AREA_CLASS: string = `min-h-0 overflow-y-auto overscroll-contain ${SCROLL_FADE_CLASS}`
+export const SCROLL_FADE_AREA_CLASS: string = `min-h-0 scroll-py-8 overflow-y-auto overscroll-contain ${SCROLL_FADE_CLASS}`
 
 export const SCROLL_FADE_X_CLASS: string =
   '[--fade-left:0px] [--fade-right:0px] data-[fade-left]:[--fade-left:24px] data-[fade-right]:[--fade-right:24px] [mask-image:linear-gradient(to_right,transparent,black_var(--fade-left),black_calc(100%_-_var(--fade-right)),transparent)]'
@@ -616,7 +616,7 @@ export const SCROLL_FADE_X_CLASS: string =
 export const SCROLL_FADE_REACHED_CLASS: string =
   'focus-visible:ring-ring outline-none focus-visible:ring-2 focus-visible:ring-inset'
 
-export const SCROLL_FADE_X_AREA_CLASS: string = `min-w-0 overflow-x-auto overflow-y-hidden overscroll-x-contain ${SCROLL_FADE_X_CLASS}`
+export const SCROLL_FADE_X_AREA_CLASS: string = `min-w-0 scroll-px-6 overflow-x-auto overflow-y-hidden overscroll-x-contain ${SCROLL_FADE_X_CLASS}`
 
 export const MENU_SIDE_OFFSET: number = 8
 

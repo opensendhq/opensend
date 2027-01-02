@@ -45,7 +45,6 @@ export const dashboardBillingViewOf = ({
     changes: works && pays,
     managed: works && managed,
     offers,
-    lists: !offers && (connected !== null || failed || !manages),
     retry: failed && connected === null && manages,
     line: workspace
       ? changesLineOf(connected, failed, manages, pays)

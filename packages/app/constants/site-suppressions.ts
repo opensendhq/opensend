@@ -19,6 +19,7 @@ import {
 } from '@repo/api/constants/dashboard-sets'
 import { DASHBOARD_SUPPRESSED_COLUMNS } from '@/constants/dashboard-suppressed-lists'
 import type { SiteSuppressionsSteps } from '@/types/interfaces/site-suppressions'
+import type { DashboardSuppressionReason } from '@repo/api/types/types/dashboard-sets'
 import type { DashboardSuppressed } from '@/types/interfaces/dashboard-lists'
 import { DASHBOARD_EXPORT_MAX_ROWS } from '@/constants/dashboard-export'
 import { SITE_MS_PER_DAY, SITE_MS_PER_HOUR } from '@/constants/site'
@@ -86,6 +87,16 @@ export const SITE_SUPPRESSIONS_ROWS = (): DashboardSuppressed[] => [
     added: agoOf(12 * SITE_MS_PER_DAY),
   },
 ]
+
+export const SITE_SUPPRESSIONS_ACCOUNT_REASONS: DashboardSuppressionReason[] = [
+  DASHBOARD_SUPPRESSION_REASONS.COMPLAINT,
+  DASHBOARD_SUPPRESSION_REASONS.MANUAL,
+]
+
+export const siteSuppressionsRows = (reasons?: DashboardSuppressionReason[]): DashboardSuppressed[] =>
+  reasons
+    ? SITE_SUPPRESSIONS_ROWS().filter((row) => reasons.includes(row.reason))
+    : SITE_SUPPRESSIONS_ROWS()
 
 export const SITE_SUPPRESSIONS_REASONS: HomepageFact[] = [
   {

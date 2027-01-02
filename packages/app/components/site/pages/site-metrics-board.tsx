@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DESIGN_SYSTEM_METRICS_ALL } from '@/constants/design-system-metrics'
 import {
   SITE_METRICS_CHART_HEIGHT,
@@ -34,29 +35,29 @@ export function SiteMetricsBoard({
         <div className={wide ? SITE_METRICS_TILES_WIDE_CLASS : SITE_METRICS_TILES_CLASS}>
           <StatTile
             label={m['homepage.console.metricsEmails']()}
-            value={sent.toLocaleString()}
+            value={sent.toLocaleString(getLocale())}
             detail={m['site.metrics.emailsDetail']({ count: view.rows.length })}
           />
           <StatTile
             label={m['homepage.console.metricsDeliverability']()}
             value={designSystemPercent(events.delivered / sent)}
             detail={m['homepage.console.metricsDeliverabilityDetail']({
-              count: events.delivered.toLocaleString(),
+              count: events.delivered.toLocaleString(getLocale()),
             })}
           />
           <StatTile
             label={m['homepage.console.metricsOpenRate']()}
             value={designSystemPercent(events.opened / events.delivered)}
             detail={m['homepage.console.metricsOpenRateDetail']({
-              count: events.opened.toLocaleString(),
+              count: events.opened.toLocaleString(getLocale()),
             })}
           />
           <StatTile
             label={m['homepage.console.metricsBounceRate']()}
             value={designSystemPercent(events.bounced / sent)}
             detail={m['homepage.console.metricsBounceRateDetail']({
-              bounced: events.bounced.toLocaleString(),
-              complained: events.complained.toLocaleString(),
+              bounced: events.bounced.toLocaleString(getLocale()),
+              complained: events.complained.toLocaleString(getLocale()),
             })}
           />
         </div>

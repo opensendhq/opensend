@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_LABEL_DOT_CLASS } from '@/constants/dashboard-inbox-copy'
 import { dashboardDayLabel } from '@/constants/dashboard-days'
 import { DASHBOARD_DAY_KEY_LENGTH } from '@/constants/dashboard-live'
@@ -28,7 +29,7 @@ export const DASHBOARD_INBOX_COLUMNS = (): DataColumn<DashboardInboxItem>[] => [
     id: 'unread',
     header: m['dashboard.inboxes.columns.unread'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    cell: (row) => row.unread.toLocaleString(),
+    cell: (row) => row.unread.toLocaleString(getLocale()),
   },
   {
     id: 'received',

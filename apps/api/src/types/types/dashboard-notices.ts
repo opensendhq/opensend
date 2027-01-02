@@ -6,6 +6,7 @@ import type {
   DashboardNoticeOutcomes,
   DashboardNoticeRow,
   DashboardNoticeTabs,
+  DashboardNoticeViews,
 } from '#api/types/interfaces/dashboard-notices'
 
 export type DashboardNoticeKind = DashboardNoticeKinds[keyof DashboardNoticeKinds]
@@ -16,6 +17,8 @@ export type DashboardMemberNoticeSwitch =
 export type DashboardBillingEvent = DashboardBillingEvents[keyof DashboardBillingEvents]
 
 export type DashboardNoticeTab = DashboardNoticeTabs[keyof DashboardNoticeTabs]
+
+export type DashboardNoticeView = DashboardNoticeViews[keyof DashboardNoticeViews]
 
 export type DashboardNoticeOutcome = DashboardNoticeOutcomes[keyof DashboardNoticeOutcomes]
 

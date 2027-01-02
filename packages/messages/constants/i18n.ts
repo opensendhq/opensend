@@ -1,4 +1,4 @@
-export const WEB_DEV_PORTS: number[] = [1111, 5555]
+export const WEB_DEV_PORTS: number[] = [1111, 5555, 7777]
 
 export const DEV_SERVER_PROBE_MS: number = 250
 

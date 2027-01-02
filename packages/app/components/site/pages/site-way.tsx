@@ -38,7 +38,6 @@ import { Link } from 'react-router'
 
 export function SiteWay({ page }: SiteWayProps) {
   const way = siteSendingWayOf(page.id)
-  const name = way?.name() ?? ''
   const setup = way?.setup ?? APP_PATHS.SELF_HOST
 
   return (
@@ -140,7 +139,7 @@ export function SiteWay({ page }: SiteWayProps) {
       </HomepageSection>
       <HomepageQuestions
         lead={m['site.platform.questionsLead']()}
-        rest={m['site.way.questionsRest']({ name })}
+        rest={m['site.cloudflare.questionsRest']()}
         items={page.questions()}
       />
       {page.source ? (

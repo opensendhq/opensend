@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type { DashboardDesignCodeFrame } from '@/types/interfaces/dashboard-design-panels'
 import { m } from '@repo/messages/paraglide/messages'
 
@@ -56,12 +57,12 @@ export const DASHBOARD_DESIGN_CODE_TAGS: RegExp = /<[^>]*>/g
 
 export const designCodeCount = (length: number, max: number): string =>
   m['dashboard.designCode.designCodeCount']({
-    length: length.toLocaleString(),
-    max: max.toLocaleString(),
+    length: length.toLocaleString(getLocale()),
+    max: max.toLocaleString(getLocale()),
   })
 
 export const designCodeOver = (over: number): string =>
-  m['dashboard.designCode.designCodeOver']({ over: over.toLocaleString() })
+  m['dashboard.designCode.designCodeOver']({ over: over.toLocaleString(getLocale()) })
 
 export const DASHBOARD_DESIGN_SECTION_CSS = (): string =>
   m['dashboard.designCode.designSectionCss']()

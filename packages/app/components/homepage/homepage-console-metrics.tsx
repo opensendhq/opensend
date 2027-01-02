@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { HOMEPAGE_CONSOLE_CHART_HEIGHT, HOMEPAGE_CONSOLE_EVENTS } from '@/constants/homepage-console'
 import { designSystemPercent } from '@/lib/design-system-metrics'
 import { homepageChartOf } from '@/lib/homepage-chart'
@@ -16,29 +17,29 @@ export function HomepageConsoleMetrics() {
       <div data-cascade className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label={m['homepage.console.metricsEmails']()}
-          value={sent.toLocaleString()}
+          value={sent.toLocaleString(getLocale())}
           detail={m['homepage.console.metricsEmailsDetail']()}
         />
         <StatTile
           label={m['homepage.console.metricsDeliverability']()}
           value={designSystemPercent(events.delivered / sent)}
           detail={m['homepage.console.metricsDeliverabilityDetail']({
-            count: events.delivered.toLocaleString(),
+            count: events.delivered.toLocaleString(getLocale()),
           })}
         />
         <StatTile
           label={m['homepage.console.metricsOpenRate']()}
           value={designSystemPercent(events.opened / events.delivered)}
           detail={m['homepage.console.metricsOpenRateDetail']({
-            count: events.opened.toLocaleString(),
+            count: events.opened.toLocaleString(getLocale()),
           })}
         />
         <StatTile
           label={m['homepage.console.metricsBounceRate']()}
           value={designSystemPercent(events.bounced / sent)}
           detail={m['homepage.console.metricsBounceRateDetail']({
-            bounced: events.bounced.toLocaleString(),
-            complained: events.complained.toLocaleString(),
+            bounced: events.bounced.toLocaleString(getLocale()),
+            complained: events.complained.toLocaleString(getLocale()),
           })}
         />
       </div>

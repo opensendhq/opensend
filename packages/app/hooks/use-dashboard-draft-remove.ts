@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { dashboardFailed } from '@/lib/dashboard-toasts'
 import { useDashboard } from '@repo/client/providers/dashboard-provider'
 import { m } from '@repo/messages/paraglide/messages'
@@ -26,7 +27,7 @@ export function useDashboardDraftRemove() {
           description:
             gone === 1
               ? m['dashboard.drafts.discardedLine']()
-              : m['dashboard.drafts.discardedManyLine']({ count: gone.toLocaleString() }),
+              : m['dashboard.drafts.discardedManyLine']({ count: gone.toLocaleString(getLocale()) }),
         },
       )
       return true

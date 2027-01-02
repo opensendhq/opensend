@@ -38,8 +38,8 @@ export function SiteBroadcastsReport() {
           <p className="text-muted-foreground mt-3 flex justify-between gap-3 text-xs tabular-nums">
             <span>
               {m['site.broadcasts.reportShare']({
-                delivered: sent.delivered.toLocaleString(),
-                recipients: sent.recipients.toLocaleString(),
+                delivered: sent.delivered.toLocaleString(getLocale()),
+                recipients: sent.recipients.toLocaleString(getLocale()),
               })}
             </span>
             <span>{new Intl.NumberFormat(getLocale(), HOMEPAGE_SHARE_FORMAT).format(share)}</span>

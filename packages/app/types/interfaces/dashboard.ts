@@ -99,6 +99,7 @@ export interface DashboardSettingsPlace {
   view: DashboardSettingsView | undefined
   viewLabel: string | undefined
   description: string | undefined
+  home: boolean
 }
 
 export interface DashboardSettingsPageProps {

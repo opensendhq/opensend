@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import { DASHBOARD_FIELD_KINDS } from '@/constants/dashboard-lists'
 import type {
   DashboardEventItem,
@@ -28,7 +29,7 @@ export const DASHBOARD_EVENTS_COLUMNS = (): DataColumn<DashboardEventItem>[] => 
     id: 'received',
     header: m['dashboard.events.columns.received.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    cell: (row) => row.received.toLocaleString(),
+    cell: (row) => row.received.toLocaleString(getLocale()),
   },
   {
     id: 'last-received',
@@ -51,19 +52,19 @@ export const DASHBOARD_EVENTS_RECEIPT_COLUMNS = (): DataColumn<DashboardEventRec
     id: 'started',
     header: m['dashboard.events.receiptColumns.started.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    cell: (row) => row.started.toLocaleString(),
+    cell: (row) => row.started.toLocaleString(getLocale()),
   },
   {
     id: 'resumed',
     header: m['dashboard.events.receiptColumns.resumed.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    cell: (row) => row.resumed.toLocaleString(),
+    cell: (row) => row.resumed.toLocaleString(getLocale()),
   },
   {
     id: 'exited',
     header: m['dashboard.events.receiptColumns.exited.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    cell: (row) => row.exited.toLocaleString(),
+    cell: (row) => row.exited.toLocaleString(getLocale()),
   },
   {
     id: 'when',
@@ -97,7 +98,7 @@ export const DASHBOARD_EVENTS_KNOWN_LABEL = (): string => m['dashboard.events.kn
 
 export const DASHBOARD_EVENTS_NOTE_CLASS: string = 'text-muted-foreground text-xs leading-5'
 
-export const DASHBOARD_EVENTS_CODE_CLASS: string = 'font-mono md:pointer-fine:text-xs'
+export const DASHBOARD_EVENTS_CODE_CLASS: string = 'font-mono'
 
 export const DASHBOARD_EVENTS_FIELD_SEPARATOR: string = ': '
 

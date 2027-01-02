@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   HOMEPAGE_BROADCAST_LOOKS,
   HOMEPAGE_BROADCAST_NAME,
@@ -42,12 +43,12 @@ export function HomepageBroadcastCard({ run }: HomepageBroadcastCardProps) {
             {
               id: 'recipients',
               label: m['homepage.broadcasts.recipients'](),
-              value: HOMEPAGE_BROADCAST_RECIPIENTS.toLocaleString(),
+              value: HOMEPAGE_BROADCAST_RECIPIENTS.toLocaleString(getLocale()),
             },
             {
               id: 'delivered',
               label: m['homepage.broadcasts.delivered'](),
-              value: run.delivered.toLocaleString(),
+              value: run.delivered.toLocaleString(getLocale()),
             },
             { id: 'failed', label: m['homepage.broadcasts.failed'](), value: 0 },
           ]}

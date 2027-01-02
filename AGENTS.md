@@ -119,8 +119,8 @@ bun scripts/comments/index.ts --check <files>
 This is a Bun workspace monorepo:
 
 - `apps/web/` - The site: a thin React Router 7 app (framework mode, on Vite, no server
-  at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the marketing pages, the docs, the blog and
-  the design system from `packages/app`, against the API Worker. It holds no page of the
+  at run time: its public pages are rendered to HTML when it is built) with its own root. It holds the homepage and its config, and serves the marketing pages, the docs and the blog
+  from `packages/app`, against the API Worker. It holds no page of the
   dashboard: an address of the app that reaches it is handed to `app.` (`docs/dashboard.md`, Two
   apps)
 - `apps/dashboard/` - The app: a second thin React Router 7 app, the dashboard at its root (no
@@ -218,7 +218,7 @@ This is a Bun workspace monorepo:
   (`docs/design-system.md`, The catalog). `mprocs.yaml` lists those six panes and no other: the owner removed the run in memory on
   2026-12-06, and nothing offers it. Every pane has `autorestart: true`, so one that ends on its
   own starts again and `x` stops one for good. The ports are declared in
-  `scripts/ports.sh` (rule 15, and 1111 and 5555 again as the message compiler's `WEB_DEV_PORTS`),
+  `scripts/ports.sh` (rule 15, and 1111, 5555 and 7777 again as the message compiler's `WEB_DEV_PORTS`),
   and can be overridden per run:
 
   ```bash

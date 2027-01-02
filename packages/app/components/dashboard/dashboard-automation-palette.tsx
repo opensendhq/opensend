@@ -19,7 +19,7 @@ export function DashboardAutomationPalette({
 }: DashboardAutomationPaletteProps) {
   return (
     <ScrollFade className={DASHBOARD_EDITOR_PALETTE_CLASS}>
-      <div className="px-2 @max-4xl:sr-only">
+      <div className="px-2 @max-2xl:sr-only">
         <p className="text-sm font-medium">{DASHBOARD_EDITOR_PALETTE_TITLE()}</p>
         <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
           {DASHBOARD_EDITOR_PALETTE_HINT()}
@@ -32,7 +32,7 @@ export function DashboardAutomationPalette({
           aria-label={section.label()}
           className={DASHBOARD_EDITOR_PALETTE_GROUP_CLASS}
         >
-          <p className="text-muted-foreground px-2 text-[11px] font-medium @max-4xl:hidden">{section.label()}</p>
+          <p className="text-muted-foreground px-2 text-[11px] font-medium @max-2xl:hidden">{section.label()}</p>
           {section.kinds.map((kind) => (
             <FlowPaletteItem
               key={kind}

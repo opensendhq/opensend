@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import {
   HOMEPAGE_AGENT_LAST_STEP,
   HOMEPAGE_AGENT_STEP_MS,
@@ -103,7 +104,7 @@ export function HomepageAskPreview() {
                           {
                             id: 'contacts',
                             label: m['homepage.agents.runContacts'](),
-                            value: HOMEPAGE_BROADCAST_RECIPIENTS.toLocaleString(),
+                            value: HOMEPAGE_BROADCAST_RECIPIENTS.toLocaleString(getLocale()),
                           },
                         ]}
                       />

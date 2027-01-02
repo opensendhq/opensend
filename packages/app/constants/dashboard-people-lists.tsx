@@ -1,3 +1,4 @@
+import { getLocale } from '@repo/messages/paraglide/runtime'
 import type {
   DashboardAudience,
   DashboardContact,
@@ -25,21 +26,21 @@ export const DASHBOARD_AUDIENCE_COLUMNS = (): DataColumn<DashboardAudience>[] =>
     id: 'contacts',
     header: m['dashboard.lists.audienceColumns.contacts.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
-    cell: (row) => row.contacts.toLocaleString(),
+    cell: (row) => row.contacts.toLocaleString(getLocale()),
   },
   {
     id: 'subscribed',
     header: m['dashboard.lists.audienceColumns.subscribed.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.MD,
-    cell: (row) => row.subscribed.toLocaleString(),
+    cell: (row) => row.subscribed.toLocaleString(getLocale()),
   },
   {
     id: 'unsubscribed',
     header: m['dashboard.lists.audienceColumns.unsubscribed.header'](),
     kind: DATA_CELL_KINDS.NUMBER,
     hideBelow: DATA_HIDE_BELOWS.MD,
-    cell: (row) => row.unsubscribed.toLocaleString(),
+    cell: (row) => row.unsubscribed.toLocaleString(getLocale()),
   },
   {
     id: 'created',
