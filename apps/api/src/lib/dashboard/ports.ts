@@ -40,6 +40,7 @@ import { imageDownload } from '#api/lib/dashboard/image-download'
 import { dashboardOpenEmail, openEmailKeyProblem } from '#api/lib/dashboard/open-email'
 import { openEmailPortsOf } from '#api/lib/dashboard/open-email-ports'
 import { outboundFetch, plainFetch } from '#api/lib/dashboard/outbound'
+import { siteDocs } from '#api/lib/dashboard/ask-docs'
 import { ownStatistics } from '#api/lib/dashboard/own-statistics'
 import { dashboardPlatform, platformKeyRefused } from '#api/lib/dashboard/platform'
 import { platformDns } from '#api/lib/dashboard/platform-dns'
@@ -152,6 +153,7 @@ export const dashboardPorts = (send: DashboardImageFetch = plainFetch): Dashboar
   siteUrl: null,
   billing: null,
   model: null,
+  docs: null,
   sign: () => Promise.resolve(''),
   queuesWebhooks: false,
   post: async (url, body, headers) => {
@@ -400,6 +402,7 @@ export const dashboardPortsFor = (env: DashboardEnv, store: DashboardStore): Das
     ) || null,
   billing: stripeBilling(env),
   model: askModel(env),
+  docs: siteDocs(plainFetch),
   files: dashboardFilesFor(env),
   sign: (value) => signedWith(env.AUTH_SECRET ?? '', value),
   vault: vaultOf(env.AUTH_SECRET ?? ''),

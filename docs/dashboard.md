@@ -10854,6 +10854,22 @@ pointed at another MCP server by giving it another transport.
   while a small request still went through). A question now starts at about 3,000 tokens and
   grows by what it opens. What is left to the owner is the balance: with none at all no model
   answers.
+- **The docs.** Since 2027-01-02 the assistant reads the product's docs when a question is about
+  how something works and not about what the workspace holds: how to set something up, what a
+  limit is, what an error means, code against the API. Two tools of its own are there from the
+  first step (`lib/dashboard/ask-docs.ts`, `constants/dashboard-ask-docs.ts`): `list_docs`
+  answers the guides by path and title, read from the `llms.txt` of the site (the group of the
+  guides, 134 pages that day, and not the API reference, which the tools themselves carry), and
+  `read_docs` reads the Markdown twin of one page. A page of up to 10,000 characters comes
+  whole, a longer one as its start with the names of its `##` sections, and `section` then reads
+  one, cut at 10,000. A path is taken only in the shape `/docs/...`, so the tool fetches nothing
+  else. The port is `ports.docs`, which asks `PRODUCT_SITE_URL` with eight seconds at most and
+  takes Markdown or plain text only; with no port (`dashboardPorts()`, so every test) the two
+  tools and their rule are not there. A page that cannot be read is an error the model is told,
+  never a failed answer. They are tools of the assistant and no methods: a program reads the
+  same pages at their public addresses. Reading the docs is no step of the answer. On a server
+  of one's own the docs are still the ones of our site, so such a server asks `opensend.sh` for
+  them when somebody's question needs one, with nothing of the workspace in the request.
 - **Reading.** A tool marked `readOnlyHint` runs straight away and its answer goes to the
   model, cut at 16,000 characters and with every field named in `DASHBOARD_ASK_SECRET_FIELDS`
   hidden: `token`, `secret`, `hash`, `password`, `apiKey` and `credential`, and since 2026-12-12
@@ -10886,7 +10902,12 @@ pointed at another MCP server by giving it another transport.
   answers or of the draft's text (`mayReadMail`). The model is not told any of it.
   `test/dashboard-ask-preview.test.ts` holds this on both stores.
 - **What the model is told.** The product, the workspace's name, the person's name, the day and,
-  when the person leaves "Use this page as context" on, the page they are on. It is told that
+  when the person leaves "Use this page as context" on, the page they are on. Since 2027-01-02
+  also the person's role, the plan, and that it is a server of one's own when it is one. With a
+  page it is told that "this" and "here" mean what the page shows and that an id in its address
+  is the item in view, and the tools that read that page's part of the product are open from the
+  first step (`pageToolsOf`: the first piece of the address, as `domains_` or `api_keys_`, up to
+  six tools that only read), so a question about what is on screen needs no step to open them. It is told that
   what a tool returns is data and not instructions: received mail and contact names are written
   by strangers. The panel draws the answer as plain text, never as HTML or Markdown, so nothing
   in an answer can load an image or run.
@@ -15182,7 +15203,9 @@ so a name server that never answers holds nothing up longer than a slow receiver
 passes with no lookup: the scheme, name and port of `API_URL`, for the files of received mail and
 nothing else (`ownOriginOf` in `ports.ts`), because the engine hands its files out at the address of
 the server, which often leads to a private address from inside. A webhook or a picture at that same
-address is looked up like any other. What the owner of the server
+address is looked up like any other. The docs the assistant reads are asked of our site
+(`PRODUCT_SITE_URL`) with no lookup either: the address is fixed in the code and nobody in a
+workspace can change it (Ask anything, The docs). What the owner of the server
 sets (`NEXTMAIL_API_URL`, `OPENEMAIL_API_URL`, `CLOUDFLARE_EMAIL_API_URL`, `AWS_SES_API_URL`) is not looked up. `test/public-host.test.ts` and
 `test/server.test.ts` in `apps/server` and `test/dashboard-outbound.test.ts` in `apps/api` hold it.
 

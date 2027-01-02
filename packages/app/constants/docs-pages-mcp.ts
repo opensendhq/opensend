@@ -312,6 +312,9 @@ export const DOCS_PAGE_MCP: DocsPage = {
           'Ask it a question and it looks the answer up. It never changes anything by itself: it checks a change first, the change comes back as a proposal, and it runs only when you send it back.',
         ),
         docsText(
+          'It also reads these docs. Ask how to set something up, what a limit is or how to write code against the API, and it opens the page that says so before it answers. On a server of your own it asks our site for that page, and nothing of your workspace goes with the request. In the dashboard it is told your role, your plan and the page you have open, so "why is this one not verified" is about the domain in front of you.',
+        ),
+        docsText(
           'An id in a proposal tells nobody much. So when it would send a broadcast, a draft, a reply or a forward, or delete an inbox, a label, a thread, a note or a draft, `proposal.shown` says what stands behind it: who gets the email, its subject, how it begins, or what would be gone. Show that to whoever confirms. In the dashboard the card has it.',
         ),
         docsText(

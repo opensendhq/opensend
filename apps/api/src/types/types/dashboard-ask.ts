@@ -13,6 +13,8 @@ import type { FilePart, LanguageModel, TextPart } from 'ai'
 
 export type DashboardAskModel = LanguageModel
 
+export type DashboardAskDocsRead = (path: string) => Promise<string | null>
+
 export type DashboardAskFileKind = DashboardAskFileKinds[keyof DashboardAskFileKinds]
 
 export type DashboardAskFileType = DashboardAskFileTypes[keyof DashboardAskFileTypes]

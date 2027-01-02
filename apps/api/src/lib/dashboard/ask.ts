@@ -6,6 +6,8 @@ import {
   DASHBOARD_ASK_OPEN_MAX,
   DASHBOARD_ASK_OPEN_SCHEMA,
   DASHBOARD_ASK_OPEN_TOOL,
+  DASHBOARD_ASK_PAGE_PATH,
+  DASHBOARD_ASK_PAGE_TOOLS_MAX,
   dashboardAskCatalogLine,
   DASHBOARD_ASK_CONFIRM_TEXT,
   DASHBOARD_ASK_EMPTY_TEXT,
@@ -76,6 +78,7 @@ import type {
 } from '#api/types/interfaces/dashboard-surfaces'
 import type {
   DashboardAskConnect,
+  DashboardAskDocsRead,
   DashboardAskModel,
   DashboardAskPart,
 } from '#api/types/types/dashboard-ask'
@@ -92,6 +95,17 @@ import type { ModelMessage } from 'ai'
 import { isoOf } from '#api/lib/dashboard/page'
 import { DASHBOARD_AI_MODELS } from '#api/constants/dashboard-automations'
 import { createLog } from '#api/lib/log'
+import { docsListed, docsRead } from '#api/lib/dashboard/ask-docs'
+import { planNameOf } from '#api/lib/dashboard/plan-usage'
+import {
+  DASHBOARD_ASK_DOCS_LIST_DESCRIPTION,
+  DASHBOARD_ASK_DOCS_LIST_SCHEMA,
+  DASHBOARD_ASK_DOCS_LIST_TOOL,
+  DASHBOARD_ASK_DOCS_READ_DESCRIPTION,
+  DASHBOARD_ASK_DOCS_READ_SCHEMA,
+  DASHBOARD_ASK_DOCS_READ_TOOL,
+  DASHBOARD_ASK_DOCS_TOOLS,
+} from '#api/constants/dashboard-ask-docs'
 import { z } from 'zod'
 
 const log = createLog(DASHBOARD_ASK_LOG_SCOPE)
@@ -323,7 +337,11 @@ const opened = (connection: DashboardMcpConnection, args: unknown, turn: Dashboa
   return { opened: known, unknown: asked.filter((name) => !known.includes(name)) }
 }
 
-const toolsFor = async (connection: DashboardMcpConnection, turn: DashboardAskTurn) => {
+const toolsFor = async (
+  connection: DashboardMcpConnection,
+  turn: DashboardAskTurn,
+  docs: DashboardAskDocsRead | null,
+) => {
   const { jsonSchema, tool } = await import('#api/lib/dashboard/ask-sdk')
   return Object.fromEntries([
     [
@@ -334,6 +352,26 @@ const toolsFor = async (connection: DashboardMcpConnection, turn: DashboardAskTu
         execute: async (args: unknown): Promise<unknown> => opened(connection, args, turn),
       }),
     ],
+    ...(docs
+      ? [
+          [
+            DASHBOARD_ASK_DOCS_LIST_TOOL,
+            tool({
+              description: DASHBOARD_ASK_DOCS_LIST_DESCRIPTION,
+              inputSchema: jsonSchema(DASHBOARD_ASK_DOCS_LIST_SCHEMA),
+              execute: async (): Promise<unknown> => docsListed(docs),
+            }),
+          ],
+          [
+            DASHBOARD_ASK_DOCS_READ_TOOL,
+            tool({
+              description: DASHBOARD_ASK_DOCS_READ_DESCRIPTION,
+              inputSchema: jsonSchema(DASHBOARD_ASK_DOCS_READ_SCHEMA),
+              execute: async (args: unknown): Promise<unknown> => docsRead(docs, args),
+            }),
+          ],
+        ]
+      : []),
     ...connection.tools.map((offered) => [
       offered.name,
       tool({
@@ -348,15 +386,21 @@ const toolsFor = async (connection: DashboardMcpConnection, turn: DashboardAskTu
   ])
 }
 
-const openFor = (
-  connection: DashboardMcpConnection,
-  turn: DashboardAskTurn,
-  called: string[],
-): string[] => {
+const openFor = (asked: DashboardAskAsked, turn: DashboardAskTurn, called: string[]): string[] => {
   for (const name of called) {
-    if (connection.tools.some((offered) => offered.name === name)) turn.open.add(name)
+    if (asked.connection.tools.some((offered) => offered.name === name)) turn.open.add(name)
   }
-  return [DASHBOARD_ASK_OPEN_TOOL, ...turn.open]
+  return [DASHBOARD_ASK_OPEN_TOOL, ...(asked.docs ? DASHBOARD_ASK_DOCS_TOOLS : []), ...turn.open]
+}
+
+const pageToolsOf = (connection: DashboardMcpConnection, page: string): string[] => {
+  const [, path] = DASHBOARD_ASK_PAGE_PATH.exec(page) ?? []
+  if (!path) return []
+  const start = `${path.slice(1).split('-').join('_')}_`
+  return connection.tools
+    .filter((offered) => offered.effect === DASHBOARD_EFFECTS.READ && offered.name.startsWith(start))
+    .slice(0, DASHBOARD_ASK_PAGE_TOOLS_MAX)
+    .map((offered) => offered.name)
 }
 
 const resultOf = (data: unknown): Record<string, unknown> =>
@@ -485,11 +529,11 @@ const attempted = async (
     batching: asked.batching,
     asked: 0,
     inputs: [],
-    open: new Set(),
+    open: new Set(asked.ahead),
   }
   if (!model) return { turn, text: null }
   const { generateText, isStepCount } = await import('#api/lib/dashboard/ask-sdk')
-  const tools = await toolsFor(asked.connection, turn)
+  const tools = await toolsFor(asked.connection, turn, asked.docs)
   try {
     const answer = await generateText({
       model,
@@ -498,7 +542,7 @@ const attempted = async (
       tools,
       prepareStep: ({ steps }) => ({
         activeTools: openFor(
-          asked.connection,
+          asked,
           turn,
           (steps.at(-1)?.toolCalls ?? []).map((call) => call.toolName),
         ),
@@ -541,14 +585,21 @@ export const answerAsk = async (
 
   const workspace = await workspaceRowOf(context)
   const connection = await connect(context)
+  const page = oneLine(input.page ?? '')
   const asked: DashboardAskAsked = {
     connection,
+    docs: context.ports.docs,
+    ahead: pageToolsOf(connection, page),
     system: dashboardAskSystem({
       product: PRODUCT_NAME,
       workspace: oneLine(workspace.name),
       person: oneLine(context.actor.name),
       day: isoOf(context.ports.now()).slice(0, DASHBOARD_DAY_KEY_LENGTH),
-      page: oneLine(input.page ?? ''),
+      page,
+      role: context.actor.role ?? '',
+      plan: planNameOf(workspace),
+      selfHosted: context.ports.selfHosted,
+      docs: context.ports.docs !== null,
       tools: connection.instructions,
       catalog: connection.tools.map((offered) =>
         dashboardAskCatalogLine(offered.name, offered.title),

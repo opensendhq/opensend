@@ -283,6 +283,96 @@ describe('ask on the dashboard group', () => {
     expect(toolResultsOf(wide.seen[0])).toContain('no_such_tool')
   })
 
+  test('reads the docs when the model asks for them, a long page by its sections', async () => {
+    const long = ['# Webhooks', '', 'An endpoint gets what happens.', '', '## Add an endpoint', '', 'Name it.', '', '```bash', '## not a heading', '```', '', '## Check the signature', '', 'x'.repeat(11_000)].join('\n')
+    const site: Record<string, string> = {
+      '/llms.txt': [
+        '## Docs',
+        '- [Getting started](https://opensend.sh/docs.md): Send your first email.',
+        '- [Webhooks](https://opensend.sh/docs/webhooks.md): Get told what happens to an email.',
+        '- [Cloudflare DNS](https://opensend.sh/docs/dns-cloudflare.md): Add the records at Cloudflare.',
+        '- [Send email](https://opensend.sh/docs/api/emails/send.md): The method.',
+        '- [Pricing](https://opensend.sh/pricing.md): The plans.',
+      ].join('\n'),
+      '/docs/webhooks.md': long,
+      '/docs/dns-cloudflare.md': '# Cloudflare DNS\n\nAdd three records.',
+    }
+    const asked: string[] = []
+    const docs = async (path: string) => {
+      asked.push(path)
+      return site[path] ?? null
+    }
+    const { ask, seen } = asking(
+      [
+        { calls: [{ name: 'list_docs', args: {} }] },
+        {
+          calls: [
+            { name: 'read_docs', args: { path: '/docs/dns-cloudflare' } },
+            { name: 'read_docs', args: { path: '/docs/webhooks' } },
+            { name: 'read_docs', args: { path: '/docs/webhooks', section: 'add an endpoint' } },
+            { name: 'read_docs', args: { path: '/docs/webhooks', section: 'Check the signature' } },
+            { name: 'read_docs', args: { path: '/docs/webhooks', section: 'Nothing' } },
+            { name: 'read_docs', args: { path: '/docs/nothing' } },
+            { name: 'read_docs', args: { path: 'https://example.com/docs' } },
+          ],
+        },
+        { text: 'Add three records.' },
+      ],
+      { docs },
+    )
+    const answer = await ask('How do I add the records at Cloudflare?')
+    expect(answer.status).toBe(200)
+    expect(answer.body.steps).toEqual([])
+    expect(seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools', 'list_docs', 'read_docs'])
+    expect(JSON.stringify(seen[0].prompt[0])).toContain('read the docs before you answer')
+    const listed = JSON.parse(toolResultsOf(seen[1])).flatMap((message: any) => message.content.map((part: any) => part.output.value))
+    expect(listed[0].pages).toEqual(['/docs: Getting started', '/docs/webhooks: Webhooks', '/docs/dns-cloudflare: Cloudflare DNS'])
+    const read = JSON.parse(toolResultsOf(seen[2])).at(-1).content.map((part: any) => part.output.value)
+    expect(read[0]).toEqual({ text: '# Cloudflare DNS\n\nAdd three records.' })
+    expect(read[1].text).toBe('# Webhooks\n\nAn endpoint gets what happens.')
+    expect(read[1].sections).toEqual(['Add an endpoint', 'Check the signature'])
+    expect(read[2].text).toBe('## Add an endpoint\n\nName it.\n\n```bash\n## not a heading\n```')
+    expect(read[3].text).toHaveLength(10_000)
+    expect(read[3].note).toContain('cut here')
+    expect(read[4]).toMatchObject({ sections: ['Add an endpoint', 'Check the signature'] })
+    expect(read[5].error).toContain('no such page')
+    expect(read[6].error).toContain('no such page')
+    expect(asked).not.toContain('https://example.com/docs.md')
+
+    const away = asking([{ calls: [{ name: 'list_docs', args: {} }] }, { text: 'I could not read them.' }], { docs: async () => null })
+    expect((await away.ask('How?')).status).toBe(200)
+    expect(toolResultsOf(away.seen[1])).toContain('could not be read')
+
+    const none = asking([{ text: 'Fine.' }])
+    await none.ask('hi')
+    expect(none.seen[0].tools.map((tool: any) => tool.name)).toEqual(['open_tools'])
+    expect(JSON.stringify(none.seen[0].prompt[0])).not.toContain('read the docs')
+  })
+
+  test('tells the model who asks and opens the tools that read the page they are on', async () => {
+    const { ask, seen } = asking([{ text: 'It is verified.' }])
+    await ask('Is this one verified?', { page: 'Domains (/domains/dom_1)' })
+    const system = JSON.stringify(seen[0].prompt[0])
+    expect(system).toContain('Their role in the workspace is owner.')
+    expect(system).toMatch(/The workspace is on the \w+ plan\./)
+    expect(system).toContain('an id in its address is the item they are looking at')
+    expect(system).not.toContain('hosts itself')
+    const open: string[] = seen[0].tools.map((tool: any) => tool.name)
+    expect(open).toContain('domains_list')
+    expect(open).toContain('domains_get')
+    expect(open).not.toContain('domains_create')
+    expect(open).not.toContain('domains_remove')
+    expect(open.length).toBeLessThanOrEqual(7)
+
+    const keys = asking([{ text: 'Two.' }])
+    await keys.ask('How many?', { page: 'API keys (/api-keys)' })
+    expect(keys.seen[0].tools.map((tool: any) => tool.name)).toContain('api_keys_list')
+
+    const own = asking([{ text: 'Fine.' }], { selfHosted: true })
+    await own.ask('hi')
+    expect(JSON.stringify(own.seen[0].prompt[0])).toContain('This is a server the team hosts itself')
+  })
+
   test('takes the address of OpenRouter itself for no other address', async () => {
     const named = async (env: DashboardEnv) => ((await askModel(env)!('fast')) as any).modelId
     expect(await named({ OPEN_ROUTER_API_KEY: 'key' })).toBe('anthropic/claude-haiku-5.5')

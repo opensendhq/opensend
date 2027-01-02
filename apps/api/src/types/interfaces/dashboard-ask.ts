@@ -1,6 +1,10 @@
 import type { DashboardRow } from '#api/types/interfaces/dashboard'
 import type { DashboardMcpConnection } from '#api/types/interfaces/dashboard-surfaces'
-import type { DashboardAskFileKind, DashboardAskFileType } from '#api/types/types/dashboard-ask'
+import type {
+  DashboardAskDocsRead,
+  DashboardAskFileKind,
+  DashboardAskFileType,
+} from '#api/types/types/dashboard-ask'
 import type {
   DashboardAskRole,
   DashboardChangeState,
@@ -73,8 +77,25 @@ export interface DashboardAskTurn {
   open: Set<string>
 }
 
+export interface DashboardAskDocsPage {
+  path: string
+  title: string
+}
+
+export interface DashboardAskDocsSection {
+  title: string
+  lines: string[]
+}
+
+export interface DashboardAskDocsParts {
+  start: string[]
+  sections: DashboardAskDocsSection[]
+}
+
 export interface DashboardAskAsked {
   connection: DashboardMcpConnection
+  docs: DashboardAskDocsRead | null
+  ahead: string[]
   system: string
   messages: ModelMessage[]
   batching: boolean
@@ -94,6 +115,10 @@ export interface DashboardAskFacts {
   page: string
   tools: string
   catalog: string[]
+  role: string
+  plan: string
+  selfHosted: boolean
+  docs: boolean
   files: boolean
   untracked: string | null
 }

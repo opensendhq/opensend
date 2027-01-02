@@ -40,7 +40,7 @@ import type {
   DashboardWebhookFormat,
   DashboardWebhookStatus,
 } from '#api/types/types/dashboard-sets'
-import type { DashboardAskModel } from '#api/types/types/dashboard-ask'
+import type { DashboardAskDocsRead, DashboardAskModel } from '#api/types/types/dashboard-ask'
 import type { DashboardBillingEvent } from '#api/types/types/dashboard-notices'
 import type { DashboardAiModel } from '#api/types/types/dashboard-automations'
 import type { DashboardLocatorPort } from '#api/types/interfaces/dashboard-visits'
@@ -1298,6 +1298,7 @@ export interface DashboardPorts {
   siteUrl: string | null
   billing: DashboardBillingPort | null
   model: ((choice?: DashboardAiModel) => Promise<DashboardAskModel>) | null
+  docs: DashboardAskDocsRead | null
   sign: (value: string) => Promise<string>
   post: (url: string, body: string, headers: Record<string, string>) => Promise<DashboardPostResult>
   queuesWebhooks: boolean

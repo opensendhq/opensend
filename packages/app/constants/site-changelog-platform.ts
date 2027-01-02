@@ -147,6 +147,12 @@ export const SITE_CHANGELOG_PLATFORM: SiteChangelogRelease[] = [
       SITE_CHANGELOG_CEILING_NOTE,
       SITE_CHANGELOG_PHONE,
       {
+        kind: SITE_CHANGELOG_KINDS.NEW,
+        area: SITE_CHANGELOG_AREAS.AGENTS,
+        lead: () => m['site.changelog.notes.askDocsLead'](),
+        line: () => m['site.changelog.notes.askDocsLine'](),
+      },
+      {
         kind: SITE_CHANGELOG_KINDS.IMPROVED,
         area: SITE_CHANGELOG_AREAS.AGENTS,
         lead: () => m['site.changelog.notes.askLightLead'](),
