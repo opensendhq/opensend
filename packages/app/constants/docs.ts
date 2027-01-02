@@ -216,23 +216,23 @@ export const DOCS_LEDE_CLASS: string = 'text-muted-foreground mt-3 text-base lea
 export const DOCS_GROUP_LABEL_CLASS: string = 'text-foreground px-2 pb-1.5 text-xs font-medium'
 
 export const DOCS_NAV_ROW_CLASS: string =
-  'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative isolate flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:font-medium'
+  'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative isolate flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm leading-5 outline-none transition-hover focus-visible:ring-2'
 
 export const DOCS_NAV_SUB_ROW_CLASS: string =
-  'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative -ml-px flex min-h-7 min-w-0 items-center gap-2 border-l border-transparent py-1 pr-2 pl-3 text-[13px] leading-5 outline-none transition-hover focus-visible:ring-2 aria-[current=page]:font-medium'
+  'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=page]:text-foreground relative -ml-px flex min-h-7 min-w-0 items-center gap-2 border-l border-transparent py-1 pr-2 pl-3 text-[13px] leading-5 outline-none transition-hover focus-visible:ring-2'
 
 export const DOCS_NAV_CAPTION_CLASS: string =
   'text-foreground pt-3 pb-1 pl-3 text-xs font-medium'
 
 export const DOCS_TOC_LINK_CLASS: string =
-  'text-muted-foreground hover:text-foreground aria-[current=location]:text-foreground relative -ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-5 transition-hover aria-[current=location]:font-medium'
+  'text-muted-foreground hover:text-foreground aria-[current=location]:text-foreground relative -ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-5 transition-hover'
 
 export const DOCS_TABS_INLINE_CLASS: string = 'flex h-full items-stretch'
 
 export const DOCS_TABS_STACKED_CLASS: string = 'grid grid-cols-2 gap-1'
 
 export const DOCS_TAB_CLASS: string =
-  'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=true]:text-foreground relative flex items-center gap-2 text-sm no-underline outline-none transition-hover focus-visible:ring-2 aria-[current=true]:font-medium'
+  'text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-[current=true]:text-foreground relative flex items-center gap-2 text-sm no-underline outline-none transition-hover focus-visible:ring-2'
 
 export const DOCS_TAB_INLINE_CLASS: string = 'rounded-sm px-2 xl:px-3'
 

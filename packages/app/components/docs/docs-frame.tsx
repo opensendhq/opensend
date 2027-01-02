@@ -50,7 +50,11 @@ export function DocsFrame({ children }: DocsFrameProps) {
           </a>
           <DocsTopBar active={tab.id} onSearch={search} onMenu={() => setBrowsing(true)} />
           <div className={cn(DOCS_RAILS_CLASS, 'flex min-w-0 flex-1')}>
-            <aside ref={sidebar} className={DOCS_SIDEBAR_CLASS}>
+            <aside
+              ref={sidebar}
+              aria-label={m['docs.nav.browse']()}
+              className={DOCS_SIDEBAR_CLASS}
+            >
               <DocsSidebar tab={tab} onSearch={search} />
             </aside>
             <main id={DOCS_MAIN_ID} tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">

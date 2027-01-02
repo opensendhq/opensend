@@ -113,7 +113,10 @@ export function DocsMethodPage({ method, face, resource }: DocsMethodPageProps) 
           <Separator className="mt-8" />
         </div>
       </header>
-      <aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-l">
+      <aside
+        aria-label={m['docs.method.example']()}
+        className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:border-l"
+      >
         <div
           ref={examples}
           className="grid grid-cols-1 gap-4 px-6 pb-4 sm:px-10 lg:px-14 xl:sticky xl:top-14 xl:max-h-[calc(100dvh-3.5rem)] xl:overflow-y-auto xl:overscroll-contain xl:p-6">

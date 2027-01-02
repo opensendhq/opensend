@@ -12389,8 +12389,13 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   marks the one the page belongs to. The owner asked for SDKs and MCP as tabs of their own, and for
   the theme and the status up here, on 2026-11-29. The CLI tab came with the command line on
   2026-12-06.
-- **The sidebar** holds the search button and the pages of the open tab in groups, and ends in a
-  band of pixels (`PixelField`), which is decoration and nothing else. In the four reference tabs
+- **The sidebar** holds the search button and the pages of the open tab in groups, in an area
+  that scrolls and fades at its edges (`ScrollFade`). It ends with its list: the band of pixels
+  that stood at its foot was taken out on 2027-01-02, at the owner's word ("can we remove this on
+  docs, this decoration on sidebar"). The page that is open changes its colour and nothing else,
+  and so do the open section in the rail and the open tab in the bar: no weight changes, so no
+  word moves when a page opens ("only the color changes, not the weight of the font", the same
+  day). In the four reference tabs
   a resource opens to its methods, with the verb beside each in the API reference. In the
   Documentation tab five rows open the same way: Quickstarts to its 38 guides under three small
   headings (Languages, Frameworks, Platforms), DNS records to its 22 under two, Bounce codes to its 26
@@ -12401,7 +12406,9 @@ The frame is the docs' own, not the site's (`components/docs/docs-frame.tsx`):
   they carry an arrow and stay out of the pager. On a phone the same sidebar is a sheet behind the
   menu button, with the five tabs above it.
 - **The rail** on the right lists the sections of the page and marks the one being read
-  (`useDocsSpy`). A method page has its examples there instead. Below the `xl` width the same list
+  (`useDocsSpy`). A method page has its examples there instead. The sidebar, the rail and the
+  examples are each a side landmark with a name of its own ("Browse the docs", "On this page",
+  "Example"), so a screen reader tells them apart. Below the `xl` width the same list
   folds open under the title (`DocsTocInline`). Its column has its width before the list is read
   (`DocsArticle` is a grid from `xl` up), because the list comes after the article in the page: until
   2026-12-23 a slow browser painted the article 80 pixels too wide and then moved it.

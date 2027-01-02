@@ -616,7 +616,8 @@ catalog itself is built on them. Since 2026-12-05 it carries one thing of the pu
 which the owner asked for so that the dashboard reads as the same product ("the same theme ...
 as homepage, put somewhere a little of decoration"): the names of the sidebar's groups are
 stamps. A band of grey pixels at the foot of the sidebar came with them, and he had it taken out on
-2027-01-01, so no pattern is drawn in the dashboard's frame. The docs' sidebar keeps its own.
+2027-01-01, so no pattern is drawn in the dashboard's frame. The docs' sidebar lost its own the
+day after, at his word too (`docs/dashboard.md`, The docs).
 
 - `AppShell` lays out a sidebar beside a column, holds whether the sidebar is collapsed, and turns
   the sidebar into a sheet on a phone.
@@ -1090,7 +1091,7 @@ action on that everywhere").
   crosses it every four seconds. In between, a pattern of loose squares twinkles, the hero's
   clouds drift (an eighth of the squares is measured again every 110ms, so all of it moves in
   just under a second), and a dithered one (the frame of a `FigureStage`, the edges of a
-  `ToneBand`, the rise at the foot of the docs' sidebar) stays still and swells where the wave
+  `ToneBand`, the rise in a tall card of the site's menu) stays still and swells where the wave
   passes. The squares of a `PixelCorner` blink in turn. Two
   things stay still on purpose: the pictures that are drawn into files, which are a blog cover
   and a share picture. The bar of `PixelProgress` follows the
